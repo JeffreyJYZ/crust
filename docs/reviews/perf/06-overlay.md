@@ -103,6 +103,18 @@ therefore supplies a thin adapter in `resolvePerf()` that calls the real plugin 
 `PROFILER.md`: F's `FrameStats` has `framesDrawn`, `longTasks` and the same five numeric fields,
 and `sample().frame` really is `null` until a page reports. No runtime files were edited.
 
+## Gate
+
+- `bun check`: no type errors in 1,258 files. `bun run check:lines`: PASS, no file over 200 lines.
+- Full `bun run test`: 2975 pass / 2 fail across 480 files. Both failures were outside this lane
+  and focus/timing dependent: `scripts/butter-sweep.test.ts` got a `frontmost-lost` AX answer, and
+  `src/plugins/testing.test.ts` `waitFor` timed out under the loaded suite. Re-running those two
+  files alone gave `18 pass / 0 fail`, which is the control that makes them environmental rather
+  than regressions.
+- Targeted no-skip gate on the new files: `16 pass / 0 fail`, `check-skips: no unapproved skips`.
+- `bun run e2e:preview`: PASS 6/6 assertions in 3.0 s (build, show, docx, hide, outside-scope, exit 0);
+  `probe-run` restored ghostty. No focus theft, no OS screenshot.
+
 ## Files added
 
 - `src/perf/overlay/sampler.ts` + test — rAF deltas, drawn-frame count, longtask `n/a`.
