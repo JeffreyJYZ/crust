@@ -5,9 +5,7 @@
 
 import { cc, FFIType } from "bun:ffi";
 import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { privateSourcePath } from "@/private-source.ts";
 import type { Shim } from "./shim-symbols.ts";
 
 // Inside a compiled binary `import.meta.dir` is `/$bunfs/root`, where the .c file
@@ -25,12 +23,11 @@ const CS = FFIType.cstring;
 /** Compile the shipped C shim. `cc()` compiles C only, and a framework must be linked. */
 function compile() {
 	/** Materialise the embedded shim and return its path. Content-hashed, so a
-	 * second launch reuses the same file and TinyCC's per-path cache. */
+	 * second launch reuses the same file and TinyCC's per-path cache; the private
+	 * directory and O_EXCL create mean a predictable /tmp name cannot be pre-empted. */
 	function shimPath(): string {
 		const hash = createHash("sha256").update(shimSource).digest("hex").slice(0, 16);
-		const path = join(tmpdir(), `crust-shim-${hash}.c`);
-		if (!existsSync(path)) writeFileSync(path, shimSource);
-		return path;
+		return privateSourcePath(`crust-shim-${hash}.c`, shimSource);
 	}
 
 	return cc({

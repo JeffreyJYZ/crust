@@ -4,9 +4,7 @@
  */
 import { cc } from "bun:ffi";
 import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { privateSourcePath } from "@/private-source.ts";
 import type { LinuxBrowserShim } from "./shim-browser.ts";
 import type { LinuxDialogShim } from "./dialog-ffi.ts";
 import { linkError } from "./preflight.ts";
@@ -158,10 +156,10 @@ export interface LinuxProofShim {
 
 /** Compile the embedded shim and declare every entry point it exports. */
 function compile(): { symbols: LinuxShim & LinuxProofShim } {
-	/** Content-hashed, so a second launch reuses the same file and TinyCC's per-path cache. */
+	/** Content-hashed, so a second launch reuses the same file and TinyCC's per-path cache;
+	 * the private directory and O_EXCL create stop a predictable /tmp name being pre-empted. */
 	const hash = createHash("sha256").update(shimSource).digest("hex").slice(0, 16);
-	const path = join(tmpdir(), `crust-linux-shim-${hash}.c`);
-	if (!existsSync(path)) writeFileSync(path, shimSource);
+	const path = privateSourcePath(`crust-linux-shim-${hash}.c`, shimSource);
 
 	const options = { source: path, symbols: shimSymbols };
 
