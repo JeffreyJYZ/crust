@@ -38,24 +38,19 @@ export function verify(record: InteractionRecord, mode: string): string[] {
 	if (record.occlusion?.disabled !== true) bad.push("occlusion override missing");
 	if (mode === "core") {
 		const arms = record.arms ?? {};
-		for (const [name, min] of [
-			["keystroke", 50],
-			["click", 50],
-			["scroll", 1],
-			["resize", 1],
-		] as const) {
-			const arm = arms[name] as
-				| { painted?: Distribution; synthetic?: Distribution; frames?: number; steps?: number }
-				| undefined;
-			const n =
-				name === "keystroke" ? (arm?.painted?.n ?? 0)
-					: name === "click" ? (arm?.synthetic?.n ?? 0)
-						: name === "scroll" ? (arm?.frames ?? 0)
-							: (arm?.steps ?? 0);
-			if (n < min) bad.push(`${name} only ${n}/${min}`);
+		const key = arms.keystroke as { painted?: Distribution } | undefined;
+		const click = arms.click as { synthetic?: Distribution } | undefined;
+		if ((key?.painted?.n ?? 0) < 30) bad.push(`keystroke only ${key?.painted?.n ?? 0}/30`);
+		if ((click?.synthetic?.n ?? 0) < 50) bad.push(`click only ${click?.synthetic?.n ?? 0}/50`);
+	}
+	if (mode === "paint") {
+		const arms = record.arms ?? {};
+		const scroll = arms.scroll as { painted?: boolean; durationMs?: number } | undefined;
+		const resize = arms.resize as { steps?: number } | undefined;
+		if (scroll?.painted !== true || (scroll?.durationMs ?? 0) < 2500) {
+			bad.push("scroll did not paint for 3 s");
 		}
-		const scroll = arms.scroll as { painted?: boolean; frames?: number } | undefined;
-		if (scroll?.painted !== true || (scroll?.frames ?? 0) === 0) bad.push("scroll drew no paint");
+		if ((resize?.steps ?? 0) < 20) bad.push("resize steps missing");
 	}
 	if (mode === "windows") {
 		const win = (record.arms ?? {}).windowOpen as

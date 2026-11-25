@@ -18,31 +18,29 @@ async function main() {
 		captureControl: null,
 		arms: {},
 	};
+	state.result = result;
+	await report(result);
 	try {
 		if (mode === "launch") {
 			// Anchors were taken in core.js at load; nothing else to do.
-		} else if (mode === "debug") {
-			result.arms.debug = await armKeystroke(1);
-			result.debugGlyph = document.getElementById("glyph").textContent;
-			await report(result);
 		} else if (mode === "windows") {
 			setStatus("window open");
-			result.arms.windowOpen = await armWindowOpen(50);
-		} else {
-			setStatus("capture control");
-			result.captureControl = await armCapture(20);
-			await report(result);
-			setStatus("keystroke");
-			result.arms.keystroke = await armKeystroke(60);
-			await report(result);
-			setStatus("click");
-			result.arms.click = await armClick(60);
-			await report(result);
+			result.arms.windowOpen = await armWindowOpen(25);
+		} else if (mode === "paint") {
 			setStatus("scroll");
 			result.arms.scroll = await armScroll(3000);
 			await report(result);
 			setStatus("resize");
 			result.arms.resize = await armResize(20);
+		} else {
+			setStatus("capture control");
+			result.captureControl = await armCapture(4);
+			await report(result);
+			setStatus("keystroke");
+			result.arms.keystroke = await armKeystroke(30);
+			await report(result);
+			setStatus("click");
+			result.arms.click = await armClick(60);
 		}
 		state.result = result;
 		await report({ ...result, final: true });

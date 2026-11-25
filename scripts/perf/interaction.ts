@@ -24,7 +24,12 @@ import { decorate, verify, type InteractionRecord, type Occlusion } from "./inte
 const processStartMs = Date.now();
 const root = resolve(import.meta.dir, "../..");
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
-const DEADLINE: Record<string, number> = { core: 14_000, windows: 14_000, launch: 8_000 };
+const DEADLINE: Record<string, number> = {
+	core: 14_000,
+	paint: 12_000,
+	windows: 14_000,
+	launch: 8_000,
+};
 
 export async function runInteraction(label: string, mode: string, out: string): Promise<number> {
 	if (process.platform !== "darwin") {
@@ -95,7 +100,7 @@ export async function runInteraction(label: string, mode: string, out: string): 
 				const web = platform?.webview(options.label);
 				const win = platform?.nativeWindow(options.label);
 				if (web !== undefined && win !== undefined) {
-					objc.vq1(win as number, "setCollectionBehavior:", 1);
+					objc.vq1(win as number, "setCollectionBehavior:", 130);
 					native.perf_occlusion(web as number, 0);
 				}
 				return result;
@@ -108,15 +113,18 @@ export async function runInteraction(label: string, mode: string, out: string): 
 		platform.createWindow({
 			label: "main",
 			url,
-			width: 480,
-			height: 320,
+			width: 240,
+			height: 160,
 			title: "Interaction latency probe",
 			activate: false,
 		});
 		const web = platform.webview("main");
 		const win = platform.nativeWindow("main");
 		if (web === undefined || win === undefined) throw new Error("probe window has no webview");
-		objc.vq1(win as number, "setCollectionBehavior:", 1);
+		objc.vq1(win as number, "setCollectionBehavior:", 130);
+		// Order front without activating the app: the page needs to be genuinely
+		// composited for rAF to keep running, but the human keeps their focus.
+		objc.v1(win as number, "orderFront:", 0);
 		const disabled = native.perf_occlusion(web as number, 0) === 1;
 		const keepAwake = native.perf_keep_awake() === 1;
 		const state = Number(native.perf_occlusion_state(win as number));
