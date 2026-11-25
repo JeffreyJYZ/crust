@@ -38,7 +38,7 @@ const samples = resolve(root, "docs/reviews/perf/startup");
 const DEADLINE_MS = 14_000;
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
-export async function measure(label: string): Promise<number> {
+export async function measure(label: string, blank = false): Promise<number> {
 	if (process.platform !== "darwin") {
 		console.log("startup: FAIL needs macOS/WebKit");
 		return 1;
@@ -97,7 +97,9 @@ export async function measure(label: string): Promise<number> {
 		});
 		mark("bridgeReady");
 		platform.pump(16);
-		const url = windowUrl({ label: "main", url: "/" }, undefined, bridge);
+		const url = blank
+			? "about:blank"
+			: windowUrl({ label: "main", url: "/" }, undefined, bridge);
 		platform.createWindow({
 			label: "main",
 			url,
@@ -112,9 +114,11 @@ export async function measure(label: string): Promise<number> {
 		if (web === undefined || win === undefined) throw new Error("probe window has no webview");
 		if (native.perf_occlusion(web, 0) !== 1)
 			throw new Error("private occlusion selector absent: rAF suspended");
-		const deadline = performance.now() + DEADLINE_MS;
-		while (!done && performance.now() < deadline) await sleep(25);
-		if (!done) throw new Error(`no report within ${DEADLINE_MS} ms`);
+		if (!blank) {
+			const deadline = performance.now() + DEADLINE_MS;
+			while (!done && performance.now() < deadline) await sleep(25);
+			if (!done) throw new Error(`no report within ${DEADLINE_MS} ms`);
+		}
 	} finally {
 		cleanup();
 		process.removeListener("exit", cleanup);
@@ -123,11 +127,19 @@ export async function measure(label: string): Promise<number> {
 	}
 
 	const end = await snapshot();
-	Object.assign(marks, {
-		navAt: (anchors?.navAt ?? processStart) - processStart,
-		readyAt: (anchors?.readyAt ?? processStart) - processStart,
-		firstRafAt: (anchors?.firstRafAt ?? processStart) - processStart,
-	});
+	// A blank control stops at window creation: rows 8-10 are zero by definition there.
+	if (blank) {
+		const created = marks.windowCreated ?? 0;
+		marks.navAt = created;
+		marks.readyAt = created;
+		marks.firstRafAt = created;
+	} else {
+		Object.assign(marks, {
+			navAt: (anchors?.navAt ?? processStart) - processStart,
+			readyAt: (anchors?.readyAt ?? processStart) - processStart,
+			firstRafAt: (anchors?.firstRafAt ?? processStart) - processStart,
+		});
+	}
 	const rows = stack(marks);
 	const bad = rows.filter(([, ms]) => !Number.isFinite(ms) || ms < 0);
 	if (bad.length > 0) {
@@ -141,6 +153,7 @@ export async function measure(label: string): Promise<number> {
 	mkdirSync(samples, { recursive: true });
 	const record = {
 		label,
+		mode: blank ? "blank" : "page",
 		marks,
 		segments: Object.fromEntries(rows),
 		totalMs: marks.firstRafAt,
@@ -156,19 +169,25 @@ export async function measure(label: string): Promise<number> {
 }
 
 const cli = cac("startup");
-cli.command("measure", "decompose one launch").option("--label <name>", "sample label", {
-	default: "startup",
+cli.command("measure", "decompose one launch")
+	.option("--label <name>", "sample label", { default: "startup" })
+	.option("--blank", "control: load about:blank, stop at window creation");
+cli.command("summary", "stacked table for the median run").option("--mode <name>", "page | blank", {
+	default: "page",
 });
-cli.command("summary", "stacked table for the median run");
 const parsed = cli.parse(["bun", "startup", ...process.argv.slice(2)], { run: false });
 mark("cliParsed");
 if (process.argv[2] === "measure") {
-	process.exitCode = await measure(String(parsed.options.label ?? "startup"));
+	process.exitCode = await measure(
+		String(parsed.options.label ?? "startup"),
+		parsed.options.blank === true,
+	);
 } else if (process.argv[2] === "summary") {
 	process.exitCode = await summarize(
 		samples,
 		() => readdir(samples),
 		(path) => readFile(path, "utf8"),
+		String(parsed.options.mode ?? "page"),
 	);
 } else {
 	cli.outputHelp();

@@ -38,6 +38,7 @@ export function stack(record: Record<string, number>): Array<[string, number]> {
 
 interface Sample {
 	label: string;
+	mode?: string;
 	marks: Record<string, number>;
 	totalMs: number;
 	conditions?: { contaminated?: boolean };
@@ -48,6 +49,7 @@ export async function summarize(
 	dir: string,
 	readdir: () => Promise<string[]>,
 	read: (path: string) => Promise<string>,
+	mode = "page",
 ): Promise<number> {
 	const names = (await readdir().catch(() => []))
 		.filter((name) => name.endsWith(".json"))
@@ -57,9 +59,14 @@ export async function summarize(
 		console.log("startup: no samples recorded");
 		return 1;
 	}
-	const records = await Promise.all(
+	const all = await Promise.all(
 		names.map(async (name) => JSON.parse(await read(`${dir}/${name}.json`)) as Sample),
 	);
+	const records = all.filter((record) => (record.mode ?? "page") === mode);
+	if (records.length === 0) {
+		console.log(`startup: no ${mode} samples recorded`);
+		return 1;
+	}
 	const totals = records.map((record) => record.totalMs).sort((a, b) => a - b);
 	const middle = Math.floor(totals.length / 2);
 	const median = records.find((record) => record.totalMs === totals[middle]);
