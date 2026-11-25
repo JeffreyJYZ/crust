@@ -78,9 +78,7 @@ export async function runInteraction(label: string, mode: string, out: string): 
 			},
 		});
 		const publicDir = resolve(root, "examples/perf-interaction/public");
-		// The window must be composited for rAF and window.capture to see a paint.
-		// probe-run restores the human's frontmost app when this process exits.
-		platform = new DarwinPlatform({ appName: "crust-perf-interaction", activate: "always" });
+		platform = new DarwinPlatform({ appName: "crust-perf-interaction", activate: "never" });
 		const base = darwinWindowAdapter(platform);
 		const objc = (await import("../../src/platform/darwin/objc.ts")).S;
 		// Every window the page creates gets the same dev-only occlusion override,
@@ -93,7 +91,7 @@ export async function runInteraction(label: string, mode: string, out: string): 
 				const web = platform?.webview(options.label);
 				const win = platform?.nativeWindow(options.label);
 				if (web !== undefined && win !== undefined) {
-					objc.vq1(win as number, "setCollectionBehavior:", 130);
+					objc.vq1(win as number, "setCollectionBehavior:", 1);
 					native.perf_occlusion(web as number, 0);
 				}
 				return result;
@@ -114,10 +112,7 @@ export async function runInteraction(label: string, mode: string, out: string): 
 		const web = platform.webview("main");
 		const win = platform.nativeWindow("main");
 		if (web === undefined || win === undefined) throw new Error("probe window has no webview");
-		objc.vq1(win as number, "setCollectionBehavior:", 130);
-		// Order front without activating the app: the page needs to be genuinely
-		// composited for rAF to keep running, but the human keeps their focus.
-		objc.v1(win as number, "orderFront:", 0);
+		objc.vq1(win as number, "setCollectionBehavior:", 1);
 		const disabled = native.perf_occlusion(web as number, 0) === 1;
 		const keepAwake = native.perf_keep_awake() === 1;
 		const state = Number(native.perf_occlusion_state(win as number));
