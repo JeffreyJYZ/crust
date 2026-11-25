@@ -34,3 +34,11 @@ static obj_t tray_nsstring(const char *bytes, long long len) {
 	    4LL);
 }
 
+// The one ownership rule for this unit: every +1 object built here (tray_nsstring, alloc/init
+// menus and rows) is balanced by exactly one -release after the AppKit send that copies or retains
+// it. Never free() a Cocoa object — Bun owns the C allocator here. Measured 2026-11-25: every
+// title, tooltip and menu rebuild leaked its +1 objects, and a rebuild abandoned the whole tree.
+static void tray_release(obj_t object) {
+	if (object) ((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+

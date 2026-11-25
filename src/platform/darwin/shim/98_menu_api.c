@@ -1,116 +1,20 @@
-// --- menu api --------------------------------------------------------------
-// NSMenu for `crust:menu`. Titles and key equivalents are built and consumed here — a
-// short ASCII NSString is a tagged pointer and cannot cross bun:ffi — and a selection
-// returns through a runtime class whose IMP is the JSCallback handed to
-// menu_api_target: the seam status_bar uses, with the row's `tag` as the index.
-// Its own unit, compiled by `menu-api.ts`: never add it to SHIM_PARTS, because these
-// statics (`menu_nsstring`, `menu_has`) collide with 55_menu.c's.
+// --- menu api: the build and install commands --------------------------------
+// Split at the line cap from 98_menu_prelude.c, which owns the shared statics, the target class
+// and the +1 constructors. This part is concatenated after it into the same translation unit.
+// Titles and key equivalents are built and consumed here — a short ASCII NSString is a tagged
+// pointer and cannot cross bun:ffi — and a selection returns through the prelude's runtime class.
 
-typedef void *obj_t;
-
-extern obj_t objc_msgSend(void *self, void *sel, ...);
-extern obj_t objc_getClass(const char *name);
-extern obj_t sel_registerName(const char *name);
-extern void *class_getInstanceMethod(void *cls, void *sel);
-extern void *objc_allocateClassPair(void *superclass, const char *name, unsigned long extra);
-extern void objc_registerClassPair(void *cls);
-extern int class_addMethod(void *cls, void *name, void *imp, const char *types);
-
-typedef struct {
-	double x, y, w, h;
-} menu_rect;
-// NSPoint, built on the C stack: no struct ever crosses bun:ffi.
-typedef struct {
-	double x, y;
-} menu_point;
-// Depth 1 is the root an install or a popup uses and a submenu pushes. Fixed, because
-// a deeper spec is a caller mistake; static because only -setMainMenu: keeps it alive.
-#define MENU_MAX_DEPTH 8
-static obj_t menu_stack[MENU_MAX_DEPTH];
-static int menu_depth;
-static obj_t menu_target_class;
-static obj_t menu_target;
-static void *menu_imp;
-static int menu_responds(obj_t obj, const char *selname) {
-	obj_t s = sel_registerName("respondsToSelector:");
-	if (!obj || !s) return 0;
-	return (int)(char)((char (*)(void *, void *, void *))objc_msgSend)(obj, s,
-	                                                                  sel_registerName(selname));
-}
-static int menu_has(const char *clsname, const char *selname) {
-	obj_t c = objc_getClass(clsname);
-	obj_t s = sel_registerName(selname);
-	return c && s && class_getInstanceMethod(c, s) != 0;
-}
-
-// Encoding 4 is UTF-8; `+stringWithUTF8String:` aborts Bun, so alloc plus
-// initWithBytes:length:encoding: is the only constructor. Length 0 is the empty title.
-static obj_t menu_nsstring(const char *bytes, long long len) {
-	if (!bytes || len < 0) return 0;
-	obj_t cls = objc_getClass("NSString");
-	if (!cls || !menu_responds(cls, "alloc")) return 0;
-	obj_t allocated = ((obj_t (*)(void *, void *))objc_msgSend)(cls, sel_registerName("alloc"));
-	if (!allocated) return 0;
-	return ((obj_t (*)(void *, void *, const char *, unsigned long, long long))objc_msgSend)(
-	    allocated, sel_registerName("initWithBytes:length:encoding:"), bytes, (unsigned long)len,
-	    4LL);
-}
-static obj_t menu_app(void) {
-	obj_t cls = objc_getClass("NSApplication");
-	if (!cls || !menu_responds(cls, "sharedApplication")) return 0;
-	return ((obj_t (*)(void *, void *))objc_msgSend)(cls, sel_registerName("sharedApplication"));
-}
-static obj_t menu_new_menu(obj_t title) {
-	if (!menu_has("NSMenu", "initWithTitle:")) return 0;
-	obj_t allocated = ((obj_t (*)(void *, void *))objc_msgSend)(objc_getClass("NSMenu"),
-	                                                            sel_registerName("alloc"));
-	if (!allocated) return 0;
-	return ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(
-	    allocated, sel_registerName("initWithTitle:"), title);
-}
-// NSEventModifierFlags from JS; without it AppKit assumes Command alone.
-static void menu_mask(obj_t row, int mask) {
-	if (!mask || !menu_responds(row, "setKeyEquivalentModifierMask:")) return;
-	((void (*)(void *, void *, long long))objc_msgSend)(
-	    row, sel_registerName("setKeyEquivalentModifierMask:"), (long long)mask);
-}
-
-// One runtime class per process, whose crustMenuSelected: IMP is the JSCallback. The
-// instance is static because -[NSMenuItem setTarget:] is unretained.
-static int menu_make_target(void) {
-	if (menu_target) return 1;
-	if (!menu_imp) return 0;
-	if (!menu_target_class) {
-		obj_t super = objc_getClass("NSObject");
-		if (!super) return 0;
-		void *cls = objc_allocateClassPair(super, "CrustMenuTarget", 0);
-		if (!cls) return 0;
-		// "v@:@" — void return, self, _cmd, one object argument.
-		if (!class_addMethod(cls, sel_registerName("crustMenuSelected:"), menu_imp, "v@:@"))
-			return 0;
-		objc_registerClassPair(cls);
-		menu_target_class = cls;
-	}
-	obj_t allocated = ((obj_t (*)(void *, void *))objc_msgSend)(menu_target_class,
-	                                                            sel_registerName("alloc"));
-	if (!allocated || !menu_responds(allocated, "init")) return 0;
-	menu_target = ((obj_t (*)(void *, void *))objc_msgSend)(allocated, sel_registerName("init"));
-	return menu_target != 0;
-}
-
-int menu_api_target(void *imp) {
-	if (!imp) return 0;
-	menu_imp = imp;
-	return menu_make_target();
-}
-
-// A new menu on top of the stack. An abandoned build is dropped here rather than
-// tracked: only the next begin can reuse the stack.
+// A new menu on top of the stack. A previous build is balanced here, not abandoned: AppKit keeps
+// whatever was installed, and every menu still on the stack is one +1 reference crust owns.
 int menu_api_begin(void) {
+	for (int i = 0; i < menu_depth; i++) menu_release(menu_stack[i]);
 	menu_depth = 0;
 	if (!menu_make_target()) return 0;
 	obj_t title = menu_nsstring("", 0);
-	obj_t menu = title ? menu_new_menu(title) : 0;
+	if (!title) return 0;
+	obj_t menu = menu_new_menu(title);
+	// NSMenu copies the title; the new menu keeps our +1 until close, install or replace.
+	menu_release(title);
 	if (!menu) return 0;
 	menu_stack[0] = menu;
 	menu_depth = 1;
@@ -126,10 +30,18 @@ int menu_api_item(const char *label, long long len, const char *key, long long k
 	if (!menu_has("NSMenuItem", "setTarget:") || !menu_has("NSMenuItem", "setTag:")) return 0;
 	obj_t title = menu_nsstring(label, len);
 	obj_t equivalent = menu_nsstring(key, keylen);
-	if (!title || !equivalent) return 0;
+	if (!title || !equivalent) {
+		menu_release(title);
+		menu_release(equivalent);
+		return 0;
+	}
 	obj_t row = ((obj_t (*)(void *, void *, obj_t, obj_t, obj_t))objc_msgSend)(
 	    menu, sel_registerName("addItemWithTitle:action:keyEquivalent:"), title,
 	    sel_registerName("crustMenuSelected:"), equivalent);
+	// The row copies both strings. It is +0: -addItemWithTitle:… created and kept it, so only the
+	// two strings crust built with alloc/init need balancing here.
+	menu_release(title);
+	menu_release(equivalent);
 	if (!row || !menu_responds(row, "setTarget:")) return 0;
 	((void (*)(void *, void *, obj_t))objc_msgSend)(row, sel_registerName("setTarget:"),
 	                                                menu_target);
@@ -148,11 +60,19 @@ int menu_api_submenu(const char *label, long long len, const char *key, long lon
 	if (!menu_has("NSMenu", "setSubmenu:forItem:")) return 0;
 	obj_t title = menu_nsstring(label, len);
 	obj_t equivalent = menu_nsstring(key, keylen);
-	if (!title || !equivalent) return 0;
+	if (!title || !equivalent) {
+		menu_release(title);
+		menu_release(equivalent);
+		return 0;
+	}
 	obj_t row = ((obj_t (*)(void *, void *, obj_t, obj_t, obj_t))objc_msgSend)(
 	    menu, sel_registerName("addItemWithTitle:action:keyEquivalent:"), title, (obj_t)0,
 	    equivalent);
 	obj_t submenu = row ? menu_new_menu(title) : 0;
+	// Both the row and the new submenu copied their title; our +1 strings end here. The submenu
+	// keeps its own +1 on the stack until close, install or replace.
+	menu_release(title);
+	menu_release(equivalent);
 	if (!submenu) return 0;
 	((void (*)(void *, void *, obj_t, obj_t))objc_msgSend)(
 	    menu, sel_registerName("setSubmenu:forItem:"), submenu, row);
@@ -179,6 +99,9 @@ int menu_api_separator(void) {
 int menu_api_close(void) {
 	if (menu_depth < 2) return 0;
 	menu_depth--;
+	// The parent row keeps the submenu alive; our +1 ends when its children are closed.
+	menu_release(menu_stack[menu_depth]);
+	menu_stack[menu_depth] = 0;
 	return 1;
 }
 
@@ -189,6 +112,9 @@ int menu_api_install(void) {
 	if (!app || !menu_responds(app, "setMainMenu:")) return 0;
 	((void (*)(void *, void *, obj_t))objc_msgSend)(app, sel_registerName("setMainMenu:"),
 	                                                menu_stack[0]);
+	// NSApplication retains the root (and its rows retain their submenus); drop every +1 crust
+	// still owns after the install so a later begin can rebuild from a clean stack.
+	for (int i = 0; i < menu_depth; i++) menu_release(menu_stack[i]);
 	menu_depth = 0;
 	return 1;
 }

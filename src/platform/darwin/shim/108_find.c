@@ -44,6 +44,13 @@ static find_t find_nsstring(const char *bytes, long long length) {
 	    4LL);
 }
 
+// The one ownership rule for this unit: +1 objects built here are balanced by exactly one
+// -release after the WebKit send that copies them. Never hand a Cocoa object to free(): Bun owns
+// the C allocator here. Measured 2026-11-25: every search leaked its NSString and its config.
+static void find_release(find_t object) {
+	if (object) ((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // Runs on the main thread when WebKit has searched. `-matchFound` is a BOOL, read as one
 // byte because it arrives in w0 that way. The id names the request, so a completion from a
 // superseded search is discarded by the caller instead of answering the newer one.
@@ -94,10 +101,16 @@ int crust_find_search(void *web, const char *bytes, long long length, int backwa
 	text = find_nsstring(bytes, length);
 	if (!text) return 2;
 	config = find_config(backwards, case_sensitive);
-	if (!config) return 2;
+	if (!config) {
+		find_release(text);
+		return 2;
+	}
 	((void (*)(void *, void *, find_t, find_t, void *))objc_msgSend)(
 	    web, sel_registerName("findString:withConfiguration:completionHandler:"), text, config,
 	    block);
+	// WebKit copies the query and the configuration; our +1 objects end after the send.
+	find_release(text);
+	find_release(config);
 	return 0;
 }
 

@@ -37,12 +37,21 @@ int tray_set_title(obj_t item, const char *bytes, long long len) {
 	if (tray_has_instance("NSStatusItem", "setTitle:")) {
 		((void (*)(void *, void *, obj_t))objc_msgSend)(item, sel_registerName("setTitle:"),
 		                                                title);
+		tray_release(title);
 		return 1;
 	}
-	if (!tray_has_instance("NSStatusItem", "button")) return 0;
+	if (!tray_has_instance("NSStatusItem", "button")) {
+		tray_release(title);
+		return 0;
+	}
 	obj_t button = ((obj_t (*)(void *, void *))objc_msgSend)(item, sel_registerName("button"));
-	if (!button || !tray_responds(button, "setTitle:")) return 0;
+	if (!button || !tray_responds(button, "setTitle:")) {
+		tray_release(title);
+		return 0;
+	}
 	((void (*)(void *, void *, obj_t))objc_msgSend)(button, sel_registerName("setTitle:"), title);
+	// AppKit copies the title; our +1 ends on every path.
+	tray_release(title);
 	return 1;
 }
 
@@ -104,12 +113,20 @@ int tray_set_tooltip(obj_t item, const char *bytes, long long len) {
 	if (tray_responds(item, "setToolTip:")) {
 		((void (*)(void *, void *, obj_t))objc_msgSend)(item, sel_registerName("setToolTip:"),
 		                                                text);
+		tray_release(text);
 		return 1;
 	}
-	if (!tray_responds(item, "button")) return 0;
+	if (!tray_responds(item, "button")) {
+		tray_release(text);
+		return 0;
+	}
 	obj_t button = ((obj_t (*)(void *, void *))objc_msgSend)(item, sel_registerName("button"));
-	if (!button || !tray_responds(button, "setToolTip:")) return 0;
+	if (!button || !tray_responds(button, "setToolTip:")) {
+		tray_release(text);
+		return 0;
+	}
 	((void (*)(void *, void *, obj_t))objc_msgSend)(button, sel_registerName("setToolTip:"), text);
+	tray_release(text);
 	return 1;
 }
 
