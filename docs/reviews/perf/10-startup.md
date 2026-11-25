@@ -126,7 +126,13 @@ the 635 ms is now explained rather than hidden behind "startup".
 
 ## Gates
 
-Pending — filled when the gate run finishes.
+| Command | Result |
+|---|---|
+| `bun check` | PASS, exit 0 (1,274 files) |
+| `bun run test` | PASS, exit 0 — 2990 pass / 0 fail |
+| `bun run test:no-skips` | PASS, exit 0 — 2990 pass / 0 fail, no unapproved skips |
+| `bun run check:lines` | PASS, exit 0 |
+| `bun run e2e:single` | PASS, exit 0 — 27/27 assertions |
 
 ## Reproduce
 
