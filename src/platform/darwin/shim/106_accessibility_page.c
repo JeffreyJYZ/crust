@@ -32,7 +32,7 @@ extern int AXUIElementCopyAttributeValue(ax_t element, ax_t attribute, ax_t *val
 extern int AXUIElementSetAttributeValue(ax_t element, ax_t attribute, ax_t value);
 extern ax_t kCFBooleanTrue;
 extern void NSAccessibilityPostNotificationWithUserInfo(ax_t element, ax_t notification,
-                                                       ax_t user_info);
+                                                        ax_t user_info);
 extern int getpid(void);
 
 #define AX_OK 0
@@ -60,6 +60,15 @@ static obj_t ax_nsstring(const char *text) {
 	return ((obj_t (*)(void *, void *, const char *, unsigned long, long long))objc_msgSend)(
 	    allocated, sel_registerName("initWithBytes:length:encoding:"), text,
 	    (unsigned long)ax_len(text), 4LL);
+}
+
+// The one ownership rule for this unit: a +1 NSString from ax_nsstring is balanced by exactly one
+// -release after CFDictionaryCreate or -setAccessibilityLabel: copies/retains it. CF objects use
+// CFRelease and are already balanced; these are Objective-C objects and need their own teardown.
+// Never free() a Cocoa object — Bun owns the C allocator here. Measured 2026-11-25: announcements
+// and title sets each leaked one string.
+static void ax_release_objc(obj_t object) {
+	if (object) ((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
 }
 
 static const char *ax_utf8(obj_t string) {
@@ -112,7 +121,10 @@ int crust_ax_announce(const char *text, int assertive) {
 	// NSAccessibilityPriorityHigh = 90, NSAccessibilityPriorityMedium = 50.
 	obj_t priority = ((obj_t (*)(void *, void *, long long))objc_msgSend)(
 	    objc_getClass("NSNumber"), sel_registerName("numberWithInteger:"), assertive ? 90LL : 50LL);
-	if (!priority) return 0;
+	if (!priority) {
+		ax_release_objc(message);
+		return 0;
+	}
 	ax_t keys[2];
 	ax_t values[2];
 	keys[0] = __CFStringMakeConstantString("AXAnnouncement");
@@ -120,6 +132,9 @@ int crust_ax_announce(const char *text, int assertive) {
 	keys[1] = __CFStringMakeConstantString("AXPriority");
 	values[1] = priority;
 	ax_t info = CFDictionaryCreate(0, (const void **)keys, (const void **)values, 2, 0, 0);
+	// The dictionary retains its values; our +1 message ends here on both the success and the
+	// nil-dictionary path. priority is +0 from numberWithInteger: and stays with the pool.
+	ax_release_objc(message);
 	if (!info) return 0;
 	ax_t app = AXUIElementCreateApplication(getpid());
 	if (!app) {
@@ -143,53 +158,6 @@ int crust_ax_title(const char *text, const char *label) {
 	if (!name) return 0;
 	((void (*)(void *, void *, obj_t))objc_msgSend)(window,
 	                                                sel_registerName("setAccessibilityLabel:"), name);
-	return 1;
-}
-
-// Move assistive focus to that window: set AXFocusedWindow on the app and AXFocused on the matching AX
-// window element, then post both changes, which is what makes a screen reader actually move rather than
-// only record the intent. The AX element is matched by window number, the one identity an NSWindow and
-// its AXUIElement both carry.
-int crust_ax_focus(const char *label) {
-	obj_t window = ax_window(label);
-	if (!window) return 0;
-	ax_t app = AXUIElementCreateApplication(getpid());
-	if (!app) return 0;
-	ax_t list = 0;
-	if (AXUIElementCopyAttributeValue(app, __CFStringMakeConstantString("AXWindows"), &list) != AX_OK ||
-	    !list) {
-		CFRelease(app);
-		return 0;
-	}
-	long long wanted = ((long long (*)(void *, void *))objc_msgSend)(window,
-	                                                                sel_registerName("windowNumber"));
-	ax_t target = 0;
-	long n = CFArrayGetCount(list);
-	for (long i = 0; i < n && !target; i++) {
-		ax_t element = CFArrayGetValueAtIndex(list, i);
-		ax_t number_value = 0;
-		if (AXUIElementCopyAttributeValue(element, __CFStringMakeConstantString("AXWindowNumber"),
-		                                  &number_value) != AX_OK ||
-		    !number_value)
-			continue;
-		long long candidate = ((long long (*)(void *, void *))objc_msgSend)(
-		    number_value, sel_registerName("longLongValue"));
-		CFRelease(number_value);
-		if (candidate == wanted) target = element;
-	}
-	if (!target) {
-		CFRelease(list);
-		CFRelease(app);
-		return 0;
-	}
-	AXUIElementSetAttributeValue(app, __CFStringMakeConstantString("AXFocusedWindow"), target);
-	AXUIElementSetAttributeValue(target, __CFStringMakeConstantString("AXFocused"), kCFBooleanTrue);
-	AXUIElementSetAttributeValue(target, __CFStringMakeConstantString("AXMain"), kCFBooleanTrue);
-	NSAccessibilityPostNotificationWithUserInfo(
-	    app, __CFStringMakeConstantString("AXFocusedWindowChanged"), 0);
-	NSAccessibilityPostNotificationWithUserInfo(
-	    target, __CFStringMakeConstantString("AXFocusedUIElementChanged"), 0);
-	CFRelease(list);
-	CFRelease(app);
+	ax_release_objc(name);
 	return 1;
 }
