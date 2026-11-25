@@ -21,7 +21,9 @@ async function armKeystroke(n) {
 	for (let i = 0; i < n; i += 1) {
 		glyph.textContent = "";
 		input.value = "";
-		await waitFrame();
+		// A timer, not rAF: a background webview may suspend its frame callbacks,
+		// and an arm must never hang on a frame that will not arrive.
+		await sleep(25);
 		const baseline = await capture();
 		const key = String.fromCharCode(65 + (i % 26));
 		const t0 = performance.now();
@@ -78,17 +80,21 @@ async function armScroll(ms) {
 	let frames = 0;
 	let last = 0;
 	const start = performance.now();
-	await new Promise((resolve) => {
-		const tick = (now) => {
-			if (last !== 0) deltas.push(now - last);
-			last = now;
-			frames += 1;
-			list.scrollTop += 7;
-			if (performance.now() - start < ms) requestAnimationFrame(tick);
-			else resolve(undefined);
-		};
-		requestAnimationFrame(tick);
-	});
+	await Promise.race([
+		new Promise((resolve) => {
+			const tick = (now) => {
+				if (last !== 0) deltas.push(now - last);
+				last = now;
+				frames += 1;
+				list.scrollTop += 7;
+				if (performance.now() - start < ms) requestAnimationFrame(tick);
+				else resolve(undefined);
+			};
+			requestAnimationFrame(tick);
+		}),
+		// A suspended webview draws no frames; never let that hang the run.
+		sleep(ms + 1500),
+	]);
 	const durationMs = performance.now() - start;
 	const after = await capture();
 	return {
@@ -176,7 +182,7 @@ async function armResize(steps) {
 		const width = 420 + (i % 2 === 0 ? 60 : 0);
 		await window.crust.invoke("window", "setSize", { label: "main", width, height: 320 });
 		paintCost.push(performance.now() - t);
-		await waitFrame();
+		await sleep(25);
 	}
 	running = false;
 	return {

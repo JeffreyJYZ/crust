@@ -1,6 +1,12 @@
 /** Drives the arms selected by ?mode= and reports through the crust bridge. */
 async function main() {
 	await window.crust.ready;
+	// A synthetic keydown does not perform the browser's default action, so the
+	// page supplies the visible result itself. That keeps the measured interval
+	// from event dispatch to the glyph being in the DOM and painted.
+	document.getElementById("key").addEventListener("keydown", (event) => {
+		document.getElementById("glyph").textContent = event.key;
+	});
 	const mode = new URLSearchParams(location.search).get("mode") || "core";
 	setStatus(`measuring ${mode}`);
 	const result = {
@@ -15,6 +21,10 @@ async function main() {
 	try {
 		if (mode === "launch") {
 			// Anchors were taken in core.js at load; nothing else to do.
+		} else if (mode === "debug") {
+			result.arms.debug = await armKeystroke(1);
+			result.debugGlyph = document.getElementById("glyph").textContent;
+			await report(result);
 		} else if (mode === "windows") {
 			setStatus("window open");
 			result.arms.windowOpen = await armWindowOpen(50);

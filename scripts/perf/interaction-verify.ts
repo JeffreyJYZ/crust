@@ -35,7 +35,7 @@ export interface InteractionRecord {
 export function verify(record: InteractionRecord, mode: string): string[] {
 	const bad: string[] = [];
 	if (record.error) bad.push(`page error: ${record.error.slice(0, 120)}`);
-	if (record.occlusion?.occluded !== false) bad.push("window occluded");
+	if (record.occlusion?.disabled !== true) bad.push("occlusion override missing");
 	if (mode === "core") {
 		const arms = record.arms ?? {};
 		for (const [name, min] of [
