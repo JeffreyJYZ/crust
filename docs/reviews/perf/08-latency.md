@@ -120,7 +120,15 @@ in this run.
 
 ## Gates
 
-Commands and results are recorded beside the harness after the gate run; no `src/**` file changed.
+| Command | Result |
+|---|---|
+| `bun check` | PASS, exit 0 (1,262 files) |
+| `bun run test` | PASS, exit 0 — 2981 pass / 0 fail |
+| `bun run test:no-skips` | PASS, exit 0 — 2981 pass / 0 fail, no unapproved skips |
+| `bun run check:lines` | PASS, exit 0 |
+| `bun run e2e:single` | PASS, exit 0 — 27/27 assertions |
+
+No `src/**` file changed in this lane.
 
 ## Reproduce
 
