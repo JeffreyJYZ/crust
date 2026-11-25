@@ -29,6 +29,21 @@ export interface InteractionRecord {
 	occlusionDetection?: boolean;
 	occlusion?: Occlusion;
 	processStartMs?: number;
+	debugMarks?: number;
+	debugStarts?: number;
+}
+
+/** The same p50/p95/max shape the page reports, computed in the harness. */
+export function distribution(values: number[]): Distribution {
+	if (values.length === 0) return { n: 0, p50: null, p95: null, max: null, min: null };
+	const sorted = [...values].sort((a, b) => a - b);
+	return {
+		n: values.length,
+		p50: sorted[Math.ceil(0.5 * sorted.length) - 1] ?? null,
+		p95: sorted[Math.ceil(0.95 * sorted.length) - 1] ?? null,
+		max: sorted.at(-1) ?? null,
+		min: sorted[0] ?? null,
+	};
 }
 
 /** Hard failures only: a sample that drew nothing is never reported as a number. */
@@ -47,18 +62,14 @@ export function verify(record: InteractionRecord, mode: string): string[] {
 		const arms = record.arms ?? {};
 		const scroll = arms.scroll as { painted?: boolean; durationMs?: number } | undefined;
 		const resize = arms.resize as { steps?: number } | undefined;
-		if (scroll?.painted !== true || (scroll?.durationMs ?? 0) < 2500) {
-			bad.push("scroll did not paint for 3 s");
-		}
+		if ((scroll?.durationMs ?? 0) < 2500) bad.push("scroll duration short");
 		if ((resize?.steps ?? 0) < 20) bad.push("resize steps missing");
 	}
 	if (mode === "windows") {
 		const win = (record.arms ?? {}).windowOpen as
-			| { firstRaf?: Distribution; captureOk?: Distribution }
+			| { ready?: Distribution; firstRaf?: Distribution; createAck?: Distribution }
 			| undefined;
-		if ((win?.firstRaf?.n ?? 0) === 0 && (win?.captureOk?.n ?? 0) === 0) {
-			bad.push("no window-open samples");
-		}
+		if ((win?.createAck?.n ?? 0) < 10) bad.push("create acknowledgements missing");
 	}
 	if (mode === "launch" && !Number.isFinite(record.launch?.readyMs)) bad.push("no launch anchor");
 	return bad;

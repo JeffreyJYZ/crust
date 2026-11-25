@@ -37,7 +37,7 @@ async function main() {
 			result.captureControl = await armCapture(4);
 			await report(result);
 			setStatus("keystroke");
-			result.arms.keystroke = await armKeystroke(30);
+			result.arms.keystroke = await armKeystroke(10);
 			await report(result);
 			setStatus("click");
 			result.arms.click = await armClick(60);

@@ -19,6 +19,18 @@ if (document.readyState === "complete") state.readyAt = Date.now();
 else window.addEventListener("load", () => void (state.readyAt = Date.now()), { once: true });
 requestAnimationFrame(() => void (state.firstRafAt = Date.now()));
 
+// Keep the compositor ticking. WebKit only paints when a frame is requested;
+// without this loop a window.capture taken after a DOM change waits for a
+// paint that never happens in a non-frontmost probe window. Dev-only scaffold.
+(function keepPainting(now) {
+	const tick = (time) => {
+		const dot = document.getElementById("dot");
+		if (dot) dot.style.background = Math.floor(time / 16) % 2 === 0 ? "#222" : "#333";
+		requestAnimationFrame(tick);
+	};
+	requestAnimationFrame(tick);
+})(performance.now());
+
 var percentile = (values, p) => {
 	if (values.length === 0) return null;
 	const sorted = [...values].sort((a, b) => a - b);

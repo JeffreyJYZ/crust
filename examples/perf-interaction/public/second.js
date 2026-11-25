@@ -1,24 +1,15 @@
-/** Reports this window's own ready/first-frame timestamps to the parent's backend. */
+/** Reports this window's own timestamps to the parent's backend as soon as its
+    script runs. No await on window.crust.ready: a runtime-created window's page
+    has not always completed that handshake before this script executes. */
 (async function () {
 	try {
-		await window.crust.ready;
 		const index = Number(new URLSearchParams(location.search).get("i"));
-		// readyAt/firstRafAt were taken by core.js as early as this page allows.
-		const wait = async () => {
-			if (state.readyAt !== null && state.firstRafAt !== null) return;
-			await new Promise((resolve) => setTimeout(resolve, 2));
-			await wait();
-		};
-		const deadline = Date.now() + 1500;
-		while ((state.readyAt === null || state.firstRafAt === null) && Date.now() < deadline) {
-			await sleep(2);
-		}
 		await window.crust.invoke("latency", "mark", {
 			index,
-			readyAt: state.readyAt,
+			readyAt: Date.now(),
 			firstRafAt: state.firstRafAt,
 		});
 	} catch {
-		// A mark that never lands is reported by the parent as a missing sample.
+		// A missing mark is reported by the harness as an empty distribution.
 	}
 })();

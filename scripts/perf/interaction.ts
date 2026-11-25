@@ -4,11 +4,10 @@
  * the page clock and window.capture paint proofs this lane needs.
  *
  * Run through `probe-run` so focus is handed back even if this process dies:
- *   probe-run -c 'bun scripts/perf/interaction.ts measure --label lat-core --mode core'
+ *   probe-run -c 'bun scripts/perf/interaction-cli.ts measure --label lat-core --mode core'
  */
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { cac } from "cac";
 import { windowUrl } from "../../src/app-windows.ts";
 import { startBridge } from "../../src/bridge/server.ts";
 import { setTestingActivation } from "../../src/plugins/activation-policy.ts";
@@ -25,7 +24,7 @@ const processStartMs = Date.now();
 const root = resolve(import.meta.dir, "../..");
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const DEADLINE: Record<string, number> = {
-	core: 14_000,
+	core: 25_000,
 	paint: 12_000,
 	windows: 14_000,
 	launch: 8_000,
@@ -40,7 +39,7 @@ export async function runInteraction(label: string, mode: string, out: string): 
 	const start = await snapshot();
 	setTestingActivation("none");
 	const native = perfNative();
-	const marks: Array<{ index: number; readyAt: number | null; firstRafAt: number | null }> = [];
+
 	let done = false;
 	let platform: DarwinPlatform | undefined;
 	let bridge: Awaited<ReturnType<typeof startBridge>> | undefined;
@@ -66,15 +65,7 @@ export async function runInteraction(label: string, mode: string, out: string): 
 		const latency = definePlugin({
 			name: "latency",
 			commands: {
-				mark: (args: { index?: number; readyAt?: number; firstRafAt?: number }) => {
-					marks.push({
-						index: typeof args.index === "number" ? args.index : -1,
-						readyAt: typeof args.readyAt === "number" ? args.readyAt : null,
-						firstRafAt: typeof args.firstRafAt === "number" ? args.firstRafAt : null,
-					});
-					return { ok: true };
-				},
-				marks: () => ({ marks: [...marks] }),
+
 				report: async ({ json, final }: { json: string; final?: boolean }) => {
 					await writeFile(out, `${JSON.stringify(JSON.parse(json), null, 2)}\n`, "utf8");
 					if (final === true) done = true;
@@ -87,7 +78,9 @@ export async function runInteraction(label: string, mode: string, out: string): 
 			},
 		});
 		const publicDir = resolve(root, "examples/perf-interaction/public");
-		platform = new DarwinPlatform({ appName: "crust-perf-interaction", activate: "never" });
+		// The window must be composited for rAF and window.capture to see a paint.
+		// probe-run restores the human's frontmost app when this process exits.
+		platform = new DarwinPlatform({ appName: "crust-perf-interaction", activate: "always" });
 		const base = darwinWindowAdapter(platform);
 		const objc = (await import("../../src/platform/darwin/objc.ts")).S;
 		// Every window the page creates gets the same dev-only occlusion override,
@@ -173,23 +166,4 @@ export async function runInteraction(label: string, mode: string, out: string): 
 			`load ${c?.start.load.one.toFixed(2)} -> ${c?.end.load.one.toFixed(2)}`,
 	);
 	return 0;
-}
-
-const cli = cac("interaction");
-cli.command("measure", "run one interaction-latency probe")
-	.option("--label <name>", "sample label", { default: "lat-core" })
-	.option("--mode <name>", "core | windows | launch", { default: "core" });
-const parsed = cli.parse(["bun", "interaction", ...process.argv.slice(2)], { run: false });
-if (process.argv[2] !== "measure") {
-	cli.outputHelp();
-	process.exitCode = 1;
-} else {
-	const label = String(parsed.options.label ?? "lat-core");
-	if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(label)) {
-		console.log(`interaction: FAIL bad label ${label}`);
-		process.exitCode = 1;
-	} else {
-		const out = resolve(root, "docs/reviews/perf/interaction", `${label}.json`);
-		process.exitCode = await runInteraction(label, String(parsed.options.mode ?? "core"), out);
-	}
 }

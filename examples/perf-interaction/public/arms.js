@@ -23,10 +23,12 @@ async function armKeystroke(n) {
 	const paintProof = [];
 	const polls = [];
 	for (let i = 0; i < n; i += 1) {
+		if (i < 3 && state.result) await report({ ...state.result, progress: { entering: i + 1 } });
 		glyph.textContent = "";
 		input.value = "";
 		await sleep(15);
 		const baseline = await capture();
+		if (i < 3 && state.result) await report({ ...state.result, progress: { baseline: i + 1 } });
 		const t0 = performance.now();
 		input.dispatchEvent(new KeyboardEvent("keydown", { key: String.fromCharCode(65 + (i % 26)), bubbles: true }));
 		domTimes.push(performance.now() - t0);
@@ -41,7 +43,7 @@ async function armKeystroke(n) {
 		}
 		polls.push(count);
 		paintProof.push(performance.now() - t0);
-		if (i % 10 === 9 && state.result) {
+		if (state.result) {
 			await report({ ...state.result, progress: { keystroke: i + 1, lastMs: paintProof[i] } });
 		}
 	}
