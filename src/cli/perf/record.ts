@@ -3,8 +3,10 @@
  * no frames is a failure with a reason — never a JSON file that reads as a fast or slow app.
  */
 
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { mkdir, writeFile, rm } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { Collector } from "@/perf";
 import { buildSample, type PerfSample } from "@/perf/sample.ts";
 import { appRoot } from "./app-root.ts";
@@ -23,16 +25,21 @@ export interface RecordArgs {
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 async function pageSamplerSource(): Promise<string> {
-	const result = await Bun.build({
-		entrypoints: [resolve(import.meta.dir, "page-sampler.ts")],
-		target: "browser",
-		format: "iife",
-		write: false,
-	});
-	if (!result.success) throw new Error(`page sampler build failed: ${result.logs.join("\n")}`);
-	const output = result.outputs[0];
-	if (output === undefined) throw new Error("page sampler build emitted nothing");
-	return await output.text();
+	const dir = mkdtempSync(join(tmpdir(), "crust-perf-sampler-"));
+	try {
+		const result = await Bun.build({
+			entrypoints: [resolve(import.meta.dir, "page-sampler.ts")],
+			outdir: dir,
+			target: "browser",
+			format: "iife",
+		});
+		if (!result.success) throw new Error(`page sampler build failed: ${result.logs.join("\n")}`);
+		const output = result.outputs[0];
+		if (output === undefined) throw new Error("page sampler build emitted nothing");
+		return readFileSync(output.path, "utf8");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
 }
 
 async function waitForFirstFrame(collector: Collector, timeoutMs = 3000): Promise<boolean> {
