@@ -14,6 +14,7 @@ import {
 	CONTENT_WORLD_SOURCE,
 	PAGE_BRIDGE_SOURCE,
 } from "../../src/platform/darwin/content-world-source.ts";
+import { ARMS, PAGE } from "./startup-bare-arms.ts";
 import { runConditions, snapshot } from "./conditions.ts";
 import { bareNative } from "./startup-bare-native.ts";
 
@@ -27,35 +28,8 @@ mark("firstLine");
 
 const root = resolve(import.meta.dir, "../..");
 const samples = resolve(root, "docs/reviews/perf/startup");
-const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>crust bare probe</title></head>
-<body><script>requestAnimationFrame(function(){document.title="DONE";});</script></body></html>`;
-/** Diagnostic: title set synchronously proves the document loaded without rAF. */
-const PAGE_SYNC = `<!doctype html><html><head><meta charset="utf-8"><title>crust bare probe</title></head>
-<body><script>document.title="DONE";</script></body></html>`;
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const cstr = (text: string): Uint8Array => new TextEncoder().encode(`${text}\0`);
-
-interface Arm {
-	flags: number;
-	bridge: boolean;
-	load: "html" | "url";
-	/** Start the bridge only after first paint: the deferral experiment. */
-	after?: boolean;
-}
-
-const ARMS: Record<string, Arm> = {
-	"bare-sync": { flags: 0, bridge: false, load: "html" },
-	"bare-inline": { flags: 0, bridge: false, load: "html" },
-	"bare-activation": { flags: 16, bridge: false, load: "html" },
-	"bare-config": { flags: 16, bridge: false, load: "html" },
-	"bare-scripts": { flags: 18, bridge: false, load: "html" },
-	"bare-scheme": { flags: 26, bridge: false, load: "html" },
-	"bare-pool": { flags: 27, bridge: false, load: "html" },
-	"bare-bridge": { flags: 0, bridge: true, load: "html" },
-	"bare-http": { flags: 8, bridge: true, load: "url" },
-	"bare-no-bridge": { flags: 0, bridge: false, load: "url" },
-	"bare-deferred": { flags: 0, bridge: false, load: "html", after: true },
-};
 
 export async function measure(armName: string, label: string): Promise<number> {
 	const arm = ARMS[armName];
@@ -112,6 +86,10 @@ export async function measure(armName: string, label: string): Promise<number> {
 		);
 		if (!web) throw new Error("bare_create returned null");
 		mark("windowCreated");
+		if (arm.deferBeforeLoad && bridge === undefined) {
+			openBridge();
+			mark("bridgeDone");
+		}
 		if (arm.load === "html") {
 			if (armName === "bare-sync") native.bare_load_sync();
 			else native.bare_load_html(cstr(PAGE));
