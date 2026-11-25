@@ -39,6 +39,19 @@ const char *shim_name_of_class(void *cls) {
 
 void *shim_instance_method(void *cls, obj_t sel) { return class_getInstanceMethod(cls, sel); }
 
+// The one ownership rule for the whole shim, used by every unit that builds a Cocoa object:
+// -alloc/-init/-new and any convenience factory whose result is kept past a pump tick are +1 and
+// must be balanced by exactly one -release when the last use is done. A +0 convenience result used
+// inside one expression is left to the pool the pump drains each tick. Never hand a Cocoa object to
+// free(): Bun owns the C allocator here, and a Cocoa object needs its own teardown.
+// Measured 2026-11-25: the cached WKContentWorld and the find/user-script strings had no balance.
+static void shim_retain(obj_t object) {
+	if (object) ((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("retain"));
+}
+static void shim_release(obj_t object) {
+	if (object) ((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // [obj respondsToSelector:sel] — the only existence test that is safe on an
 // instance, and the honest one on a class object.
 int shim_responds(obj_t obj, obj_t candidate) {

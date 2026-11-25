@@ -10,18 +10,34 @@
 // same name, and a second distinct world would give a page two bridges with two different tokens.
 static obj_t content_world = 0;
 
+// One assignment point, so the +1 we own is balanced whenever the cache is replaced. Retain before
+// releasing the old value: storing the same world twice is a no-op, never a dangling pointer.
+static obj_t content_world_store(obj_t world) {
+	obj_t previous = content_world;
+	shim_retain(world);
+	content_world = world;
+	shim_release(previous);
+	return content_world;
+}
+
 obj_t shim_content_world(void) {
+	obj_t name, world;
 	if (content_world) return content_world;
 	if (!objc_getClass("WKContentWorld")) return 0;
-	obj_t name = ((obj_t (*)(void *, void *, const char *, unsigned long,
-	                         long long))objc_msgSend)(
+	name = ((obj_t (*)(void *, void *, const char *, unsigned long,
+	                   long long))objc_msgSend)(
 	    ((obj_t (*)(void *, void *))objc_msgSend)(objc_getClass("NSString"),
 	                                              sel_registerName("alloc")),
 	    sel_registerName("initWithBytes:length:encoding:"), "crust", (unsigned long)5, 4LL);
 	if (!name) return 0;
-	content_world = ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(
+	world = ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(
 	    objc_getClass("WKContentWorld"), sel_registerName("worldWithName:"), name);
-	return content_world;
+	// The factory copies the name; our +1 ends here whether or not it answered a world.
+	shim_release(name);
+	if (!world) return 0;
+	// +worldWithName: is +0/autoreleased and the pump drains its pool every tick. A cached pointer
+	// with no owning reference dangles before the next window create, so own one retain here.
+	return content_world_store(world);
 }
 
 // `world` must never be nil: `-initWithSource:…inContentWorld:` dereferences it and faults with no
@@ -64,13 +80,23 @@ int shim_webview_add_user_script(obj_t web, obj_t world, const char *source, int
 	// four-argument overload has no world and would put the token back in the page.
 	obj_t allocd = ((obj_t (*)(void *, void *))objc_msgSend)(objc_getClass("WKUserScript"),
 	                                                         sel_registerName("alloc"));
-	if (!allocd) return 0;
+	if (!allocd) {
+		shim_release(text);
+		return 0;
+	}
 	script = ((obj_t (*)(void *, void *, obj_t, long long, int, obj_t))objc_msgSend)(
 	    allocd, sel_registerName("initWithSource:injectionTime:forMainFrameOnly:inContentWorld:"),
 	    text, 0LL, main_frame_only ? 1 : 0, world);
-	if (!script) return 0;
+	if (!script) {
+		shim_release(text);
+		return 0;
+	}
 
 	((void (*)(void *, void *, obj_t))objc_msgSend)(
 	    controller, sel_registerName("addUserScript:"), script);
+	// The controller copies the script and the script copied the source, so both of our +1
+	// objects end here. Two scripts are added per window; the old code leaked a pair each time.
+	shim_release(script);
+	shim_release(text);
 	return 1;
 }
