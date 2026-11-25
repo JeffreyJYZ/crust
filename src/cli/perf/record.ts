@@ -12,7 +12,7 @@ import { buildSample, type PerfSample } from "@/perf/sample.ts";
 import { appRoot } from "./app-root.ts";
 import { headline, summaryOf } from "./format.ts";
 import { launchApp, waitForPage, type LaunchedApp } from "./launch.ts";
-import { processGate, snapshot } from "./processes.ts";
+import { processGate, recorderSnapshot } from "./processes.ts";
 import type { PerfRecordFile } from "./types.ts";
 
 export interface RecordArgs {
@@ -36,7 +36,8 @@ async function pageSamplerSource(): Promise<string> {
 		if (!result.success) throw new Error(`page sampler build failed: ${result.logs.join("\n")}`);
 		const output = result.outputs[0];
 		if (output === undefined) throw new Error("page sampler build emitted nothing");
-		return readFileSync(output.path, "utf8");
+		// The native evaluate channel has no answer for `undefined`; return a string.
+		return `${readFileSync(output.path, "utf8")}\n"crust-perf-sampler-ready";`;
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -63,11 +64,12 @@ export async function record(args: RecordArgs): Promise<number> {
 	if (!Number.isFinite(args.seconds) || args.seconds < 1) return fail("--seconds needs a positive number");
 	const seconds = Math.min(Math.floor(args.seconds), 10);
 	const out = resolve(args.out);
-	const before = await snapshot();
+	const before = await recorderSnapshot();
 	const collector = new Collector();
 	let app: LaunchedApp | undefined;
 	let samples: PerfSample[] = [];
 	let meta: PerfRecordFile["meta"] | undefined;
+	let keepAlive: ReturnType<typeof setInterval> | undefined;
 
 	try {
 		app = await launchApp(root, collector, `crust-perf-record-${process.pid}`);
@@ -76,8 +78,12 @@ export async function record(args: RecordArgs): Promise<number> {
 		if (!(await waitForFirstFrame(collector))) {
 			throw new Error("zero frames drawn — WebKit did not paint (occlusion detection must be off)");
 		}
+		// WebKit re-occludes an unfocused window on any app switch; keep the private selector live
+		// for the whole run rather than only at launch.
+		keepAlive = setInterval(() => app?.reassert(), 100);
 		for (let index = 0; index < seconds; index++) {
 			await sleep(1000);
+			app.reassert();
 			samples.push(buildSample(collector, Date.now()));
 		}
 		meta = {
@@ -87,17 +93,18 @@ export async function record(args: RecordArgs): Promise<number> {
 			occlusionState: app.occlusionState,
 			keepAwake: app.keepAwake,
 			activation: "none",
-			processesBefore: before.bunProcesses,
+			processesBefore: before.conditions.bunProcesses,
 			processesAfter: 0,
 			recordedAt: new Date().toISOString(),
 		};
 	} catch (error) {
 		return fail(error instanceof Error ? error.message : String(error));
 	} finally {
+		if (keepAlive !== undefined) clearInterval(keepAlive);
 		await app?.stop();
 	}
 
-	const after = await snapshot();
+	const after = await recorderSnapshot();
 	const gate = processGate(before, after);
 	console.error(gate.text);
 	const summary = summaryOf(samples);
@@ -109,9 +116,16 @@ export async function record(args: RecordArgs): Promise<number> {
 		console.error("crust perf record: fail — an app process outlived the run; no sample written");
 		return 1;
 	}
-	if (summary.frame.framesDrawn === 0) return fail("zero frames drawn; no sample written");
+	const previous = samples.at(-2)?.frame ?? undefined;
+	const advanced = previous === undefined || summary.frame.framesDrawn > previous.framesDrawn;
+	if (summary.frame.framesDrawn === 0 || summary.frame.fps === 0 || !advanced) {
+		return fail(
+			"renderer stopped drawing (occluded or suspended WebView); no sample written — " +
+				"a stalled run must not read as fast or slow",
+		);
+	}
 
-	meta.processesAfter = after.bunProcesses;
+	meta.processesAfter = after.conditions.bunProcesses;
 	const file: PerfRecordFile = { version: 1, meta, summary, samples };
 	await mkdir(dirname(out), { recursive: true });
 	await writeFile(out, `${JSON.stringify(file, null, 2)}\n`, "utf8");

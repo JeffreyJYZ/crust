@@ -11,22 +11,26 @@ interface PerfApi {
 }
 
 interface CrustApi {
+	invoke(plugin: string, command: string, args?: unknown): unknown;
 	perf?: PerfApi;
 }
 
 const scope = globalThis as unknown as Record<string, unknown>;
 const crust = scope.crust as CrustApi | undefined;
-if (crust === undefined || typeof crust.perf?.frameReport !== "function") {
-	throw new Error("crust perf sampler: the perf plugin is not mounted in this page");
+if (crust === undefined || typeof crust.invoke !== "function") {
+	throw new Error("crust perf sampler: the bridge client is not installed in this page");
 }
+const report: PerfApi["frameReport"] =
+	typeof crust.perf?.frameReport === "function"
+		? (frame) => crust.perf?.frameReport?.(frame)
+		: (frame) => crust.invoke("perf", "frameReport", frame);
 if (scope.__crustPerfRecorderSampler === undefined) {
-	const perf = crust.perf;
 	const sampler = createSampler();
 	sampler.start();
 	scope.__crustPerfRecorderSampler = sampler;
 	setInterval(() => {
 		const frame = sampler.frame();
-		scope.__crustPerfRecorderLastReport = perf.frameReport({
+		scope.__crustPerfRecorderLastReport = report({
 			...frame,
 			longTasks: frame.longTasks ?? 0,
 		});

@@ -19,6 +19,8 @@ export interface LaunchedApp {
 	occlusionDetectionEnabled: boolean;
 	occlusionState: number;
 	keepAwake: boolean;
+	/** Re-assert the private selectors; a transient app switch re-suspends rAF. */
+	reassert(): void;
 	evaluate(source: string): Promise<unknown>;
 	stop(): Promise<void>;
 }
@@ -85,7 +87,11 @@ export async function launchApp(root: string, collector: Collector, appName: str
 		const win = platform.nativeWindow("main");
 		if (web === undefined || win === undefined) throw new Error("recorder window has no webview");
 		const { S } = await import("@/platform/darwin/objc.ts");
-		S.vq1(win, "setCollectionBehavior:", 1);
+		const reassert = (): void => {
+			S.vq1(win, "setCollectionBehavior:", 1);
+			native.perf_occlusion(web, 0);
+		};
+		reassert();
 		const disabled = native.perf_occlusion(web, 0) === 1;
 		if (!disabled) throw new Error("private WebKit occlusion selector absent: rAF would be suspended");
 		const keepAwake = native.perf_keep_awake() === 1;
@@ -105,6 +111,7 @@ export async function launchApp(root: string, collector: Collector, appName: str
 			occlusionDetectionEnabled: !disabled,
 			occlusionState,
 			keepAwake,
+			reassert,
 			evaluate: (source: string) => adapter.evaluate("main", source),
 			stop,
 		};
@@ -121,19 +128,23 @@ export async function launchApp(root: string, collector: Collector, appName: str
 /** Wait for the bridge client and the page before injecting the frame sampler. */
 export async function waitForPage(app: LaunchedApp, timeoutMs = 6000): Promise<boolean> {
 	const deadline = performance.now() + timeoutMs;
+	let last = "no answer";
 	while (performance.now() < deadline) {
 		try {
+			app.reassert();
 			const state = await app.evaluate(
-				"JSON.stringify({ready:document.readyState,crust:typeof window.crust,perf:typeof window.crust?.perf?.frameReport})",
+				"location.href + '/' + document.readyState + '/' + typeof window.crust + '/' + typeof window.crust?.invoke",
 			);
-			if (typeof state === "string" && state.includes('"crust":"object"') && state.includes('"perf":"function"')) {
+			last = typeof state === "string" ? state : String(state);
+			if (last.endsWith("/object/function")) {
 				await sleep(100);
 				return true;
 			}
-		} catch {
-			// A window created this instant has not bound the bridge yet.
+		} catch (error) {
+			last = error instanceof Error ? error.message : String(error);
 		}
 		await sleep(200);
 	}
+	console.error(`crust perf record: page wait ended with ${last}`);
 	return false;
 }
