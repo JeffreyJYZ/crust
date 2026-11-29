@@ -320,6 +320,14 @@ Linux build imports `crust/native/linux` and carries no AppKit or Win32 code. Th
 
 `crust sign`, `crust dmg` and `crust notarize` are gone — each prints `crust: unknown command "<verb>"`. Use the `crust build` stages in order: build → ad-hoc sign → `--sign` → `--notarize` → `--dmg`. `--notarize` needs `--sign`; the dmg is built from the stapled app and is not itself notarized.
 
+## Signing, and where it stops
+
+`crust build --sign` seals a hardened-runtime signature with whatever identity `CRUST_SIGNING_IDENTITY` names. Measured on disk with an Apple Development certificate: `flags=0x10000(runtime)` and a passing `codesign --verify --strict --deep`. The entitlement pair is conditional — an app shipping a prebuilt shim gets `allow-jit` only; an app compiling the shim at launch also gets `allow-unsigned-executable-memory`.
+
+That proves the signature and the entitlements, not that the app opens on another Mac. An Apple Development certificate signs for development, not for distribution. Distribution needs a **Developer ID Application** identity plus a notarised ticket; neither ships with crust, and notarisation needs a `notarytool` keychain profile made with `xcrun notarytool store-credentials`. Without both, a recipient's Gatekeeper refuses the bundle exactly as it refuses an ad-hoc build.
+
+**One line:** a build that stays on your machine is fine with an Apple Development identity or an ad-hoc signature; a build you hand to someone else needs `CRUST_SIGNING_IDENTITY` set to a *Developer ID Application* identity, a notarisation submission (`crust build --sign --notarize`, with a `notarytool` profile), and a stapled ticket.
+
 ## Performance
 
 `perf` is an **opt-in plugin**, so it is absent from the namespace table above: an app adds it to its
