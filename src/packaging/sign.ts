@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hardenedEntitlements } from "./entitlements";
 import { runOrThrow } from "./exec";
+import { bundledNativeLibraries } from "./native";
 
 export * from "./entitlements.ts";
 export * from "./reality.ts";
@@ -43,6 +44,16 @@ export interface SignOptions {
 	 * leave this unset and keep their byte-identical argv.
 	 */
 	sidecars?: readonly string[];
+	/**
+	 * Bundled prebuilt shims. Detected from `Contents/Frameworks` when omitted, so a
+	 * caller that assembles the bundle does not have to thread paths through here.
+	 */
+	nativeLibraries?: readonly string[];
+	/**
+	 * Whether the app will compile its shim at launch. Derived from the detected
+	 * libraries by default; an explicit value lets a caller state the path it chose.
+	 */
+	compiledAtLaunch?: boolean;
 	/** Defaults to `runOrThrow`; a test passes a recorder. */
 	exec?: SignExec;
 }
@@ -87,11 +98,13 @@ export function signCommand(
 }
 
 /**
- * Sign `sidecars` first, deepest first, then seal `appPath`. `--force` replaces the ad-hoc
+ * Sign nested code first, deepest first, then seal `appPath`. `--force` replaces the ad-hoc
  * signatures the plain build already applied: codesign does not re-sign nested code that is
- * already signed, so leaving a sidecar ad-hoc makes notarization reject the whole bundle.
- * One invocation per artefact — codesign rewrites the Mach-O in place, so nothing may hold a
- * file open across its signature.
+ * already signed, so leaving a sidecar or a dylib ad-hoc makes notarization reject the whole
+ * bundle. The dylib goes before sidecars and the app because signing the bundle first seals
+ * the outer resource envelope: a later change to the nested library then breaks the bundle's
+ * signature instead of giving the library its own identity. One invocation per artefact —
+ * codesign rewrites the Mach-O in place, so nothing may hold a file open across its signature.
  */
 export async function signApp(options: SignOptions): Promise<SignResult> {
 	const mode = options.mode ?? "adhoc";
@@ -107,6 +120,9 @@ export async function signApp(options: SignOptions): Promise<SignResult> {
 	const hardenedRuntime = options.hardenedRuntime ?? false;
 	const entitled = hardenedRuntime && (options.jitEntitlement ?? true);
 	const exec = options.exec ?? runOrThrow;
+	const nativeLibraries =
+		options.nativeLibraries ?? (await bundledNativeLibraries(options.appPath));
+	const compiledAtLaunch = options.compiledAtLaunch ?? nativeLibraries.length === 0;
 
 	let entitlementsDir: string | undefined;
 	let entitlementsPath: string | undefined;
@@ -116,13 +132,16 @@ export async function signApp(options: SignOptions): Promise<SignResult> {
 		entitlementsPath = join(entitlementsDir, "crust.entitlements");
 		await writeFile(
 			entitlementsPath,
-			hardenedEntitlements({ microphone: options.microphone === true }),
+			hardenedEntitlements({
+				microphone: options.microphone === true,
+				unsignedExecutableMemory: compiledAtLaunch,
+			}),
 			"utf8",
 		);
 	}
 
 	const commandOptions = { identity, mode, hardenedRuntime, entitlementsPath };
-	const targets = [...(options.sidecars ?? []), options.appPath];
+	const targets = [...nativeLibraries, ...(options.sidecars ?? []), options.appPath];
 
 	try {
 		for (const target of targets) {
