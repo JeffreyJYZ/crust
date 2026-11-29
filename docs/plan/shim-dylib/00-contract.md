@@ -1,0 +1,49 @@
+# Contract: prebuilt shim dylib, TinyCC as fallback
+
+Goal: a released app loads a signed native library that was compiled once in CI. A checkout with no
+built artefact still compiles with TinyCC, unchanged.
+
+## Artefact naming
+
+```
+darwin   libcrust-shim-darwin-arm64.dylib
+         libcrust-shim-darwin-x64.dylib
+linux    libcrust-shim-linux-arm64.so
+         libcrust-shim-linux-x64.so
+```
+
+Architecture tokens are Bun's `process.arch` values: `arm64`, `x64`.
+
+The unit is the same source `shimSource` already assembles: 64 C files, one translation unit, every
+Objective-C symbol a hand-written `extern`, no SDK headers. Compiled by the platform compiler
+(`clang -dynamiclib -O2 -framework AppKit -framework Foundation -framework WebKit -framework
+CoreFoundation` on darwin, `cc -shared -fPIC -O2` plus the GTK/WebKit pkg-config flags on linux).
+Exported symbols are exactly the ones `src/platform/darwin/shim-symbols.ts` declares; nothing is
+mangled, so the same FFI declarations work against either build.
+
+## Lookup order at runtime
+
+1. **Beside the executable, in the bundle layout.** `<dirname(process.execPath)>/../Frameworks/<name>`
+   (darwin `.app`) or `<dirname(process.execPath)>/<name>` (linux flat binary).
+2. **A built artefact in the repo**, `dist/native/<name>`, for a checkout that ran the build step.
+3. **`cc()` with TinyCC**, as today. No error, no warning spam; one debug-level line at most.
+
+The first candidate that exists and loads wins. A candidate that exists but fails to `dlopen` is a
+**hard error naming the path**, never a silent fall back to TinyCC, because a broken shipped
+artefact must be loud (this is the `0.2.14` lesson: the tree was green and the artefact was broken).
+
+## What must not change
+
+- Store/global installs (`bun add -g`, `brew`) and `bunx` keep working with **no** prebuilt library:
+  they take the TinyCC path, which is why the fallback is not optional.
+- `verify:package` must exercise the dylib path from the packed artefact when one is present, and the
+  TinyCC path when one is not.
+- Signing: on darwin the dylib is signed with the app (`codesign` nested, before the bundle), and
+  `com.apple.security.cs.allow-unsigned-executable-memory` is added **only** when the app will compile
+  at launch, i.e. when no dylib is bundled.
+
+## Ownership
+
+- Loader and fallback: `src/platform/darwin/index.ts` and whatever new module it needs.
+- Build step and CI: `scripts/build-native.ts` plus the release workflow.
+- Packaging, signing, entitlements, `verify:package`: `src/packaging/*` and `scripts/verify-package.ts`.
