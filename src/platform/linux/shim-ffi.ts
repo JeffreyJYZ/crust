@@ -1,5 +1,11 @@
 /**
- * Compiling the shipped C shim, once per process. `cc()` compiles C only, and this unit links nothing beyond libc — GTK and WebKit are reached through `dlopen` inside the shim — so there are no `-l` flags and no `-dev` headers are needed. Linking libc still wants the `libc.so` **linker script**, which only the C development package ships: that one package is the whole reason a machine with GTK and WebKitGTK can still fail here, so a `library c not found` from TinyCC is translated by `linkError` instead of escaping raw.
+ * The shim's symbol table, once per process. A prebuilt library beside the executable or in
+ * `dist/native/` wins; only when neither exists does TinyCC compile the shipped C, below. `cc()`
+ * compiles C only, and this unit links nothing beyond libc — GTK and WebKit are reached through
+ * `dlopen` inside the shim — so there are no `-l` flags and no `-dev` headers are needed. Linking
+ * libc still wants the `libc.so` **linker script**, which only the C development package ships:
+ * that one package is the whole reason a machine with GTK and WebKitGTK can still fail here, so a
+ * `library c not found` from TinyCC is translated by `linkError` instead of escaping raw.
  * Inside a compiled binary `import.meta.dir` is `/$bunfs/root`, where the .c file does not exist, so the source travels in the binary as text and is materialised to a private per-user file before `cc()` is called.
  */
 import { cc } from "bun:ffi";
@@ -7,6 +13,7 @@ import { materialiseNativeSource } from "@/native-source.ts";
 import type { LinuxBrowserShim } from "./shim-browser.ts";
 import type { LinuxDialogShim } from "./dialog-ffi.ts";
 import { linkError } from "./preflight.ts";
+import { loadShim, type ShimLibrary } from "./shim-loader.ts";
 import { shimSource } from "./shim-source.ts";
 import { shimSymbols } from "./shim-symbols.ts";
 import type { SnapshotSymbols } from "./snapshot-ffi.ts";
@@ -154,7 +161,7 @@ export interface LinuxProofShim {
 }
 
 /** Compile the embedded shim and declare every entry point it exports. */
-function compile(): { symbols: LinuxShim & LinuxProofShim } {
+function compile(): ShimLibrary {
 	// Content-hashed inside a private cache, so a second launch reuses TinyCC's per-path cache
 	// without ever compiling a file a local user planted at a predictable /tmp path.
 	const path = materialiseNativeSource("crust-linux-shim", shimSource);
@@ -162,9 +169,7 @@ function compile(): { symbols: LinuxShim & LinuxProofShim } {
 	const options = { source: path, symbols: shimSymbols };
 
 	try {
-		return cc(options) as unknown as {
-			symbols: LinuxShim & LinuxProofShim;
-		};
+		return cc(options) as unknown as ShimLibrary;
 	} catch (error) {
 		// TinyCC's own message names a library nobody installed and not the package that ships it,
 		// so a missing linker script becomes the install line here, where the compile failed.
@@ -175,9 +180,9 @@ function compile(): { symbols: LinuxShim & LinuxProofShim } {
 	}
 }
 
-let shimOnce: { symbols: LinuxShim & LinuxProofShim } | undefined;
+let shimOnce: ShimLibrary | undefined;
 
-/** Compile the shim at most once per process; `cc()` takes 3–20 ms. */
-export function shim(): { symbols: LinuxShim & LinuxProofShim } {
-	return (shimOnce ??= compile());
+/** Load (or, as a last resort, compile) the shim at most once per process. */
+export function shim(): ShimLibrary {
+	return (shimOnce ??= loadShim({ compile }));
 }
