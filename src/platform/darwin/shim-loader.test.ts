@@ -7,6 +7,7 @@ import {
 	loadShim,
 	shimCandidates,
 	shimName,
+	shimOrigin,
 	type ShimEnv,
 	type ShimLoader,
 } from "./shim-loader.ts";
@@ -123,4 +124,15 @@ test("present-but-broken dist artefact throws instead of compiling", () => {
 	);
 	expect(() => loadShim(recorder.loader, DARWIN)).toThrow(DIST);
 	expect(recorder.calls).not.toContain("compile");
+});
+
+test("shimOrigin reports the compiled route with its duration", () => {
+	loadShim(fake(() => false).loader, DARWIN);
+	expect(shimOrigin().kind).toBe("compiled");
+	expect(shimOrigin().durationMs).toBeGreaterThanOrEqual(0);
+});
+
+test("shimOrigin reports the shipped path when a file wins", () => {
+	loadShim(fake((path) => path === BUNDLE).loader, DARWIN);
+	expect(shimOrigin()).toMatchObject({ kind: "bundle", path: BUNDLE });
 });
