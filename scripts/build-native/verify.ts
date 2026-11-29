@@ -97,7 +97,11 @@ export function verifySymbols(
 	if (platform === "windows") {
 		const exported = new Set(peExportNames(path));
 		const missing = names.filter((name) => !exported.has(name));
-		if (missing.length > 0) return { method: "pe", missing, count: names.length };
+		// The PE export directory is the authority for what a loader can bind on Windows.
+		// Return on success too: a foreign-host dlopen (or a DLL whose transitive dependency
+		// is absent on this runner) would otherwise hide the `0 missing` proof behind an
+		// unrelated load error, which is exactly the log gap this check exists to close.
+		return { method: "pe", missing, count: names.length };
 	} else {
 		const exported = new Set(exportedNames(path, platform));
 		const missing = names.filter((name) => !exported.has(name));

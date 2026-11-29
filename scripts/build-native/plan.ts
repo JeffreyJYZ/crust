@@ -107,7 +107,7 @@ export function planFor(
 			install:
 				compiler === "cc"
 					? "install a C compiler and libc headers (gcc, libc6-dev)"
-					: "install the cross compiler: sudo apt install gcc-aarch64-linux-gnu",
+					: "install the cross compiler and target libc: sudo apt install gcc-aarch64-linux-gnu libc6-dev-arm64-cross",
 		};
 	}
 	return {
@@ -132,9 +132,15 @@ export function compileCommand(
 	def?: string,
 ): string[] {
 	const quote = (path: string) => (/\s/.test(path) ? JSON.stringify(path) : path);
-	const argv = [compiler, ...plan.flags];
-	if (def !== undefined) argv.push(`/DEF:${quote(def)}`);
-	argv.push(`/Fe:${quote(out)}`, quote(source));
+	const argv = [compiler, ...plan.flags, `/Fe:${quote(out)}`, quote(source)];
+	if (def !== undefined && plan.platform === "windows") {
+		// CL has no `/DEF` option. MS Learn's "Compiler-Controlled LINK Options" says CL
+		// forwards `/DEF` only when the .def is a positional file, or via `/link`. `/DEF:` in
+		// CL's own argument slot is an unknown option (D9002), silently ignored when the build
+		// succeeds — the DLL then exports nothing and every bound name is missing. `/link`
+		// must be last: every argument after it goes to LINK, including the source file.
+		argv.push("/link", `/DEF:${quote(def)}`);
+	}
 	if (plan.platform === "darwin" || plan.platform === "linux") {
 		const o = argv.indexOf(`/Fe:${quote(out)}`);
 		argv.splice(o, 1, "-o", quote(out));

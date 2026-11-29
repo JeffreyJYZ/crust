@@ -72,6 +72,10 @@ function run(command: string[]): void {
 	if (result.exitCode === null)
 		throw new Error(`compiler not found: ${compiler} (could not be started; check PATH)`);
 	if (result.exitCode !== 0) throw new Error(`compiler exited ${result.exitCode}\n${output}`);
+	// cl.exe reports a swallowed `/DEF` as warning D9002 and still exits 0. Hiding a green
+	// compiler's diagnostics is how a DLL with zero exports looked like a clean build until
+	// the symbol proof; print them so the cause is in the same log line as the command.
+	if (output.length > 0) console.log(`  compiler  ${output}`);
 }
 
 async function main(): Promise<number> {

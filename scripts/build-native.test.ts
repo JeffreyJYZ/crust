@@ -41,9 +41,12 @@ test("one compile command per platform, with the cross boundary named", () => {
 	const windows = planFor("bun-windows-x64", "win32", "x64");
 	expect(windows.def).toBe(true);
 	expect(windows.name).toMatch(/\.dll$/);
-	expect(compileCommand(windows, "cl", "shim.c", "shim.dll", "shim.def")).toContain(
-		"/DEF:shim.def",
-	);
+	// /DEF is a LINK option, not a CL option: CL only forwards it after /link, and /link must
+	// follow the source so LINK receives the whole remainder of the command line.
+	const winArgs = compileCommand(windows, "cl", "shim.c", "shim.dll", "shim.def");
+	expect(winArgs).toContain("/link");
+	expect(winArgs.at(-1)).toBe("/DEF:shim.def");
+	expect(winArgs.indexOf("/link")).toBeGreaterThan(winArgs.indexOf("shim.c"));
 	expect(compileCommand(darwin, "clang", "shim.c", "shim.dylib")).toContain("-o");
 });
 
@@ -85,7 +88,11 @@ test("every declared symbol has a C definition in its own shim", async () => {
 	}
 });
 
-/** Minimal PE32+ with one section and an export directory listing exactly `names`. */
+/**
+ * Minimal PE32+ with one section and an export directory listing exactly `names`.
+ * `pe` is the 4-byte signature at 0x40, so the COFF header starts at 0x44: Machine there,
+ * NumberOfSections at +2, SizeOfOptionalHeader at +16, optional header at pe+24.
+ */
 function fakePe(names: string[]): Buffer {
 	const bytes = Buffer.alloc(0x800);
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -106,8 +113,9 @@ function fakePe(names: string[]): Buffer {
 	w32(section + 12, 0x1000);
 	w32(section + 16, 0x400);
 	w32(section + 20, 0x400);
-	w32(0x400 + 20, names.length);
-	w32(0x400 + 32, 0x1100);
+	w32(0x400 + 20, names.length); // NumberOfFunctions
+	w32(0x400 + 24, names.length); // NumberOfNames
+	w32(0x400 + 32, 0x1100); // AddressOfNames
 	for (const [index, name] of names.entries()) {
 		w32(0x500 + index * 4, 0x1200 + index * 0x40);
 		Buffer.from(`${name}\0`).copy(bytes, 0x600 + index * 0x40);
@@ -124,6 +132,11 @@ test("a PE export directory, not a silent empty DLL, decides the Windows symbol 
 		const proof = verifySymbols(dll, "windows", ["shim_win32_ready", "shim_absent_test"]);
 		expect(proof.method).toBe("pe");
 		expect(proof.missing).toEqual(["shim_absent_test"]);
+		// The success path must also be a PE proof: no dlopen, no missing names, and the
+		// caller can print `symbols <n> declared, 0 missing` from this result alone.
+		const complete = verifySymbols(dll, "windows", ["shim_win32_ready", "shim_com_init"]);
+		expect(complete.method).toBe("pe");
+		expect(complete.missing).toEqual([]);
 		const empty = join(dir, "no-exports.dll");
 		await writeFile(empty, fakePe([]));
 		expect(verifySymbols(empty, "windows", ["shim_win32_ready"]).missing).toEqual([
