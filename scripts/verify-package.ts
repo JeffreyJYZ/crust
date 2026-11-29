@@ -1,6 +1,6 @@
 /**
  * Assert what `bun add crust` delivers, from the tarball alone: every other check reads the working tree, so all of them pass on a package that `files`, `bin` or `exports` breaks the moment it is installed.
- * Phases: pack, read the received copy, then `bun add <tarball>` into an empty project and run the real `crust --help` and `crust init probe --react`. `--help` imports every CLI module, so a specifier resolving only in this checkout fails here. Code in `verify-package/`.
+ * Phases: pack, read the received copy, then `bun add <tarball>` into an empty project and run the real `crust --help` and `crust init probe --react`. `--help` imports every CLI module, so a specifier resolving only in this checkout fails here. The native phase loads a shipped dylib or TinyCC-compiles the shipped source. Code in `verify-package/`.
  */
 
 import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
@@ -11,6 +11,7 @@ import { run } from "../src/packaging/exec.ts";
 import { type Check, type Gap, ROOT, type Stage, filesUnder } from "./verify-package/context.ts";
 import { checkInstall } from "./verify-package/phases/install.ts";
 import { checkManifest } from "./verify-package/phases/manifest.ts";
+import { checkNative } from "./verify-package/phases/native.ts";
 import { checkTravel } from "./verify-package/phases/travel.ts";
 
 async function main(): Promise<number> {
@@ -87,13 +88,15 @@ async function main(): Promise<number> {
 		const declared = await checkManifest(stage);
 		await checkTravel(stage);
 		await checkInstall(stage, workspace, tarball, declared);
+		const native = await checkNative(stage, workspace);
 
 		// ---- verdict ------------------------------------------------------
 		const verdict = gaps.length === 0 ? "PASS" : "FAIL";
 		const summary =
 			gaps.length === 0 ? `${checks} check(s)` : `${gaps.length} of ${checks} check(s)`;
 		console.log(
-			`verify-package: ${verdict}  ${summary}  tarball ${formatBytes(tarballStat.size)}`,
+			`verify-package: ${verdict}  ${summary}  native: ${native}  ` +
+				`tarball ${formatBytes(tarballStat.size)}`,
 		);
 		if (keep) console.log(`  kept  ${workspace}`);
 		return gaps.length === 0 ? 0 : 1;

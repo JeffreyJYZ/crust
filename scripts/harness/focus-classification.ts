@@ -107,6 +107,10 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 		files: ["probe-shim-codegen.ts"],
 	},
 	{
+		reason: "prints the shim lookup route through dlopen and TinyCC only: it opens no window, creates no AppKit view and never activates an app",
+		files: ["probe-shim-origin.ts"],
+	},
+	{
 		reason: "a unit test that drives a GUI child: its own `finally` restores that child's focus, and arming a process-wide exit handler inside the shared `bun test` runner would activate an app at the end of every run",
 		files: ["butter-sweep.test.ts"],
 	},
