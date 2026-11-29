@@ -85,6 +85,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 			"e2e-harness.ts",
 			"e2e-parity-patterns.test.ts",
 			"probe-capture-png.ts",
+			"probe-shim-codegen-lib.ts",
 			"test-files.test.ts",
 		],
 	},
@@ -95,6 +96,10 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	{
 		reason: "enumerates test files and runs the suite with bun test: it never launches a GUI app",
 		files: ["test-all.ts", "test-files.ts"],
+	},
+	{
+		reason: "measures native symbol call cost through cc() and dlopen: it never opens a window, never calls activate, and no AppKit view is created",
+		files: ["probe-shim-codegen.ts"],
 	},
 	{
 		reason: "a unit test that drives a GUI child: its own `finally` restores that child's focus, and arming a process-wide exit handler inside the shared `bun test` runner would activate an app at the end of every run",
