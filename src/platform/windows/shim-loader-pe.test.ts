@@ -104,52 +104,58 @@ function cleanup(root: string, library: LoadedLibrary | undefined): void {
 	}
 }
 
-// CI builds with cl.exe inside a Visual Studio prompt; the Windows gate has
-// clang on PATH but no prompt, so it uses the clang driver with the same .def.
+// Probe, never default: a driver that is merely assumed can fail to spawn with
+// `exitCode === null`, which reads as a bad assertion instead of a missing tool.
 const driver = Bun.which("cl") ? "cl" : Bun.which("clang") ? "clang" : undefined;
+const skipReason =
+	process.platform !== "win32"
+		? "not Windows — a PE cannot be dlopened here"
+		: driver === undefined
+			? "neither cl nor clang is on PATH"
+			: undefined;
+const PE_TEST =
+	"a real DLL beside the exe loads through dlopen" +
+	(skipReason === undefined ? "" : ` — skipped: ${skipReason}`);
 
-test.skipIf(process.platform !== "win32" || driver === undefined)(
-	"a real DLL beside the exe loads through dlopen",
-	() => {
-		const root = mkdtempSync(join(tmpdir(), "crust-winshim-"));
-		let opened: LoadedLibrary | undefined;
-		try {
-			const name = shimLibraryName(process.arch);
-			const dll = join(root, name);
-			const source = join(root, "probe.c");
-			const def = join(root, "shim.def");
-			// One stub per bound symbol plus the probe value. Both lists come from
-			// the map shimOpen uses, so the fixture cannot drift from what loads it.
-			const stubs = BOUND.map((item) => `int ${item}(void) { return 0; }\n`).join("");
-			writeFileSync(source, `${stubs}int ${PROBE}(void) { return 42; }\n`);
-			writeFileSync(def, windowsDefFile([...BOUND, PROBE]));
-			// The shipping invocation verbatim, with the def it actually links.
-			const built = Bun.spawnSync(windowsCompileCommand(dll, source, def, driver ?? "cl"), {
-				stdout: "ignore",
-				stderr: "pipe",
-			});
-			expect(built.exitCode).toBe(0);
-			const exported = peExports(dll);
-			expect([...BOUND, PROBE].filter((item) => !exported.has(item))).toEqual([]);
-			const result = loadShim({
-				compile: () => {
-					throw new Error("compile must not run for a shipped DLL");
-				},
-				execPath: join(root, "crust-app.exe"),
-				arch: process.arch,
-				cwd: join(root, "elsewhere"),
-				exists: existsSync,
-				// Hold the original handle: close() belongs on it, not on loadShim's spread copy.
-				open: (path) => {
-					opened = shimOpen(path) as LoadedLibrary;
-					return opened;
-				},
-			});
-			expect(result.origin).toBe("beside-executable");
-			const probe = (result.symbols as unknown as { shim_probe: () => number }).shim_probe;
-			expect(probe()).toBe(42);
-		} finally {
-			cleanup(root, opened);
-		}
-	},
-);
+test.skipIf(skipReason !== undefined)(PE_TEST, () => {
+	const root = mkdtempSync(join(tmpdir(), "crust-winshim-"));
+	let opened: LoadedLibrary | undefined;
+	try {
+		const name = shimLibraryName(process.arch);
+		const dll = join(root, name);
+		const source = join(root, "probe.c");
+		const def = join(root, "shim.def");
+		// One stub per bound symbol plus the probe value. Both lists come from
+		// the map shimOpen uses, so the fixture cannot drift from what loads it.
+		const stubs = BOUND.map((item) => `int ${item}(void) { return 0; }\n`).join("");
+		writeFileSync(source, `${stubs}int ${PROBE}(void) { return 42; }\n`);
+		writeFileSync(def, windowsDefFile([...BOUND, PROBE]));
+		// The shipping invocation verbatim, with the def it actually links.
+		const command = windowsCompileCommand(dll, source, def, driver ?? "cl");
+		const built = Bun.spawnSync(command, { stdout: "ignore", stderr: "pipe" });
+		if (built.exitCode === null)
+			throw new Error(`${command[0]} could not start: ${built.stderr.toString()}`);
+		expect(built.exitCode).toBe(0);
+		const exported = peExports(dll);
+		expect([...BOUND, PROBE].filter((item) => !exported.has(item))).toEqual([]);
+		const result = loadShim({
+			compile: () => {
+				throw new Error("compile must not run for a shipped DLL");
+			},
+			execPath: join(root, "crust-app.exe"),
+			arch: process.arch,
+			cwd: join(root, "elsewhere"),
+			exists: existsSync,
+			// Hold the original handle: close() belongs on it, not on loadShim's spread copy.
+			open: (path) => {
+				opened = shimOpen(path) as LoadedLibrary;
+				return opened;
+			},
+		});
+		expect(result.origin).toBe("beside-executable");
+		const probe = (result.symbols as unknown as { shim_probe: () => number }).shim_probe;
+		expect(probe()).toBe(42);
+	} finally {
+		cleanup(root, opened);
+	}
+});
