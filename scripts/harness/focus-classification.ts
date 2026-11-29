@@ -66,6 +66,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	{
 		reason: "reads a registry, a tarball, a page or the tree; it launches no app",
 		files: [
+			"check-changelog.ts",
 			"check-links.ts",
 			"check-parity.ts",
 			"check-skips.ts",
