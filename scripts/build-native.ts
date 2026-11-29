@@ -8,7 +8,7 @@
  *   bun run build:native                       # host target
  *   bun run build:native -- --target bun-darwin-x64
  */
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { cac } from "cac";
 import { shimSource as darwinSource } from "../src/platform/darwin/shim-source.ts";
@@ -93,11 +93,19 @@ async function main(): Promise<number> {
 
 	const defFile = plan.def ? join(BUILD, `${target}.def`) : undefined;
 	if (defFile !== undefined) await writeFile(defFile, defFor(names), "utf8");
-	const command = compileCommand(plan, compiler, sourceFile, out, defFile);
+	// LINK writes .exp and .lib beside /OUT when the .def exports names. Aim it at the
+	// scratch directory so dist/native/ holds only contract-named artefacts; the DLL itself
+	// is copied to its contract name afterwards. darwin/linux keep compiling straight to out.
+	const linkOut = plan.platform === "windows" ? join(BUILD, `${target}.dll`) : out;
+	const command = compileCommand(plan, compiler, sourceFile, linkOut, defFile);
 
 	console.log(`build-native  ${target} -> ${name}`);
 	console.log(`  compile  ${command.join(" ")}`);
 	run(command);
+	if (linkOut !== out) {
+		await copyFile(linkOut, out);
+		console.log(`  copied   ${linkOut} -> ${out}`);
+	}
 
 	const built = await stat(out).catch(() => undefined);
 	if (built?.isFile() !== true)

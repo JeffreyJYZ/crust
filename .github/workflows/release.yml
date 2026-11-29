@@ -171,23 +171,19 @@ jobs:
                   echo "uploading ${assets[0]} to release ${GITHUB_REF_NAME}"
                   gh release upload "$GITHUB_REF_NAME" "${assets[0]}" --repo "$GITHUB_REPOSITORY" --clobber
 
-                  # One prebuilt shim per target, beside the executable asset. Windows is the one
-                  # target allowed to ship none: without a DLL its loader compiles at launch. A
-                  # darwin/linux miss, or more than one library, is still a release failure.
-                  native=(dist/native/libcrust-shim-* dist/native/crust-shim-*)
-                  if [ "${#native[@]}" -gt 1 ]; then
-                    echo "expected at most one shim in dist/native/, found ${#native[@]}: ${native[*]}" >&2
-                    exit 1
-                  fi
-                  if [ "${#native[@]}" -eq 0 ]; then
-                    case "${{ matrix.target }}" in
-                      bun-windows-*) echo "no prebuilt DLL for ${{ matrix.target }}; the loader compiles at launch" ;;
-                      *) echo "expected a shim in dist/native/ for ${{ matrix.target }}" >&2; exit 1 ;;
-                    esac
-                  else
-                    echo "uploading ${native[0]} to release ${GITHUB_REF_NAME}"
-                    gh release upload "$GITHUB_REF_NAME" "${native[0]}" --repo "$GITHUB_REPOSITORY" --clobber
-                  fi
+                  # One prebuilt shim per target, beside the executable asset. Select by contract
+                  # name, never by counting directory entries: MSVC writes .exp/.lib beside its DLL
+                  # and a future toolchain will add another suffix. Windows is the one target
+                  # allowed to ship none (its loader compiles at launch); two is always a bug.
+                  shim="$(bun scripts/release/native-asset.ts --dir dist/native --target "${{ matrix.target }}")" || exit 1
+                  case "$shim" in
+                    SKIP\ *) echo "$shim" ;;
+                    "") echo "native-asset selected nothing for ${{ matrix.target }}" >&2; exit 1 ;;
+                    *)
+                      echo "uploading $shim to release ${GITHUB_REF_NAME}"
+                      gh release upload "$GITHUB_REF_NAME" "$shim" --repo "$GITHUB_REPOSITORY" --clobber
+                      ;;
+                  esac
 
     # Reads the release, not this checkout: every expected asset must be attached,
     # non-trivial in size, and the right container for its OS, and the runner's own platform's
