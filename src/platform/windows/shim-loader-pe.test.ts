@@ -104,14 +104,39 @@ function cleanup(root: string, library: LoadedLibrary | undefined): void {
 	}
 }
 
-// Probe, never default: a driver that is merely assumed can fail to spawn with
-// `exitCode === null`, which reads as a bad assertion instead of a missing tool.
-const driver = Bun.which("cl") ? "cl" : Bun.which("clang") ? "clang" : undefined;
+// Probing must RUN the tool. `Bun.which` alone finds Windows app aliases and
+// broken shims that cannot start, which earlier read as `exitCode === null`
+// with empty stderr. Only a clean `--version` makes a candidate a driver.
+// Runtime details go to the log; the skip name stays static so check-skips can
+// allowlist it exactly (no wildcards in that file).
+function probeDriver(): { driver?: "cl" | "clang"; dead: string[]; details: string[] } {
+	const dead: string[] = [];
+	const details: string[] = [];
+	for (const name of ["cl", "clang"] as const) {
+		const path = Bun.which(name);
+		if (path === null || path === undefined) continue;
+		const result = Bun.spawnSync([path, "--version"], { stdout: "pipe", stderr: "pipe" });
+		const stdout = result.stdout.toString().trim();
+		if (result.exitCode === 0 && stdout !== "") return { driver: name, dead, details };
+		dead.push(name);
+		details.push(
+			`${name}: exit ${String(result.exitCode)}, stderr ${JSON.stringify(result.stderr.toString().trim())}`,
+		);
+	}
+	return { dead, details };
+}
+
+const DRIVER_PROBE = probeDriver();
+if (DRIVER_PROBE.details.length > 0)
+	console.warn(`crust: shim compiler probe failed — ${DRIVER_PROBE.details.join("; ")}`);
+const driver = DRIVER_PROBE.driver;
 const skipReason =
 	process.platform !== "win32"
 		? "not Windows — a PE cannot be dlopened here"
 		: driver === undefined
-			? "neither cl nor clang is on PATH"
+			? DRIVER_PROBE.dead.length === 0
+				? "neither cl nor clang is on PATH"
+				: `${DRIVER_PROBE.dead.join(" and ")} found but could not run --version`
 			: undefined;
 const PE_TEST =
 	"a real DLL beside the exe loads through dlopen" +
