@@ -4,6 +4,29 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.25] — 2026-11-29
+
+### Changed
+
+- **A released app no longer compiles C at launch.** The native shim used to be built by TinyCC on every start, about 21 ms warm and 99 ms cold, which also required the hardened-runtime entitlement that permits unsigned executable memory. A release now ships a library compiled once in CI, and the app loads it from `Contents/Frameworks` with no compile and no write-or-execute exception. Measured on this machine: the same 87 shim symbols from the bundled library, from a development artefact in `dist/native`, and from the TinyCC fallback, so nothing downstream can tell the routes apart.
+- **A checkout still compiles, because that is the point of a checkout.** The lookup is beside the executable, then `dist/native`, then TinyCC, so cloning the repository and running it needs no toolchain. A file that exists but will not load is a loud error naming the path, never a silent fall back to compiling, because a broken shipped artefact must not be masked.
+
+### Added
+
+- **`bun run build:native`** compiles the shim for the host into `dist/native`, and the release workflow produces the same artefact for macOS arm64 and x64, Linux arm64 and x64, and Windows arm64 and x64. The build verifies that every symbol the runtime binds is exported before it can ship, which caught a Windows link that produced a DLL with no exports at all.
+- **`scripts/probe-shim-origin.ts`** prints which route a process took, so the difference is observable instead of inferred:
+
+```json
+{"origin":"bundle","path":"…/Contents/Frameworks/libcrust-shim-darwin-arm64.dylib","bytes":72720,"symbols":87}
+{"origin":"compiled","durationMs":51.49,"symbols":87}
+```
+
+- **Windows and Linux get the same lookup**, with `crust-shim-windows-<arch>.dll` and `libcrust-shim-linux-<arch>.so`. The Windows shim had the same shape as the others: 41 C parts compiled at launch, with its Win32 and WebView2 bindings resolved by `LoadLibraryA`/`GetProcAddress` in C, so moving the compilation out of the launch path changes when the code is built, not how it binds.
+
+### Fixed
+
+- **The hardened runtime entitlements are now conditional.** An app that ships a prebuilt library never compiles, so it no longer carries `com.apple.security.cs.allow-unsigned-executable-memory`; an app that compiles at launch still does. The same app, signed either way, is not worse off: the exception is granted only where it is used.
+
 ## [0.2.24] — 2026-11-29
 
 ### Fixed
