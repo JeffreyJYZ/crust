@@ -4,9 +4,10 @@
  */
 
 import { chmod, copyFile, mkdir, mkdtemp, rename, rm, stat, writeFile } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { allocatedKiB } from "./exec";
 import { pngToIcns } from "./icon";
+import { isShimLibraryName, shimLibraryName } from "./native";
 import { infoPlist, PKG_INFO } from "./plist";
 
 export * from "./plist.ts";
@@ -43,6 +44,12 @@ export interface AssembleAppOptions {
 	microphone?: string;
 	/** Directory the bundle is created in. Defaults to `dist`. */
 	outDir?: string;
+	/**
+	 * Prebuilt shim to copy into `Contents/Frameworks`. Defaults to
+	 * `<outDir>/native/<shimLibraryName()>` — the path the CI build step writes.
+	 * Absent means the app keeps compiling with TinyCC at launch, unchanged.
+	 */
+	nativeLibrary?: string;
 }
 
 export interface AssembledApp {
@@ -52,6 +59,8 @@ export interface AssembledApp {
 	binaryBytes: number;
 	/** Allocated size of the whole bundle, from `du -sk`. */
 	assembledBytes: number;
+	/** Bundled prebuilt shim, present only when one was copied into the app. */
+	nativeLibraryPath?: string;
 }
 
 /**
@@ -95,6 +104,30 @@ export async function assembleApp(options: AssembleAppOptions): Promise<Assemble
 		await chmod(executablePath, 0o755);
 
 		await writeFile(join(contents, "PkgInfo"), PKG_INFO, "utf8");
+
+		const name = shimLibraryName();
+		const nativeSource =
+			options.nativeLibrary ?? (name ? join(outDir, "native", name) : undefined);
+		let nativeLibraryPath: string | undefined;
+		if (nativeSource !== undefined) {
+			const fileName = basename(nativeSource);
+			if (!isShimLibraryName(fileName)) {
+				throw new Error(
+					`native library ${nativeSource} has an unexpected name; expected a contract name ` +
+						`such as libcrust-shim-darwin-arm64.dylib`,
+				);
+			}
+			const info = await stat(nativeSource).catch(() => undefined);
+			if (info?.isFile()) {
+				const target = join(contents, "Frameworks", fileName);
+				await mkdir(dirname(target), { recursive: true });
+				await copyFile(nativeSource, target);
+				await chmod(target, 0o755);
+				nativeLibraryPath = target;
+			} else if (options.nativeLibrary !== undefined) {
+				throw new Error(`native library ${options.nativeLibrary} does not exist`);
+			}
+		}
 
 		let hasIcon = false;
 		if (options.iconPath) {
@@ -140,6 +173,10 @@ export async function assembleApp(options: AssembleAppOptions): Promise<Assemble
 			executablePath: join(appPath, "Contents", "MacOS", executableName),
 			binaryBytes,
 			assembledBytes,
+			// The staged bundle is renamed into place; a path into staging is already gone.
+			nativeLibraryPath: nativeLibraryPath
+				? join(appPath, "Contents", "Frameworks", basename(nativeLibraryPath))
+				: undefined,
 		};
 	} catch (error) {
 		await rm(staging, { recursive: true, force: true });
