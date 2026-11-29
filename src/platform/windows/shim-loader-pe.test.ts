@@ -18,6 +18,7 @@ import {
 	shimOpen,
 	type ShimLibrary,
 	windowsCompileCommand,
+	windowsDefFile,
 } from "./shim-loader.ts";
 
 /** `bun:ffi` returns close() on the raw dlopen result; ShimLibrary omits it. */
@@ -103,9 +104,11 @@ function cleanup(root: string, library: LoadedLibrary | undefined): void {
 	}
 }
 
-const clang = Bun.spawnSync(["clang", "--version"], { stdout: "ignore", stderr: "ignore" });
+// CI builds with cl.exe inside a Visual Studio prompt; the Windows gate has
+// clang on PATH but no prompt, so it uses the clang driver with the same .def.
+const driver = Bun.which("cl") ? "cl" : Bun.which("clang") ? "clang" : undefined;
 
-test.skipIf(process.platform !== "win32" || clang.exitCode !== 0)(
+test.skipIf(process.platform !== "win32" || driver === undefined)(
 	"a real DLL beside the exe loads through dlopen",
 	() => {
 		const root = mkdtempSync(join(tmpdir(), "crust-winshim-"));
@@ -114,12 +117,14 @@ test.skipIf(process.platform !== "win32" || clang.exitCode !== 0)(
 			const name = shimLibraryName(process.arch);
 			const dll = join(root, name);
 			const source = join(root, "probe.c");
+			const def = join(root, "shim.def");
 			// One stub per bound symbol plus the probe value. Both lists come from
 			// the map shimOpen uses, so the fixture cannot drift from what loads it.
 			const stubs = BOUND.map((item) => `int ${item}(void) { return 0; }\n`).join("");
 			writeFileSync(source, `${stubs}int ${PROBE}(void) { return 42; }\n`);
-			// The shipping invocation verbatim: no hand-written flag list here.
-			const built = Bun.spawnSync(windowsCompileCommand(dll, source), {
+			writeFileSync(def, windowsDefFile([...BOUND, PROBE]));
+			// The shipping invocation verbatim, with the def it actually links.
+			const built = Bun.spawnSync(windowsCompileCommand(dll, source, def, driver ?? "cl"), {
 				stdout: "ignore",
 				stderr: "pipe",
 			});

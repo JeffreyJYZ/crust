@@ -67,26 +67,45 @@ export function shimLibraryName(arch: string = process.arch): string {
 }
 
 /**
- * The command that builds the prebuilt DLL from the same assembled unit
- * `shim-source.ts` feeds `cc()`. `-Wl,--export-all-symbols` is load-bearing:
- * `dlopen` looks the `shim_*` exports up by name and there is no `.def` file.
- * `-lkernel32` satisfies the unit's only two imports, the resolvers themselves;
- * every other entry point stays a pointer resolved at runtime. CI cross-compiles
- * by adding `--target`/`--sysroot`, which is the build lane's concern, not the
- * runtime's. Kept here so build and runtime cannot invent different commands.
+ * MSVC exports nothing without a `.def`; TinyCC's `--export-all-symbols` has no
+ * equal, and `-Wl,--export-all-symbols` is a GNU ld flag that Windows clang
+ * silently ignores when it drives lld-link — the link then succeeds with zero
+ * exports. The explicit list is the only portable way to name what `dlopen`
+ * binds. Matches `scripts/build-native/plan.ts` verbatim.
  */
-export function windowsCompileCommand(name: string, source: string): string[] {
-	return [
-		"clang",
-		"-shared",
-		"-O2",
-		"-std=c11",
-		"-Wl,--export-all-symbols",
-		"-o",
-		name,
-		source,
-		"-lkernel32",
-	];
+export function windowsDefFile(names: readonly string[]): string {
+	return `EXPORTS\n${names.map((name) => `    ${name}`).join("\n")}\n`;
+}
+
+/** MSVC on a developer prompt, or clang where only that is on PATH. */
+export type WindowsDriver = "cl" | "clang";
+
+/**
+ * The command that builds the prebuilt DLL from the same assembled unit
+ * `shim-source.ts` feeds `cc()`. The default is CI's MSVC invocation, flag for
+ * flag; `clang` is the same `.def`-based export list for runners with no
+ * `msvc-dev-cmd`, where `/DEF:` is forwarded to the linker as `-Wl,/DEF:`.
+ * A caller that omits `def` gets a library with no exports, so it is required.
+ */
+export function windowsCompileCommand(
+	name: string,
+	source: string,
+	def: string,
+	driver: WindowsDriver = "cl",
+): string[] {
+	if (driver === "cl")
+		return [
+			"cl",
+			"/nologo",
+			"/TC",
+			"/LD",
+			"/O2",
+			"/D_CRT_SECURE_NO_WARNINGS",
+			`/DEF:${def}`,
+			`/Fe:${name}`,
+			source,
+		];
+	return ["clang", "-shared", "-O2", "-std=c11", `-Wl,/DEF:${def}`, "-o", name, source];
 }
 
 /** Real filesystem check; the shipped path is the one `backend-default.ts` wires up. */

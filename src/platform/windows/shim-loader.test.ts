@@ -14,6 +14,7 @@ import {
 	type ShimLibrary,
 	type ShimLoadDeps,
 	windowsCompileCommand,
+	windowsDefFile,
 } from "./shim-loader.ts";
 
 // Built with node:path, the same way the loader builds its candidates. A literal
@@ -61,19 +62,38 @@ describe("artefact naming and build command", () => {
 		expect(() => shimLibraryName("ia32")).toThrow(/no prebuilt Windows shim/);
 	});
 
-	test("the DLL is built from one source with symbols exported and kernel32 linked", () => {
-		const command = windowsCompileCommand("crust-shim-windows-x64.dll", "shim.c");
+	test("the DLL is built by MSVC with the same flags and .def as CI", () => {
+		const command = windowsCompileCommand("crust-shim-windows-x64.dll", "shim.c", "shim.def");
 		expect(command).toEqual([
+			"cl",
+			"/nologo",
+			"/TC",
+			"/LD",
+			"/O2",
+			"/D_CRT_SECURE_NO_WARNINGS",
+			"/DEF:shim.def",
+			"/Fe:crust-shim-windows-x64.dll",
+			"shim.c",
+		]);
+	});
+
+	test("clang forwards the same .def to its linker when no MSVC prompt exists", () => {
+		expect(windowsCompileCommand("out.dll", "shim.c", "shim.def", "clang")).toEqual([
 			"clang",
 			"-shared",
 			"-O2",
 			"-std=c11",
-			"-Wl,--export-all-symbols",
+			"-Wl,/DEF:shim.def",
 			"-o",
-			"crust-shim-windows-x64.dll",
+			"out.dll",
 			"shim.c",
-			"-lkernel32",
 		]);
+	});
+
+	test("the .def is an EXPORTS list, one line per bound symbol", () => {
+		expect(windowsDefFile(["shim_win32_ready", "shim_probe"])).toBe(
+			"EXPORTS\n    shim_win32_ready\n    shim_probe\n",
+		);
 	});
 
 	test("prebuilt and TinyCC share one symbol map", () => {
