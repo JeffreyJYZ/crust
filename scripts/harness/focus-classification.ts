@@ -55,6 +55,15 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 		files: ["build-standalone.ts", "e2e-package.ts", "native-extensions.ts"],
 	},
 	{
+		reason: "shim build helpers: they compile C against SDK frameworks and dlopen the result to read symbols, never opening a window, activating an app or creating an AppKit view",
+		files: [
+			"build-native.ts",
+			"build-native/pe-exports.ts",
+			"build-native/plan.ts",
+			"build-native/verify.ts",
+		],
+	},
+	{
 		reason: "reads a registry, a tarball, a page or the tree; it launches no app",
 		files: [
 			"check-links.ts",
@@ -77,6 +86,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	{
 		reason: "a module or a unit test, imported rather than run as a suite",
 		files: [
+			"build-native.test.ts",
 			"butter-sweep-commands.ts",
 			"butter-sweep-helpers.ts",
 			"check-links.test.ts",

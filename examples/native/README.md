@@ -24,7 +24,7 @@ standalone build cannot carry either.
 ## Running it
 
 ```sh
-bun run build:native                                  # compiles both, writes extensions/generated/
+bun run build:native-extensions                       # compiles both, writes extensions/generated/
 bun run src/cli/index.ts dev --dir examples/native    # window, page, two dylibs
 ```
 

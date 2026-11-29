@@ -158,9 +158,10 @@ test("every top-level script is classified: a launcher, or an exemption with its
 		.filter((name) => name.endsWith(".ts"))
 		.sort();
 	const exempt = EXEMPT.flatMap((group) => group.files);
-	// Both directions in one equality: an unclassified file fails, and so does a stale entry that
+	// The table also names nested helper modules, which this top-level scan does not see. Both
+	// directions in one equality: an unclassified file fails, and so does a stale entry that
 	// names nothing on disk. A file in both lists shows up as a length mismatch, not a silent pass.
-	expect([...LAUNCHERS, ...exempt].sort()).toEqual(onDisk);
+	expect([...LAUNCHERS, ...exempt.filter((file) => !file.includes("/"))].sort()).toEqual(onDisk);
 	for (const group of EXEMPT) {
 		expect(group.reason.length, `${group.files[0]} says why it is exempt`).toBeGreaterThan(40);
 	}

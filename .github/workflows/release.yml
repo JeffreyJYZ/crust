@@ -112,6 +112,37 @@ jobs:
 
             - run: bun install --frozen-lockfile
 
+            # The shim is a native library built by the machine that can run it. Windows MSVC is
+            # set up here rather than cross-compiled from macOS: cl.exe and its SDK live on the
+            # Windows runners, and the arm64 runner supplies its own arm64 toolchain.
+            - name: set up MSVC for the shim DLL
+              if: startsWith(matrix.target, 'bun-windows-')
+              uses: ilammy/msvc-dev-cmd@v1
+              with:
+                  arch: ${{ matrix.target == 'bun-windows-arm64' && 'arm64' || 'x64' }}
+
+            # `cl.exe` is NOT on a bare Windows runner's PATH: it lives in the vcvars environment
+            # the setup step writes to GITHUB_PATH/GITHUB_ENV. Prove the export before any build,
+            # so a missing toolchain is named here instead of becoming a null-exit-code failure.
+            - name: prove cl is on PATH
+              if: startsWith(matrix.target, 'bun-windows-')
+              shell: pwsh
+              run: |
+                  $cl = Get-Command cl -ErrorAction SilentlyContinue
+                  if (-not $cl) { throw "cl not on PATH after msvc-dev-cmd" }
+                  Write-Host "cl at $($cl.Source)"
+
+            # The linux arm64 runner is an x64 host; the cross compiler is the only way to emit
+            # that target's .so here. The workflow pays for apt once per release leg.
+            - name: install the aarch64 cross compiler
+              if: matrix.target == 'bun-linux-arm64'
+              run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+
+            # Compiles the same shim source the runtime hands to TinyCC, into dist/native/<name>.
+            # A cross-built artefact's symbols are read with nm; a host artefact is also dlopened.
+            - name: build shim ${{ matrix.target }}
+              run: bun run scripts/build-native.ts --target "${{ matrix.target }}"
+
             # Compiles `dist/crust-<version>-<os>-<arch>[.exe]` with `--asset=src` and the
             # rest of the embedded tree, then proves it on the runner's own target: `--version`
             # against package.json, all three `init` scaffolds with their file counts, and
@@ -135,6 +166,24 @@ jobs:
                   fi
                   echo "uploading ${assets[0]} to release ${GITHUB_REF_NAME}"
                   gh release upload "$GITHUB_REF_NAME" "${assets[0]}" --repo "$GITHUB_REPOSITORY" --clobber
+
+                  # One prebuilt shim per target, beside the executable asset. Windows is the one
+                  # target allowed to ship none: without a DLL its loader compiles at launch. A
+                  # darwin/linux miss, or more than one library, is still a release failure.
+                  native=(dist/native/libcrust-shim-* dist/native/crust-shim-*)
+                  if [ "${#native[@]}" -gt 1 ]; then
+                    echo "expected at most one shim in dist/native/, found ${#native[@]}: ${native[*]}" >&2
+                    exit 1
+                  fi
+                  if [ "${#native[@]}" -eq 0 ]; then
+                    case "${{ matrix.target }}" in
+                      bun-windows-*) echo "no prebuilt DLL for ${{ matrix.target }}; the loader compiles at launch" ;;
+                      *) echo "expected a shim in dist/native/ for ${{ matrix.target }}" >&2; exit 1 ;;
+                    esac
+                  else
+                    echo "uploading ${native[0]} to release ${GITHUB_REF_NAME}"
+                    gh release upload "$GITHUB_REF_NAME" "${native[0]}" --repo "$GITHUB_REPOSITORY" --clobber
+                  fi
 
     # Reads the release, not this checkout: every expected asset must be attached,
     # non-trivial in size, and the right container for its OS, and the runner's own platform's
