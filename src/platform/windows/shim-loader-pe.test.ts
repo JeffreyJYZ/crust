@@ -8,10 +8,17 @@
  * a passing assertion red over cleanup.
  */
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadShim, shimLibraryName, shimOpen, type ShimLibrary } from "./shim-loader.ts";
+import { windowsShimSymbols } from "./ffi.ts";
+import {
+	loadShim,
+	shimLibraryName,
+	shimOpen,
+	type ShimLibrary,
+	windowsCompileCommand,
+} from "./shim-loader.ts";
 
 /** `bun:ffi` returns close() on the raw dlopen result; ShimLibrary omits it. */
 type LoadedLibrary = ShimLibrary & { close?: () => void };
@@ -19,6 +26,54 @@ type LoadedLibrary = ShimLibrary & { close?: () => void };
 function isLocked(error: unknown): boolean {
 	const code = error instanceof Error && "code" in error ? error.code : undefined;
 	return code === "EPERM" || code === "EBUSY";
+}
+
+/**
+ * The exact names `shimOpen` binds. The fixture's C source and the export
+ * assertion both come from this list, so a new loader symbol cannot silently
+ * leave the fixture one export short.
+ */
+const BOUND = Object.keys(windowsShimSymbols);
+const PROBE = "shim_probe";
+
+/**
+ * Export names straight from the PE, so the fixture can be checked before any
+ * dlopen. A missing export then reads as a fixture defect, not a loader bug.
+ */
+function peExports(path: string): Set<string> {
+	const bytes = readFileSync(path);
+	const u16 = (at: number): number => bytes.readUInt16LE(at);
+	const u32 = (at: number): number => bytes.readUInt32LE(at);
+	const pe = u32(0x3c);
+	if (bytes.toString("ascii", pe, pe + 4) !== "PE\0\0") throw new Error("fixture is not a PE");
+	// COFF starts after the 4-byte "PE\0\0" signature: sections at +6, optional size at +20.
+	const sections = u16(pe + 6);
+	const optional = pe + 24;
+	const optionalSize = u16(pe + 20);
+	const directory = u16(optional) === 0x20b ? optional + 112 : optional + 96;
+	const exportRva = u32(directory);
+	if (exportRva === 0) throw new Error("fixture has no export directory");
+	const sectionTable = optional + optionalSize;
+	const fileOffset = (rva: number): number => {
+		for (let index = 0; index < sections; index++) {
+			const header = sectionTable + index * 40;
+			const start = u32(header + 12);
+			const end = start + Math.max(u32(header + 8), u32(header + 16));
+			if (rva >= start && rva < end) return u32(header + 20) + (rva - start);
+		}
+		throw new Error(`fixture has an unmapped export RVA ${rva}`);
+	};
+	const exports = fileOffset(exportRva);
+	const count = u32(exports + 24);
+	const nameTable = u32(exports + 32);
+	const names = new Set<string>();
+	for (let index = 0; index < count; index++) {
+		const at = fileOffset(u32(nameTable + index * 4));
+		let end = at;
+		while (end < bytes.length && bytes[end] !== 0) end++;
+		names.add(bytes.toString("ascii", at, end));
+	}
+	return names;
 }
 
 /**
@@ -59,12 +114,18 @@ test.skipIf(process.platform !== "win32" || clang.exitCode !== 0)(
 			const name = shimLibraryName(process.arch);
 			const dll = join(root, name);
 			const source = join(root, "probe.c");
-			writeFileSync(source, "int shim_probe(void) { return 42; }\n");
-			const built = Bun.spawnSync(
-				["clang", "-shared", "-o", dll, source, "-Wl,--export-all-symbols"],
-				{ stdout: "ignore", stderr: "pipe" },
-			);
+			// One stub per bound symbol plus the probe value. Both lists come from
+			// the map shimOpen uses, so the fixture cannot drift from what loads it.
+			const stubs = BOUND.map((item) => `int ${item}(void) { return 0; }\n`).join("");
+			writeFileSync(source, `${stubs}int ${PROBE}(void) { return 42; }\n`);
+			// The shipping invocation verbatim: no hand-written flag list here.
+			const built = Bun.spawnSync(windowsCompileCommand(dll, source), {
+				stdout: "ignore",
+				stderr: "pipe",
+			});
 			expect(built.exitCode).toBe(0);
+			const exported = peExports(dll);
+			expect([...BOUND, PROBE].filter((item) => !exported.has(item))).toEqual([]);
 			const result = loadShim({
 				compile: () => {
 					throw new Error("compile must not run for a shipped DLL");
