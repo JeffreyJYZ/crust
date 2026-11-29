@@ -14,15 +14,10 @@
 // An empty allowlist means every skip fails the check.
 const ALLOWLIST = new Set<string>([
 	"click, type and console work in a real WKWebView — skipped: private WebKit _setWindowOcclusionDetectionEnabled: is unavailable on this macOS, so the occluded page draws no frames and no evaluate can be trusted",
-	// A PE cannot be dlopened off Windows, and a compiler that cannot run
-	// --version cannot build the fixture. Names are built verbatim in
-	// src/platform/windows/shim-loader-pe.test.ts; runtime exit/stderr details
-	// go to the log because this allowlist allows exact names only.
+	// A PE cannot be dlopened off Windows. That is the only skip this test may
+	// take: a missing compiler on Windows is a broken runner and must fail.
+	// Name is built verbatim in src/platform/windows/shim-loader-pe.test.ts.
 	"a real DLL beside the exe loads through dlopen — skipped: not Windows — a PE cannot be dlopened here",
-	"a real DLL beside the exe loads through dlopen — skipped: neither cl nor clang is on PATH",
-	"a real DLL beside the exe loads through dlopen — skipped: cl found but could not run --version",
-	"a real DLL beside the exe loads through dlopen — skipped: clang found but could not run --version",
-	"a real DLL beside the exe loads through dlopen — skipped: cl and clang found but could not run --version",
 ]);
 
 const DEFAULT_REPORT = ".junit-skips.xml";
