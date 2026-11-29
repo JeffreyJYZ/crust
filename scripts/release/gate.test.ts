@@ -106,3 +106,28 @@ test("the release script stops on that count before it bumps or tags", async () 
 	expect(abortAt).toBeGreaterThan(gateAt);
 	expect(abortAt).toBeLessThan(bumpAt);
 });
+
+// ---- The install-page guard is a gate too: a wrong answer stops the release ---
+
+import { measureInstallTag } from "./install-page.ts";
+
+const fakeBunx = (answer: string, pin: string) => async (cmd: string[], cwd: string) => {
+	if (cmd.includes("init"))
+		await Bun.write(
+			`${cwd}/my-app/package.json`,
+			JSON.stringify({ dependencies: { crust: pin } }),
+		);
+	return answer;
+};
+
+test("a stale --version answer or a wrong scaffold pin refuses to rewrite the page", async () => {
+	const spec = "github:JeffreyJYZ/crust#v0.2.25";
+	await expect(measureInstallTag("v0.2.25", "0.2.25", fakeBunx("0.2.21", spec))).rejects.toThrow(
+		/--version answered 0.2.21, expected 0.2.25/,
+	);
+	await expect(
+		measureInstallTag("v0.2.25", "0.2.25", fakeBunx("0.2.25", "github:foo")),
+	).rejects.toThrow(/init pinned github:foo, expected github:JeffreyJYZ/);
+	const ok = await measureInstallTag("v0.2.25", "0.2.25", fakeBunx("0.2.25", spec));
+	expect(ok).toEqual({ version: "0.2.25", pin: spec });
+});

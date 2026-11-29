@@ -6,6 +6,7 @@
 import { bumpFormula, tapPrBody } from "./release/formula.ts";
 import { gate } from "./release/gate.ts";
 import { fail, failureCount, gitEnv, nextVersion, REMOTE, REPO, sh, step } from "./release/git.ts";
+import { INSTALL_PAGE, refreshInstallPage } from "./release/install-page.ts";
 import {
 	type LinuxDigests,
 	RELEASE_ASSETS_QUERY,
@@ -19,6 +20,7 @@ const STEP_ORDER = [
 	"bump, commit, tag",
 	"push main and tag",
 	"wait for the tag's Linux assets and read their digests",
+	"measure the tag with bunx and re-measure the install page",
 	"tarball digest",
 	"write formula and open one tap PR",
 ];
@@ -47,7 +49,7 @@ const tag = `v${version}`;
 step("release", `${manifest.version} -> ${version} (${tag})`);
 
 if (dry) {
-	step("dry", "stopping before any write; planned order:");
+	step("dry", "stopping before any write; skipping the bunx measurement; planned order:");
 	for (const item of STEP_ORDER) step("plan", item);
 	process.exit(0);
 }
@@ -61,13 +63,10 @@ await Bun.write(
 	`${REPO}/package.json`,
 	`${JSON.stringify({ ...manifest, version }, null, "\t")}\n`,
 );
-// Install examples pin the tag, so README's and SKILL.md's commands move with it. The docs site is
-// deliberately excluded: its pages state *measured* answers — what bunx returned for a tag
-// on a fresh cache — and rewriting a tag there pairs a new tag with an old measurement,
-// which is how 0.1.9 shipped a table claiming #v0.1.9 answers 0.1.8. Re-measure by hand
-// (`BUN_INSTALL=<tmp> bunx …#<tag> --version`) and edit the install page. SKILL.md's quickstart
-// claims nothing about what the tag answers, so it moves with the tag like README; the
-// install page is the only pin left to a human.
+// Install examples pin the tag, so README's and SKILL.md's commands move with it. Their
+// quickstarts claim nothing about what a tag answers. The install page does, so it is not
+// rewritten here: install-page.ts measures the pushed tag with bunx and rewrites its
+// tokens later — a note to a human is how it fell three tags behind.
 for (const path of [`${REPO}/README.md`, `${REPO}/site/public/SKILL.md`]) {
 	const text = await Bun.file(path).text();
 	const updated = text.replaceAll(`#v${manifest.version}`, `#${tag}`);
@@ -75,7 +74,6 @@ for (const path of [`${REPO}/README.md`, `${REPO}/site/public/SKILL.md`]) {
 	step("pins", `${path.slice(REPO.length + 1)}${updated === text ? " (no change)" : ""}`);
 }
 await sh(["git", "add", "package.json", "README.md", "site/public/SKILL.md"]);
-console.log("  note      re-measure the bunx tag in site/app/docs/start/install for this tag");
 await sh([
 	"git",
 	"-c",
@@ -128,7 +126,37 @@ try {
 	process.exit(1);
 }
 
-// ---- 6. Tarball digest -----------------------------------------------------
+// ---- 6. Install page -------------------------------------------------------
+// The tag is public and its assets exist, so bunx can resolve it. Measure in a fresh
+// BUN_INSTALL, rewrite only version tokens, and commit the page with this release. A
+// wrong answer stops the release instead of shipping a page that claims something bunx
+// did not say.
+try {
+	const refreshed = await refreshInstallPage(tag, version, sh, (detail) =>
+		step("measure", detail),
+	);
+	if (refreshed.changed) {
+		await sh(["git", "add", INSTALL_PAGE]);
+		await sh([
+			"git",
+			"-c",
+			"user.name=jyzbot",
+			"-c",
+			"user.email=jyz-agent@botmail.pro",
+			"commit",
+			"-q",
+			"-m",
+			`docs: re-measure install page for ${tag}`,
+		]);
+		await sh(["git", "push", REMOTE, "main"], REPO, gitEnv);
+		step("docs", `install page re-measured for ${tag}`);
+	}
+} catch (error) {
+	fail("measure", error instanceof Error ? error.message : String(error));
+	process.exit(1);
+}
+
+// ---- 7. Tarball digest -----------------------------------------------------
 // GitHub serves an archive a moment after the tag lands, and a 404 here would bake a
 // wrong checksum into the formula, so this retries rather than guessing.
 let sha = "";
@@ -147,7 +175,7 @@ if (sha === "") {
 }
 step("digest", sha);
 
-// ---- 7. Formula and PR -----------------------------------------------------
+// ---- 8. Formula and PR -----------------------------------------------------
 // Both digests are known now, so the PR opens once with a correct formula.
 let url: string;
 try {
