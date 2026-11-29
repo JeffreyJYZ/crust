@@ -8,11 +8,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { auditSymbols } from "../../src/platform/darwin/shim-audit.ts";
 import { shimSymbols as linuxSymbols } from "../../src/platform/linux/shim-symbols.ts";
-import { coreSymbols } from "../../src/platform/windows/ffi-core.ts";
-import { dialogSymbols } from "../../src/platform/windows/ffi-dialog.ts";
-import { previewSymbols } from "../../src/platform/windows/ffi-preview.ts";
-import { webviewSymbols } from "../../src/platform/windows/ffi-webview.ts";
+import { windowsShimSymbols } from "../../src/platform/windows/ffi.ts";
 import type { Platform } from "./plan.ts";
+import { peExportNames } from "./pe-exports.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 const namesIn = (parts: Array<string | object>): string[] => [
@@ -32,11 +30,9 @@ function darwinSymbols(): string[] {
 	return namesIn([...declared, ...Object.keys(auditSymbols)]);
 }
 
-/** The inline cc() table in ffi.ts holds the window surface; the four ffi-*.ts maps hold the rest. */
+/** The runtime's one exported map; the generated .def uses exactly these names. */
 function windowsSymbols(): string[] {
-	const text = readFileSync(join(ROOT, "src/platform/windows/ffi.ts"), "utf8");
-	const inline = [...text.matchAll(/^\s+(shim_[a-z0-9_]+):\s*\{/gm)].map((m) => m[1] ?? "");
-	return namesIn([...inline, coreSymbols, dialogSymbols, previewSymbols, webviewSymbols]);
+	return namesIn([windowsShimSymbols]);
 }
 
 /** Never a hand-maintained mirror: every name comes from a declaration the runtime compiles. */
@@ -78,8 +74,8 @@ function exportedNames(path: string, platform: Platform): string[] {
 }
 
 export interface SymbolProof {
-	/** dlopen and named-symbol resolution, or a table read for a cross-built artefact. */
-	method: "dlopen" | "nm";
+	/** dlopen, an ELF/Mach-O symbol table, or a PE export directory. */
+	method: "dlopen" | "nm" | "pe";
 	missing: string[];
 	count: number;
 }
@@ -94,10 +90,15 @@ export function verifySymbols(
 	names: string[] = expectedSymbols(platform),
 	cross = false,
 ): SymbolProof {
-	// A PE export table is not readable by GNU nm, and a Windows runner need not ship nm at all.
-	// The dlopen pass below resolves each PE export directly. Cross-built ELF/Mach-O artefacts are
-	// read from their symbol table because this host cannot load a foreign architecture.
-	if (cross || platform !== "windows") {
+	// GNU nm cannot read a PE, and a Windows runner need not ship it. Read the export directory
+	// instead: a DLL linked without a .def can load with ZERO exports, which dlopen alone would
+	// only discover symbol by symbol. Cross-built ELF/Mach-O artefacts use their symbol table
+	// because this host cannot load a foreign architecture.
+	if (platform === "windows") {
+		const exported = new Set(peExportNames(path));
+		const missing = names.filter((name) => !exported.has(name));
+		if (missing.length > 0) return { method: "pe", missing, count: names.length };
+	} else {
 		const exported = new Set(exportedNames(path, platform));
 		const missing = names.filter((name) => !exported.has(name));
 		if (cross) return { method: "nm", missing, count: names.length };

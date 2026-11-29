@@ -55,7 +55,7 @@ function sourceFor(platform: string): string {
 	return windowsSource;
 }
 
-/** MSVC exports nothing unless a .def names it; TinyCC's `--export-all-symbols` has no equal. */
+/** MSVC exports nothing unless a .def names it; this one is generated from windowsShimSymbols. */
 function defFor(names: string[]): string {
 	return `EXPORTS\n${names.map((name) => `    ${name}`).join("\n")}\n`;
 }

@@ -56,7 +56,12 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	},
 	{
 		reason: "shim build helpers: they compile C against SDK frameworks and dlopen the result to read symbols, never opening a window, activating an app or creating an AppKit view",
-		files: ["build-native.ts", "build-native/plan.ts", "build-native/verify.ts"],
+		files: [
+			"build-native.ts",
+			"build-native/pe-exports.ts",
+			"build-native/plan.ts",
+			"build-native/verify.ts",
+		],
 	},
 	{
 		reason: "reads a registry, a tarball, a page or the tree; it launches no app",
