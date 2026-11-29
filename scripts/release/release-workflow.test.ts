@@ -5,6 +5,7 @@
  */
 import { expect, test } from "bun:test";
 import { bumpFormula, tapPrBody } from "./formula.ts";
+import { rewriteInstallPage } from "./install-page.ts";
 import { parseLinuxDigests, waitForLinuxDigests } from "./linux-assets.ts";
 
 const source = await Bun.file(
@@ -57,7 +58,7 @@ test("the release waits for the Linux assets after push and before the tap PR", 
 	const at = (needle: string) => release.indexOf(needle);
 	const push = at('step("push", `main and ${tag}`)');
 	const wait = at("linux = await waitForLinuxDigests({");
-	const digest = at("// ---- 6. Tarball digest");
+	const digest = at("// ---- 7. Tarball digest");
 	const pr = at("url = await openTapPr(version, sha, linux)");
 	expect(Math.min(push, wait, digest, pr)).toBeGreaterThan(-1);
 	expect(push).toBeLessThan(wait);
@@ -181,4 +182,17 @@ test("the PR body explains the ordering and asks for no manual hash refresh", ()
 	expect(body).toContain("No manual refresh is needed before merge");
 	expect(body).toContain("draft");
 	expect(body).not.toMatch(/must be refreshed|Replace both/i);
+});
+
+// ---- The install page is measured every tag, never left as a note -----------
+const stale = `# 0.2.21 then #v0.2.21 then # 0.2.21 then #v0.2.21`;
+test("a release rewrites only version tokens, then measures after assets", () => {
+	const out = rewriteInstallPage(stale, "0.2.25");
+	expect(out).toContain("#v0.2.25");
+	expect(out.replaceAll("0.2.25", "V")).toBe(stale.replaceAll("0.2.21", "V"));
+	expect(rewriteInstallPage(out, "0.2.25")).toBe(out); // current page: no-op
+	const at = (s: string) => release.indexOf(s);
+	expect(at("refreshInstallPage(")).toBeGreaterThan(at("waitForLinuxDigests({"));
+	expect(at("refreshInstallPage(")).toBeLessThan(at("openTapPr(version"));
+	expect(release).not.toContain("re-measure the bunx tag");
 });
