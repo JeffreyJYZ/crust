@@ -86,6 +86,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	{
 		reason: "a module or a unit test, imported rather than run as a suite",
 		files: [
+			"build-native.pe.test.ts",
 			"build-native.test.ts",
 			"butter-sweep-commands.ts",
 			"butter-sweep-helpers.ts",
