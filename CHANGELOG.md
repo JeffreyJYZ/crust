@@ -4,6 +4,35 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.28] — 2026-11-29
+
+### Fixed
+
+- **The release publishes itself again.** MSVC leaves an import library and an export file beside every DLL, and the attach step counted what it found instead of selecting the shim, so both Windows legs failed after a correct build and the release stayed a draft. The selector now matches the contract name and ignores `.exp`, `.lib`, `.pdb`, `.ilk` and `.obj`, and `build-native` links into `dist/native/.build/` so the directory means one thing.
+
+### Added
+
+- **Windows ships a prebuilt shim.** `crust-shim-windows-x64.dll` and `-arm64.dll` are attached to the release, built by `cl` with a `.def` generated from the symbol map: measured 124 exports on the published x64 DLL, and `windows-latest` compiles one and `dlopen`s it in the gate.
+- **A dispatched Windows proof of the build-time fetch**, so the fetch is executed on Windows rather than inferred: empty cache, no `dist/native`, app pinned to a released tag, then `native: fetched … (win32-x64)`, the DLL beside the exe, the cache entry, and two symbols resolved.
+
+## [0.2.27] — 2026-11-29
+
+### Added
+
+- **`crust build` fetches the prebuilt shim, so a user with no compiler stops compiling too.** Resolution is `dist/native` (developer override), then `~/.cache/crust/native/<tag>`, then the release asset for the pinned tag with its size and digest checked, then the TinyCC fallback. The cache is per version and platform, `0700`/`0600`, and a second build is offline. Every failure prints one reason and falls back; no build fails because the network is down. The build summary says which path it took: `native: fetched v0.2.28 (darwin-arm64)`, `native: cached`, `native: compiled at launch (no artefact)`.
+
+### Fixed
+
+- **Linux arm64 could not link its shim** (`crti.o: No such file or directory`) because `--no-install-recommends` had dropped `libc6-dev-arm64-cross`; the cross libc is now named explicitly, and the shim genuinely needs libc (`dlopen`, `dlsym`, `memcpy`).
+- **CL silently ignored `/DEF:`** in its own argument slot, so the Windows DLL linked with zero exports while the command exited 0 and the build discarded the diagnostics. It is now `/link /DEF:` after the source, and a success reports the export count.
+
+## [0.2.26] — 2026-11-29
+
+### Fixed
+
+- **The Windows gate skipped the only test that could catch a broken DLL** when the runner lacked a runnable compiler. The job now provisions MSVC (`msvc-dev-cmd`) and fails if `cl` is missing, so the real-DLL test always runs; the skip paths are gone, and the export check reads a real PE instead of a synthetic fixture.
+- **The Windows lookup tests hard-coded POSIX separators**, so `C:/Program Files/…` never matched the loader's `C:\Program Files\…` and one test silently exercised the TinyCC fallback while claiming to test the prebuilt path. Paths are built with `node:path` now.
+
 ## [0.2.25] — 2026-11-29
 
 ### Changed
