@@ -5,7 +5,7 @@
  * A candidate that exists is never skipped: a broken shipped library must fail
  * loudly with its path, not be masked by a fresh TinyCC compile.
  */
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Shim } from "./shim-symbols.ts";
 
@@ -62,6 +62,29 @@ export interface ShimResolution {
 	path?: string;
 }
 
+/** What the process actually used, recorded where the branch is taken. */
+export interface ShimOriginReport {
+	kind: "bundle" | "dist" | "compiled";
+	path?: string;
+	bytes?: number;
+	durationMs?: number;
+}
+
+let lastOrigin: ShimOriginReport | undefined;
+
+/** Route of the most recent load in this process; call after `shim()`. */
+export function shimOrigin(): ShimOriginReport {
+	return lastOrigin ?? { kind: "compiled" };
+}
+
+function fileSize(path: string): number | undefined {
+	try {
+		return statSync(path).size;
+	} catch {
+		return undefined; // a fake loader in a test has no file on disk
+	}
+}
+
 /**
  * First existing candidate wins. A file that exists but fails to open is a hard
  * error naming that path; only the absence of every file reaches TinyCC.
@@ -81,9 +104,18 @@ export function loadShim(loader: ShimLoader, env: ShimEnv = runtimeEnv()): ShimR
 				},
 			);
 		}
+		const bytes = fileSize(candidate.path);
+		lastOrigin = {
+			kind: candidate.source,
+			path: candidate.path,
+			...(bytes === undefined ? {} : { bytes }),
+		};
 		return { shim, origin: candidate.source, path: candidate.path };
 	}
-	return { shim: loader.compile(), origin: "compile" };
+	const started = performance.now();
+	const shim = loader.compile();
+	lastOrigin = { kind: "compiled", durationMs: performance.now() - started };
+	return { shim, origin: "compile" };
 }
 
 /** Real filesystem check; the shipped path is the one index.ts wires up. */

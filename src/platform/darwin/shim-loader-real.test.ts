@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openShim } from "./shim-ffi.ts";
-import { loadShim, shimName, type ShimEnv } from "./shim-loader.ts";
+import { loadShim, shimName, shimOrigin, type ShimEnv } from "./shim-loader.ts";
 import type { Shim } from "./shim-symbols.ts";
 
 const clang = Bun.spawnSync(["clang", "--version"], { stdout: "ignore", stderr: "ignore" });
@@ -54,6 +54,8 @@ test.skipIf(clang.exitCode !== 0)("a real dylib loads through dlopen at the bund
 		);
 		expect(result.origin).toBe("bundle");
 		expect(result.path).toBe(dylib);
+		expect(shimOrigin()).toMatchObject({ kind: "bundle", path: dylib });
+		expect(shimOrigin().bytes).toBeGreaterThan(0);
 		const probe = (result.shim.symbols as unknown as { shim_probe: () => number }).shim_probe;
 		expect(probe()).toBe(42);
 	} finally {
