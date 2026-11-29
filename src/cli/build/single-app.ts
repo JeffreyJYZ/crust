@@ -86,6 +86,9 @@ export async function buildSingle(
 	line("binary", `${formatBytes(result.binaryBytes)}  ${result.binaryPath}`);
 	if (assembled) {
 		line("app", `${formatBytes(assembled.assembledBytes)}  ${assembled.appPath}`);
+	}
+	console.log(`  ${result.nativeSummary}`);
+	if (assembled) {
 		line("sign", "ad-hoc (codesign --sign -)");
 		line("gatekeeper", "refused on another machine until a Developer ID signature exists");
 		if (hasStages(options)) {
