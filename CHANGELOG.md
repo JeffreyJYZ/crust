@@ -4,6 +4,24 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.24] — 2026-11-29
+
+### Fixed
+
+- **The published package shipped internal documents, including the security review reports.** `package.json` listed the whole `docs` directory, so every install carried 548 files of design notes, plans and `docs/reviews/hunt-22` — reports describing vulnerabilities that were found and fixed, with reproductions. The package now ships `src` (without tests), `templates`, `README.md` and `tsconfig.json`, which is the set the runtime and the `@/` imports actually need. Packed size drops from 1410 files / 5.87 MB to 855 files / 3.15 MB, and the tarball from 1.79 MiB to 910.7 KiB, verified by `verify:package` (45 checks) running `crust --help` and scaffolding from the installed tarball.
+- **A release could open its Homebrew tap PR before the Linux binaries existed**, so the formula carried the previous release's Linux hashes and every `brew install` on Linux failed a checksum until someone refreshed them by hand. The release now waits for both Linux assets, reads their digests from the API, and opens the single tap PR once with all three hashes correct; if the assets never arrive it fails loudly and opens nothing.
+
+### Added
+
+- **Homebrew on Linux.** The tap formula gained an `on_linux` branch that installs the standalone binary for arm64 and x64, so `brew install JeffreyJYZ/tap/crust` is the same command on macOS and Linux.
+- **A Scoop bucket**, `JeffreyJYZ/scoop-bucket`, with a portable manifest, both architectures, `depends: bun`, and a daily `checkver` workflow so `scoop update crust` tracks tags without anyone editing the manifest.
+
+### Changed
+
+- **The README leads with the quickstart and a feature table** instead of a star ask and design prose, and documents the platform gaps per row rather than making a reader find them.
+- **`SKILL.md` names `no-picture` beside `no-completion`**, so an agent writing a capture path sees both refusals and does not treat `ok: true` as proof that a page drew anything.
+- **The capture probe measures what it claims**: its condition is the composited bit now, not whether the probe window sits on the active Space, because a real run showed a view suspended while `onActiveSpace=1`. When the bit says "never composited" but an un-primed capture returns real pixels anyway, it refuses with `nothing to measure` instead of claiming a pass.
+
 ## [0.2.23] — 2026-11-26
 
 ### Fixed
