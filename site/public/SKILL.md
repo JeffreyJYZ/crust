@@ -15,6 +15,12 @@ not the full reference — when a table stops, the command reference is at
 <https://crust.jyz.land/docs/reference/api>, one page per area and indexed by namespace. The docs
 index is <https://crust.jyz.land/docs>.
 
+Where a released app carries the prebuilt native library, launch loads it instead of compiling:
+it is built once in CI, signed with the app, and named for the machine's architecture. From a
+checkout there is no artefact, so `crust dev` may compile the shim with TinyCC on first launch —
+that fallback is why developing needs no SDK and no per-arch build step. App code is unchanged
+either way: the library exports the same symbols the FFI declarations already name.
+
 ## Quickstart
 
 ```sh
