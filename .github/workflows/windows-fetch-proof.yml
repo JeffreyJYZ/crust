@@ -1,0 +1,190 @@
+name: windows-fetch-proof
+
+# Every other Windows leg either compiles the shim at launch or inspects a DLL that was
+# published elsewhere. None of them has run `crust build` on Windows and watched it fetch.
+# This job does, from a throwaway app that pins a released tag, with an empty XDG cache and
+# no dist/native, so the fetch cannot be satisfied from a local artefact. It then proves the
+# build line, the DLL beside the exe, the cache entry and two exports by dlopen.
+#
+# Manual dispatch plus a push of this file alone: no PR or release pays for the compile.
+
+on:
+    push:
+        branches: [main]
+        paths: [.github/workflows/windows-fetch-proof.yml]
+    workflow_dispatch:
+
+concurrency:
+    group: windows-fetch-proof-${{ github.ref_name }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+jobs:
+    windows-fetch-proof:
+        name: build-time fetch (windows-x64)
+        runs-on: windows-latest
+        timeout-minutes: 25
+        env:
+            PROJECT: ${{ runner.temp }}\crust-fetch-proof
+            XDG_CACHE_HOME: ${{ runner.temp }}\crust-fetch-cache
+        steps:
+            - uses: actions/checkout@v7
+
+            # Same pin as ci.yml and release.yml: the build must not float with a new Bun.
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.4.4
+
+            # The app is the user's path: its own manifest pins a released tag, so the
+            # installed CLI reads that pin rather than this checkout's version. Nothing
+            # is imported from the repo under test after this step.
+            - name: scaffold the released-pin app
+              shell: pwsh
+              run: |
+                  $project = $env:PROJECT
+                  if (Test-Path $project) { Remove-Item -Recurse -Force $project }
+                  New-Item -ItemType Directory -Path (Join-Path $project 'public') -Force | Out-Null
+                  $pkg = @'
+                  {
+                      "name": "windows-fetch-proof",
+                      "version": "0.0.1",
+                      "private": true,
+                      "type": "module",
+                      "scripts": { "build": "crust build" },
+                      "dependencies": { "crust": "github:JeffreyJYZ/crust#v0.2.28" }
+                  }
+                  '@
+                  $config = @'
+                  import type { CrustConfig } from "crust";
+
+                  export default {
+                      app: { id: "proof.crust.fetch", name: "Fetch proof", version: "0.1.0" },
+                      windows: [{ label: "main", url: "/", width: 900, height: 640, title: "Fetch proof" }],
+                  } satisfies CrustConfig;
+                  '@
+                  $main = @'
+                  import { app } from "crust";
+
+                  app.command("greet", ({ name }) => {
+                      const answer = `hello ${typeof name === "string" && name.length > 0 ? name : "there"}`;
+                      console.log(`  greet     ${answer}`);
+                      return answer;
+                  });
+
+                  await app.run();
+                  '@
+                  $page = @'
+                  <!doctype html>
+                  <html lang="en">
+                    <head><meta charset="utf-8"><title>Fetch proof</title></head>
+                    <body><p>Windows fetch proof</p></body>
+                  </html>
+                  '@
+                  Set-Content -Path (Join-Path $project 'package.json') -Value $pkg -Encoding utf8
+                  Set-Content -Path (Join-Path $project 'crust.config.ts') -Value $config -Encoding utf8
+                  Set-Content -Path (Join-Path $project 'main.ts') -Value $main -Encoding utf8
+                  Set-Content -Path (Join-Path $project 'public\index.html') -Value $page -Encoding utf8
+                  Write-Host "scaffolded $project"
+
+            # resolveNativeLibrary checks dist/native first, then the XDG cache. Both must
+            # be absent, or a "fetched" line would prove nothing about the network.
+            - name: prove the cache and dist/native are empty
+              shell: pwsh
+              run: |
+                  $project = $env:PROJECT
+                  if (Test-Path (Join-Path $project 'dist\native')) {
+                    throw "dist/native already exists; the fetch could be satisfied locally"
+                  }
+                  $cache = Join-Path $env:XDG_CACHE_HOME 'crust\native\v0.2.28'
+                  if (Test-Path $cache) {
+                    throw "the release cache directory already exists: $cache"
+                  }
+                  Write-Host "XDG_CACHE_HOME=$env:XDG_CACHE_HOME"
+                  Write-Host 'dist/native absent; release cache absent'
+
+            - name: install the released crust package
+              shell: pwsh
+              run: |
+                  Push-Location $env:PROJECT
+                  try {
+                    bun install
+                    if ($LASTEXITCODE -ne 0) { throw "bun install exited $LASTEXITCODE" }
+                  } finally { Pop-Location }
+
+            # `bun run build` resolves crust's bin from the app's node_modules, not from
+            # the checkout. The log is kept for the assertions and for failure diagnosis.
+            - name: crust build through the installed package
+              shell: pwsh
+              run: |
+                  $log = Join-Path $env:PROJECT 'build.log'
+                  Push-Location $env:PROJECT
+                  try {
+                    bun run build 2>&1 | Tee-Object -FilePath $log
+                    if ($LASTEXITCODE -ne 0) { throw "crust build exited $LASTEXITCODE" }
+                  } finally { Pop-Location }
+                  Write-Host "build log: $log"
+
+            # Assertions, not eyeballing. The platform half of the line is `win32`, the
+            # Node/Bun platform id native-resolve.ts interpolates; the DLL's name uses
+            # `windows` because shimLibraryName maps win32 to that contract name.
+            - name: assert the fetch, the placement, the cache and the exports
+              shell: pwsh
+              run: |
+                  $verify = @'
+                  import { existsSync, readFileSync } from "node:fs";
+                  import { dirname, join } from "node:path";
+                  import { dlopen, FFIType } from "bun:ffi";
+
+                  const project = process.env.PROJECT!;
+                  const cacheHome = process.env.XDG_CACHE_HOME!;
+                  const log = readFileSync(join(project, "build.log"), "utf8");
+                  const lines = log.split(/\r?\n/);
+
+                  // native-resolve.ts:96 interpolates process.platform, which is "win32".
+                  const expected = "native: fetched v0.2.28 (win32-x64)";
+                  const nativeLine = lines.find((line) => line.includes(expected));
+                  if (nativeLine === undefined) {
+                    const seen = lines.filter((line) => line.includes("native:"));
+                    throw new Error(`no "${expected}" in the build log; native lines: ${JSON.stringify(seen)}`);
+                  }
+                  console.log(`native line: ${nativeLine.trim()}`);
+
+                  const exe = join(project, "dist", "crust-app.exe");
+                  if (!existsSync(exe)) throw new Error(`no binary at ${exe}`);
+                  console.log(`exe path: ${exe}`);
+
+                  const name = "crust-shim-windows-x64.dll";
+                  const beside = join(dirname(exe), name);
+                  if (!existsSync(beside)) throw new Error(`shim not beside the exe: ${beside}`);
+                  console.log(`shim path: ${beside}`);
+
+                  const cached = join(cacheHome, "crust", "native", "v0.2.28", name);
+                  if (!existsSync(cached)) throw new Error(`no cached DLL at ${cached}`);
+                  console.log(`cache path: ${cached}`);
+
+                  const lib = dlopen(beside, {
+                    shim_win32_ready: { args: [], returns: FFIType.i32 },
+                    shim_com_init: { args: [], returns: FFIType.i64 },
+                  });
+                  for (const symbol of ["shim_win32_ready", "shim_com_init"]) {
+                    if (typeof (lib.symbols as Record<string, unknown>)[symbol] !== "function") {
+                      throw new Error(`dlopen resolved no ${symbol} from ${beside}`);
+                    }
+                  }
+                  console.log(`dlopen result: ${beside}`);
+                  console.log('dlopen result: shim_win32_ready=resolved shim_com_init=resolved');
+                  '@
+                  $script = Join-Path $env:PROJECT 'verify.ts'
+                  Set-Content -Path $script -Value $verify -Encoding utf8
+                  bun $script
+                  if ($LASTEXITCODE -ne 0) { throw "verify exited $LASTEXITCODE" }
+
+            - name: upload the build log on failure
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: windows-fetch-proof-log
+                  path: ${{ runner.temp }}\crust-fetch-proof\build.log
+                  if-no-files-found: warn
