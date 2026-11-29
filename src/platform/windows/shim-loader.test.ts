@@ -2,11 +2,9 @@
  * The Windows lookup contract, without a PE: order, loud failure on a
  * present-but-broken file, and the unchanged TinyCC path when nothing exists.
  * Every dependency is injected, so this suite runs on macOS as well as Windows.
- * The one test that needs a real PE is skipped off Windows.
+ * The real-PE proof lives in shim-loader-pe.test.ts.
  */
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { WindowsShim } from "./backend.ts";
 import { windowsShimSymbols } from "./ffi.ts";
@@ -159,37 +157,3 @@ describe("loud failure on a present artefact", () => {
 		expect(result.handle).toBe(held.handle);
 	});
 });
-
-const clang = Bun.spawnSync(["clang", "--version"], { stdout: "ignore", stderr: "ignore" });
-
-test.skipIf(process.platform !== "win32" || clang.exitCode !== 0)(
-	"a real DLL beside the exe loads through dlopen",
-	() => {
-		const root = mkdtempSync(join(tmpdir(), "crust-winshim-"));
-		try {
-			const name = shimLibraryName(process.arch);
-			const dll = join(root, name);
-			const source = join(root, "probe.c");
-			writeFileSync(source, "int shim_probe(void) { return 42; }\n");
-			const built = Bun.spawnSync(
-				["clang", "-shared", "-o", dll, source, "-Wl,--export-all-symbols"],
-				{ stdout: "ignore", stderr: "pipe" },
-			);
-			expect(built.exitCode).toBe(0);
-			const result = loadShim({
-				compile: () => {
-					throw new Error("compile must not run for a shipped DLL");
-				},
-				execPath: join(root, "crust-app.exe"),
-				arch: process.arch,
-				cwd: join(root, "elsewhere"),
-				exists: existsSync,
-			});
-			expect(result.origin).toBe("beside-executable");
-			const probe = (result.symbols as unknown as { shim_probe: () => number }).shim_probe;
-			expect(probe()).toBe(42);
-		} finally {
-			rmSync(root, { recursive: true, force: true });
-		}
-	},
-);
