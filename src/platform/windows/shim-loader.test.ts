@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { WindowsShim } from "./backend.ts";
 import { windowsShimSymbols } from "./ffi.ts";
 import {
@@ -18,10 +18,13 @@ import {
 	windowsCompileCommand,
 } from "./shim-loader.ts";
 
-const EXE = "C:/Program Files/Demo/crust-app.exe";
-const CWD = "C:/work/demo";
-const BESIDE = "C:/Program Files/Demo/crust-shim-windows-x64.dll";
-const DIST = "C:/work/demo/dist/native/crust-shim-windows-x64.dll";
+// Built with node:path, the same way the loader builds its candidates. A literal
+// with "/" passes on macOS and fails on Windows, where join emits "\".
+const WINDOWS_X64 = shimLibraryName("x64");
+const EXE = join("C:", "Program Files", "Demo", "crust-app.exe");
+const CWD = join("C:", "work", "demo");
+const BESIDE = join(dirname(EXE), WINDOWS_X64);
+const DIST = join(CWD, "dist", "native", WINDOWS_X64);
 const TABLE = {} as WindowsShim;
 const STUB: ShimLibrary = { symbols: TABLE };
 
