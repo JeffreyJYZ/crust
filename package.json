@@ -22,9 +22,7 @@
 		"src",
 		"!src/**/*.test.ts",
 		"templates",
-		"docs",
 		"README.md",
-		"DESIGN.md",
 		"tsconfig.json"
 	],
 	"scripts": {
