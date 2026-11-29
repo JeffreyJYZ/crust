@@ -24,8 +24,8 @@ Architecture tokens are Bun's `process.arch` values: `arm64`, `x64`.
 The unit is the same source `shimSource` already assembles: 64 C files, one translation unit, every
 Objective-C symbol a hand-written `extern`, no SDK headers. Compiled by the platform compiler
 (`clang -dynamiclib -O2 -framework AppKit -framework Foundation -framework WebKit -framework
-CoreFoundation` on darwin, `cc -shared -fPIC -O2` plus the GTK/WebKit pkg-config flags on linux).
-Exported symbols are exactly the ones `src/platform/darwin/shim-symbols.ts` declares; nothing is
+CoreFoundation` on darwin, `cc -shared -fPIC -O2` on linux, with no pkg-config module: the shim has zero includes and resolves GTK and WebKit through dlopen, so linking a -devel module would contradict the design).
+Exported symbols are exactly the ones each platform declares (`src/platform/darwin/shim-symbols.ts`, `src/platform/linux/shim-symbols.ts`); nothing is
 mangled, so the same FFI declarations work against either build.
 
 ## Lookup order at runtime
