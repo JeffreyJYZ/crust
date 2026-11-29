@@ -26,9 +26,6 @@ jobs:
         name: build-time fetch (windows-x64)
         runs-on: windows-latest
         timeout-minutes: 25
-        env:
-            PROJECT: ${{ runner.temp }}\crust-fetch-proof
-            XDG_CACHE_HOME: ${{ runner.temp }}\crust-fetch-cache
         steps:
             - uses: actions/checkout@v7
 
@@ -43,7 +40,7 @@ jobs:
             - name: scaffold the released-pin app
               shell: pwsh
               run: |
-                  $project = $env:PROJECT
+                  $project = Join-Path $env:RUNNER_TEMP 'crust-fetch-proof'
                   if (Test-Path $project) { Remove-Item -Recurse -Force $project }
                   New-Item -ItemType Directory -Path (Join-Path $project 'public') -Force | Out-Null
                   $pkg = @'
@@ -93,21 +90,22 @@ jobs:
             - name: prove the cache and dist/native are empty
               shell: pwsh
               run: |
-                  $project = $env:PROJECT
+                  $project = Join-Path $env:RUNNER_TEMP 'crust-fetch-proof'
                   if (Test-Path (Join-Path $project 'dist\native')) {
                     throw "dist/native already exists; the fetch could be satisfied locally"
                   }
-                  $cache = Join-Path $env:XDG_CACHE_HOME 'crust\native\v0.2.28'
+                  $cache = Join-Path $env:RUNNER_TEMP 'crust-fetch-cache\crust\native\v0.2.28'
                   if (Test-Path $cache) {
                     throw "the release cache directory already exists: $cache"
                   }
-                  Write-Host "XDG_CACHE_HOME=$env:XDG_CACHE_HOME"
+                  Write-Host "XDG_CACHE_HOME=$(Join-Path $env:RUNNER_TEMP 'crust-fetch-cache')"
                   Write-Host 'dist/native absent; release cache absent'
 
             - name: install the released crust package
               shell: pwsh
               run: |
-                  Push-Location $env:PROJECT
+                  $project = Join-Path $env:RUNNER_TEMP 'crust-fetch-proof'
+                  Push-Location $project
                   try {
                     bun install
                     if ($LASTEXITCODE -ne 0) { throw "bun install exited $LASTEXITCODE" }
@@ -118,8 +116,10 @@ jobs:
             - name: crust build through the installed package
               shell: pwsh
               run: |
-                  $log = Join-Path $env:PROJECT 'build.log'
-                  Push-Location $env:PROJECT
+                  $project = Join-Path $env:RUNNER_TEMP 'crust-fetch-proof'
+                  $env:XDG_CACHE_HOME = Join-Path $env:RUNNER_TEMP 'crust-fetch-cache'
+                  $log = Join-Path $project 'build.log'
+                  Push-Location $project
                   try {
                     bun run build 2>&1 | Tee-Object -FilePath $log
                     if ($LASTEXITCODE -ne 0) { throw "crust build exited $LASTEXITCODE" }
@@ -176,7 +176,10 @@ jobs:
                   console.log(`dlopen result: ${beside}`);
                   console.log('dlopen result: shim_win32_ready=resolved shim_com_init=resolved');
                   '@
-                  $script = Join-Path $env:PROJECT 'verify.ts'
+                  $project = Join-Path $env:RUNNER_TEMP 'crust-fetch-proof'
+                  $env:PROJECT = $project
+                  $env:XDG_CACHE_HOME = Join-Path $env:RUNNER_TEMP 'crust-fetch-cache'
+                  $script = Join-Path $project 'verify.ts'
                   Set-Content -Path $script -Value $verify -Encoding utf8
                   bun $script
                   if ($LASTEXITCODE -ne 0) { throw "verify exited $LASTEXITCODE" }
