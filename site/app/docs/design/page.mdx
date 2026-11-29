@@ -1,15 +1,39 @@
 # Design
 
-crust is a bet: you can build a real macOS app with **no compiled artifact in the package**.
-Everything below follows from that one constraint. The measurements behind each claim are on
-the [evidence page](/docs/evidence).
+crust is a checkout that runs without a native build step. Everything below follows from that
+constraint. The measurements behind each claim are on the [evidence page](/docs/evidence).
 
 ## The premise
 
-There is no prebuilt native library, no `cargo`, no Xcode project. Every AppKit call goes
-through `bun:ffi` into the Objective-C runtime. The only C is a shim compiled **at launch** by
-the TinyCC that ships inside Bun, which is why `brew install` compiles nothing and there is no
-bottle to match to your machine.
+There is no `cargo`, no Xcode project, no SDK. Every AppKit call goes through `bun:ffi` into the
+Objective-C runtime. The only C is a shim — about 7,000 lines across 64 files, assembled into one
+translation unit of hand-written `extern`s over `void *`, with no framework headers. How that C
+becomes native code has three paths, in lookup order:
+
+1. **A released app, when the artefact is present.** The platform loads a signed library beside
+   the executable: `<dirname(process.execPath)>/../Frameworks/<name>` inside a darwin `.app`, or
+   `<dirname(process.execPath)>/<name>` beside a linux flat binary. The name carries the machine's
+   architecture token (`arm64` or `x64`). CI compiles it once with the platform compiler —
+   `clang -dynamiclib -O2` with AppKit, Foundation, WebKit and CoreFoundation on darwin,
+   `cc -shared -fPIC -O2` with the GTK/WebKitGTK flags on linux — and signs it nested with the app.
+   Its exported symbols are exactly the ones the FFI declarations already name.
+2. **A checkout that ran the build step.** The same library at `dist/native/<name>` wins next.
+3. **Otherwise, TinyCC inside Bun compiles the audited source at launch, as before.** No error and
+   no warning spam, at most one debug line. This is why a checkout needs no SDK and no per-arch
+   build step, and why `bun add -g`, `brew` and `bunx` keep working with no library shipped.
+
+The first candidate that loads wins. A file that exists but fails to `dlopen` is a hard error
+naming its path, never a silent fall back — a broken shipped artefact must be loud, the `0.2.14`
+lesson of a green tree and a broken package. The `allow-unsigned-executable-memory` entitlement is
+added only when the app will compile at launch; a bundled library does not need it.
+
+The cost is not why this changed. That compile measures about 99 ms cold and 21 ms warm, and the
+loader comment puts `cc()` at 3–20 ms. The TinyCC-vs-clang probe (PR #114) built the same source
+four ways — TinyCC, `clang -O2`, `clang -O0` and a second `clang -O2` as a noise control — loaded
+in one process. The byte loop was the one real difference: TinyCC's ran 2.5× slower at about 13 ns
+per call. The pump path measured identical across all four. Loading a prebuilt library is about
+security posture and skipping a compile at startup, not about making any page-visible operation
+faster.
 
 ## Four constraints that follow
 
