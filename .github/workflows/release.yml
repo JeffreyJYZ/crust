@@ -112,6 +112,26 @@ jobs:
 
             - run: bun install --frozen-lockfile
 
+            # The shim is a native library built by the machine that can run it. Windows MSVC is
+            # set up here rather than cross-compiled from macOS: cl.exe and its SDK live on the
+            # Windows runners, and the arm64 runner supplies its own arm64 toolchain.
+            - name: set up MSVC for the shim DLL
+              if: startsWith(matrix.target, 'bun-windows-')
+              uses: ilammy/msvc-dev-cmd@v1
+              with:
+                  arch: ${{ matrix.target == 'bun-windows-arm64' && 'arm64' || 'x64' }}
+
+            # The linux arm64 runner is an x64 host; the cross compiler is the only way to emit
+            # that target's .so here. The workflow pays for apt once per release leg.
+            - name: install the aarch64 cross compiler
+              if: matrix.target == 'bun-linux-arm64'
+              run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+
+            # Compiles the same shim source the runtime hands to TinyCC, into dist/native/<name>.
+            # A cross-built artefact's symbols are read with nm; a host artefact is also dlopened.
+            - name: build shim ${{ matrix.target }}
+              run: bun run scripts/build-native.ts --target "${{ matrix.target }}"
+
             # Compiles `dist/crust-<version>-<os>-<arch>[.exe]` with `--asset=src` and the
             # rest of the embedded tree, then proves it on the runner's own target: `--version`
             # against package.json, all three `init` scaffolds with their file counts, and
@@ -135,6 +155,17 @@ jobs:
                   fi
                   echo "uploading ${assets[0]} to release ${GITHUB_REF_NAME}"
                   gh release upload "$GITHUB_REF_NAME" "${assets[0]}" --repo "$GITHUB_REPOSITORY" --clobber
+
+                  # One prebuilt shim per target, beside the executable asset. A missing one is a
+                  # build failure, not a silent TinyCC fallback: the build step above must have
+                  # produced exactly the contract name for this target.
+                  native=(dist/native/libcrust-shim-* dist/native/crust-shim-*)
+                  if [ "${#native[@]}" -ne 1 ]; then
+                    echo "expected exactly one shim in dist/native/, found ${#native[@]}: ${native[*]}" >&2
+                    exit 1
+                  fi
+                  echo "uploading ${native[0]} to release ${GITHUB_REF_NAME}"
+                  gh release upload "$GITHUB_REF_NAME" "${native[0]}" --repo "$GITHUB_REPOSITORY" --clobber
 
     # Reads the release, not this checkout: every expected asset must be attached,
     # non-trivial in size, and the right container for its OS, and the runner's own platform's

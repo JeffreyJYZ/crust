@@ -7,7 +7,7 @@
  * Nothing here registers an extension — `crust dev` does that from `crust.config.ts`.
  *
  * Run it with `bun run src/cli/index.ts dev --dir examples/native` from the repository root, after
- * `bun run build:native` has written `extensions/generated/`.
+ * `bun run build:native-extensions` has written `extensions/generated/`.
  */
 import { app } from "crust";
 import * as rust from "./extensions/generated/rustclock.ts";

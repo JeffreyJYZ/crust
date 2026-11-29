@@ -1,7 +1,7 @@
 /**
  * zigclock — `clock.zig` compiled to a dylib, called through `bun:ffi`.
  *
- * `generated/zigclock.ts` is written by `bun run build:native` (the repo's own `compileExtension`
+ * `generated/zigclock.ts` is written by `bun run build:native-extensions` (the repo's own `compileExtension`
  * plus `writeBindings`), and it dlopens `clock.dylib` from its own directory. Nothing here knows
  * Zig: the module exports `now_ms`, `ran_for_ms` and `ticks_between` as plain functions.
  */

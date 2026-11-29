@@ -1,0 +1,118 @@
+#!/usr/bin/env bun
+/**
+ * Compile the shim once, in CI or on a developer machine, into dist/native/<contract name>.
+ * The C comes from the same `shimSource` the runtime hands to TinyCC (darwin via `auditSource`),
+ * so a shipped library and a checkout's fallback cannot drift. Every artefact is dlopened and
+ * resolved against the runtime's own symbol declarations before this script exits green.
+ *
+ *   bun run build:native                       # host target
+ *   bun run build:native -- --target bun-darwin-x64
+ */
+import { mkdir, stat, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { cac } from "cac";
+import { shimSource as darwinSource } from "../src/platform/darwin/shim-source.ts";
+import { auditSource } from "../src/platform/darwin/shim-audit.ts";
+import { shimSource as linuxSource } from "../src/platform/linux/shim-source.ts";
+import { shimSource as windowsSource } from "../src/platform/windows/shim-source.ts";
+import { hostTarget, TARGETS, type Target } from "./release/targets.ts";
+import { compileCommand, locateCompiler, planFor } from "./build-native/plan.ts";
+import { expectedSymbols, requireFrameworks, verifySymbols } from "./build-native/verify.ts";
+
+const ROOT = resolve(import.meta.dir, "..");
+const OUT = join(ROOT, "dist", "native");
+const BUILD = join(OUT, ".build");
+
+interface Args {
+	target?: string;
+}
+
+function targetArg(): Target {
+	const cli = cac("build-native");
+	cli.option("--target <target>", `release target: ${Object.keys(TARGETS).join(", ")}`);
+	cli.help();
+	const { options } = cli.parse(process.argv, { run: false }) as unknown as { options: Args };
+	const requested = options.target;
+	if (requested === undefined) {
+		const host = hostTarget();
+		if (host === undefined)
+			throw new Error(
+				`no release target for ${process.platform}-${process.arch}; pass --target`,
+			);
+		return host;
+	}
+	if (!(requested in TARGETS))
+		throw new Error(
+			`unknown target ${requested}; expected one of ${Object.keys(TARGETS).join(", ")}`,
+		);
+	return requested as Target;
+}
+
+/** Source identity: one translation unit, the same bytes the TinyCC path compiles. */
+function sourceFor(platform: string): string {
+	if (platform === "darwin") return auditSource(darwinSource);
+	if (platform === "linux") return linuxSource;
+	return windowsSource;
+}
+
+/** MSVC exports nothing unless a .def names it; TinyCC's `--export-all-symbols` has no equal. */
+function defFor(names: string[]): string {
+	return `EXPORTS\n${names.map((name) => `    ${name}`).join("\n")}\n`;
+}
+
+function run(command: string[]): void {
+	const result = Bun.spawnSync(command, {
+		cwd: ROOT,
+		stdout: "pipe",
+		stderr: "pipe",
+	});
+	const output = `${result.stdout.toString()}${result.stderr.toString()}`.trim();
+	if (result.exitCode !== 0) throw new Error(`compiler exited ${result.exitCode}\n${output}`);
+}
+
+async function main(): Promise<number> {
+	const target = targetArg();
+	const plan = planFor(target);
+	const name = plan.name;
+	const sourceFile = join(BUILD, `${target}.c`);
+	const out = join(OUT, name);
+	const names = expectedSymbols(plan.platform);
+
+	await mkdir(BUILD, { recursive: true });
+	await writeFile(sourceFile, sourceFor(plan.platform), "utf8");
+	const compiler = locateCompiler(plan);
+	if (plan.platform === "darwin") requireFrameworks(compiler, sourceFile);
+
+	const defFile = plan.def ? join(BUILD, `${target}.def`) : undefined;
+	if (defFile !== undefined) await writeFile(defFile, defFor(names), "utf8");
+	const command = compileCommand(plan, compiler, sourceFile, out, defFile);
+
+	console.log(`build-native  ${target} -> ${name}`);
+	console.log(`  compile  ${command.join(" ")}`);
+	run(command);
+
+	const { size } = await stat(out);
+	console.log(`  wrote    ${out}  ${size.toLocaleString()} bytes`);
+	if (plan.cross)
+		console.log(
+			`  SKIP     dlopen  ${plan.arch} cannot run on ${process.platform}-${process.arch}; ` +
+				`the exported table is checked instead`,
+		);
+	const proof = verifySymbols(out, plan.platform, names, plan.cross);
+	console.log(
+		`  symbols  ${proof.count} declared, ${proof.missing.length} missing (${proof.method})`,
+	);
+	if (proof.missing.length > 0) {
+		for (const missing of proof.missing) console.log(`  MISSING  ${missing}`);
+		throw new Error(`${name} is half-linked; refusing to ship it`);
+	}
+	console.log(`build-native  PASS  ${target}`);
+	return 0;
+}
+
+try {
+	process.exit(await main());
+} catch (error) {
+	console.error(`build-native  FAIL  ${error instanceof Error ? error.message : String(error)}`);
+	process.exit(1);
+}
