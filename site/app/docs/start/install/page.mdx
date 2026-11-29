@@ -45,7 +45,7 @@ The version strings below are measurements of the current tag, not a template: r
 
 ```sh
 brew install JeffreyJYZ/tap/crust
-crust --version                 # 0.2.27
+crust --version                 # 0.2.28
 ```
 
 macOS and Linux — darwin is still a source install: the tree lands in `/opt/homebrew/Cellar/crust/<version>/libexec/`, and `/opt/homebrew/bin/crust` execs the brewed `bun` on it; Linux installs the matching prebuilt `linux-x64` or `linux-arm64` binary from the same tag. The formula tracks the newest tag, so a brewed `crust` is that release rather than `main`. Caveat: macOS needs Ventura or newer and the Xcode command line tools to build and sign apps, Linux needs GTK3 and WebKitGTK ([platforms](/docs/reference/platforms)), and Windows is not supported by Homebrew — use a [release binary](#download-a-binary).
@@ -64,11 +64,11 @@ From the public `JeffreyJYZ/scoop-bucket` bucket: `jyz` is just a local alias, b
   <TabPanel label="Bun global">
 
 ```sh
-bun add -g github:JeffreyJYZ/crust#v0.2.27
-crust --version                 # 0.2.27
+bun add -g github:JeffreyJYZ/crust#v0.2.28
+crust --version                 # 0.2.28
 ```
 
-The same tag `bunx` resolves, installed once instead of cached per run: `~/.bun/bin/crust` is a symlink into `~/.bun/install/global/node_modules/crust`, so `crust` answers anywhere — inside a scaffolded app or outside one. Upgrade by naming a newer tag (`bun add -g github:JeffreyJYZ/crust#v0.2.27` replaces that symlink); a non-default `BUN_INSTALL` prefix moves both `bin/` and `install/global/` under it.
+The same tag `bunx` resolves, installed once instead of cached per run: `~/.bun/bin/crust` is a symlink into `~/.bun/install/global/node_modules/crust`, so `crust` answers anywhere — inside a scaffolded app or outside one. Upgrade by naming a newer tag (`bun add -g github:JeffreyJYZ/crust#v0.2.28` replaces that symlink); a non-default `BUN_INSTALL` prefix moves both `bin/` and `install/global/` under it.
 
   </TabPanel>
   <TabPanel label="From a checkout">
@@ -103,7 +103,7 @@ One file with the framework sources embedded — `src/`, `templates/`, `tsconfig
 ## A tag, without cloning
 
 ```sh
-bunx github:JeffreyJYZ/crust#v0.2.27 init my-app
+bunx github:JeffreyJYZ/crust#v0.2.28 init my-app
 cd my-app && bun install
 bun run dev
 ```
@@ -120,7 +120,7 @@ crust: unknown option --next
 run "crust --help" for usage
 ```
 
-Name a tag. `#v0.2.27` is the one specifier whose answer cannot drift, because the commit it names does not move. Or clear both cache directories:
+Name a tag. `#v0.2.28` is the one specifier whose answer cannot drift, because the commit it names does not move. Or clear both cache directories:
 
 ```sh
 rm -rf ~/.bun/install/cache/.bunx-501/crust@github@*
