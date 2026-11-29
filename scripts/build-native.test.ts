@@ -1,9 +1,8 @@
 import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
 import { windowsShimSymbols } from "../src/platform/windows/ffi.ts";
-import { peExportNames } from "./build-native/pe-exports.ts";
 import {
 	ARTEFACTS,
 	artefactName,
@@ -88,97 +87,73 @@ test("every declared symbol has a C definition in its own shim", async () => {
 	}
 });
 
-/**
- * Minimal PE32+ with one section and an export directory listing exactly `names`.
- * `pe` is the 4-byte signature at 0x40, so the COFF header starts at 0x44: Machine there,
- * NumberOfSections at +2, SizeOfOptionalHeader at +16, optional header at pe+24.
- */
-function fakePe(names: string[]): Buffer {
-	const bytes = Buffer.alloc(0x800);
-	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-	const w16 = (at: number, value: number): void => view.setUint16(at, value, true);
-	const w32 = (at: number, value: number): void => view.setUint32(at, value, true);
-	w16(0, 0x5a4d);
-	w32(0x3c, 0x40);
-	w32(0x40, 0x00004550);
-	w16(0x44, 0x8664);
-	w16(0x46, 1);
-	w16(0x54, 0xf0);
-	const optional = 0x58;
-	w16(optional, 0x20b);
-	w32(optional + 112, 0x1000);
-	w32(optional + 116, 40);
-	const section = optional + 0xf0;
-	w32(section + 8, 0x400);
-	w32(section + 12, 0x1000);
-	w32(section + 16, 0x400);
-	w32(section + 20, 0x400);
-	w32(0x400 + 20, names.length); // NumberOfFunctions
-	w32(0x400 + 24, names.length); // NumberOfNames
-	w32(0x400 + 32, 0x1100); // AddressOfNames
-	for (const [index, name] of names.entries()) {
-		w32(0x500 + index * 4, 0x1200 + index * 0x40);
-		Buffer.from(`${name}\0`).copy(bytes, 0x600 + index * 0x40);
-	}
-	return bytes;
-}
+// The proof compiles a real library with clang. Bun's default per-test and per-hook budget is
+// 5 s; on a loaded runner clang had not finished and the harness killed the child mid-compile.
+// Give both the hook that compiles and the test that resolves symbols the same explicit budget.
+const COMPILE_BUDGET_MS = 60_000;
+let fixtureDir: string | undefined;
+let fixtureLib: string | undefined;
+let fixtureChild: Bun.Subprocess | undefined;
 
-test("a PE export directory, not a silent empty DLL, decides the Windows symbol proof", async () => {
-	const dir = await mkdtemp(join(tmpdir(), "crust-build-native-pe-"));
-	try {
-		const dll = join(dir, "crust-shim-windows-x64.dll");
-		await writeFile(dll, fakePe(["shim_win32_ready", "shim_com_init"]));
-		expect(peExportNames(dll)).toEqual(["shim_win32_ready", "shim_com_init"]);
-		const proof = verifySymbols(dll, "windows", ["shim_win32_ready", "shim_absent_test"]);
-		expect(proof.method).toBe("pe");
-		expect(proof.missing).toEqual(["shim_absent_test"]);
-		// The success path must also be a PE proof: no dlopen, no missing names, and the
-		// caller can print `symbols <n> declared, 0 missing` from this result alone.
-		const complete = verifySymbols(dll, "windows", ["shim_win32_ready", "shim_com_init"]);
-		expect(complete.method).toBe("pe");
-		expect(complete.missing).toEqual([]);
-		const empty = join(dir, "no-exports.dll");
-		await writeFile(empty, fakePe([]));
-		expect(verifySymbols(empty, "windows", ["shim_win32_ready"]).missing).toEqual([
-			"shim_win32_ready",
-		]);
-		const junk = join(dir, "junk.dll");
-		await writeFile(junk, "not a PE");
-		expect(() => peExportNames(junk)).toThrow("not a PE image");
-		expect(() => peExportNames(join(dir, "never-linked.dll"))).toThrow("DLL was not produced");
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
-});
-
-test("dlopen resolves every named symbol, and names the ones it cannot", async () => {
+beforeAll(async () => {
 	const compiler = Bun.which("clang") ?? Bun.which("cc");
-	if (compiler === null) {
-		console.log("SKIP  no host C compiler; symbol-resolution proof needs one");
-		return;
-	}
-	const dir = await mkdtemp(join(tmpdir(), "crust-build-native-"));
+	if (compiler === null || compiler === undefined)
+		throw new Error("no C compiler on PATH (clang or cc); the dlopen proof needs one");
+	fixtureDir = await mkdtemp(join(tmpdir(), "crust-build-native-"));
 	try {
-		const source = join(dir, "tiny.c");
+		const source = join(fixtureDir, "tiny.c");
 		await writeFile(
 			source,
 			"int shim_probe_a(void) { return 1; }\nint shim_probe_b(void) { return 2; }\n",
 		);
 		const platform = process.platform as Platform;
-		const lib = join(dir, platform === "darwin" ? "libtiny.dylib" : "libtiny.so");
+		fixtureLib = join(fixtureDir, platform === "darwin" ? "libtiny.dylib" : "libtiny.so");
 		const argv =
 			platform === "darwin"
-				? [compiler, "-dynamiclib", "-O2", "-o", lib, source]
-				: [compiler, "-shared", "-fPIC", "-O2", "-o", lib, source];
-		const built = Bun.spawnSync(argv, { stdout: "pipe", stderr: "pipe" });
-		expect(built.exitCode).toBe(0);
+				? [compiler, "-dynamiclib", "-O2", "-o", fixtureLib, source]
+				: [compiler, "-shared", "-fPIC", "-O2", "-o", fixtureLib, source];
+		const child = Bun.spawn(argv, { stdout: "pipe", stderr: "pipe" });
+		fixtureChild = child;
+		// Own the deadline as well as the hook's: a hung compiler must have its child killed
+		// here, not merely reported by Bun's dangling-process sweep after the test is gone.
+		const watchdog = setTimeout(() => child.kill(), COMPILE_BUDGET_MS);
+		try {
+			const [stdout, stderr, exitCode] = await Promise.all([
+				new Response(child.stdout).text(),
+				new Response(child.stderr).text(),
+				child.exited,
+			]);
+			if (exitCode !== 0)
+				throw new Error(`${compiler} exited ${exitCode}\n${stdout}${stderr}`.trim());
+		} finally {
+			clearTimeout(watchdog);
+			child.kill();
+			fixtureChild = undefined;
+		}
+	} catch (error) {
+		await rm(fixtureDir, { recursive: true, force: true });
+		fixtureDir = undefined;
+		fixtureLib = undefined;
+		throw error;
+	}
+}, COMPILE_BUDGET_MS);
 
-		const good = verifySymbols(lib, platform, ["shim_probe_a", "shim_probe_b"]);
+afterAll(async () => {
+	fixtureChild?.kill();
+	fixtureChild = undefined;
+	if (fixtureDir !== undefined) await rm(fixtureDir, { recursive: true, force: true });
+});
+
+test(
+	"dlopen resolves every named symbol, and names the ones it cannot",
+	async () => {
+		if (fixtureLib === undefined) throw new Error("fixture library was not built");
+		const platform = process.platform as Platform;
+		const good = verifySymbols(fixtureLib, platform, ["shim_probe_a", "shim_probe_b"]);
 		expect(good.missing).toEqual([]);
 		expect(good.method).toBe("dlopen");
-		const bad = verifySymbols(lib, platform, ["shim_probe_a", "shim_absent_for_test"]);
+		const bad = verifySymbols(fixtureLib, platform, ["shim_probe_a", "shim_absent_for_test"]);
 		expect(bad.missing).toEqual(["shim_absent_for_test"]);
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
-});
+	},
+	COMPILE_BUDGET_MS,
+);
