@@ -73,6 +73,66 @@ function reason(error: unknown): string {
 }
 
 /**
+ * The complete FFI declaration map, shared by the `cc()` path and by `dlopen` on
+ * a prebuilt DLL. One table means a prebuilt and a compiled shim cannot drift:
+ * both expose exactly these symbols with exactly these argument and return types.
+ */
+export const windowsShimSymbols = {
+	shim_win32_ready: { args: [], returns: I32 },
+	shim_com_init: { args: [], returns: I64 },
+	shim_last_error: { args: [], returns: I64 },
+	shim_register_class: { args: [CS], returns: I64 },
+	shim_pump: { args: [], returns: I32 },
+	shim_post_quit: { args: [], returns: V },
+	shim_window_post_null: { args: [P], returns: I32 },
+
+	shim_window_new: { args: [CS, I32, I32, CS, I32], returns: P },
+	shim_window_is_open: { args: [P], returns: I32 },
+	shim_window_set_title: { args: [P, CS], returns: I32 },
+	shim_window_destroy: { args: [P], returns: I32 },
+	shim_window_set_min: { args: [P, I32, I32], returns: V },
+	shim_window_client_num: { args: [P, I32], returns: I32 },
+	shim_window_frame: { args: [P, P], returns: I32 },
+	shim_window_normal_frame: { args: [P, P], returns: I32 },
+	shim_window_monitor_num: { args: [P, I32], returns: I32 },
+	shim_window_set_frame: {
+		args: [P, I32, I32, I32, I32],
+		returns: I32,
+	},
+	shim_window_show: { args: [P, I32], returns: I32 },
+	shim_window_is_minimized: { args: [P], returns: I32 },
+	shim_window_is_maximized: { args: [P], returns: I32 },
+	shim_window_focus: { args: [P], returns: I32 },
+	shim_window_set_material: { args: [P, I32], returns: I32 },
+	// The style members. Every style value is an `int`: GWL_STYLE and GWL_EXSTYLE hold a
+	// DWORD even though the call that reads them is pointer-sized.
+	shim_window_set_topmost: { args: [P, I32], returns: I32 },
+	shim_window_is_topmost: { args: [P], returns: I32 },
+	shim_window_set_decorated: { args: [P, I32], returns: I32 },
+	shim_window_is_decorated: { args: [P], returns: I32 },
+	shim_window_set_alpha: { args: [P, I32], returns: I32 },
+	shim_window_alpha: { args: [P], returns: I32 },
+	shim_window_style: { args: [P, P], returns: I32 },
+	shim_window_set_style: { args: [P, I32], returns: I32 },
+	// The pointer. No hwnd: `SetCursor`/`ShowCursor` are the thread's, not a window's.
+	shim_cursor_set: { args: [I32], returns: I32 },
+	shim_cursor_show: { args: [I32], returns: I32 },
+
+	// screen, clipboard, opener and `os.info`: their own table, spread in at the line cap.
+	...coreSymbols,
+
+	// The file panels: their own table, on the same rule.
+	...dialogSymbols,
+
+	// The preview host: the shell's IPreviewHandler in a child window.
+	...previewSymbols,
+
+	// The surface table, the WebView2 steps and the probe readbacks: their own table, on the
+	// same rule, because the handle refactor pushed this map past the line cap.
+	...webviewSymbols,
+};
+
+/**
  * Compile the shim, which links nothing — see the header. A failure here is a defect in crust, not
  * a missing runtime, so it carries the tcc command line; that is attached here rather than in a
  * caller so every caller gets it, and a throw that is not a build failure stays undecorated.
@@ -80,63 +140,7 @@ function reason(error: unknown): string {
 export function compile(): WindowsShim {
 	const source = shimPath();
 	try {
-		const library = cc({
-			source,
-			symbols: {
-				shim_win32_ready: { args: [], returns: I32 },
-				shim_com_init: { args: [], returns: I64 },
-				shim_last_error: { args: [], returns: I64 },
-				shim_register_class: { args: [CS], returns: I64 },
-				shim_pump: { args: [], returns: I32 },
-				shim_post_quit: { args: [], returns: V },
-				shim_window_post_null: { args: [P], returns: I32 },
-
-				shim_window_new: { args: [CS, I32, I32, CS, I32], returns: P },
-				shim_window_is_open: { args: [P], returns: I32 },
-				shim_window_set_title: { args: [P, CS], returns: I32 },
-				shim_window_destroy: { args: [P], returns: I32 },
-				shim_window_set_min: { args: [P, I32, I32], returns: V },
-				shim_window_client_num: { args: [P, I32], returns: I32 },
-				shim_window_frame: { args: [P, P], returns: I32 },
-				shim_window_normal_frame: { args: [P, P], returns: I32 },
-				shim_window_monitor_num: { args: [P, I32], returns: I32 },
-				shim_window_set_frame: {
-					args: [P, I32, I32, I32, I32],
-					returns: I32,
-				},
-				shim_window_show: { args: [P, I32], returns: I32 },
-				shim_window_is_minimized: { args: [P], returns: I32 },
-				shim_window_is_maximized: { args: [P], returns: I32 },
-				shim_window_focus: { args: [P], returns: I32 },
-				shim_window_set_material: { args: [P, I32], returns: I32 },
-				// The style members. Every style value is an `int`: GWL_STYLE and GWL_EXSTYLE hold a
-				// DWORD even though the call that reads them is pointer-sized.
-				shim_window_set_topmost: { args: [P, I32], returns: I32 },
-				shim_window_is_topmost: { args: [P], returns: I32 },
-				shim_window_set_decorated: { args: [P, I32], returns: I32 },
-				shim_window_is_decorated: { args: [P], returns: I32 },
-				shim_window_set_alpha: { args: [P, I32], returns: I32 },
-				shim_window_alpha: { args: [P], returns: I32 },
-				shim_window_style: { args: [P, P], returns: I32 },
-				shim_window_set_style: { args: [P, I32], returns: I32 },
-				// The pointer. No hwnd: `SetCursor`/`ShowCursor` are the thread's, not a window's.
-				shim_cursor_set: { args: [I32], returns: I32 },
-				shim_cursor_show: { args: [I32], returns: I32 },
-
-				// screen, clipboard, opener and `os.info`: their own table, spread in at the line cap.
-				...coreSymbols,
-
-				// The file panels: their own table, on the same rule.
-				...dialogSymbols,
-
-				// The preview host: the shell's IPreviewHandler in a child window.
-				...previewSymbols,
-
-				// The surface table, the WebView2 steps and the probe readbacks: their own table, on the
-				// same rule, because the handle refactor pushed this map past the line cap.
-				...webviewSymbols,
-			},
-		}) as unknown as ShimLibrary;
+		const library = cc({ source, symbols: windowsShimSymbols }) as unknown as ShimLibrary;
 		return shimSymbols(library);
 	} catch (error) {
 		throw new Error([reason(error), tccCommand(source)].join("\n"), {
