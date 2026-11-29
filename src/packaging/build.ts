@@ -5,12 +5,15 @@
  * produces a byte-identical binary (examples/hello: 89,820,386 B both ways), so it is kept free.
  */
 
-import { chmod, copyFile, mkdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { resolveSidecar, SIDECAR_MANIFEST } from "@/plugins/sidecar";
 import { supportsAot } from "./aot";
-import { assembleApp, bundlesApp, type AssembleAppOptions, type AssembledApp } from "./app";
+import { bundlesApp, type AssembleAppOptions, type AssembledApp } from "./app";
 import { runOrThrow } from "./exec";
+import { resolveAndPlaceNative } from "./native-place.ts";
+import { copySidecars } from "./sidecar-copy.ts";
+
+export { copySidecars } from "./sidecar-copy.ts";
 
 export interface BuildOptions {
 	/** Bun entry file to compile, e.g. `src/index.ts`. */
@@ -23,6 +26,8 @@ export interface BuildOptions {
 	app: Omit<AssembleAppOptions, "binary" | "outDir">;
 	/** Project root that relative `sidecars` paths resolve against. Defaults to cwd. */
 	projectDir?: string;
+	/** Running crust version when the app's manifest has no release pin. */
+	crustVersion?: string;
 	/** Relative paths of binaries to ship beside the app's executable (0755). */
 	sidecars?: readonly string[];
 	/** Print the two size lines as the build runs. Defaults to true. */
@@ -35,6 +40,8 @@ export interface BuildResult {
 	entry: string;
 	/** The assembled `.app`, present only where the shipping product is a bundle (darwin). */
 	assembled?: AssembledApp;
+	/** One `native: …` line for the build summary: which shim path this build took. */
+	nativeSummary: string;
 }
 
 /** Byte count the way the docs quote it. `MiB` is 1,048,576 bytes. */
@@ -103,9 +110,20 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 		);
 	}
 	const binaryBytes = (await stat(written)).size;
-	const assembled = bundlesApp(process.platform)
-		? await assembleApp({ ...options.app, binary: written, outDir })
-		: undefined;
+
+	// Resolve the shim after compilation and before placement. The CLI prints the
+	// outcome in the build summary so a user can tell a fetched artefact from a
+	// cached one, or from the TinyCC-at-launch path, without opening the bundle.
+	const placement = await resolveAndPlaceNative({
+		projectDir: options.projectDir ?? process.cwd(),
+		outDir,
+		version: options.crustVersion,
+		print: console.log,
+		binary: written,
+		app: options.app,
+		bundles: bundlesApp(process.platform),
+	});
+	const assembled = placement.assembled;
 	// On macOS the executable sits in `Contents/MacOS` and the manifest in `Contents/Resources`:
 	// a JSON file beside the executable is nested code to codesign and breaks the ad-hoc seal.
 	// Off darwin the flat binary's own directory holds both.
@@ -134,6 +152,7 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 		binaryPath: written,
 		binaryBytes,
 		entry: options.entry,
+		nativeSummary: placement.summary,
 	};
 }
 
@@ -146,43 +165,4 @@ async function compiledBinary(path: string): Promise<string | undefined> {
 		if (info?.isFile() === true && info.size > 0) return candidate;
 	}
 	return undefined;
-}
-
-/**
- * Copy each declared sidecar into the directory holding the executable, preserving its relative
- * path (`bin/ffmpeg` lands in `<binary dir>/bin/ffmpeg`, which is the name the plugin resolves).
- * The file is chmod 0755 so a copy that crossed a medium losing modes still launches.
- */
-export async function copySidecars(options: {
-	names: readonly string[];
-	projectDir: string;
-	targetDir: string;
-	/**
-	 * Where the manifest goes. macOS passes `Contents/Resources`: codesign treats every file in
-	 * `Contents/MacOS` as nested code and refuses a JSON document there, so the manifest beside the
-	 * executable failed the ad-hoc sign on every packaged build.
-	 */
-	manifestDir?: string;
-}): Promise<void> {
-	for (const name of options.names) {
-		const source = resolveSidecar(options.projectDir, name);
-		if (source === undefined) {
-			throw new Error(
-				`sidecar ${JSON.stringify(name)} is not a relative path inside the project`,
-			);
-		}
-		const info = await stat(source).catch(() => undefined);
-		if (!info?.isFile()) {
-			throw new Error(`sidecar ${JSON.stringify(name)} does not exist at ${source}`);
-		}
-		const target = resolve(options.targetDir, ...name.split(/[\\/]/));
-		await mkdir(dirname(target), { recursive: true });
-		await copyFile(source, target);
-		await chmod(target, 0o755);
-	}
-	// The runtime plugin reads this manifest to learn which names were declared, so a
-	// page-spawned name that was not copied (or a stale name) is refused by name.
-	const manifestDir = options.manifestDir ?? options.targetDir;
-	await mkdir(manifestDir, { recursive: true });
-	await writeFile(join(manifestDir, SIDECAR_MANIFEST), JSON.stringify(options.names), "utf8");
 }

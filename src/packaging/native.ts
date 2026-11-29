@@ -6,6 +6,7 @@
  */
 
 import { readdir } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 /** Contract names, keyed by the Bun `process.platform` / `process.arch` pair. */
@@ -26,6 +27,31 @@ const SHIM_NAME =
 
 export function isShimLibraryName(name: string): boolean {
 	return SHIM_NAME.test(name);
+}
+
+/** Release tags carry a leading `v`; a CLI version from package.json does not. */
+export function releaseTag(version: string): string {
+	return version.startsWith("v") ? version : `v${version}`;
+}
+
+/**
+ * Per-user native artefact cache. Mirrors the framework cache's XDG root so a
+ * second build is offline: `<cache>/crust/native/<release-tag>/<name>`. The name
+ * already carries platform and arch (`libcrust-shim-darwin-arm64.dylib`), so one
+ * version directory holds every target the machine fetches over time.
+ */
+export function nativeCacheRoot(root?: string): string {
+	return join(root ?? process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "crust", "native");
+}
+
+/** The cached library for one release tag. */
+export function nativeCachePath(tag: string, name: string, root?: string): string {
+	return join(nativeCacheRoot(root), tag, name);
+}
+
+/** Sidecar written with the library so a cache hit can verify size without a network call. */
+export function nativeCacheMetaPath(tag: string, name: string, root?: string): string {
+	return `${nativeCachePath(tag, name, root)}.json`;
 }
 
 /** macOS puts nested code in `Contents/Frameworks`, never beside the executable. */

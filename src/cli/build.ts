@@ -173,6 +173,7 @@ export async function build(options: CliOptions, seams: StageSeams = {}): Promis
 	if (assembled) {
 		line("app", `${formatBytes(assembled.assembledBytes)}  ${assembled.appPath}`);
 	}
+	console.log(`  ${result.nativeSummary}`);
 	line("sign", signed ? "ad-hoc (codesign --sign -)" : "none — codesign is macOS-only");
 	if (signed) {
 		line("gatekeeper", "refused on another machine until a Developer ID signature exists");
