@@ -28,6 +28,8 @@ export function peExportNames(path: string): string[] {
 	if (u16(0) !== 0x5a4d) bad(path, "not a PE image (missing MZ)");
 	const pe = u32(0x3c);
 	if (u32(pe) !== 0x00004550) bad(path, "missing PE signature");
+	// `pe` points at the 4-byte PE signature, so IMAGE_FILE_HEADER starts at pe+4.
+	// NumberOfSections is +2 into that header and SizeOfOptionalHeader is +16.
 	const sections = u16(pe + 6);
 	const optional = pe + 24;
 	const optionalSize = u16(pe + 20);
@@ -53,7 +55,10 @@ export function peExportNames(path: string): string[] {
 	};
 
 	const directory = offset(exportRva);
-	const count = u32(directory + 20);
+	// IMAGE_EXPORT_DIRECTORY: NumberOfFunctions +20, NumberOfNames +24,
+	// AddressOfNames +32. Iterate the NAME count, not the function count: an ordinal-only
+	// export makes those two differ and would read past the name pointer table.
+	const count = u32(directory + 24);
 	const names = u32(directory + 32);
 	const out: string[] = [];
 	for (let index = 0; index < count; index++) {

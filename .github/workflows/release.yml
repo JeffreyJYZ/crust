@@ -134,9 +134,13 @@ jobs:
 
             # The linux arm64 runner is an x64 host; the cross compiler is the only way to emit
             # that target's .so here. The workflow pays for apt once per release leg.
-            - name: install the aarch64 cross compiler
+            # `libc6-dev-arm64-cross` must be NAMED: apt lists it only as a Recommended package
+            # of gcc-aarch64-linux-gnu, and --no-install-recommends drops it, leaving no crti.o
+            # and no target libc for the shim's dlopen/dlsym/malloc calls. The shim is not
+            # self-contained, so -nostartfiles would be a lie rather than a fix.
+            - name: install the aarch64 cross compiler and target libc
               if: matrix.target == 'bun-linux-arm64'
-              run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+              run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
 
             # Compiles the same shim source the runtime hands to TinyCC, into dist/native/<name>.
             # A cross-built artefact's symbols are read with nm; a host artefact is also dlopened.
