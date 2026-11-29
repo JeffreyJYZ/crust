@@ -146,6 +146,6 @@ export function compileCommand(
 export function locateCompiler(plan: BuildPlan, which: typeof Bun.which = Bun.which): string {
 	const found = which(plan.compiler);
 	if (found === null || found === undefined)
-		throw new Error(`crust: ${plan.compiler} not found for ${plan.target} — ${plan.install}`);
+		throw new Error(`compiler not found: ${plan.compiler} — ${plan.install} (${plan.target})`);
 	return found;
 }

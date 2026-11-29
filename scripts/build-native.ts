@@ -61,12 +61,16 @@ function defFor(names: string[]): string {
 }
 
 function run(command: string[]): void {
+	const compiler = command[0] ?? "";
 	const result = Bun.spawnSync(command, {
 		cwd: ROOT,
 		stdout: "pipe",
 		stderr: "pipe",
 	});
 	const output = `${result.stdout.toString()}${result.stderr.toString()}`.trim();
+	// A binary that cannot be started answers null, not 1. Never call that a source build failure.
+	if (result.exitCode === null)
+		throw new Error(`compiler not found: ${compiler} (could not be started; check PATH)`);
 	if (result.exitCode !== 0) throw new Error(`compiler exited ${result.exitCode}\n${output}`);
 }
 
@@ -91,7 +95,10 @@ async function main(): Promise<number> {
 	console.log(`  compile  ${command.join(" ")}`);
 	run(command);
 
-	const { size } = await stat(out);
+	const built = await stat(out).catch(() => undefined);
+	if (built?.isFile() !== true)
+		throw new Error(`compiler ${compiler} exited 0 but produced no library at ${out}`);
+	const { size } = built;
 	console.log(`  wrote    ${out}  ${size.toLocaleString()} bytes`);
 	if (plan.cross)
 		console.log(

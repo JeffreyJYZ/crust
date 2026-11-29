@@ -47,11 +47,15 @@ test("one compile command per platform, with the cross boundary named", () => {
 	expect(compileCommand(darwin, "clang", "shim.c", "shim.dylib")).toContain("-o");
 });
 
-test("a missing compiler names the install step", () => {
+test("a missing compiler says so by name, with the install step", () => {
 	const cross = planFor("bun-linux-arm64", "linux", "x64");
-	expect(() => locateCompiler(cross, () => null)).toThrow("gcc-aarch64-linux-gnu");
+	expect(() => locateCompiler(cross, () => null)).toThrow(
+		"compiler not found: aarch64-linux-gnu-gcc",
+	);
 	const darwin = planFor("bun-darwin-arm64", "darwin", "arm64");
-	expect(() => locateCompiler(darwin, () => null)).toThrow("xcode-select --install");
+	expect(() => locateCompiler(darwin, () => null)).toThrow("compiler not found: clang");
+	const windows = planFor("bun-windows-x64", "win32", "x64");
+	expect(() => locateCompiler(windows, () => null)).toThrow("compiler not found: cl");
 	expect(locateCompiler(darwin, () => "/usr/bin/clang")).toBe("/usr/bin/clang");
 });
 
@@ -128,6 +132,7 @@ test("a PE export directory, not a silent empty DLL, decides the Windows symbol 
 		const junk = join(dir, "junk.dll");
 		await writeFile(junk, "not a PE");
 		expect(() => peExportNames(junk)).toThrow("not a PE image");
+		expect(() => peExportNames(join(dir, "never-linked.dll"))).toThrow("DLL was not produced");
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}

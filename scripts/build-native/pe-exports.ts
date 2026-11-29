@@ -5,7 +5,7 @@
  * with no export directory — which loads fine and exports nothing. That artefact must fail here,
  * not in a consumer.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 /** A clear failure beats an out-of-bounds read or an empty list that looks like a clean DLL. */
 function bad(path: string, why: string): never {
@@ -14,6 +14,7 @@ function bad(path: string, why: string): never {
 
 /** PE32 and PE32+ keep their data directories at different offsets from the optional header. */
 export function peExportNames(path: string): string[] {
+	if (!existsSync(path)) bad(path, "the DLL was not produced");
 	const bytes = readFileSync(path);
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	const u16 = (at: number): number => {
