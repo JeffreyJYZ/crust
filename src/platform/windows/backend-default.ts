@@ -7,8 +7,9 @@ import { dlopen } from "bun:ffi";
 import { existsSync, readdirSync } from "node:fs";
 import { release } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import type { WindowsBackend } from "./backend.ts";
+import type { WindowsBackend, WindowsShim } from "./backend.ts";
 import { compile } from "./ffi.ts";
+import { loadShim } from "./shim-loader.ts";
 import {
 	type SymbolResolver,
 	missingEntryPoints,
@@ -65,7 +66,11 @@ export function defaultBackend(resolves: SymbolResolver = osResolves): WindowsBa
 				missing: missingEntryPoints(PREFLIGHT, resolves),
 			};
 		},
-		load: compile,
+		load(): WindowsShim {
+			// A shipped DLL beside the .exe (or in dist/native) wins; a present-but-broken one is a
+			// hard error naming its path. With neither, TinyCC compiles the same unit as today.
+			return loadShim({ compile: () => ({ symbols: compile() }) }).symbols;
+		},
 		exit(code: number): void {
 			process.exit(code);
 		},
