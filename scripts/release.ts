@@ -3,6 +3,7 @@
  * Cut a release: bump, gate, tag, push, open the tap PR. Hand-releasing is where the mistakes were — a tag pushed before the version bump (v0.1.2 pointed at a tree still saying 0.1.1), a formula pinned to a tag predating its own fixes, three PRs for one afternoon of work.
  * Needs a clean tree on `main` and the `gh` identity that may push the tap branch (jyzbot). It does not merge: tap `main` is protected and the review is the point. Shell in `release/git.ts`, gate in `release/gate.ts`.
  */
+import { missingEntry } from "./release/changelog.ts";
 import { bumpFormula, tapPrBody } from "./release/formula.ts";
 import { gate } from "./release/gate.ts";
 import { fail, failureCount, gitEnv, nextVersion, REMOTE, REPO, sh, step } from "./release/git.ts";
@@ -47,6 +48,15 @@ const manifest = (await Bun.file(`${REPO}/package.json`).json()) as {
 const version = nextVersion(manifest.version, level);
 const tag = `v${version}`;
 step("release", `${manifest.version} -> ${version} (${tag})`);
+
+// Three tags shipped undocumented; refuse before --dry and the gate, so dry reports it too.
+const changelog = await Bun.file(`${REPO}/CHANGELOG.md`).text();
+const missing = missingEntry(changelog, version);
+if (missing !== undefined) {
+	fail("entry", missing);
+	process.exit(1);
+}
+step("changelog", `section ## [${version}] present`);
 
 if (dry) {
 	step("dry", "stopping before any write; skipping the bunx measurement; planned order:");
