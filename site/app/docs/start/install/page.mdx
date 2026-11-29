@@ -1,6 +1,6 @@
 # Install
 
-Five ways in: a release binary, Homebrew, a Bun global install, a checkout, or a tagged `bunx`. Every one needs a working
+Six ways in: a release binary, Homebrew, Scoop, a Bun global install, a checkout, or a tagged `bunx`. Every one needs a working
 `bun --version`. Installing crust needs nothing else — no SDK, and no native artifact is built at
 install time. Building a macOS app is the step that wants the Xcode command line tools, for
 `codesign`.
@@ -47,6 +47,16 @@ crust --version                 # 0.2.21
 ```
 
 macOS and Linux — darwin is still a source install: the tree lands in `/opt/homebrew/Cellar/crust/<version>/libexec/`, and `/opt/homebrew/bin/crust` execs the brewed `bun` on it; Linux installs the matching prebuilt `linux-x64` or `linux-arm64` binary from the same tag. The formula tracks the newest tag, so a brewed `crust` is that release rather than `main`. Caveat: macOS needs Ventura or newer and the Xcode command line tools to build and sign apps, Linux needs GTK3 and WebKitGTK ([platforms](/docs/reference/platforms)), and Windows is not supported by Homebrew — use a [release binary](#download-a-binary).
+
+  </TabPanel>
+  <TabPanel label="Scoop">
+
+```sh
+scoop bucket add jyz https://github.com/JeffreyJYZ/scoop-bucket
+scoop install crust
+```
+
+From the public `JeffreyJYZ/scoop-bucket` bucket: `jyz` is just a local alias, because `scoop bucket add <name> <url>` takes any name you choose. The manifest installs the x64 or arm64 Windows release binary from the newest tag and declares `depends: bun`, so Bun arrives with it and a scaffolded app can run `bun install` without a second install. Its `checkver` follows new tags, so `scoop update crust` upgrades without naming a version. Caveat: Windows only, and `crust build` on Windows produces a flat `.exe`, not an app bundle; apps need the WebView2 runtime to open a window.
 
   </TabPanel>
   <TabPanel label="Bun global">
