@@ -10,7 +10,14 @@ darwin   libcrust-shim-darwin-arm64.dylib
          libcrust-shim-darwin-x64.dylib
 linux    libcrust-shim-linux-arm64.so
          libcrust-shim-linux-x64.so
+windows  crust-shim-windows-x64.dll
+         crust-shim-windows-arm64.dll
 ```
+
+Windows qualifies: `src/platform/windows/shim` is 41 C parts compiled by `cc()` at launch, exactly the
+shape this contract replaces (`docs/plan/shim-dylib/01-windows.md`). The C side binds Win32 and
+WebView2 by `LoadLibraryA`/`GetProcAddress` itself, so a prebuilt DLL changes only how the shim code
+is compiled, not how it resolves the system libraries.
 
 Architecture tokens are Bun's `process.arch` values: `arm64`, `x64`.
 
