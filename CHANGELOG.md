@@ -12,6 +12,10 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 - **Hold refusals are named instead of silent or generic.** A duplicate active label answers `duplicate-label` instead of silently extending or re-keying the first hold; releasing an unknown or already-expired label answers `not-found`; a missing `_setWindowOcclusionDetectionEnabled:` answers `occlusion-unavailable` and a missing `_setOcclusionStateIsVisible:` answers `prime-unavailable`, each saying no hold was started. A bad `label` or a `ttlMs` outside `1..600000` answers `bad-request` rather than being clamped, and a caller that did not start the process with `CRUST_TEST=1` gets the bridge's `unknown-plugin`.
 
+### Fixed
+
+- **A never-activated window could starve AppKit of events.** A window that was visible but never fronted read as occluded, so the shim's `-1` backoff branch returned through the drain without dequeuing and even the Dock's responsiveness ping never reached `sendEvent:`; an eval on that window stalled. The pump now dequeues and dispatches events on every tick before it reports `-1`, which still only slows the JS cadence and never skips event service.
+
 ## [0.2.28] — 2026-11-29
 
 ### Fixed

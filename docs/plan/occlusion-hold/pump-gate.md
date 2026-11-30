@@ -132,3 +132,45 @@ read false. The pointer readings are read-only `CGEventGetLocation`, moved only 
 No commit, no push, no CI watch. Files changed: `src/platform/darwin/shim/50_app.c`,
 `src/platform/darwin/pump.ts`, `src/platform/darwin/pump-pool.test.ts`, and the new
 `src/platform/darwin/pump-event-service.test.ts`, plus this report.
+
+## Control arm
+
+CI then reddened `src/platform/darwin/snapshot-prime-live.test.ts:83`:
+
+```
+Expected: "stalled"
+Received: "settled:ok"
+(fail) window.capture prime on a real never-composited view > the same bit makes an eval completion prompt, where the control stalls
+```
+
+That test compared `probe("eval")` against `probe("eval-control")`. The control's expected stall was
+the old bug: a never-composited window with no event servicing. Once every pump tick dequeues, that
+stall is no longer a property worth asserting.
+
+The arm is deleted, not flipped to `settled:ok`. A direct run of the probe on this machine still
+disagrees with CI, measured with `probe-run -c "bun scripts/capture-prime-probe.ts <mode>"`:
+
+```
+eval-control  ms=2503  result=stalled   composited=0 before and after
+eval          ms=88    result=settled:ok composited=0 before and after
+```
+
+So this macOS still stalls the unprimed eval at the 2500 ms deadline while CI's macOS saw it settle.
+The comparison is not portable in either direction: flipping the assertion to `settled:ok` would be
+red here, and keeping `stalled` is red there. Deleting the arm avoids a tautology that proves nothing
+on one platform and lies on the other. The stable claim kept is that the prime override still lets
+an eval settle promptly on the never-composited view, bounded at 1500 ms; locally it settles in 88 ms.
+
+The two capture arms stay untouched: real pixels restored with all native facts identical, and the
+second capture without prime seeing the bit cleared. Both still discriminate.
+
+```
+bun test src/platform/darwin/snapshot-prime-live.test.ts  3 pass / 0 fail / 21 expect() calls [11.79s]
+bun check                                                 No type errors in 1,443 files [128.56ms]
+bun run check:lines                                       PASS no file exceeds 200 lines
+```
+
+All three ran locally on macOS 27 with a real WKWebView child; the child never activates, moves the
+window online, changes a Space or moves the cursor, and `probe-run` restored the frontmost app.
+CI will differ only in WebKit behaviour (macOS 26 saw the control settle); the deleted arm is the
+only part that depended on it.
