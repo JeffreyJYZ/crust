@@ -11,7 +11,7 @@ BRIEF-4.md Lane M premise is wrong: butter's dock badge takes text, never an ima
 
 ## crust side (already matches)
 - `src/plugins/dock.ts:104-115`: `badge` takes `label: string`, empty clears; rejects non-string with `bad-request` — no silent ignore.
-- `src/platform/darwin/dock.ts:53-59` + `src/platform/darwin/shim/104_dock.c:67-84`: `bytesOf(label)` → `crust_dock_set_badge` → `setBadgeLabel:`. Same AppKit selector butter uses.
+- `src/platform/darwin/dock.ts:53-59` + `src/platform/darwin/shim/dock.c:67-84`: `bytesOf(label)` → `crust_dock_set_badge` → `setBadgeLabel:`. Same AppKit selector butter uses.
 - `site/app/docs/reference/parity/page.mdx:65`: Dock row already reads "badge text" / "same" — accurate, no limitation note needed.
 
 ## Decision

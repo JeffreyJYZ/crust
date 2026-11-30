@@ -2,8 +2,8 @@
  * The compiled deep-link C unit. Split out of `deep-link.ts` when that file hit
  * the 200-line cap: compilation, content hashing and the FFI symbol table are a
  * responsibility of their own, and only the adapter/argv code stays behind.
- * The lifecycle callbacks live in the same unit (`shim/117_lifecycle.c`
- * concatenated after `shim/95_deeplink.c`), so there is one delegate and one
+ * The lifecycle callbacks live in the same unit (`shim/lifecycle.c`
+ * concatenated after `shim/deeplink.c`), so there is one delegate and one
  * compile, not two.
  */
 import { cc, FFIType } from "bun:ffi";
@@ -12,8 +12,8 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import deepLinkSource from "./shim/95_deeplink.c" with { type: "text" };
-import lifecycleSource from "./shim/117_lifecycle.c" with { type: "text" };
+import deepLinkSource from "./shim/deeplink.c" with { type: "text" };
+import lifecycleSource from "./shim/lifecycle.c" with { type: "text" };
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;

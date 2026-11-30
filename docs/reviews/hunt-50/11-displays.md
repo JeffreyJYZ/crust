@@ -13,7 +13,7 @@ Read-only hunt. Scope: the three plugin families plus the seam that supplies the
 - `src/platform/darwin/screen.ts:136-140` — `listScreens()` reads `shim_screen_info(0, …)` before the loop and returns `[]` when that call fails or `first[3]` is not a positive finite height.
 - `src/platform/darwin/screen.ts:141-148` — displays 1..n are enumerated only after that gate; they are never reported when the index-0 read fails.
 - `src/platform/darwin/screen.ts:93-100` — the one number read from index 0 (`ceiling`) is the flip for **every** display's `bounds` and `workArea`, so a stale or wrong height shifts every display's `y`, not just the primary's.
-- `src/platform/darwin/shim/97_screen.c:84-87` — `shim_screen_info` returns 0 when `crust_screen_at` finds no screen at the requested index, which is the transient state during a display reconfiguration; `:103-104` writes the primary flag from `index == 0`, tying "primary" to the same single index.
+- `src/platform/darwin/shim/screen.c:84-87` — `shim_screen_info` returns 0 when `crust_screen_at` finds no screen at the requested index, which is the transient state during a display reconfiguration; `:103-104` writes the primary flag from `index == 0`, tying "primary" to the same single index.
 
 **Reached:** Two displays, one primary. A page calls `screen.list()` while the display set is being reconfigured (unplug/dock change). `shim_screen_count()` sees a count > 0, then index 0 resolves to no screen (or a zero frame) before the loop: the adapter returns `[]`. The page sees "no displays" although the secondary is live, and `screen.primary()` answers `handler-error: no usable display` (`src/plugins/screen.ts:159-165`). Even when index 0 is readable but its height is stale from before the reconfiguration, every display's `y` is flipped by the wrong ceiling, so a window placed from `workArea` lands on the wrong display.
 
@@ -25,7 +25,7 @@ Read-only hunt. Scope: the three plugin families plus the seam that supplies the
 
 - `src/plugins/screen.ts:80-85` — `usable()` requires both rectangles to have finite coordinates and positive width/height.
 - `src/plugins/screen.ts:95` — `clean()` returns `undefined` when **either** `bounds` **or** `workArea` is unusable, so a display with perfectly good `bounds` disappears from `list()` because one number in its work area is 0 or non-finite.
-- `src/platform/darwin/shim/97_screen.c:47-51` — `crust_read_nsrect` returns an all-zero rect when the display does not answer a selector, which is exactly the shape `usable()` rejects.
+- `src/platform/darwin/shim/screen.c:47-51` — `crust_read_nsrect` returns an all-zero rect when the display does not answer a selector, which is exactly the shape `usable()` rejects.
 - `src/platform/darwin/screen.ts:103-124` — `record()` accepts the display anyway (it only checks the frame), so the loss happens silently in the plugin layer.
 
 **Reached:** A secondary display whose `visibleFrame` cannot be read (or reports a zero rectangle) is absent from `screen.list()` with no refusal and no field marking it; callers enumerating displays to choose a target never see it. On a single-display machine this is indistinguishable from a headless process; with two displays it is a silent lie about the machine's display count.
@@ -65,7 +65,7 @@ Read-only hunt. Scope: the three plugin families plus the seam that supplies the
 ## F5 (low) — every positioner placement measures against one hard-coded display
 
 - `src/runtime-plugins.ts:176` — `createPositionerPlugin({ native: windowAdapter, screen: screen.mainScreenFrame })`.
-- `src/platform/darwin/screen.ts:73-79` and `src/platform/darwin/shim/97_screen.c:56-70` — `mainScreenFrame` reads `crust_screen_at(crust_screens(), 0)`, i.e. index 0 only.
+- `src/platform/darwin/screen.ts:73-79` and `src/platform/darwin/shim/screen.c:56-70` — `mainScreenFrame` reads `crust_screen_at(crust_screens(), 0)`, i.e. index 0 only.
 - `src/plugins/positioner.ts:161-181` — one `screen` frame is used by all nine placement commands; no command takes a display id.
 - `src/platform/windows/window-positioner.ts:44-50,60-66` — the Windows half repeats the same rule (`primaryWorkArea`: marked primary or `displays[0]`).
 

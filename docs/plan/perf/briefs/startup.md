@@ -11,7 +11,7 @@ probe floor, scroll inconclusive. So startup is now the whole remaining complain
 - `scripts/perf/startup.ts` and `docs/reviews/perf/10-startup.md`.
 - A new worktree: `~/dev/worktrees/crust/perf-startup`, branch `perf/startup`.
 
-Do not touch `src/platform/darwin/shim/50_app.c` or `pump.ts` (lane E's, already merged) or `src/perf/**`.
+Do not touch `src/platform/darwin/shim/app.c` or `pump.ts` (lane E's, already merged) or `src/perf/**`.
 
 ## First: decompose it, because six candidates are plausible and only one is big
 

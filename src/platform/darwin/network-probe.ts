@@ -11,7 +11,7 @@
  *            the scheme. Both are decoded from bytes the rule set carries, and the page reads them
  *            back into its own title.
  * Nothing is activated: the window is ordered front off every display and the app is an accessory,
- * so no window appears and no focus moves. `shim/114_network_probe.c` holds the sends this needs.
+ * so no window appears and no focus moves. `shim/network_probe.c` holds the sends this needs.
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { createNetworkPlugin } from "@/plugins/network";
 import { darwinNetworkAdapter, networkServed } from "./network";
 import { BODY, DATA, PAGE, PIXEL, PREFIX, WIDTH } from "./network-probe-page";
-import probeSource from "./shim/114_network_probe.c" with { type: "text" };
+import probeSource from "./shim/network_probe.c" with { type: "text" };
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;

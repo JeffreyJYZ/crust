@@ -54,7 +54,7 @@ Smallest fix: copy the Linux `findIndex((item) => item.label.includes("\n"))` gu
 call, and `src/platform/darwin/window-chrome-adapter.ts:66-67` sends `cursorVisible(visible)` once per
 request. The real send is a single C call (`src/platform/darwin/window-chrome.ts:55-57`) to
 `shim_cursor_visible`, and its own comment states the rule it violates:
-`src/platform/darwin/shim/100_window_chrome.c:23-31` — "`+hide` is a counter, not a flag: two hides
+`src/platform/darwin/shim/window_chrome.c:23-31` — "`+hide` is a counter, not a flag: two hides
 need two unhides before the pointer is back, so the caller sends exactly one of the pair per
 request". The caller keeps no count.
 
@@ -167,4 +167,4 @@ Smallest fix: add `invalid-title` to `WindowErrorCode` and use it in `window.set
 - `window.capture` answering `not-implemented` on Windows and Linux is the named design
   (`src/plugins/window-capture.ts:3-8`), not a silent fake. Not reported.
 - `menu.read` walks one submenu level only; the C readback says so at
-  `src/platform/darwin/shim/98_menu_read.c:6`. Not reported.
+  `src/platform/darwin/shim/menu_read.c:6`. Not reported.

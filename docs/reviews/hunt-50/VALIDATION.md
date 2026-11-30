@@ -22,7 +22,7 @@ files          50 reports, each with file:line and a reach path
    closes two critical reports.
 
 2. **`accessibility.focus` blocks the pump.** Synchronous cross-process AX reads on the JS thread that
-   also runs the bridge and the pump (`106_accessibility_page.c:159-179`). **Read**, mechanism is
+   also runs the bridge and the pump (`accessibility_page.c:159-179`). **Read**, mechanism is
    clear from the call path; tail latency not measured.
 
 3. **The updater deletes its backup before the swap** and swallows a failed rollback

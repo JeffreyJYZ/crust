@@ -69,7 +69,7 @@ function staleTree(f: ReturnType<typeof fixture>, sourceWhen: Date, artefactWhen
 	const dist = join(f.outDir, "native", NAME);
 	writeFileSync(dist, "a prebuilt dylib");
 	utimesSync(dist, artefactWhen, artefactWhen);
-	const source = join(f.shimSourceDir, "50_app.c");
+	const source = join(f.shimSourceDir, "app.c");
 	writeFileSync(source, "// edited shim\n");
 	utimesSync(source, sourceWhen, sourceWhen);
 	return dist;
@@ -123,8 +123,8 @@ describe("stale native override", () => {
 	test("a versioned cache entry is never refused, even with newer sources", async () => {
 		const f = fixture();
 		try {
-			writeFileSync(join(f.shimSourceDir, "50_app.c"), "// moved on\n");
-			utimesSync(join(f.shimSourceDir, "50_app.c"), NEW, NEW);
+			writeFileSync(join(f.shimSourceDir, "app.c"), "// moved on\n");
+			utimesSync(join(f.shimSourceDir, "app.c"), NEW, NEW);
 			mkdirSync(f.cacheDir, { recursive: true, mode: 0o700 });
 			writeFileSync(nativeCachePath(TAG, NAME, f.cacheRoot), BYTES);
 			writeFileSync(

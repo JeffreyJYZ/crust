@@ -108,7 +108,7 @@ adapter without a load path answers `not-implemented` naming `loadRequest:`. Eve
 takes optional `{ name }`: the empty name is `store.json`, a named one is `store.<name>.json`, with
 traversal-style names refused before they become a path (one scope per name, cached). Files:
 `src/plugins/{tray,navigation,store}*.ts` + per-surface tests; lane report `docs/agents/small-gaps.md`.
-The darwin native setters (`status_bar/*.c` `setToolTip:`, `shim/109_navigation_state.c`
+The darwin native setters (`status_bar/*.c` `setToolTip:`, `shim/navigation_state.c`
 `loadRequest:`) are a separate platform task — the plugin answers by name until they land.
 
 **F8 — `crashreporter`: closed.** Butter's `crash:report` takes a message and stack the _page_ caught
@@ -128,14 +128,14 @@ close-out below.
 **Closed by Butter-parity Lane P (2026-11-17):** `announce({ text, priority? })`,
 `title({ text, label? })` and `focus({ label? })` are live beside the trust probe, so the row is `same`.
 `announce` posts `NSAccessibilityAnnouncementRequestedNotification` through
-`NSAccessibilityPostNotificationWithUserInfo` (`shim/106_accessibility_page.c`), `title` applies
+`NSAccessibilityPostNotificationWithUserInfo` (`shim/accessibility_page.c`), `title` applies
 `-setAccessibilityLabel:` and leaves `-setTitle:` alone, and `focus` sets `AXFocusedWindow`/`AXFocused`
 then posts both change notifications. `announce` is **not** gated on `trusted`: an untrusted process still
 posts and the OS drops it, so the answer is `announced: true` with `trusted` beside it. Linux and Windows
 refuse by name (`gtk_widget_announce` — GTK 4 only, while the shim loads `libgtk-3.so.0` — and
 `NotifyWinEvent EVENT_OBJECT_LIVEREGIONCHANGED`, which is a live-region change and not a request to
 speak). Files: `src/plugins/accessibility{,-types,-trust,-requires}.ts`,
-`src/platform/darwin/accessibility{,-page-ffi}.ts`, `shim/106_accessibility_page.c`, tests
+`src/platform/darwin/accessibility{,-page-ffi}.ts`, `shim/accessibility_page.c`, tests
 `src/plugins/accessibility-announce.test.ts` + `src/platform/darwin/accessibility-page.test.ts`, lane
 report `docs/agents/a11y-announce.md`. It is not an ARIA live region: nothing enters the DOM, so a page
 that wants Butter's exact clear-and-set timing cannot get it back.

@@ -39,7 +39,7 @@ describe("media capture delegate", () => {
 	});
 
 	test("the C unit registers the public capture delegate selector", () => {
-		const source = readFileSync(join(import.meta.dir, "shim/122_media_capture.c"), "utf8");
+		const source = readFileSync(join(import.meta.dir, "shim/media_capture.c"), "utf8");
 		expect(source).toContain("requestMediaCapturePermissionForOrigin");
 		expect(source).toContain("setUIDelegate:");
 		// Pre-macOS 12 embedders toggled this private preference; it is not needed on 13.0+.

@@ -6,7 +6,7 @@ Read `docs/plan/fullscreen/BRIEF.md` first.
 
 - `src/platform/darwin/window-create.ts`
 - `src/platform/darwin/window-create.test.ts` (new, if a pure helper is worth extracting)
-- `src/platform/darwin/shim/40_window.c` **only if** you need a read-back symbol
+- `src/platform/darwin/shim/window.c` **only if** you need a read-back symbol
 - `src/platform/darwin/shim-symbols.ts` and `src/platform/darwin/index.ts` for that symbol's
   declaration and its `bun:ffi` arity (arity must match the C prototype exactly —
   `src/platform/darwin/arity.test.ts` fails the suite otherwise)

@@ -17,7 +17,7 @@ const RETRY = 100;
 describe("the navigation delegate disposes every failed selector", () => {
 	// Six selectors, one refusal each: the first, the middle and the last are all drivable.
 	const driver = `
-// The policy IMP is defined in 110_navigation_policy.c, joined only in the product build.
+// The policy IMP is defined in navigation_policy.c, joined only in the product build.
 static void nav_decide_policy(void *self, void *cmd, void *web, void *action, void *handler) {
 	(void)self; (void)cmd; (void)web; (void)action; (void)handler;
 }
@@ -33,9 +33,7 @@ int test_nav_class(void) {
 }
 `;
 	test("nav_class disposes and a failed name does not block the retry", () => {
-		expect(probeWith(STUB_CLASS_NAMED, ["107_navigation.c"], driver, "test_nav_class")).toBe(
-			RETRY,
-		);
+		expect(probeWith(STUB_CLASS_NAMED, ["navigation.c"], driver, "test_nav_class")).toBe(RETRY);
 	});
 });
 
@@ -50,9 +48,9 @@ int test_media_class(void) {
 }
 `;
 	test("media_class disposes and the retry rebuilds the class", () => {
-		expect(
-			probeWith(STUB_CLASS_NAMED, ["122_media_capture.c"], driver, "test_media_class"),
-		).toBe(RETRY);
+		expect(probeWith(STUB_CLASS_NAMED, ["media_capture.c"], driver, "test_media_class")).toBe(
+			RETRY,
+		);
 	});
 });
 
@@ -73,12 +71,7 @@ int test_dl_class(void) {
 `;
 	test("dl_class disposes on every refusal and the retry succeeds", () => {
 		expect(
-			probeWith(
-				STUB_CLASS_NAMED,
-				["95_deeplink.c", "117_lifecycle.c"],
-				driver,
-				"test_dl_class",
-			),
+			probeWith(STUB_CLASS_NAMED, ["deeplink.c", "lifecycle.c"], driver, "test_dl_class"),
 		).toBe(RETRY);
 	});
 });
@@ -98,12 +91,7 @@ int test_menu_class(void) {
 	test("menu_make_target disposes and the retry rebuilds the target", () => {
 		// The menu unit owns objects through the audit wrappers, so inject their prelude too.
 		expect(
-			probeWith(
-				auditSource(STUB_CLASS_NAMED),
-				["98_menu_prelude.c"],
-				driver,
-				"test_menu_class",
-			),
+			probeWith(auditSource(STUB_CLASS_NAMED), ["menu_prelude.c"], driver, "test_menu_class"),
 		).toBe(RETRY);
 	});
 });

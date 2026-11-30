@@ -25,7 +25,7 @@ Only line numbers I opened are cited.
 
 ## Checked and clean
 - `pageSinks` idempotency (`app-watch.ts:29-47`, `runtime-app-namespace.ts:21,34`): the only production sinks are `ctx.emit`, and `server.ts:44-45` creates one shared `ctx` per bridge, so `Set` identity keeps this at one entry; the returned disarm is unused but there is no per-request growth. `clearPageEvents()` is used only by tests (a stopped-then-restarted bridge in one process would retain the old sink, but one bridge per process is the documented contract).
-- Power observers (`darwin/power-events.ts:73-77`, `darwin/shim/116_power_events.c:135-143`): `listeners.set(kind, ...)` replaces per kind and `crust_power_watch` is guarded by a `pw_watching` bitmask, so re-subscribing does not stack native `NSNotificationCenter` observers.
+- Power observers (`darwin/power-events.ts:73-77`, `darwin/shim/power_events.c:135-143`): `listeners.set(kind, ...)` replaces per kind and `crust_power_watch` is guarded by a `pw_watching` bitmask, so re-subscribing does not stack native `NSNotificationCenter` observers.
 - Bounded rings/record caps: `shell.ts:25,75-80` (`MAX_RECORDS` 256 with prune), `shell-stream.ts:8-9,17-32` (500 lines, 8192-char lines), `logging.ts:20,167-168` (`RING_SIZE` 200). No growth there.
 - Sidecar registry (`sidecar-control.ts:79-101`, `sidecar-commands.ts:104-114`): `running.delete(id)` on child exit and the kill timer is cleared in `finish`, so no orphan timer or entry.
 - Event-stream normal teardown (`events.ts:106-123,135-140`): `cancel()` and `stop()` remove subscribers and cleanups; the concern above is limited to the enqueue-throw branch.

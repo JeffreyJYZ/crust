@@ -162,7 +162,7 @@ describe("the keychain C unit", () => {
 	test("list sizes each account from its own length, never a fixed stack buffer", () => {
 		// A fixed `char small[256]` made CFStringGetCString fail for any longer name, and the
 		// loop's `continue` then dropped it — set accepts it and get finds it, but list hid it.
-		const source = readFileSync(join(import.meta.dir, "shim", "119_keychain_b.c"), "utf8");
+		const source = readFileSync(join(import.meta.dir, "shim", "keychain_b.c"), "utf8");
 		const list = source.slice(source.indexOf("long long shim_keychain_list"));
 		expect(list).toContain("CFStringGetMaximumSizeForEncoding");
 		expect(list).not.toContain("char small[256]");

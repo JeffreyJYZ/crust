@@ -1,6 +1,6 @@
 /**
  * The macOS push half of `crust:power`: the six `NSNotificationCenter` observers and the single
- * `JSCallback` they report through. The C unit (`116_power_events.c`, joined with the battery unit)
+ * `JSCallback` they report through. The C unit (`power_events.c`, joined with the battery unit)
  * builds one runtime `NSObject` subclass whose six selectors call one function pointer carrying a
  * scalar kind, so no object and no block ever crosses `bun:ffi`.
  * One trampoline per process: C holds a single sink pointer, so a second `JSCallback` would never be

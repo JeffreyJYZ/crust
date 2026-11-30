@@ -2,7 +2,7 @@
 
 Read-only review. Scope: `src/platform/darwin/activation.ts`, `preflight.ts`, `appkit.ts`, `crash.ts`,
 `crash-record.ts`, `content-world.ts`, `content-world-source.ts`, and their C units
-(`shim/111_crash.c`, `shim/112_crash_install.c`, `shim/121_content_world.c`). "Failure path" means a
+(`shim/crash.c`, `shim/crash_install.c`, `shim/content_world.c`). "Failure path" means a
 branch taken when a selector, world, signal call, fetch or disk write refuses. No code was changed.
 
 Search: `rg --files src/platform/darwin | rg -i 'crash|activat|preflight|content'`, then `rg -n` over
@@ -23,7 +23,7 @@ the failure: the app opens blank windows with no client.**
 - `src/platform/darwin/content-world.ts:78-85` — the page world and page half are resolved/added
   **after** it; both `if (!page) return false` (`:79`) and the final `return <page add>` (`:82-85`)
   leave the isolated script already attached to the controller when they refuse.
-- `src/platform/darwin/shim/121_content_world.c:47-71` — `shim_webview_add_user_script` has six
+- `src/platform/darwin/shim/content_world.c:47-71` — `shim_webview_add_user_script` has six
   separate `return 0` exits (nil config, controller, NSString alloc, script alloc, script init), so a
   page-half refusal is a realistic result, not a hypothetical one.
 - `src/platform/darwin/content-world.ts:66` — `if (scriptsOn(web) > 0) return true;` counts **any**
@@ -67,10 +67,10 @@ token and posts `Bearer `, so the page's first invoke races a 401 against the re
 
 ## F3 (medium) — a partly armed crash unit leaves live handlers that silently lose the crash
 
-- `src/platform/darwin/shim/112_crash_install.c:73-79` — the five `cr_install` calls are short-circuited
+- `src/platform/darwin/shim/crash_install.c:73-79` — the five `cr_install` calls are short-circuited
   by `||`. If signal 2..5 refuses after signal 1 succeeded, the code closes `fd` and returns `3`
   **without restoring the handlers it already installed**.
-- `src/platform/darwin/shim/111_crash.c:84-85` — `cr_fd` was never assigned (still `-1`), so a live
+- `src/platform/darwin/shim/crash.c:84-85` — `cr_fd` was never assigned (still `-1`), so a live
   handler that fires calls `_exit(CR_EXIT_CRASH)` with no record.
 - `src/platform/darwin/crash.ts:128-135` — `armed` is computed only from the returned status, so a
   `refusedSignal` answer reports `armed: false` even though handlers remain installed.
@@ -86,7 +86,7 @@ is never reported. Disarm eventually clears it, but a crash before then is lost.
 
 ## F4 (medium) — `crust_crash_disarm` ignores every per-signal refusal and always reports success
 
-- `src/platform/darwin/shim/112_crash_install.c:85-96` — all five `cr_install(CR_SIG…, 0)` return values
+- `src/platform/darwin/shim/crash_install.c:85-96` — all five `cr_install(CR_SIG…, 0)` return values
   are discarded; the function unconditionally `cr_reason_set("disarmed"); return 0;`.
 - `src/platform/darwin/crash.ts:150-160` — the comment promises "The C unit answers the signal it
   could not clear, so a partial disarm is visible here", but `status` can never be non-zero.

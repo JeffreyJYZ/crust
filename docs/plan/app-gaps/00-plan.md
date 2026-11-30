@@ -40,8 +40,8 @@ join the built-in list; grants vocabulary gains `pty:open`, `preview:show`, `bro
 and empty guide pages. Small, and it exists so wave 2 lanes never collide.
 
 **Wave 2 — three features in parallel.** pty (`src/plugins/pty*.ts`, `windows/shim/63_pty.c`, POSIX via
-`Bun.Terminal`), preview (`platform/darwin/preview.ts`, `shim/125_preview.c`, `plugins/preview.ts`),
-browser darwin (`platform/darwin/browser.ts`, `shim/131_browser.c`, `plugins/browser.ts`). Each owns its
+`Bun.Terminal`), preview (`platform/darwin/preview.ts`, `shim/preview.c`, `plugins/preview.ts`),
+browser darwin (`platform/darwin/browser.ts`, `shim/browser.c`, `plugins/browser.ts`). Each owns its
 own files; `runtime-plugins.ts` was already wired in wave 1.
 
 **Wave 3 — parity.** Windows browser needs the shim's singleton webview turned into a handle table

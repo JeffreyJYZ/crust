@@ -40,7 +40,7 @@ below.
   / `link.open(url)` with no guard. `createDeepLink().accept()` throws `TypeError` for a relative
   URL (`parseDeepLink`) and for a scheme that differs from `config.build.urlScheme`
   (`deep-link.ts:95-99`). The native argv scanner accepts any RFC-3986 scheme
-  (`95_deeplink.c:121-147`, reached through `darwinDeepLinkAdapter().takeLaunchUrl`) and writes it
+  (`deeplink.c:121-147`, reached through `darwinDeepLinkAdapter().takeLaunchUrl`) and writes it
   into the same process-wide buffer the drain timer reads; no platform-side scheme filter exists.
 - reachable: a direct launch with any URL argument that is not the configured scheme makes
   `app.run()` reject after the windows have been created and before `platform.pump()` is called.

@@ -1,6 +1,6 @@
 /**
  * The macOS half of `crust:network`: the adapter over the runtime `WKURLSchemeHandler` the C unit
- * builds (`network-ffi.ts` compiles it, `shim/110_network.c` + `shim/113_network_serve.c` hold it).
+ * builds (`network-ffi.ts` compiles it, `shim/network.c` + `shim/network_serve.c` hold it).
  * **The seam.** The handler's two IMPs are C and are installed by `network-registration.ts` on the
  * one `WKWebViewConfiguration` the app builds every window from. Because that module registers the
  * scheme at configuration creation — before any webview copies it — this adapter's lazy `install`

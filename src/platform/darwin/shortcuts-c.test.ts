@@ -1,5 +1,5 @@
 /**
- * The Carbon arm of unregister, driven without Carbon: every extern `93_shortcuts.c` declares is
+ * The Carbon arm of unregister, driven without Carbon: every extern `shortcuts.c` declares is
  * replaced by a local stub that reports a controllable failure, so a refused `UnregisterEventHotKey`
  * is exercised as real C rather than read off the source. No hot key, no window, no focus.
  */
@@ -8,7 +8,7 @@ import { cc, FFIType } from "bun:ffi";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import source from "./shim/93_shortcuts.c" with { type: "text" };
+import source from "./shim/shortcuts.c" with { type: "text" };
 
 const dir = mkdtempSync(join(tmpdir(), "crust-shortcuts-c-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

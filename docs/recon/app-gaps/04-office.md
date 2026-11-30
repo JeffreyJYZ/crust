@@ -45,11 +45,11 @@ in a webview" is a **crust feature on macOS only, with nothing honest to give Wi
   `src/platform/darwin/navigation.ts:1-11` — `WKNavigationDelegate` built with
   `objc_allocateClassPair` + `class_addMethod`, kept alive with `objc_setAssociatedObject`, four
   callbacks into JS through one `JSCallback`.
-  Same pattern for the download delegate: `src/platform/darwin/shim/downloads/30_api.c:34` (class),
-  `:39`/`:46`/`:51` (`class_addMethod`), C unit ids `107_navigation.c` / `downloads/{00,10,20,30}`.
+  Same pattern for the download delegate: `src/platform/darwin/shim/downloads/api.c:34` (class),
+  `:39`/`:46`/`:51` (`class_addMethod`), C unit ids `navigation.c` / `downloads/{00,10,20,30}`.
 - **Panels that run outside the webview already exist, and they already store paths in C.**
-  `src/platform/darwin/shim/60_panels.c:12-15` (`SHIM_PANEL_MAX_PATHS 32`, `panel_paths[32][…]`),
-  `:75` the append; `src/platform/darwin/shim/75_open_panel.c` builds and runs `NSOpenPanel`, and
+  `src/platform/darwin/shim/panels.c:12-15` (`SHIM_PANEL_MAX_PATHS 32`, `panel_paths[32][…]`),
+  `:75` the append; `src/platform/darwin/shim/open_panel.c` builds and runs `NSOpenPanel`, and
   `src/platform/darwin/dialog.ts:42` picks the class by command. So "a native panel answers from data
   the C side holds, and JS reads it back by index" is a measured crust idiom.
 - **A preview plugin has a home in the existing seam.** Adapters are plain objects handed to a plugin
@@ -98,12 +98,12 @@ in a webview" is a **crust feature on macOS only, with nothing honest to give Wi
 
 Smallest honest design, all in the existing seams:
 
-- `src/platform/darwin/shim/125_preview.c` — new translation unit (one id above `124_snapshot_read.c`):
+- `src/platform/darwin/shim/preview.c` — new translation unit (one id above `snapshot_read.c`):
   `shim_preview_available()`, `shim_preview_set_paths(const char *bytes, int len)` (newline-separated,
-  stored as a C array exactly like `60_panels.c:15`), `shim_preview_show()`, `shim_preview_hide()`,
+  stored as a C array exactly like `panels.c:15`), `shim_preview_show()`, `shim_preview_hide()`,
   `shim_preview_reason()`, plus a lazily built `CrustPreviewDataSource` via `objc_allocateClassPair` +
   `class_addMethod` for `numberOfPreviewItemsInPreviewPanel:` and `previewPanel:previewItemAtIndex:`,
-  returning items from that array (precedent: `downloads/30_api.c:34-51`, `navigation.ts:1-11`).
+  returning items from that array (precedent: `downloads/api.c:34-51`, `navigation.ts:1-11`).
   Each item is wrapped in a tiny class whose `previewItemURL` IMP returns `+[NSURL fileURLWithPath:]`,
   rather than relying on an NSURL category existing.
 - `src/platform/darwin/preview.ts` — `cc()` compile + `darwinPreviewAdapter()`, mirroring

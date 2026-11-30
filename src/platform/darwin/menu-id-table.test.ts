@@ -22,7 +22,14 @@ function unit(failTag?: number): MenuUnit & { tags: number[] } {
 	const symbols = {
 		menu_api_target: symbol(),
 		menu_api_begin: symbol(),
-		menu_api_item: (_l: number, _ln: number, _k: number, _kn: number, _m: number, tag: number) => {
+		menu_api_item: (
+			_l: number,
+			_ln: number,
+			_k: number,
+			_kn: number,
+			_m: number,
+			tag: number,
+		) => {
 			if (failTag !== undefined && tag === failTag) throw new Error("C refused");
 			tags.push(tag);
 			return 1;

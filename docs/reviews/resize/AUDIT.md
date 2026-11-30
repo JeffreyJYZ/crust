@@ -109,7 +109,7 @@ int shim_webview_put_bounds(shim_h hwnd, double w, double h) {
   `shim_window_new` shows the window (`ShowWindow` + `UpdateWindow`, `40_window.c:16-17`) *before*
   `window-open.ts:102` creates the controller — so the first `WM_SIZE` genuinely does arrive early and
   genuinely is skipped.
-- **Same thread.** `shim_pump` (`10_prelude.c:168-178`) runs `PeekMessageW`/`DispatchMessageW` from the
+- **Same thread.** `shim_pump` (`10_prelude.c:185-195`) runs `PeekMessageW`/`DispatchMessageW` from the
   Bun-owned thread on a timer (`platform.ts:3`), which is the thread that created the controller, so
   `put_Bounds` from inside the window procedure is on the thread the controller is affine to
   (`40_window.c:50-52`).

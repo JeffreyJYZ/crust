@@ -1,6 +1,6 @@
 # fix-docs-truth — traps worth keeping
 
-- Docs that quote a tuned constant can disagree with the literal the shipped code passes: `site/app/docs/design` said "0.25 ms slices" while `shim/50_app.c` passes `0.004` (4 ms deadline) and `0.002` (2 ms fallback). Check the literal, never the comment or the research conclusion beside it.
+- Docs that quote a tuned constant can disagree with the literal the shipped code passes: `site/app/docs/design` said "0.25 ms slices" while `shim/app.c` passes `0.004` (4 ms deadline) and `0.002` (2 ms fallback). Check the literal, never the comment or the research conclusion beside it.
 - Keep the measurement honest when correcting the claim: the `research/runloop` sweep really measured 0.25 ms at 186/187 ticks and 4 ms at 82.4%. Label it as sweep evidence, not as the shim's setting, instead of deleting it.
 - A doc page and a sibling page can contradict each other and both be stale: `guides/logging` said four levels and an unbounded file while `reference/api-app` said five and 1 MiB rotation. The plugin (`src/plugins/logging.ts`) has `LogLevel` of five, `ROTATE_BYTES` 1 MiB, `ROTATED_NAME` `app.log.1`. Diff against the exported type/constant, not against the other page.
 - Signature tables drift after feature work while guides stay current: `reference/api` listed two `app.on` events after `AppEvent` grew to six. Diff the signature against `AppEvent` in `src/app-types.ts`.
@@ -12,6 +12,6 @@
 
 ## Not fixed (owned by other lanes)
 
-- `src/platform/darwin/shim/50_app.c:72` comment still says "one 0.25 ms slice" while passing `0.004`; `src/app-types.ts:94` comment says "0.25 ms slice". The measured optimum (0.25 ms) is a one-line src change, but this lane owns `site/app/docs/**` only.
+- `src/platform/darwin/shim/app.c:72` comment still says "one 0.25 ms slice" while passing `0.004`; `src/app-types.ts:94` comment says "0.25 ms slice". The measured optimum (0.25 ms) is a one-line src change, but this lane owns `site/app/docs/**` only.
 - `evidence/page.mdx` cold-start worst case (790.1 ms window, 1.70 s invoke) is still stale against perf.md's 1,322.5 ms / 1,600.1 ms cold launch; the brief named only binary size and idle footprint.
 - `README.md:57` "~85 MB" is outside this lane's files.

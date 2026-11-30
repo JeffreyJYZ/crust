@@ -38,7 +38,7 @@ describe("the vibrancy C follows Butter's measured setup", () => {
 	});
 
 	test("the shim parts are in one compilation unit, material included", () => {
-		expect(SHIM_PART_NAMES).toContain("115_window_material.c");
+		expect(SHIM_PART_NAMES).toContain("window_material.c");
 		expect(source.indexOf("int shim_window_set_material")).toBeGreaterThan(
 			source.indexOf("typedef struct {\n\tdouble x, y, w, h;"),
 		);

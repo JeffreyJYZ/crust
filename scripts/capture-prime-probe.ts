@@ -104,8 +104,9 @@ async function main(): Promise<void> {
 				error = thrown instanceof Error ? thrown.message : String(thrown);
 			}
 			const after = facts();
-			// A second capture that did not ask for prime must see the bit cleared. It will stall;
-			// that is expected, so only the bit and the decoded result are reported here.
+			// A second capture that did not ask for prime must see the bit cleared. Whether it
+			// answers or stalls depends on event servicing and the WebKit build, so `second` is
+			// diagnostic only; the property this arm reports is the cleared bit.
 			let second = "";
 			try {
 				await takeSnapshot(web, darwinSnapshotShim(), 60);
@@ -166,6 +167,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((thrown: unknown) => {
-	console.log(JSON.stringify({ error: thrown instanceof Error ? thrown.message : String(thrown) }));
+	console.log(
+		JSON.stringify({ error: thrown instanceof Error ? thrown.message : String(thrown) }),
+	);
 	process.exit(1);
 });

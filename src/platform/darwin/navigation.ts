@@ -1,6 +1,6 @@
 /**
  * The macOS half of `crust:navigation`: the event channel and the adapter.
- * `WKNavigationDelegate` is built at runtime by `shim/107_navigation.c` with
+ * `WKNavigationDelegate` is built at runtime by `shim/navigation.c` with
  * `objc_allocateClassPair` + `class_addMethod`, and kept alive with
  * `objc_setAssociatedObject` — `-navigationDelegate` is unretained, so without that
  * association the delegate is freed under WebKit.

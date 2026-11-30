@@ -8,7 +8,7 @@
 
 ## Measured (2026-11-16)
 
-- **`setURLSchemeHandler:forURLScheme:` on a configuration a webview already uses does NOT raise** — only the SAME scheme twice does (exit 134, SIGABRT). The comments in `network.ts` / `110_network.c` that say a used configuration raises are the duplicate case, not the used one. Late registration is therefore safe; it is just ineffective for the webview that already exists.
+- **`setURLSchemeHandler:forURLScheme:` on a configuration a webview already uses does NOT raise** — only the SAME scheme twice does (exit 134, SIGABRT). The comments in `network.ts` / `network.c` that say a used configuration raises are the duplicate case, not the used one. Late registration is therefore safe; it is just ineffective for the webview that already exists.
 - **Late registration is ineffective, measured**: a page loaded after the handler landed on its own configuration still answered `fetch-failed=Load failed`, with `served=0 tasks=0`.
 - **A configuration must be registered on BEFORE the webview exists**, and WebKit copies it at creation — so the app's order has to be handler first, window second.
 - **Two webviews from one registered configuration both build**, and one configuration for the process is what makes "register once, every later window carries it" true.

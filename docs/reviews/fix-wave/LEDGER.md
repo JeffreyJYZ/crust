@@ -28,7 +28,7 @@ Reports live under `../defects-wave3/`; this file is the ledger of what landed.
 | 03#6 `destroy` had no caller    | linux          | `platform.ts` closes every window from `quit()`                       | `platform.test.ts`          |
 | 11#2 vacuous Linux pump         | linux          | `shim_pump` returns whether it iterated; `ticks` counts native slices | same                        |
 | 04#1 closed window after Cmd+H  | darwin         | `40_window.c` membership in `-[NSApplication windows]`                | `platform.test.ts`          |
-| 04#2 selector arity             | darwin         | `92_window_state.c` passes an explicit nil sender                     | `window-state-arity.test.ts` |
+| 04#2 selector arity             | darwin         | `window_state.c` passes an explicit nil sender                     | `window-state-arity.test.ts` |
 | 05#1 flag swallows next flag    | cli            | `parse.ts` peeks; a flag-looking token is left unconsumed             | `parse.test.ts`             |
 | 05#2 doctor false-fail          | cli            | `environment.ts` uses `SINGLE_EXTENSIONS`                             | `doctor/command.test.ts`    |
 | 05#3/#4 help text               | cli            | `usage.ts` names `.html` and the `main.ts` fallback                   | —                           |

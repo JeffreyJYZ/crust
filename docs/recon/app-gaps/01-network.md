@@ -38,9 +38,9 @@ Nothing in crust narrows that further, and nothing widens it.
   directive), no `webrtc` directive. `getUserMedia` is a Permissions-policy/TCC decision, not a CSP
   one; there is no `Permissions-Policy` header anywhere (`rg -n "Permissions-Policy" src site` → no
   match, `src/bridge/server/http.ts:32-40` is the complete header set a document carries).
-- `src/platform/darwin/shim/122_media_capture.c:1-11` — `getUserMedia` is live in every WKWebView;
+- `src/platform/darwin/shim/media_capture.c:1-11` — `getUserMedia` is live in every WKWebView;
   crust installs the `WKUIDelegate` that answers the request.
-- `src/platform/darwin/shim/122_media_capture.c:81-83` — grant only when
+- `src/platform/darwin/shim/media_capture.c:81-83` — grant only when
   `media_grant && type == MEDIA_TYPE_MICROPHONE && media_bundled()`; camera and camera+mic deny.
 - `src/platform/darwin/media-capture.ts:55-56` and `src/platform/darwin/platform.ts:36,109` — the
   `security.microphone` flag rides into every window's webview.

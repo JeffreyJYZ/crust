@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const SOURCE = readFileSync(join(import.meta.dir, "shim", "92_window_state.c"), "utf8");
+const SOURCE = readFileSync(join(import.meta.dir, "shim", "window_state.c"), "utf8");
 
 /** The whole body of one `void shim_*(obj_t win)` definition, braces included. */
 function body(name: string): string {

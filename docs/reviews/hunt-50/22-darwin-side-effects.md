@@ -1,8 +1,8 @@
 # hunt-50 · darwin deep-link, opener, power, devtools side effects (22)
 
 Scope: `src/platform/darwin/deep-link*`, `opener.ts`, `power*`, `devtools.ts`, the matching C units
-(`shim/95_deeplink.c`, `shim/117_lifecycle.c`, `shim/91_opener.c`, `shim/105_power.c`,
-`shim/116_power_events.c`, `shim/30_webview.c`) and their plugin/app call sites. Read-only source
+(`shim/deeplink.c`, `shim/lifecycle.c`, `shim/opener.c`, `shim/power.c`,
+`shim/power_events.c`, `shim/30_webview.c`) and their plugin/app call sites. Read-only source
 inspection: no GUI app launched, no sleep assertion taken, no URL opened, no cursor moved.
 
 **Count: 5 findings** (1 high, 2 medium, 2 low). Worst is finding 1.
@@ -11,9 +11,9 @@ inspection: no GUI app launched, no sleep assertion taken, no URL opened, no cur
 
 ## 1 (worst) — a second `sleepPrevent` leaks the first assertion; `sleepAllow` cannot release it
 
-- `src/platform/darwin/shim/105_power.c:156` — `pw_assertion = id;` overwrites any id already held.
+- `src/platform/darwin/shim/power.c:156` — `pw_assertion = id;` overwrites any id already held.
 - `src/platform/darwin/power.ts:146-153` — `preventSleep` calls the C symbol on every invoke; no dedup guard.
-- `src/plugins/power.ts:132-147` — `sleepPrevent` forwards every call and returns each new id; `sleepAllow` at `:150-155` passes no id, and the C `crust_power_allow_sleep` (`shim/105_power.c:163-175`) releases only `pw_assertion`.
+- `src/plugins/power.ts:132-147` — `sleepPrevent` forwards every call and returns each new id; `sleepAllow` at `:150-155` passes no id, and the C `crust_power_allow_sleep` (`shim/power.c:163-175`) releases only `pw_assertion`.
 
 `IOPMAssertionCreateWithName(pw_key("PreventUserIdleSystemSleep"), 255u, name, &id)` creates a new
 `PreventUserIdleSystemSleep` assertion on every call. A second call overwrites the only handle, so the
@@ -32,7 +32,7 @@ battery for the rest of the app's life.
 
 - `src/platform/darwin/devtools.ts:9-10` — gate is `process.env.CRUST_DEV_INSPECT === "1"`, read at runtime.
 - `src/platform/darwin/window-create.ts:90` — every window creation calls `shim_webview_enable_devtools(web)` when the flag is set.
-- `src/platform/darwin/shim/30_webview.c:84-100` — sets private `developerExtrasEnabled` and sends `setInspectable:1` behind `respondsToSelector:`.
+- `src/platform/darwin/shim/webview.c:84-100` — sets private `developerExtrasEnabled` and sends `setInspectable:1` behind `respondsToSelector:`.
 
 The comment at `window-create.ts:89` and `devtools.ts:3-4` claims a built app never carries the flag,
 but the flag is inherited at launch, not baked at build. Any launcher, shell export, or parent that
@@ -48,10 +48,10 @@ env) — production webview exposes DevTools to whoever is at the machine.
 
 ## 3 — deep-link URLs beyond 8191 bytes are silently truncated; the re-read path cannot detect it
 
-- `src/platform/darwin/shim/95_deeplink.c:35-41` — `dl_store` clamps to `CRUST_DEEPLINK_CAP - 1` (8191) and records the clamped length.
-- `src/platform/darwin/shim/95_deeplink.c:107-114` — `crust_deeplink_last` returns that clamped length, so the caller's "full length" is the truncated length.
+- `src/platform/darwin/shim/deeplink.c:35-41` — `dl_store` clamps to `CRUST_DEEPLINK_CAP - 1` (8191) and records the clamped length.
+- `src/platform/darwin/shim/deeplink.c:107-114` — `crust_deeplink_last` returns that clamped length, so the caller's "full length" is the truncated length.
 - `src/platform/darwin/deep-link.ts:85-98` — `read()` re-reads at `length + 1`, which is enough only for the bytes C kept; truncation is invisible.
-- The C comment at `95_deeplink.c:18-19` says the shorter length exists so the caller can re-read the full string — impossible once C discarded the tail.
+- The C comment at `deeplink.c:18-19` says the shorter length exists so the caller can re-read the full string — impossible once C discarded the tail.
 
 Reached: cold launch with a `crust://...` argv URL longer than 8191 bytes (argv has no Apple Event
 cap) — `app.ts:151-155` hands `deepLink.launch()` a cut URL; the app navigates to a different
@@ -61,7 +61,7 @@ resource with no error.
 
 ## 4 — `opener.revealItem` always activates Finder, taking focus from the human
 
-- `src/platform/darwin/shim/91_opener.c:143-144` — `activateFileViewerSelectingURLs:` on `NSWorkspace`.
+- `src/platform/darwin/shim/opener.c:143-144` — `activateFileViewerSelectingURLs:` on `NSWorkspace`.
 - `src/platform/darwin/opener.ts:155`, `src/plugins/opener.ts:162-174` — every `revealItem` invoke ends here; no non-activating variant exists.
 
 The documented effect is "select the item in a Finder window"; the actual OS effect is stronger —

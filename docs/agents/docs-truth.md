@@ -1,7 +1,7 @@
 # docs-truth — traps worth keeping
 
 - A doc page and its inline code comment can agree with each other and still both be stale against the
-  value the code passes: `shim/50_app.c` comments "0.25 ms slice" and calls `CFRunLoopRunInMode(..., 0.004, ...)`.
+  value the code passes: `shim/app.c` comments "0.25 ms slice" and calls `CFRunLoopRunInMode(..., 0.004, ...)`.
   Check the literal, never the prose beside it.
 - The `design` and `evidence` pages repeat measured numbers. When one drifts, grep both; a fix to one
   page alone leaves the claim alive elsewhere.
@@ -15,6 +15,6 @@
   says nothing about `guides/**` or the other `reference/**` pages.
 - A "page describes a count or enum" is the highest-yield target: logging's guide said four levels and
   an unbounded file while the plugin has five and rotates at 1 MiB.
-- Commands that prove these: `rg -n '0\.004|0\.25' src/platform/darwin/shim/50_app.c`,
+- Commands that prove these: `rg -n '0\.004|0\.25' src/platform/darwin/shim/app.c`,
   `rg -n 'on\(|AppEvent' src/app.ts src/app-types.ts`,
   `rg -n 'LogLevel|ROTATE_BYTES' src/plugins/logging.ts`.

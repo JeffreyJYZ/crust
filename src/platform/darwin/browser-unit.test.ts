@@ -1,5 +1,5 @@
 /**
- * The compiled browser unit: `cc()` really builds `shim/131_browser.c`, the runtime-built
+ * The compiled browser unit: `cc()` really builds `shim/browser.c`, the runtime-built
  * `WKUIDelegate` class comes back, and its capture policy is the deny constant rather than a number
  * this test also wrote. Nothing is loaded and no window is touched, so the suite can run while
  * somebody is typing.

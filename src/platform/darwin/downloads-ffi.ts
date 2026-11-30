@@ -13,10 +13,10 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import api from "./shim/downloads/30_api.c" with { type: "text" };
-import block from "./shim/downloads/10_block.c" with { type: "text" };
-import delegate from "./shim/downloads/20_delegate.c" with { type: "text" };
-import prelude from "./shim/downloads/00_prelude.c" with { type: "text" };
+import api from "./shim/downloads/api.c" with { type: "text" };
+import block from "./shim/downloads/block.c" with { type: "text" };
+import delegate from "./shim/downloads/delegate.c" with { type: "text" };
+import prelude from "./shim/downloads/prelude.c" with { type: "text" };
 
 /** The whole unit as C source, in declaration order. */
 export const downloadsSource = [prelude, block, delegate, api].join("\n");

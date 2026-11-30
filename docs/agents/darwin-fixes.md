@@ -9,7 +9,7 @@ Root cause: `windowLiveness` was `visible || miniaturized || appHidden`. A close
 open window in a hidden app both answer `isVisible=0, isMiniaturized=0`, so `appHidden=1`
 made the closed one read open.
 
-- `src/platform/darwin/shim/40_window.c` — new `shim_window_in_app_windows(app, win)` reads
+- `src/platform/darwin/shim/window.c` — new `shim_window_in_app_windows(app, win)` reads
   `-[NSApplication windows]`, guards with `class_getInstanceMethod` for `windows`, and returns 1
   only when the window pointer is an element. `-close` removes a window from that array at once;
   `orderOut`/Cmd+H does not. Preflight already verifies `NSApplication/windows`, `NSArray/count`
@@ -29,7 +29,7 @@ now prune/report a closed window correctly even while the app is hidden; `window
 
 ## Finding 2 — fixed: four NSWindow actions sent with wrong arity
 
-`src/platform/darwin/shim/92_window_state.c` — `toggleFullScreen:`, `zoom:`, `miniaturize:` and
+`src/platform/darwin/shim/window_state.c` — `toggleFullScreen:`, `zoom:`, `miniaturize:` and
 `deminiaturize:` each take one `id sender`. Replaced the two-parameter `(void (*)(void *, void *))`
 casts with `(void (*)(void *, void *, void *))` and passed an explicit nil sender (`0`), so the IMP
 no longer reads an undefined x2. The colon forms are already in `PREFLIGHT`.

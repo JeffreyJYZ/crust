@@ -14,7 +14,7 @@ holders exist but are unexported (`src/plugins/testing-live-occlusion.ts:11-29`,
 packaged app with `testing.activation: "none"` has no long-lived owner to acquire. WebKit suspends
 the display link (`src/cli/perf/perf-native.c:31-42`) and the driver's rAF poll dies. The prime
 measurement stays load-bearing: a never-composited window reports `occlusionState` 8192 and the
-private selector flips it to 8194 (`src/platform/darwin/shim/126_snapshot_prime.c:6-12,30-37`).
+private selector flips it to 8194 (`src/platform/darwin/shim/snapshot_prime.c:6-12,30-37`).
 
 ## 2. Surface decision — ONE surface, a `testing` command pair
 
@@ -110,7 +110,7 @@ alongside the hold, and does **not** require a capture to wake the view:
 - The occlusion hold stops WebKit suspending rAF for a non-frontmost view
   (`src/plugins/testing-live-occlusion.ts:2-5`, `src/cli/perf/perf-native.c:31-42`).
 - A never-composited view still never calls the eval completion handler without the composited bit
-  (`src/plugins/testing-live-prime.ts:1-9`, `src/platform/darwin/shim/126_snapshot_prime.c:6-12`).
+  (`src/plugins/testing-live-prime.ts:1-9`, `src/platform/darwin/shim/snapshot_prime.c:6-12`).
 - So one `testing.hold` takes both and holds them for its whole TTL; the bit stays up until release,
   not until the next capture. A `window.capture { prime: true }` racing the hold is harmless because
   of the shared ref count (section 5).

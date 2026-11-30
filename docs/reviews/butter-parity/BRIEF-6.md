@@ -39,7 +39,7 @@ crust has `sleep` and `lock`. Butter has six: it also emits `wake`, `screensleep
 - `onWake`/`onScreenSleep`/`onScreenWake`/`onUnlock` on the plugin, matching the existing pair.
 - A platform without the notification answers `not-implemented` naming it.
 
-Files: `src/plugins/power*.ts`, `src/platform/darwin/shim/116_power_events.c`, the darwin adapter,
+Files: `src/plugins/power*.ts`, `src/platform/darwin/shim/power_events.c`, the darwin adapter,
 tests.
 
 ## Lane X — `logging.configure`

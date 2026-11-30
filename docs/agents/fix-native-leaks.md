@@ -2,10 +2,10 @@
 
 ## What changed (2026-11-18)
 
-- `110_network.c`: added `net_release` (+1 from `net_nsstring` is balanced by one `-release`, never `free`); `net_fail` releases its domain on both paths; `net_install` releases the scheme after `setURLSchemeHandler:`.
-- `113_network_serve.c`: one `done:` cleanup releases response, version, mime, data on success and every failure after `data` exists; the five header temporaries release right after `setObject:forKey:`.
+- `network.c`: added `net_release` (+1 from `net_nsstring` is balanced by one `-release`, never `free`); `net_fail` releases its domain on both paths; `net_install` releases the scheme after `setURLSchemeHandler:`.
+- `network_serve.c`: one `done:` cleanup releases response, version, mime, data on success and every failure after `data` exists; the five header temporaries release right after `setObject:forKey:`.
 - `downloads/00_prelude.c`: added `dl_release`; `dl_file_url` releases the path NSURL copied.
-- `downloads/30_api.c`: `dl_start` releases `text` right after `URLWithString:` (touched outside the named owner list only because the brief explicitly asks to fix that leak; no other lane owns that file).
+- `downloads/api.c`: `dl_start` releases `text` right after `URLWithString:` (touched outside the named owner list only because the brief explicitly asks to fix that leak; no other lane owns that file).
 - `windows/48_keychain.c`: runtime-resolved `GetLastError` (never an `extern` import — the existing import test pins that), `shim_keychain_status(error, notFound, refused)` exported for testing, ERROR_NOT_FOUND mapped to each caller's not-stored sentinel and every other code to a refusal (`-3` for get, `-1` for delete).
 
 ## Reusable traps

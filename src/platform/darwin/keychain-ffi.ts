@@ -13,8 +13,8 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import keychainA from "./shim/118_keychain_a.c" with { type: "text" };
-import keychainB from "./shim/119_keychain_b.c" with { type: "text" };
+import keychainA from "./shim/keychain_a.c" with { type: "text" };
+import keychainB from "./shim/keychain_b.c" with { type: "text" };
 
 /** One unit: the second part uses the first's `kc_*` statics, so the join is load-bearing. */
 const UNIT_SOURCE = `${keychainA}\n${keychainB}`;

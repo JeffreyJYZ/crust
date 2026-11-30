@@ -1,7 +1,7 @@
 /**
  * Compile the network C unit, once per process. It is two parts and ONE translation unit —
- * `shim/110_network.c` (the handler class, the decision, the registration) and
- * `shim/113_network_serve.c` (the byte serving, which uses the first part's statics), joined the
+ * `shim/network.c` (the handler class, the decision, the registration) and
+ * `shim/network_serve.c` (the byte serving, which uses the first part's statics), joined the
  * way `navigation-unit.ts` joins its halves. The source travels inside the binary as text,
  * because a compiled binary has no readable `import.meta.dir`.
  */
@@ -12,8 +12,8 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import handler from "./shim/110_network.c" with { type: "text" };
-import serve from "./shim/113_network_serve.c" with { type: "text" };
+import handler from "./shim/network.c" with { type: "text" };
+import serve from "./shim/network_serve.c" with { type: "text" };
 
 /** The two parts as one translation unit. */
 export const networkSource = [handler, serve].join("\n");

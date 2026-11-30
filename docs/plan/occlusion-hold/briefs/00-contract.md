@@ -13,7 +13,7 @@ unexported and used only by its own test. Result: the driver's `requestAnimation
 the run dies; leaving activation on works but fronts the app ~11 s per run.
 
 `prime`'s measurement is real and stays: never-composited window keeps `occlusionState` 8192, the private
-selector flips it to 8194 (`126_snapshot_prime.c:6-12`).
+selector flips it to 8194 (`snapshot_prime.c:6-12`).
 
 ## Hard requirements
 

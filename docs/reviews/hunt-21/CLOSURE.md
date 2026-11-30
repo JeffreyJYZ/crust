@@ -21,7 +21,7 @@ Verdict key: `fixed` — change + test present on `main`; `open` — defect stil
 | 10 | HIGH | fixed | `src/config/validate-shell.ts:14,111` warns on execution-capable programs; `src/config/hunt21-security.test.ts` ("warns for every program whose argv can execute a command"). |
 | 11 | HIGH | fixed | `src/config/validate-security.ts` `scriptDirective()` resolves CSP3 order; `hunt21-security.test.ts` ("loose script-src-elem wins over strict script-src"). |
 | 12 | HIGH | fixed | `src/platform/windows/shim/57_browser.c` returns -1; adapter refuses `<=0`; `src/platform/windows/browser.test.ts` ("create that answers handle 0 is a failure"). |
-| 13 | HIGH | fixed | `src/plugins/browser.ts:116` builds the decision; all three adapters consult it — darwin `browser-navigation-policy.ts` + `shim/110_navigation_policy.c`, windows `browser-navigation.ts` + `shim/58_browser_events.c`, linux `browser-navigation.ts` + `shim/31_browser.c`. Tests: `src/plugins/browser-navigation.test.ts` + `browser-navigation.test.ts` in each platform tree. Deferral closed by lanes 4/3. |
+| 13 | HIGH | fixed | `src/plugins/browser.ts:116` builds the decision; all three adapters consult it — darwin `browser-navigation-policy.ts` + `shim/navigation_policy.c`, windows `browser-navigation.ts` + `shim/58_browser_events.c`, linux `browser-navigation.ts` + `shim/31_browser.c`. Tests: `src/plugins/browser-navigation.test.ts` + `browser-navigation.test.ts` in each platform tree. Deferral closed by lanes 4/3. |
 | 14 | HIGH | fixed | `src/plugins/stronghold.ts` takes the path-keyed file lock and re-reads inside it; `stronghold-concurrency.test.ts` ("concurrent set keeps both secrets"). |
 | 15 | HIGH | fixed | `src/runtime-data-plugins.ts` builds stronghold with the app data root; `runtime-plugins-vault.test.ts` ("two app ids can never resolve to one file"). |
 | 16 | HIGH | fixed | `src/platform/darwin/menu-api.ts` uses disjoint tag ranges; `menu-id-table.test.ts` ("popping a context menu cannot reindex the app bar"). |
@@ -32,15 +32,15 @@ Verdict key: `fixed` — change + test present on `main`; `open` — defect stil
 | 21 | HIGH | fixed | `scripts/test-files.ts` discovers all `*.test.ts`; `scripts/test-files.test.ts` ("every *.test.ts under the shipped roots is discovered"). |
 | 22 | HIGH | fixed | `src/cli/ignore.ts` + `dev/runtime.ts` ignore frontend extensions without `dev.url`; `src/cli/ignore.test.ts` ("a PNG next to main.ts does not restart even with no dev.url"). |
 | 23 | CRASH | fixed | `src/platform/linux/shim/90_snapshot.c:40,170` generation as callback data; `src/platform/linux/snapshot.ts:135-139`; `snapshot.test.ts` ("late result cannot answer a later capture"). Lane 3 closed lane 8's deferral. |
-| 24 | MEDIUM | fixed | `src/plugins/testing-eval-queue.ts` request ids + darwin `shim/125_snapshot_ids.c`, `shim/109_find_ids.c`; tests `testing-eval-queue.test.ts`, `snapshot-unit.test.ts`, `find-isolation.test.ts`. |
+| 24 | MEDIUM | fixed | `src/plugins/testing-eval-queue.ts` request ids + darwin `shim/snapshot_ids.c`, `shim/find_ids.c`; tests `testing-eval-queue.test.ts`, `snapshot-unit.test.ts`, `find-isolation.test.ts`. |
 | 25 | MEDIUM | fixed | `src/plugins/testing-eval-queue.ts` `createLabeledQueue`; `testing-eval-queue.test.ts` ("hung command on one window does not hold up another"). |
 | 26 | MEDIUM | fixed | `src/plugins/pty.ts:125-130,180` maps page close to `{exitCode:null,signal:"SIGTERM"}` regardless of the shim code; `pty-lifecycle.test.ts` ("page close reports a termination"). ConPTY half not needed for the page-visible defect. |
 | 27 | MEDIUM | fixed | `src/plugins/pty.ts:80-83,133-143` prunes dead records; `pty-lifecycle.test.ts` ("naturally exited terminal leaves the list"). |
 | 28 | MEDIUM | fixed | `src/platform/windows/pty-conpty.ts:27,88-94` `MAX_DRAIN_FRAMES=8` bounds `drain()`; `src/bridge/server/events.ts:90-101,140` `emit()` skips full subscribers + `highWaterMark=256`. Tests `src/platform/windows/pty-drain-budget.test.ts` ("one bounded batch per tick"), `src/bridge/server-events.test.ts` ("a subscriber whose queue is full is skipped"). Closed by #57. |
 | 29 | MEDIUM | fixed | `src/plugins/preview.ts:98-104` hands the canonical checked path to the surface; `src/plugins/preview.test.ts` ("symlink is opened at the path the scope approved"). |
-| 30 | MEDIUM | fixed | `src/platform/darwin/browser.ts:92-99` + `shim/131_browser.c` release +1 objects; `browser-adapter.test.ts` ("close releases every owned object"). |
-| 31 | MEDIUM | fixed | `src/platform/darwin/shim/50_app.c` creates/drains the pool; `index.ts` binds exports; `pump-pool.test.ts` ("pool created at entry and drained on every path"). |
-| 32 | MEDIUM | fixed | `src/platform/darwin/shim/106_accessibility.c` gives AXChildren its own sentinel; `ax-status.test.ts` ("AXWindows and AXChildren refusals are reported as refusals"). |
+| 30 | MEDIUM | fixed | `src/platform/darwin/browser.ts:92-99` + `shim/browser.c` release +1 objects; `browser-adapter.test.ts` ("close releases every owned object"). |
+| 31 | MEDIUM | fixed | `src/platform/darwin/shim/app.c` creates/drains the pool; `index.ts` binds exports; `pump-pool.test.ts` ("pool created at entry and drained on every path"). |
+| 32 | MEDIUM | fixed | `src/platform/darwin/shim/accessibility.c` gives AXChildren its own sentinel; `ax-status.test.ts` ("AXWindows and AXChildren refusals are reported as refusals"). |
 | 33 | MEDIUM | fixed | `src/plugins/accessibility-trust.ts:54-59,67-85,113-118` wraps `trusted`/`prompt`/`elementCount` adapter awaits in try/catch → typed `handler-error`; `src/plugins/accessibility-trust-refusal.test.ts` ("a throwing trusted()/elementCount() becomes a typed handler-error"). Closed by #57. |
 | 34 | MEDIUM | fixed | `src/bridge/client/a11y-page.ts` walks `shadowRoot` and follows the activeElement chain; `a11y-page.test.ts` ("walks into a shadow root"). |
 | 35 | MEDIUM | fixed | `src/packaging/extension-names.ts:63-87` `GENERATED_LOCALS` (ffi/DYLIB/open/reload/…) refused by `checkName()`, called by `renderBindings`; `src/packaging/extension-bindings-validation.test.ts` ("every name the generated module declares at module scope is refused"). Closed by #53. |
@@ -58,9 +58,9 @@ Verdict key: `fixed` — change + test present on `main`; `open` — defect stil
 | 47 | MEDIUM | fixed | `src/app-loop.ts:128-140` calls `attachDeepLinkDelivery()` and drains pending URLs each pump tick; `src/app-deep-link.ts:29-58` `queueDeepLink`/`armDeepLinkPage` deliver through the attached sink; `src/runtime-app-deep-link.ts:16` arms a page via the app namespace. `runtime-deep-link-wiring.test.ts` ("a later link reaches an armed page through the attached sink exactly once"). Closed by #54. |
 | 48 | MEDIUM | fixed | `src/platform/windows/keychain.ts` refuses `\`; `keychain-target.test.ts` ("backslash refused before advapi32"). |
 | 49 | MEDIUM | fixed | `src/platform/darwin/find.ts` keeps a per-webview query; `find-isolation.test.ts` ("next in one window repeats that window's search"). |
-| 50 | MEDIUM | fixed | `src/platform/darwin/shim/109_find_ids.c` carries request ids; `find-isolation.test.ts` ("older request cannot settle the newer search"). |
+| 50 | MEDIUM | fixed | `src/platform/darwin/shim/find_ids.c` carries request ids; `find-isolation.test.ts` ("older request cannot settle the newer search"). |
 | 51 | MEDIUM | fixed | `src/plugins/power.ts` reuses one assertion; `power.test.ts` ("second sleepPrevent reuses the held assertion"). |
-| 52 | MEDIUM | fixed | `src/platform/darwin/shortcuts.ts:153-180` keeps `ids`/`byId` until the OS agrees; `src/platform/darwin/shim/93_shortcuts.c` keeps native refs on refusal; tests `shortcuts.test.ts` + `shortcuts-c.test.ts` ("a refused removal keeps the ref, so a retry reaches the OS again"). Closed by #56. |
+| 52 | MEDIUM | fixed | `src/platform/darwin/shortcuts.ts:153-180` keeps `ids`/`byId` until the OS agrees; `src/platform/darwin/shim/shortcuts.c` keeps native refs on refusal; tests `shortcuts.test.ts` + `shortcuts-c.test.ts` ("a refused removal keeps the ref, so a retry reaches the OS again"). Closed by #56. |
 | 53 | MEDIUM | fixed | `src/plugins/shortcut-accelerator.ts` requires a modifier; `shortcuts.test.ts` ("unknown modifier, repeat, unknown key each name themselves"). |
 | 54 | MEDIUM | fixed | `src/logging/records.ts` + `src/plugins/logging.ts` cap page fields and line length; `records.test.ts` ("megabyte-long name cannot write a megabyte-long line"). |
 | 55 | MEDIUM | fixed | `src/logging/redact.ts` passes stack lines through the text redactor; `redact.test.ts` ("stack does not repeat the credential removed from its message"). |
@@ -103,7 +103,7 @@ Verdict key: `fixed` — change + test present on `main`; `open` — defect stil
 | 92 | LOW | fixed | `src/plugins/network-rules.ts` + `network-types.ts` refuse at the native bound; `network-body.test.ts` ("body at or over the native buffer is refused"). |
 | 93 | LOW | fixed | `src/plugins/keychain.ts` refuses NUL, `src/platform/linux/keychain.ts` guards again; `keychain.test.ts` + `platform/linux/keychain.test.ts`. |
 | 94 | LOW | fixed | `src/platform/windows/keychain.ts` retries a growing secret; `keychain.test.ts` ("settles after a grow and answers the whole secret"). |
-| 95 | LOW | fixed | `src/platform/darwin/shim/98_menu_read.c` compares the installed bar's pointer; `menu-default-identity.test.ts`. |
+| 95 | LOW | fixed | `src/platform/darwin/shim/menu_read.c` compares the installed bar's pointer; `menu-default-identity.test.ts`. |
 | 96 | LOW | fixed | `src/plugins/theme.ts` + `theme-types.ts` use typed failures and commit the override after readback; `theme.test.ts` + `theme-set.test.ts`. |
 | 97 | LOW | fixed | `src/plugins/dock.ts:118-127` probes with an idempotent `setBadge(label)` and refuses on failure; `dock-commands.test.ts` ("badgeLabel the native unit never read refuses"). Plugin probe makes the skipped darwin half unnecessary. |
 | 98 | LOW | fixed | `src/logging/redact.ts` covers jwt/auth/bearer/session, `?apiKey=` and `Cookie:`; `redact.test.ts`. |
@@ -141,7 +141,7 @@ in the table above, with the file and test that prove it. Summary by row:
 - #36 — fixed: `extension-bindings.ts:126-142` opens a fresh image before closing the working handle; `extension-bindings-abi.test.ts` (#53).
 - #46 — fixed: `app-loop.ts:51,99` calls `configureDeepLink()`; `runtime-deep-link-wiring.test.ts` (#54).
 - #47 — fixed: `app-loop.ts:128-140` + `app-deep-link.ts:29-58` attach and deliver; `runtime-deep-link-wiring.test.ts` (#54).
-- #52 — fixed: `darwin/shortcuts.ts:153-180` + `shim/93_shortcuts.c` keep bookkeeping until the OS agrees; `shortcuts.test.ts` + `shortcuts-c.test.ts` (#56).
+- #52 — fixed: `darwin/shortcuts.ts:153-180` + `shim/shortcuts.c` keep bookkeeping until the OS agrees; `shortcuts.test.ts` + `shortcuts-c.test.ts` (#56).
 - #64 — fixed: `bridge/typed.ts:98-120` adds `invokePlugin()` and routes `invoke()` through `app.invoke`; `typed.test.ts` (#55).
 
 **LOW**

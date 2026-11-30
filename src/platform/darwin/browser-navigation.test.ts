@@ -15,7 +15,13 @@ import type { BrowserPorts } from "./browser-ports";
 import type { BrowserNative } from "./browser-unit";
 import { fakeNavigation } from "./webview-target-fixture.ts";
 
-const state: BrowserState = { url: "https://trusted.example/", title: "", loading: false, canGoBack: false, canGoForward: false };
+const state: BrowserState = {
+	url: "https://trusted.example/",
+	title: "",
+	loading: false,
+	canGoBack: false,
+	canGoForward: false,
+};
 const bounds: BrowserBounds = { x: 0, y: 0, width: 320, height: 200 };
 
 function native(): BrowserNative {
@@ -78,10 +84,10 @@ describe("the darwin surface obeys onNavigate", () => {
 
 	test("the native delegate cancels through WebKit's decision handler, not a JS-only guard", () => {
 		const read = (file: string) => readFileSync(join(import.meta.dir, "shim", file), "utf8");
-		expect(read("107_navigation.c")).toContain(
+		expect(read("navigation.c")).toContain(
 			'sel_registerName("webView:decidePolicyForNavigationAction:decisionHandler:")',
 		);
-		const policy = read("110_navigation_policy.c");
+		const policy = read("navigation_policy.c");
 		expect(policy).toContain("nav_policy_sink(web)");
 		expect(policy).toContain("block->invoke(handler, allow ? 1LL : 0LL)");
 	});

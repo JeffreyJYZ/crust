@@ -71,7 +71,7 @@ loses the defaults for every locale the directory also names.
 
 Two layers both fabricate success:
 
-- `src/platform/darwin/shim/105_power.c:119-126` sets `out[0] = 1` when `pw_battery()` returns -1
+- `src/platform/darwin/shim/power.c:119-126` sets `out[0] = 1` when `pw_battery()` returns -1
   (IOKit answered nothing) and still returns 1 ("IOKit answered"). Its own reason string says
   "no battery answered, so the process is treated as on wall power".
 - `src/platform/darwin/power.ts:87` therefore reports `onAc: true, batteryPercent: null`, with no
@@ -88,8 +88,8 @@ never locks when the clock read fails.
 ### F5 — Low-medium — `dock.badgeLabel()` re-applies a 255-byte-truncated label, so a read mutates a long badge
 
 `src/plugins/dock.ts:120-127` probes tile liveness by re-applying whatever `badgeLabel()` returned.
-`src/platform/darwin/shim/104_dock.c:88-101` copies the badge into a 256-byte static buffer and stops
-at 255 bytes, with no error signal. `crust_dock_set_badge` accepts any length (`104_dock.c:60-77`).
+`src/platform/darwin/shim/dock.c:88-101` copies the badge into a 256-byte static buffer and stops
+at 255 bytes, with no error signal. `crust_dock_set_badge` accepts any length (`dock.c:60-77`).
 
 Consequence: set a badge longer than 255 UTF-8 bytes (allowed — the contract only says "short
 text"), then call `dock.badgeLabel()`. The read returns a truncated string, the plugin's idempotent

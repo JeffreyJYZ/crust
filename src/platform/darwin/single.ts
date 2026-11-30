@@ -1,6 +1,6 @@
 /**
  * macOS half of `crust:single-instance`: `NSRunningApplication` is the only API that raises another running copy, and it needs no window, so the unit compiles on its own rather than through the window shim.
- * Status codes are the C unit's (`shim/94_single.c`), mapped to a reason here so the plugin only has to know that 0 means activated.
+ * Status codes are the C unit's (`shim/single.c`), mapped to a reason here so the plugin only has to know that 0 means activated.
  */
 
 import { cc, FFIType } from "bun:ffi";
@@ -12,7 +12,7 @@ import type { ActivatePost, SingleInstanceAdapter } from "@/plugins/single-insta
 
 // A compiled binary has no `import.meta.dir`, so the C unit travels inside the
 // binary as text and is materialised before `cc()` sees it.
-import source from "./shim/94_single.c" with { type: "text" };
+import source from "./shim/single.c" with { type: "text" };
 
 /** The C unit's answers; `activated` is the only one the system accepted. */
 export const SINGLE_STATUS = {

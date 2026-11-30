@@ -76,9 +76,16 @@ let last: NetworkDecision = { action: "block" };
  * calls with the same configuration and scheme are a no-op, so the plugin's lazy `install` cannot
  * register a second handler and abort WebKit; it only replaces the decision callback.
  */
-export function installNetwork(configuration: number, scheme: string, onDecide?: (url: string) => NetworkDecision): NetworkInstall {
+export function installNetwork(
+	configuration: number,
+	scheme: string,
+	onDecide?: (url: string) => NetworkDecision,
+): NetworkInstall {
 	if (!configuration) {
-		return { ok: false, reason: "network needs the WKWebViewConfiguration a window is built from" };
+		return {
+			ok: false,
+			reason: "network needs the WKWebViewConfiguration a window is built from",
+		};
 	}
 	if (onDecide !== undefined) decide = onDecide;
 	ensure();

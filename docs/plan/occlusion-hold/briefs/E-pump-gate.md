@@ -6,9 +6,9 @@ One tree, no worktree. This is a real defect with a pinpointed cause; confirm it
 ## The claim to confirm (from a report against 0.2.28)
 
 ```
-50_app.c:134   shim_window_occluded(win) retested per window → anyPainting
-50_app.c:136   return anyPainting || !anyWindow
-50_app.c:151   if (!shim_any_window_painting(app)) result = -1
+app.c:134   shim_window_occluded(win) retested per window → anyPainting
+app.c:136   return anyPainting || !anyWindow
+app.c:151   if (!shim_any_window_painting(app)) result = -1
 pump.ts:76     status === -1 → interval 100 ms, and the tick returns without dequeuing
 ```
 
@@ -28,7 +28,7 @@ every 100 ms and services nothing looks like.
 
 ## Step 1 — confirm, do not assume
 
-Read `src/platform/darwin/shim/50_app.c` around `shim_window_occluded` / `shim_any_window_painting` /
+Read `src/platform/darwin/shim/app.c` around `shim_window_occluded` / `shim_any_window_painting` /
 `shim_pump` (roughly `:110-175`) and `src/platform/darwin/pump.ts`. Quote the exact lines that:
 
 - read the occlusion state and decide "occluded";

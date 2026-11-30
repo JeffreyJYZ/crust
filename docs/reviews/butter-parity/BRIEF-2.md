@@ -37,7 +37,7 @@ screen's visible frame, inside the positioner.
 - windows: `EnumDisplayMonitors` + `GetMonitorInfoW`; linux: `gdk_display_get_monitors`.
 - A platform that cannot enumerate answers `not-implemented`.
 
-Files: `src/plugins/screen.ts` + fake + tests, `src/platform/darwin/{screen.ts,shim/97_screen.c}`,
+Files: `src/plugins/screen.ts` + fake + tests, `src/platform/darwin/{screen.ts,shim/screen.c}`,
 `src/platform/windows/**`, `src/platform/linux/**`, `src/runtime-plugins.ts`, one guide page.
 
 ## Lane H — power events

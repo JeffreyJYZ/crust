@@ -1,6 +1,6 @@
 /**
- * The compiled browser unit: `shim/131_browser.c` (the view and the shared C helpers) joined with
- * `shim/132_browser_ui.c` (the runtime `WKUIDelegate` and its popup report) into one translation
+ * The compiled browser unit: `shim/browser.c` (the view and the shared C helpers) joined with
+ * `shim/browser_ui.c` (the runtime `WKUIDelegate` and its popup report) into one translation
  * unit, compiled by `cc()` with AppKit, Foundation and WebKit linked by name. It is its own unit
  * rather than a part of the shared shim because those delegate statics must not leak into every
  * window's code.
@@ -17,8 +17,8 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import viewPart from "./shim/131_browser.c" with { type: "text" };
-import uiPart from "./shim/132_browser_ui.c" with { type: "text" };
+import viewPart from "./shim/browser.c" with { type: "text" };
+import uiPart from "./shim/browser_ui.c" with { type: "text" };
 
 /** The two halves as one translation unit: the delegate uses the view part's `br_has`/`br_copy`. */
 export const browserSource = [viewPart, uiPart].join("\n");

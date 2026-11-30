@@ -1,7 +1,7 @@
 /**
  * The macOS half of `crust:findinpage`: the promise, the request id and the adapter.
  * `-findString:withConfiguration:completionHandler:` takes a block, which may not cross
- * `bun:ffi`, so `shim/108_find.c` builds a GLOBAL block and reports the request id plus the one BOOL
+ * `bun:ffi`, so `shim/find.c` builds a GLOBAL block and reports the request id plus the one BOOL
  * it carries through a `JSCallback`. The answer therefore arrives later than the send, and every
  * command here is a promise settled by that callback. A second search fails the older promise but
  * cannot cancel the older WebKit find, so the id is what stops a stale completion from answering
