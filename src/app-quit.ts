@@ -12,6 +12,7 @@ import { emitOnQuit } from "./app-watch.ts";
 import type { AppEvent, AppListener, Platform } from "./app-types.ts";
 import { reapChildren } from "./child-reap.ts";
 import { frameMemory } from "./plugins/window-frame-memory.ts";
+import { holdRegistry } from "./platform/darwin/occlusion.ts";
 
 /** Emit the save-on-quit events, then let the frame, the log and the platform finish. */
 export function finishQuit(
@@ -19,6 +20,7 @@ export function finishQuit(
 	platform?: Platform,
 ): Promise<void> {
 	return emitOnQuit(listeners, "before-quit")
+		.then(() => holdRegistry.releaseAll()) // before quit ends the process, before platform.quit()
 		.then(() => emitOnQuit(listeners, "will-quit"))
 		.then(() => frameMemory()?.flush())
 		.then(() => flushLogger())

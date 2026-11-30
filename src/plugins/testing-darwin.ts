@@ -24,6 +24,7 @@ import {
 	type EvalQueue,
 } from "./testing-eval-queue.ts";
 import source from "./testing-eval.c" with { type: "text" };
+import { createHoldMethods, defaultHoldSupport } from "./testing.ts";
 import type { TestingAdapter } from "./testing-types";
 
 const P = FFIType.ptr;
@@ -163,6 +164,8 @@ export function darwinTestingAdapter(
 ): TestingAdapter {
 	const queue = queueFor(table);
 	channel(table, queue);
+	const holds = (): Promise<ReturnType<typeof createHoldMethods>> =>
+		defaultHoldSupport().then((support) => createHoldMethods(web, support));
 	return {
 		evaluate: async (label: string | undefined, script: string) => {
 			let view: number | null;
@@ -182,5 +185,9 @@ export function darwinTestingAdapter(
 			}
 			return labeled.run(label, () => queue.run(view as number, script));
 		},
+		// Harness only: the production guard runs before any private send, and lane A's registry
+		// owns the holders, their rollback and the TTL.
+		hold: async (label, ttlMs) => (await holds()).hold(label, ttlMs),
+		release: async (label) => (await holds()).release(label),
 	};
 }

@@ -353,6 +353,37 @@ jobs:
                       exit 1
                   }
 
+            # The PE test's compile goes through Bun.spawnSync/spawn, not a shell. Run the
+            # same argv through pwsh so a hang prints cl's own exit code and output.
+            - name: prove cl runs the shipping compile command
+              shell: pwsh
+              run: |
+                  $dir = Join-Path $env:RUNNER_TEMP 'crust-cl-proof'
+                  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+                  @(
+                      'int shim_probe(void) { return 42; }',
+                      'int shim_other(void) { return 0; }'
+                  ) | Set-Content (Join-Path $dir 'probe.c')
+                  @(
+                      'EXPORTS',
+                      '    shim_probe',
+                      '    shim_other'
+                  ) | Set-Content (Join-Path $dir 'shim.def')
+                  $cl = (Get-Command cl).Source
+                  $argv = @(
+                      '/nologo', '/TC', '/LD', '/O2', '/D_CRT_SECURE_NO_WARNINGS',
+                      "/DEF:$dir\shim.def", "/Fe:$dir\probe.dll", "$dir\probe.c"
+                  )
+                  Write-Host "compile: $cl $($argv -join ' ')"
+                  $out = (& $cl @argv 2>&1 | Out-String)
+                  $code = $LASTEXITCODE
+                  Write-Host "cl exit: $code"
+                  Write-Host "cl output: $out"
+                  if ($code -ne 0) {
+                      Write-Error "cl did not build the shim proof DLL"
+                      exit 1
+                  }
+
             - run: bun check
 
             - run: bun test src/platform/windows

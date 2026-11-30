@@ -4,6 +4,24 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [Unreleased]
+
+### Fixed
+
+- **A stale `dist/native` shim can no longer be bundled without a word.** After a shim C edit, `crust build` compared the newest shim source against the artefact and silently shipped yesterday's dylib, so a live test measured the old behaviour. It now refuses with `StaleNativeError`, naming the artefact, the newer source and `bun run build:native`; `CRUST_ALLOW_STALE_NATIVE=1` downgrades the refusal to one warning. Versioned `~/.cache/crust/native/<tag>` entries are never compared, so a normal user is unaffected.
+
+## [0.2.29] — 2026-11-30
+
+### Added
+
+- **A driven run can keep a window rendering without taking the human's front.** With `testing.activation: "none"` WebKit suspends rendering for the off-Space window, page rAF stops and the eval completion never arrives; `window.capture` released its two private overrides before it answered, so nothing held them across a run. `testing.hold { label, ttlMs? }` now takes both the occlusion disable and the composited bit under a label and holds them for a bounded TTL — 30 000 ms by default, 600 000 ms hard ceiling — while `testing.release { label }` lets go early. The hold is harness-only, released on expiry, explicit release, window close and app exit, and refuses in a production bundle before any private call.
+
+- **Hold refusals are named instead of silent or generic.** A duplicate active label answers `duplicate-label` instead of silently extending or re-keying the first hold; releasing an unknown or already-expired label answers `not-found`; a missing `_setWindowOcclusionDetectionEnabled:` answers `occlusion-unavailable` and a missing `_setOcclusionStateIsVisible:` answers `prime-unavailable`, each saying no hold was started. A bad `label` or a `ttlMs` outside `1..600000` answers `bad-request` rather than being clamped, and a caller that did not start the process with `CRUST_TEST=1` gets the bridge's `unknown-plugin`.
+
+### Fixed
+
+- **A never-activated window could starve AppKit of events.** A window that was visible but never fronted read as occluded, so the shim's `-1` backoff branch returned through the drain without dequeuing and even the Dock's responsiveness ping never reached `sendEvent:`; an eval on that window stalled. The pump now dequeues and dispatches events on every tick before it reports `-1`, which still only slows the JS cadence and never skips event service.
+
 ## [0.2.28] — 2026-11-29
 
 ### Fixed

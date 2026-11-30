@@ -1,4 +1,5 @@
 import { WindowAdapterError, type WindowNative } from "@/plugins/window";
+import { holdRegistry } from "./occlusion.ts";
 import { shim } from "./index.ts";
 import { cstr, S } from "./objc.ts";
 import type { DarwinPlatform } from "./platform.ts";
@@ -87,7 +88,13 @@ export function darwinWindowAdapter(platform: DarwinPlatform): WindowNative {
 			return platform.createWindow({ ...options, url: resolveDocument(options.url) });
 		},
 		close(label: string): void {
-			S.v0(require(label), "close");
+			const win = require(label);
+			// A hold on this window's webview must not outlive it: the owners send no restore
+			// while another holder remains, so a leaked hold would leave the private SPI off.
+			const view = platform.webview(label);
+			if (view !== undefined && view !== 0) holdRegistry.releaseView(view);
+			holdRegistry.release(label);
+			S.v0(win, "close");
 		},
 
 		focus(label: string): void {

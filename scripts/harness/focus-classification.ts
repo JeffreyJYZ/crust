@@ -19,6 +19,7 @@ export const LAUNCHERS = [
 	"e2e-logs.ts",
 	"e2e-media.ts",
 	"e2e-native.ts",
+	"e2e-occlusion.ts",
 	"e2e-notes.ts",
 	"e2e-notify.ts",
 	"e2e-parity.ts",

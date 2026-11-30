@@ -65,7 +65,17 @@ describe.skipIf(!live)("window.capture prime on a real never-composited view", (
 		expect(row.before?.composited).toBe(0);
 		// Frame, alpha, visibility, Space membership, the composited bit and the holder count all
 		// come back exactly where they started; the capture did not move the window at all.
-		for (const key of ["x", "y", "w", "h", "alpha", "visible", "onActiveSpace", "composited", "holds"])
+		for (const key of [
+			"x",
+			"y",
+			"w",
+			"h",
+			"alpha",
+			"visible",
+			"onActiveSpace",
+			"composited",
+			"holds",
+		])
 			expect(row.after?.[key], key).toBe(row.before?.[key]);
 	}, 60_000);
 
@@ -75,12 +85,17 @@ describe.skipIf(!live)("window.capture prime on a real never-composited view", (
 		expect(row.second).toContain("no composited picture");
 	}, 60_000);
 
-	test("the same bit makes an eval completion prompt, where the control stalls", async () => {
+	/**
+	 * The old control arm asserted that an unprimed eval stalls. That stall was the missing event
+	 * service, not a property of prime: after every pump tick began dequeuing, CI saw that control
+	 * settle while this macOS still stalls at the 2500 ms deadline. The comparison therefore no
+	 * longer discriminates anything portable, so it is deleted rather than flipped to a green that
+	 * proves nothing. The stable claim left here is that the prime override still lets an eval
+	 * settle promptly on a never-composited view.
+	 */
+	test("prime lets an eval settle on a never-composited view", async () => {
 		const primed = probe("eval");
-		const control = probe("eval-control");
 		expect(primed.result).toBe("settled:ok");
 		expect(primed.ms).toBeLessThan(1500);
-		expect(control.result).toBe("stalled");
-		expect(control.ms).toBeGreaterThanOrEqual(2500);
-	}, 90_000);
+	}, 60_000);
 });
