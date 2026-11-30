@@ -10,6 +10,20 @@
  */
 
 import type { CommandMap, NotImplemented } from "./define";
+import type {
+	HoldResult,
+	ReleaseResult,
+	TestingHoldArgs,
+	TestingReleaseArgs,
+} from "./testing-hold-types.ts";
+
+export type {
+	HoldMethods,
+	HoldResult,
+	ReleaseResult,
+	TestingHoldArgs,
+	TestingReleaseArgs,
+} from "./testing-hold-types.ts";
 
 /** What the platform supplies: run one script in one window's page, and answer its result. */
 export interface TestingAdapter {
@@ -20,11 +34,22 @@ export interface TestingAdapter {
 	 * rejection, because `-evaluateJavaScript:completionHandler:` reports it as an `NSError`.
 	 */
 	evaluate(label: string | undefined, source: string): Promise<unknown>;
+	/** Harness-only long-lived hold of both bits; absent → `not-implemented` naming the pair. */
+	hold?(label: string, ttlMs: number): Promise<HoldResult | TestingFailure>;
+	release?(label: string): Promise<ReleaseResult | TestingFailure>;
 }
 
 /** The codes a `testing` command refuses with; `unknown-window` and `handler-error` are the same
  * spelling the `window` plugin uses, so a caller branches once across both namespaces. */
-export type TestingCode = "unknown-window" | "not-found" | "not-implemented" | "handler-error";
+export type TestingCode =
+	| "unknown-window"
+	| "not-found"
+	| "not-implemented"
+	| "handler-error"
+	| "occlusion-unavailable"
+	| "prime-unavailable"
+	| "duplicate-label"
+	| "bad-request";
 
 /** The typed failure every command answers instead of resolving `undefined`. */
 export interface TestingFailure {
@@ -166,4 +191,6 @@ export interface TestingCommands extends CommandMap {
 	query: (args: TestingSelectorArgs) => Promise<QueryResult | TestingFailure | NotImplemented>;
 	waitFor: (args: TestingWaitArgs) => Promise<WaitResult | TestingFailure | NotImplemented>;
 	console: (args: TestingConsoleArgs) => Promise<ConsoleResult | TestingFailure | NotImplemented>;
+	hold: (args: TestingHoldArgs) => Promise<HoldResult | TestingFailure | NotImplemented>;
+	release: (args: TestingReleaseArgs) => Promise<ReleaseResult | TestingFailure | NotImplemented>;
 }

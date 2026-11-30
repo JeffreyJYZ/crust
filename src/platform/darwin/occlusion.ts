@@ -86,3 +86,35 @@ export const primeOwner: OcclusionOwner = owner();
 export function isolatedPrimeOwner(): OcclusionOwner {
 	return owner();
 }
+
+// --- app-facing hold -------------------------------------------------------
+
+import { createHoldRegistry, type HoldRegistry } from "./hold-registry.ts";
+
+/**
+ * The registry factory lives apart so this file stays under the 200-line cap. Its imports from here
+ * are types only, so this hoisted re-export cannot read an owner before the body below declares it.
+ * `occlusion.ts` remains the one import for close, quit and the darwin adapter.
+ */
+export {
+	HOLD_DEFAULT_TTL_MS,
+	HOLD_MAX_TTL_MS,
+	HOLD_OCCLUSION_UNAVAILABLE,
+	HOLD_PRIME_UNAVAILABLE,
+	HOLD_PRODUCTION_UNAVAILABLE,
+	holdBadTtl,
+	holdDuplicateLabel,
+	holdExpired,
+	holdNotFound,
+	type HoldDeps,
+	type HoldFailure,
+	type HoldRegistry,
+	type HoldRequest,
+	createHoldRegistry,
+} from "./hold-registry.ts";
+
+/** The one process-wide hold, built here so its owners are already initialised. */
+export const holdRegistry: HoldRegistry = createHoldRegistry({
+	occlusion: occlusionOwner,
+	prime: primeOwner,
+});

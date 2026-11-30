@@ -148,10 +148,13 @@ int shim_pump(obj_t mode) {
 	    objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
 	if (!app) {
 		result = CFRunLoopRunInMode(mode, 0.004, 0);
-	} else if (!shim_any_window_painting(app)) {
-		// -1 tells the JS pump to back off: AppKit has no visible window to service.
-		result = -1;
 	} else {
+		// The backoff is for paint work, not for the event loop. BunKit's br_pump
+		// (native/src/runloop.m) always drains NSEvents and gates only updateWindows:
+		// a window ordered front but never activated reads as occluded (visible bit
+		// set, composited bit clear), and skipping the dequeue would strand even the
+		// Dock's responsiveness ping while JS kept answering on this thread.
+		int painting = shim_any_window_painting(app);
 		obj_t event = ((obj_t (*)(void *, void *, unsigned long, obj_t, obj_t, signed char))
 		                   objc_msgSend)(
 		    app, sel_registerName("nextEventMatchingMask:untilDate:inMode:dequeue:"), ~0UL, 0, mode, 1);
@@ -162,6 +165,8 @@ int shim_pump(obj_t mode) {
 			result = 1;
 		} else {
 			result = CFRunLoopRunInMode(mode, 0.00025, 0);
+			// -1 tells the JS pump to slow its cadence. Every tick still services events.
+			if (!painting) result = -1;
 		}
 	}
 	if (pool) shim_pool_drain(pool);

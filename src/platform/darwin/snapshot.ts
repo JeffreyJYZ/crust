@@ -16,14 +16,31 @@ import type { WindowSnapshot } from "@/plugins/window-types.ts";
 import {
 	type SnapshotNative,
 	SNAPSHOT_STATUS,
+	snapshotSource,
 	snapshotStartReason,
 	snapshotUnit,
 	snapshotUnitStatus,
 } from "./snapshot-unit.ts";
 import { readShot, type SnapshotBytes } from "./snapshot-read.ts";
+import { shimSourcesAvailable } from "./shim-availability.ts";
 
 export { SNAPSHOT_STATUS, snapshotStartReason, snapshotUnit, snapshotUnitStatus };
 export { takeSnapshot } from "./snapshot-take.ts";
+/**
+ * The `testing.hold` refusals share this module's API surface with the capture refusals above; the
+ * definitions live with the registry in `occlusion.ts`, which owns both ref-counted owners.
+ */
+export {
+	HOLD_DEFAULT_TTL_MS,
+	HOLD_MAX_TTL_MS,
+	HOLD_OCCLUSION_UNAVAILABLE,
+	HOLD_PRIME_UNAVAILABLE,
+	HOLD_PRODUCTION_UNAVAILABLE,
+	holdBadTtl,
+	holdDuplicateLabel,
+	holdExpired,
+	holdNotFound,
+} from "./occlusion.ts";
 export type { SnapshotNative, SnapshotUnit } from "./snapshot-unit.ts";
 export type { SnapshotBytes } from "./snapshot-read.ts";
 
@@ -54,13 +71,18 @@ export const PRIME_UNAVAILABLE =
 	"cannot be used here; no capture was started";
 
 /**
- * The same guard the shim audit uses: NODE_ENV production, or no shim sources on disk, means this
- * is an installed app whose C files travel as text inside the binary. `prime` is harness-only and
- * must never become reachable there; this is checked before any private send.
+ * `prime` is harness-only and is refused before any private send. A compiled app has no readable
+ * source tree, so the disk check alone called a harness-driven bundle "shipped"; the C parts travel
+ * as text in the binary (`snapshot-unit.ts:18-25`), and `CRUST_TEST=1` is the gate that installs the
+ * testing adapter (`plugins/core.ts:50-52`). Production still refuses outright.
  */
 export function primeAvailable(): boolean {
-	if (process.env.NODE_ENV === "production") return false;
-	return existsSync(join(import.meta.dir, "shim", "10_prelude.c"));
+	return shimSourcesAvailable({
+		production: process.env.NODE_ENV === "production",
+		onDisk: existsSync(join(import.meta.dir, "shim", "10_prelude.c")),
+		embedded: snapshotSource.includes("crust_shot_prime_available"),
+		harness: process.env.CRUST_TEST === "1",
+	});
 }
 
 /**

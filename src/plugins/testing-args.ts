@@ -6,6 +6,7 @@
  * `selector` and the answer envelope — a second copy of that parsing is how two commands drift.
  */
 
+import { HOLD_DEFAULT_TTL_MS, HOLD_MAX_TTL_MS, holdBadTtl } from "@/platform/darwin/occlusion.ts";
 import { CrustError } from "../bridge/errors";
 import type { NotImplemented } from "./define";
 import { notImplemented } from "./define";
@@ -21,7 +22,15 @@ import type {
 export const EVALUATE_REQUIRES = "WKWebView -evaluateJavaScript:completionHandler:";
 
 /** The codes a page may refuse with; anything else is the page's own bug and reads as a 500. */
-const CODES = new Set<string>(["unknown-window", "not-found", "not-implemented", "handler-error"]);
+const CODES = new Set<string>([
+	"unknown-window",
+	"not-found",
+	"not-implemented",
+	"handler-error",
+	"occlusion-unavailable",
+	"prime-unavailable",
+	"duplicate-label",
+]);
 
 export function missing(command: string): NotImplemented {
 	return notImplemented(
@@ -29,6 +38,42 @@ export function missing(command: string): NotImplemented {
 			"Pass a TestingAdapter to createTestingPlugin, or call setTestingAdapter from the platform that owns the webview.",
 		EVALUATE_REQUIRES,
 	);
+}
+
+/** The named pair a platform must supply for a hold; no silent no-op for the other platform. */
+export const HOLD_REQUIRES = "testing.hold / testing.release: occlusionOwner + primeOwner";
+
+export function missingHold(command: string): NotImplemented {
+	return notImplemented(
+		`testing.${command} needs the harness-only occlusion hold (occlusionOwner + primeOwner). ` +
+			"Pass a TestingAdapter with hold/release, or install the darwin adapter with setTestingAdapter.",
+		HOLD_REQUIRES,
+	);
+}
+
+/** Required and non-empty for both hold commands; the label keys a long-lived holder. */
+export function requireHoldLabel(command: "hold" | "release", label: unknown): string {
+	if (typeof label !== "string" || label.length === 0) {
+		throw new CrustError(
+			"bad-request",
+			`crust: testing.${command}: "label" must be a non-empty string when given, got ${JSON.stringify(label)}`,
+		);
+	}
+	return label;
+}
+
+/** Refused, never clamped: 0, negative, fractional, NaN and out-of-range are caller bugs. */
+export function requireTtl(ttlMs: unknown): number {
+	if (ttlMs === undefined) return HOLD_DEFAULT_TTL_MS;
+	if (
+		typeof ttlMs !== "number" ||
+		!Number.isInteger(ttlMs) ||
+		ttlMs < 1 ||
+		ttlMs > HOLD_MAX_TTL_MS
+	) {
+		throw new CrustError("bad-request", holdBadTtl(ttlMs));
+	}
+	return ttlMs;
 }
 
 /** The window a command names: absent is the first open window; a bad value is the caller's bug. */
@@ -64,7 +109,8 @@ export function requireText(args: { text?: unknown } | undefined): string {
 export function refused(error: unknown): TestingFailure {
 	const code = (error as { code?: unknown } | undefined)?.code;
 	const message = error instanceof Error ? error.message : String(error);
-	if (code === "unknown-window") return { ok: false, code: "unknown-window", message };
+	if (typeof code === "string" && CODES.has(code))
+		return { ok: false, code: code as TestingCode, message };
 	return { ok: false, code: "handler-error", message };
 }
 

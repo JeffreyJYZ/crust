@@ -451,8 +451,9 @@ A probe taking a screenshot while a fullscreen app owns the active Space is the 
 it need not answer `no-completion` at all. Pass
 `window.capture { label, ignoreOcclusion: true }` from automation to disable WebKit's occlusion
 detection for that one capture and restore it afterwards; it is unsupported SPI, it never activates or
-moves anything, and a WebKit update that drops the selector answers `occlusion-unavailable` instead of
-stalling. Do not use it in a shipped screenshot path — show the window instead.
+moves anything, and a WebKit update that drops the selector answers the named `occlusion-unavailable`
+code instead of stalling. Do not use it in a shipped screenshot path — show the window instead. For a
+hold that survives across commands, use `testing.hold` below.
 
 `ignoreOcclusion` cannot wake a view WebKit has already stopped compositing, which is the state a
 probe is in when its window never drew. For that, `window.capture { label, prime: true }` sets the
@@ -461,6 +462,37 @@ afterwards; in the fullscreen state measured below, the answer without it is an 
 picture, not `no-completion`. Harness-only: a production bundle answers `prime-unavailable` before
 anything is sent, because a shipped app that needs a screenshot should show or activate its window
 rather than reach for private API.
+
+**Long-lived hold.** `testing.hold { label, ttlMs? }` takes both bits above — the WebKit occlusion
+disable and the AppKit composited bit — and keeps them up under `label` until `testing.release
+{ label }`, TTL expiry, window close or app exit. It is harness-only (`CRUST_TEST=1`) and needs no
+`prime` argument: the composited bit stays up across captures and evals, and a capture racing the
+hold only adds to the same ref count, so its cleanup cannot restore a bit under a live hold. `ttlMs`
+is an integer in `1..600000` milliseconds, `30000` by default; an out-of-range value is
+`bad-request`, never clamped. The answer is `{ ok, label, ttlMs, expiresAt }`; `release` answers
+`{ ok, label, released: true }`. `label` is required and non-empty on both — it is the hold's
+registry key for release, with no first-window default. No answer is `ok` unless both bits were
+actually held, and a failed hold releases whatever it took before answering.
+
+Named failures, all typed `{ ok: false, code, message }` values rather than thrown errors:
+`occlusion-unavailable` — "crust: testing.hold: harness-only occlusion hold is unavailable in a
+production bundle; no hold was started", or "crust: testing.hold: unsupported WebKit
+_setWindowOcclusionDetectionEnabled: is absent on this macOS; no hold was started";
+`prime-unavailable` — "crust: testing.hold prime-unavailable: the harness-only composited-bit
+override cannot be used here; no hold was started";
+`duplicate-label` — "crust: testing.hold: a hold labelled ${JSON.stringify(label)} is already
+active; release it first or pick another label";
+`not-found` — "crust: testing.release: no hold labelled ${JSON.stringify(label)}", or "crust:
+testing.release: hold ${JSON.stringify(label)} has expired and was already released";
+`bad-request` — 'crust: testing.hold: "label" must be a non-empty string when given, got
+${JSON.stringify(label)}' or 'crust: testing.hold: "ttlMs" must be an integer in 1..600000, got
+${JSON.stringify(ttlMs)}'; `unknown-plugin` — the gate is off, so no `testing` namespace exists;
+`not-implemented` — a platform without the hold/release adapter pair, naming the pair in `requires`.
+
+A hold is for driven runs and pixel work, not for performance numbers: once an inactive window's
+display link suspends again it renders 0 fps, so a frame count taken through a held probe measures
+the harness, not the app. Time frames with the window active or through the perf harness's own
+dev-only probe scaffold, and fail when the drawn frame count is zero.
 
 An `ok: true` capture promises a picture, not that the page drew content: a view WebKit never
 composited used to answer `ok` with a one-colour PNG. That state now answers `handler-error` naming
@@ -496,7 +528,7 @@ surface itself works on all three.
 The embedded page carries no bridge token and no `window.crust`.
 
 **`testing`** drives that same page. Every command takes `label` too — omitted means the app's first
-open window.
+open window, except `hold` and `release`, where `label` is required as the hold's registry key.
 
 | command | args → answer |
 | --- | --- |
@@ -508,6 +540,8 @@ open window.
 | `query` | `{ selector }` → `{ ok, exists, visible, rect, text, value, attributes }` |
 | `waitFor` | `{ selector, timeoutMs? }` → `{ ok, found, waitedMs }`, 5000 ms by default |
 | `console` | `{ since? }` → `{ ok, hooked, entries }`, each entry `{ level, args, at }` |
+| `hold` | `{ label, ttlMs? }` → `{ ok, label, ttlMs, expiresAt }`, bounded occlusion + composited hold |
+| `release` | `{ label }` → `{ ok, label, released: true }`, ends that hold early |
 
 A selector that matches nothing is `not-found` — except in `query`, which answers `exists: false`
 instead, so `query` is the call when the absence is the finding. `value` is `null` for an element

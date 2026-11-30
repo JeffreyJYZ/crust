@@ -4,7 +4,7 @@
  * this is a separate responsibility — a timer, not AppKit lifecycle.
  * A repeating interval would coalesce under power saving, so each tick re-arms itself.
  */
-/** The shim's -1 means every window is occluded, so WebKit has stopped painting. */
+/** The shim's -1 means no window is painting. Events are still serviced on that tick. */
 export const OCCLUDED_PUMP_INTERVAL_MS = 100;
 
 /**

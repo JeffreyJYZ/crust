@@ -2,7 +2,7 @@
 
 One namespace, `testing`, that drives and observes a running window's page from inside that page: a click, typed text, one key, a query, a wait and the page's console. The macOS runtime installs the evaluator once its platform exists, so an app that names no plugin still reaches it; a platform whose webview cannot evaluate a script answers `not-implemented`, never a silent no-op.
 
-Every command is one JavaScript expression run through `-[WKWebView evaluateJavaScript:completionHandler:]` in the named window's page, and answers what the page returned. `label` names the window; omitted, it means the app's first open window, and a label that names no open window is `unknown-window` rather than a fall back to that first one.
+Every command except `hold` and `release` is one JavaScript expression run through `-[WKWebView evaluateJavaScript:completionHandler:]` in the named window's page, and answers what the page returned. `label` names the window; omitted, it means the app's first open window, and a label that names no open window is `unknown-window` rather than a fall back to that first one. `hold` and `release` use `label` as a hold registry key instead, so it is required and never defaults.
 
 ## The gate
 
@@ -50,6 +50,8 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 | `query`   | `{ selector, label? }`           | `{ ok: true, exists, visible, rect, text, value, attributes }`           |
 | `waitFor` | `{ selector, timeoutMs?, label? }` | `{ ok: true, found: true, waitedMs }`                                  |
 | `console` | `{ since?, label? }`             | `{ ok: true, hooked, entries: [{ level, args, at }] }`                   |
+| `hold`    | `{ label, ttlMs? }`              | `{ ok: true, label, ttlMs, expiresAt }`                                 |
+| `release` | `{ label }`                      | `{ ok: true, label, released: true }`                                   |
 
 `click` scrolls the element to the centre of its scroll container, focuses it, then clicks it. `clickAt` reads the page's own `document.elementFromPoint(x, y)` and clicks whatever is painted there, refusing `not-found` when nothing is. Both answer only that a click was dispatched — a handler that throws, navigates or opens a dialog is the page's business, so assert the result with `query`.
 
@@ -61,6 +63,29 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 
 `console` returns what the bridge's page-world tap recorded from document start: `level` one of `log`, `info`, `warn`, `error`, `debug`; `args` every argument stringified (a string as itself, anything else through `JSON.stringify`); `at` the page's `Date.now()` in milliseconds. `since` filters to entries at or after that timestamp. The tap keeps the most recent 500 entries. A page without the tap answers `hooked: false`, which the plugin turns into `not-implemented` with `requires: "PAGE_CONSOLE_SOURCE at document start"` rather than an empty list that reads like silence.
 
+## Holding a window open for a run
+
+`hold` and `release` are harness-only commands for a probe started with `CRUST_TEST=1`, the same gate as the rest of this namespace: with the gate off the invoke answers `unknown-plugin`, and a production bundle has no `testing` handler at all. Unlike the page-driving commands, `label` is required and non-empty on both — it is the registry key for the holder and for its release, with no first-window default. `hold` takes `{ label, ttlMs? }` and answers `{ ok: true, label, ttlMs, expiresAt }`; `release` takes `{ label }` and answers `{ ok: true, label, released: true }`.
+
+`ttlMs` is a whole number of milliseconds in `1..600000` (10 minutes), `30000` by default. `0`, a negative or fractional value, `NaN`, `Infinity` and anything out of range answer `bad-request`; nothing is clamped. Each hold has one timer, cleared on explicit release. A hold ends on that timer, on `testing.release`, when its window closes, or when the app exits, so no holder survives the run.
+
+One `hold` takes both private overrides at once: WebKit's `_setWindowOcclusionDetectionEnabled:` disable, which keeps rAF running for a window off the active Space, and AppKit's `_setOcclusionStateIsVisible:` composited bit, which wakes a view that never drew. There is no `prime` argument to pass; the composited bit stays up until release, not until the next capture. A `window.capture { prime: true }` racing a live hold is harmless because both paths use the same ref-counted owners — the capture raises the count and its cleanup lowers it, so it cannot restore a bit under the hold. A second `hold` on an active label answers `duplicate-label` without extending or re-keying the first; after the first expires or is released the label can be held again. A failed hold releases everything it acquired before answering, and no `ok` answer is sent unless both bits were actually held.
+
+| case | code | message |
+| --- | --- | --- |
+| gate off | `unknown-plugin` | the bridge's namespace error, naming `testing` |
+| platform without the pair | `not-implemented` | `requires: "testing.hold / testing.release: occlusionOwner + primeOwner"` |
+| bad label | `bad-request` | `crust: testing.hold: "label" must be a non-empty string when given, got ${JSON.stringify(label)}` |
+| bad `ttlMs` | `bad-request` | `crust: testing.hold: "ttlMs" must be an integer in 1..600000, got ${JSON.stringify(ttlMs)}` |
+| production bundle | `occlusion-unavailable` | `crust: testing.hold: harness-only occlusion hold is unavailable in a production bundle; no hold was started` |
+| WebKit selector absent | `occlusion-unavailable` | `crust: testing.hold: unsupported WebKit _setWindowOcclusionDetectionEnabled: is absent on this macOS; no hold was started` |
+| AppKit selector absent | `prime-unavailable` | `crust: testing.hold prime-unavailable: the harness-only composited-bit override cannot be used here; no hold was started` |
+| active duplicate | `duplicate-label` | `crust: testing.hold: a hold labelled ${JSON.stringify(label)} is already active; release it first or pick another label` |
+| unknown release | `not-found` | `crust: testing.release: no hold labelled ${JSON.stringify(label)}` |
+| expired release | `not-found` | `crust: testing.release: hold ${JSON.stringify(label)} has expired and was already released` |
+
+A hold is for driven runs and pixel work, not for performance numbers. An inactive window renders 0 fps once WebKit suspends it again, so a frame count taken through a held probe measures the harness rather than the app. Time frames with the window active or through the perf harness's own dev-only probe scaffold, and fail when the drawn frame count is zero.
+
 ## Typing, and why it is not keystrokes
 
 `type` focuses the field, sets its value, and dispatches an `input` event that bubbles, then reads the value back for the answer. It does *not* send one keystroke per character: there is no `keydown`, `keyup`, `beforeinput` or per-character `input`, so a handler that filters input keystroke by keystroke sees nothing.
@@ -69,8 +94,8 @@ The value is set through the prototype's own setter — `HTMLInputElement.protot
 
 ## Refusals
 
-Malformed arguments are rejected with the bridge's `bad-request` rather than answered as a value: an empty or non-string `selector`, an empty `label`, a `text` that is not a string, `x`/`y` that are not finite numbers, an empty `key`, a negative `timeoutMs`, a non-numeric `since`.
+Malformed arguments are rejected with the bridge's `bad-request` rather than answered as a value: an empty or non-string `selector`, an empty `label`, a `text` that is not a string, `x`/`y` that are not finite numbers, an empty `key`, a negative `timeoutMs`, a non-numeric `since`, and a `hold` label that is empty or a `ttlMs` outside `1..600000`.
 
-Commands answer a typed failure for everything else: `unknown-window` (a `label` naming no open window, or a window with no webview), `not-found` (a selector that matches nothing for `click`, `hover` and `clickAt`, or a `waitFor` that timed out), `not-implemented` (no evaluator installed, or no console tap), `handler-error` (the page threw, or answered something other than its JSON envelope). The first two spellings are the same codes the [`window`](/docs/reference/api-window) namespace uses, so a caller branches once across both.
+Commands answer a typed failure for everything else: `unknown-window` (a `label` naming no open window, or a window with no webview), `not-found` (a selector that matches nothing for `click`, `hover` and `clickAt`, a `waitFor` that timed out, or a `release` of an unknown or expired hold), `not-implemented` (no evaluator installed, or no console tap), `handler-error` (the page threw, or answered something other than its JSON envelope). `hold` adds `occlusion-unavailable` (production bundle, or WebKit's occlusion selector absent), `prime-unavailable` (AppKit's composited-bit selector absent) and `duplicate-label` (an active hold already owns that label); a platform without the hold/release pair is `not-implemented`, and with the gate off every command is `unknown-plugin`. The first two spellings are the same codes the [`window`](/docs/reference/api-window) namespace uses, so a caller branches once across both.
 
 Without an evaluator every command answers `not-implemented` with `requires: "WKWebView -evaluateJavaScript:completionHandler:"` — the API the platform must supply — instead of pretending. `modifiers` is `{ alt?, ctrl?, meta?, shift? }`, each defaulting to `false`, and `key` echoes all four back with the tag it dispatched on: the focused element, or `body` when nothing has focus.
