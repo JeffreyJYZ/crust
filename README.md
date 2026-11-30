@@ -2,6 +2,9 @@
 
 crust builds desktop apps from Bun and the WebView already on the machine. No Rust, no bundled Chromium, no native build step.
 
+> [!WARNING]
+> **Very early, unstable product.** APIs change between minor versions, and a release may break an app that worked yesterday. Expect rough edges, wedges and missing pieces. You are welcome to test it — pin an exact version, and read the CHANGELOG before you upgrade.
+
 [![release](https://img.shields.io/github/v/release/JeffreyJYZ/crust?style=for-the-badge)](https://github.com/JeffreyJYZ/crust/releases/latest)
 [![ci](https://img.shields.io/github/actions/workflow/status/JeffreyJYZ/crust/ci.yml?branch=main&style=for-the-badge)](https://github.com/JeffreyJYZ/crust/actions/workflows/ci.yml)
 [![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue?style=for-the-badge)](https://crust.jyz.land/docs/reference/platforms)
