@@ -4,6 +4,14 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.29] — 2026-11-30
+
+### Added
+
+- **A driven run can keep a window rendering without taking the human's front.** With `testing.activation: "none"` WebKit suspends rendering for the off-Space window, page rAF stops and the eval completion never arrives; `window.capture` released its two private overrides before it answered, so nothing held them across a run. `testing.hold { label, ttlMs? }` now takes both the occlusion disable and the composited bit under a label and holds them for a bounded TTL — 30 000 ms by default, 600 000 ms hard ceiling — while `testing.release { label }` lets go early. The hold is harness-only, released on expiry, explicit release, window close and app exit, and refuses in a production bundle before any private call.
+
+- **Hold refusals are named instead of silent or generic.** A duplicate active label answers `duplicate-label` instead of silently extending or re-keying the first hold; releasing an unknown or already-expired label answers `not-found`; a missing `_setWindowOcclusionDetectionEnabled:` answers `occlusion-unavailable` and a missing `_setOcclusionStateIsVisible:` answers `prime-unavailable`, each saying no hold was started. A bad `label` or a `ttlMs` outside `1..600000` answers `bad-request` rather than being clamped, and a caller that did not start the process with `CRUST_TEST=1` gets the bridge's `unknown-plugin`.
+
 ## [0.2.28] — 2026-11-29
 
 ### Fixed

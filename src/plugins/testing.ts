@@ -17,13 +17,34 @@
  * adapter once, after its platform exists; without it every command answers that same refusal.
  * Capabilities need no wiring of their own: a `testing` grant is the same `testing:*` pattern every
  * other namespace uses, and an unregistered namespace is never reachable to grant.
+ *
+ * `hold`/`release` are the one command pair that does not evaluate a script: a harness-only,
+ * long-lived hold of both private bits, keyed by a required label. Their registry lives in the
+ * platform (`occlusion.ts`); this file owns the production guard, the argument readers and the
+ * `TestingAdapter` seam, so a suite can prove every refusal with no GUI and no focus change.
  */
+
+import {
+	holdRegistry,
+	HOLD_PRODUCTION_UNAVAILABLE,
+	type HoldRegistry,
+	type OcclusionSender,
+} from "@/platform/darwin/occlusion.ts";
+import type { WebviewFor } from "@/platform/darwin/webview-target.ts";
 
 import { definePlugin, type NotImplemented, type PluginDefinition } from "./define";
 import { driveCommands } from "./testing-drive";
+import type { HoldMethods } from "./testing-hold-types.ts";
 import { observeCommands } from "./testing-observe";
 import { createRunner } from "./testing-run";
-import type { TestingAdapter, TestingCommands } from "./testing-types";
+import type {
+	TestingAdapter,
+	TestingCommands,
+	TestingFailure,
+	TestingHoldArgs,
+	TestingReleaseArgs,
+} from "./testing-types";
+import { missingHold, requireHoldLabel, requireTtl } from "./testing-args";
 
 export * from "./testing-args";
 export * from "./testing-observe";
@@ -35,6 +56,95 @@ let installed: TestingAdapter | undefined;
 /** Install the platform's evaluator. `undefined` removes it, which is what a test's teardown wants. */
 export function setTestingAdapter(adapter: TestingAdapter | undefined): void {
 	installed = adapter;
+}
+
+/** What the hold pair needs from a platform; injected so no suite touches native code. */
+export interface HoldSupport {
+	readonly available: boolean;
+	readonly registry: HoldRegistry;
+	readonly occlusion?: OcclusionSender;
+	readonly prime?: OcclusionSender;
+}
+
+/**
+ * Build the pair over lane A's registry: it owns the TTL, duplicate check, both holders and every
+ * rollback. Here only the production guard and the window resolver are added, before any send.
+ */
+export function createHoldMethods(web: WebviewFor, support: HoldSupport): HoldMethods {
+	return {
+		hold: async (label, ttlMs) => {
+			if (!support.available)
+				return {
+					ok: false,
+					code: "occlusion-unavailable",
+					message: HOLD_PRODUCTION_UNAVAILABLE,
+				};
+			let view: number;
+			try {
+				const resolved = web(label);
+				if (resolved === null || resolved === 0)
+					return {
+						ok: false,
+						code: "unknown-window",
+						message: `crust: testing.hold: no window labelled ${JSON.stringify(label)}`,
+					};
+				view = resolved;
+			} catch (error) {
+				return {
+					ok: false,
+					code: "unknown-window",
+					message: error instanceof Error ? error.message : String(error),
+				};
+			}
+			return support.registry.acquire({
+				label,
+				view,
+				ttlMs,
+				occlusion: (target, enabled) =>
+					typeof support.occlusion === "function"
+						? Boolean(support.occlusion(target, enabled))
+						: false,
+				prime: (target, enabled) =>
+					typeof support.prime === "function"
+						? Boolean(support.prime(target, enabled))
+						: false,
+			});
+		},
+		release: async (label) => support.registry.release(label),
+	};
+}
+
+/** The darwin holders and singleton registry, resolved lazily so a non-darwin process loads. */
+export async function defaultHoldSupport(): Promise<HoldSupport> {
+	const snapshot = await import("@/platform/darwin/snapshot.ts");
+	const shim = snapshot.darwinSnapshotShim();
+	return {
+		available: snapshot.primeAvailable(),
+		registry: holdRegistry,
+		occlusion: shim.occlusion,
+		prime: shim.prime,
+	};
+}
+
+/** The two validation-first commands; an adapter without the pair is refused by name. */
+function holdCommands(native: () => TestingAdapter | undefined) {
+	return {
+		hold: async (args: TestingHoldArgs) => {
+			const label = requireHoldLabel("hold", args?.label);
+			const ttlMs = requireTtl(args?.ttlMs);
+			const adapter = native();
+			if (adapter === undefined || typeof adapter.hold !== "function")
+				return missingHold("hold");
+			return adapter.hold(label, ttlMs);
+		},
+		release: async (args: TestingReleaseArgs) => {
+			const label = requireHoldLabel("release", args?.label);
+			const adapter = native();
+			if (adapter === undefined || typeof adapter.release !== "function")
+				return missingHold("release");
+			return adapter.release(label);
+		},
+	};
 }
 
 /**
@@ -51,6 +161,7 @@ export function createTestingPlugin(
 		commands: {
 			...driveCommands(run),
 			...observeCommands(run),
+			...holdCommands(native),
 		},
 	}) as PluginDefinition<"testing", TestingCommands>;
 }
