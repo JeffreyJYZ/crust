@@ -9,18 +9,18 @@ measurements live in the docs site under `site/app/docs`; the design reasoning i
   partitions by directory, and one lane at a time serialises what could run beside it.
 - **Every dispatch and every continue pins `opencode-go/hy4-flash-free#high`** — the global config sets
   no `model`, so an unpinned call inherits the session's own paid lane, and the owner's standing rule is
-  ALWAYS HY4 FLASH (user, 2026-11-21). This repo line said `deepseek-v4.1-flash#high` until 2026-11-25 and
+  ALWAYS HY4 FLASH. This repo line said `deepseek-v4.1-flash#high` until 2026-11-25 and
   four capture lanes were dispatched on it before the owner caught it; the global rule outranks a stale
   repo line, so prefer HY4 and treat this bullet as the place a repo may narrow, never contradict.
 - **One writer per file.** Give lanes disjoint file sets; two agents on one file is how a merge
   silently keeps one of them.
-- **Merging and tagging here need no permission** — the owner waived the approval step for crust on 2026-11-17, so land PRs and cut tags directly; a tag push is still one tag at a time (user, 2026-11-17).
+- **Merging and tagging here need no permission** — the owner waived the approval step for crust on 2026-11-17, so land PRs and cut tags directly; a tag push is still one tag at a time.
 - **Docs-only changes push straight to `main`, no PR** — a README, guide, SKILL or CHANGELOG edit is one commit and a push; reserve PRs for code that needs the gate, and skip the CI wait only when CI genuinely has nothing to do with the diff; README, CHANGELOG and AGENTS qualify, but a `site/` page does not because the gate builds it and checks its links; if protection refuses the push, land the PR rather than disabling protection.
 - **The winget submission is withheld until the owner says otherwise** (2026-11-29) — the validated manifests stay on branch `winget-manifest-0.2.23`, unsubmitted, and nobody opens a PR to `microsoft/winget-pkgs`, forks it or signs the CLA on his behalf without a fresh plain yes for that action.
-- **A lane pushes and reports; the coordinator runs every CI and PR watch** (user, 2026-11-28) — a lane that ends with "CI watch running in background" is still holding a shell and has not returned, so its brief says push, give the PR number, stop.
+- **A lane pushes and reports; the coordinator runs every CI and PR watch** — a lane that ends with "CI watch running in background" is still holding a shell and has not returned, so its brief says push, give the PR number, stop.
 - **Before any `git push <remote> HEAD:main`, check `git branch --show-current` and `git log -1`** (2026-11-29: a push made while a lane checkout was on `fix/package-files-minimal` landed that branchs ungated commit on `main`, and a second time a stray commit sat on local `main` and diverged it) — lanes switch this checkout under you, so push a named branch, never `HEAD`, and re-read both lines immediately before the push.
-- **After every release is published, refresh the installed skill with `skills update crust --force`** (user, 2026-11-20) — `~/.agents/skills/crust` is a copy of `main` taken at install time, and the plain update compares the lockfile commit, so straight after a release it answers "all global skills are up to date" while the copy still pins the previous tag; `0.2.21` needed `--force` to install its new `SKILL.md` paragraph, and without it the copy silently misses every doc that landed after the last install. Verify with `rg -n "v0\\.2\\.[0-9]" ~/.agents/skills/crust/SKILL.md` matching the tag you just cut.
-- **The same refresh covers the two installed CLIs: `brew upgrade crust` and `bun add -g github:JeffreyJYZ/crust#<tag>`** (user, 2026-11-20) — `~/.bun/bin` precedes `/opt/homebrew/bin`, so the Bun copy is what `crust` resolves to and brew updates a binary nobody invokes; update both and verify with `which -a crust` plus each path's own `--version`.
+- **After every release is published, refresh the installed skill with `skills update crust --force`** — `~/.agents/skills/crust` is a copy of `main` taken at install time, and the plain update compares the lockfile commit, so straight after a release it answers "all global skills are up to date" while the copy still pins the previous tag; `0.2.21` needed `--force` to install its new `SKILL.md` paragraph, and without it the copy silently misses every doc that landed after the last install. Verify with `rg -n "v0\\.2\\.[0-9]" ~/.agents/skills/crust/SKILL.md` matching the tag you just cut.
+- **The same refresh covers the two installed CLIs: `brew upgrade crust` and `bun add -g github:JeffreyJYZ/crust#<tag>`** — `~/.bun/bin` precedes `/opt/homebrew/bin`, so the Bun copy is what `crust` resolves to and brew updates a binary nobody invokes; update both and verify with `which -a crust` plus each path's own `--version`.
 - **The trio is for crust's own release only** — an app that consumes a crust tag bumps `package.json` to `github:JeffreyJYZ/crust#vX.Y.Z`, runs `bun install` and confirms `node_modules/crust/package.json`; it never runs `skills update crust` or the global installs.
 - **Never mint a version with no content** — a tag ships a change; when parallel lanes land several roadmap items under one version, the missing numbers are retired rather than faked with empty releases.
 - **Every release includes a docs and SKILL.md review, not just a pin bump** — read each new command, config key and app-facing API against the code, because 0.2.6 shipped the framework log documented and `log.info` missing from the skill.
@@ -70,7 +70,7 @@ A green gate is the only proof a landing is safe.
 - **A fix merged after a tag is in no published artefact** — 0.2.15 was cut from `cf902b1` while the barrel export of `createPerfPlugin` landed at `717fabf`, so two releases shipped a profiler no app could mount; verify against the installed tag (brew's `libexec`, or `bun add github:…#vX`) rather than `main`, and cut a new version instead of assuming the merge reached users.
 - **When a formatting sweep lands, keep the formatting edits — never revert** — reverting wiped two
   lanes' first passes at 15:39 on 2026-11-16, while a formatting-only diff costs nothing; a revert
-  destroys real work, so keep it and carry on (user, 2026-11-16).
+  destroys real work, so keep it and carry on.
 
 ## Traps
 
@@ -124,7 +124,7 @@ A green gate is the only proof a landing is safe.
 - **Never `open` a built bundle** — it routes through LaunchServices and raises Gatekeeper dialogs.
   Run `X.app/Contents/MacOS/<bin>` directly; that is the only launch path that reports exit 0.
 - **After a probe that launches or activates a GUI app, hand focus back to whichever app was frontmost
-  before it started — not necessarily Ghostty** (user, 2026-11-18) — capture it first with
+  before it started — not necessarily Ghostty** — capture it first with
   `osascript -e 'tell application "System Events" to get name of first process whose frontmost is true'`
   and restore that same app, falling back to Ghostty only when the capture failed. The point is the
   human is never left looking at a test window; yanking them to a terminal they were not using is its
@@ -139,7 +139,7 @@ A green gate is the only proof a landing is safe.
 - **Say so before anything that takes focus, moves a window or asks for a physical click** — their
   screen is theirs. A performed click they reported outranks a missing log line, because
   instrumentation may predate the log file.
-- **A focus-dependent test failure is probably the human, not the code** (user, 2026-11-18) — AppKit
+- **A focus-dependent test failure is probably the human, not the code** — AppKit
   answers `AXWindows` only for a window on the active Space, so switching apps mid-run makes
   `accessibility.elementCount` refuse honestly and the sweep look broken. The control is a deliberate
   switch: 3 s in passed, 0.4 s in failed. Reproduce that before calling it a defect, and make the
