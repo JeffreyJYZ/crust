@@ -17,7 +17,7 @@ Reports: `docs/reviews/defects-wave3/14-tests.md`, `15-templates.md`.
 
 ## Tests added
 
-- `src/platform/darwin/arity.test.ts` — every-binding-file coverage, conflicting declarations, arity of four symbols from non-index bindings. Mutation proof: changing `shim_clipboard_read` in `shim/90_clipboard.c` from 2 to 3 args fails the arity comparison; old test stayed green.
+- `src/platform/darwin/arity.test.ts` — every-binding-file coverage, conflicting declarations, arity of four symbols from non-index bindings. Mutation proof: changing `shim_clipboard_read` in `shim/clipboard.c` from 2 to 3 args fails the arity comparison; old test stayed green.
 - `src/platform/darwin/dialog.test.ts` — default export answers not-implemented. Mutation proof: giving `dialogPlugin` an adapter makes the assertion fail.
 - `src/platform/darwin/status-bar-item.test.ts` — 10 cases listed above.
 - `src/platform/darwin/status-bar-helpers.test.ts` — 6 cases listed above.

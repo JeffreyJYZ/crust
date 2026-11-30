@@ -1,5 +1,5 @@
 /**
- * macOS crash unit: the signal handlers that write the record, and nothing else. The C half is its own translation unit (`shim/111_crash.c`), because a fault handler must not share a unit with code that can be mid-send when the fault lands.
+ * macOS crash unit: the signal handlers that write the record, and nothing else. The C half is its own translation unit (`shim/crash.c`), because a fault handler must not share a unit with code that can be mid-send when the fault lands.
  * What is armed here is only half the story: the handler writes a fixed record and exits, and `runtime-crash-guard.ts` is the second process that reads it. A reporter inside the crashing process cannot be trusted to finish, so this side refuses to try.
  */
 
@@ -11,8 +11,8 @@ import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
 // text and is materialised before `cc()` sees it — the device `opener.ts` uses.
-import crashPart from "./shim/111_crash.c" with { type: "text" };
-import installPart from "./shim/112_crash_install.c" with { type: "text" };
+import crashPart from "./shim/crash.c" with { type: "text" };
+import installPart from "./shim/crash_install.c" with { type: "text" };
 
 /** The two halves as one translation unit: the second installs the first's handlers. */
 export const crashSource = [crashPart, installPart].join("\n");

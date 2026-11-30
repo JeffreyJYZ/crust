@@ -79,7 +79,7 @@ export const PRIME_UNAVAILABLE =
 export function primeAvailable(): boolean {
 	return shimSourcesAvailable({
 		production: process.env.NODE_ENV === "production",
-		onDisk: existsSync(join(import.meta.dir, "shim", "10_prelude.c")),
+		onDisk: existsSync(join(import.meta.dir, "shim", "prelude.c")),
 		embedded: snapshotSource.includes("crust_shot_prime_available"),
 		harness: process.env.CRUST_TEST === "1",
 	});

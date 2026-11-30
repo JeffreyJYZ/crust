@@ -1,5 +1,5 @@
 /**
- * Compile the `crust:menu` C unit once per process: `shim/98_menu_api.c` with its readback (`98_menu_read.c`) and context (`99_menu_context.c`) parts, concatenated because they share the build stack, the runtime target and their statics. Split from `menu-api.ts` so the symbol list reads on its own, the way `status-bar-ffi.ts` does.
+ * Compile the `crust:menu` C unit once per process: `shim/menu_api.c` with its readback (`menu_read.c`) and context (`menu_context.c`) parts, concatenated because they share the build stack, the runtime target and their statics. Split from `menu-api.ts` so the symbol list reads on its own, the way `status-bar-ffi.ts` does.
  */
 
 import { cc, FFIType } from "bun:ffi";
@@ -10,10 +10,10 @@ import { join } from "node:path";
 
 // A compiled binary has no `import.meta.dir`, so the C units travel inside the binary
 // as text and are materialised before `cc()` sees them. The parts are one unit.
-import apiSource from "./shim/98_menu_api.c" with { type: "text" };
-import preludeSource from "./shim/98_menu_prelude.c" with { type: "text" };
-import readSource from "./shim/98_menu_read.c" with { type: "text" };
-import contextSource from "./shim/99_menu_context.c" with { type: "text" };
+import apiSource from "./shim/menu_api.c" with { type: "text" };
+import preludeSource from "./shim/menu_prelude.c" with { type: "text" };
+import readSource from "./shim/menu_read.c" with { type: "text" };
+import contextSource from "./shim/menu_context.c" with { type: "text" };
 import { auditFlags, auditSource, auditSymbols } from "./shim-audit.ts";
 
 const unitSource = auditSource([preludeSource, apiSource, readSource, contextSource].join(""));

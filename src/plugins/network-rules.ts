@@ -3,7 +3,7 @@
  * refused rule leaves the rules in force untouched. Two costs are bounded here rather than at match
  * time — a pattern's length and its wildcard count — because the match runs on the main thread for
  * every request a page makes, and a body is bounded because the native buffer that serves it is
- * fixed (`NET_BODY` in `shim/113_network_serve.c`).
+ * fixed (`NET_BODY` in `shim/network_serve.c`).
  */
 
 import { CrustError } from "../bridge/errors";

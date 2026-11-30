@@ -1,5 +1,5 @@
 /**
- * The crash record's byte layout, in one place. The C handler writes it (`shim/111_crash.c`), the guard reads it, the plugin reports it, so the constants live here rather than being restated by each side.
+ * The crash record's byte layout, in one place. The C handler writes it (`shim/crash.c`), the guard reads it, the plugin reports it, so the constants live here rather than being restated by each side.
  * The record is fixed-size on purpose: the writer runs inside a process that has already faulted, so it may not format, allocate or measure anything. That constraint is why this reader exists at all.
  */
 
@@ -18,7 +18,7 @@ export const CRASH_HANDLER_BYTES = 64;
 export const CRASH_RECORD_MAGIC = "CRSH";
 
 /**
- * `_exit` in `shim/111_crash.c`. The record exists only because the handler wrote it immediately
+ * `_exit` in `shim/crash.c`. The record exists only because the handler wrote it immediately
  * before leaving, so 70 is the exit status of any crash it recorded — a fact of the writer, not a
  * guess by the reader.
  */
@@ -60,7 +60,7 @@ export function lastCrashPath(root: string): string {
 	return join(root, LAST_CRASH_FILE);
 }
 
-/** The five signals `shim/111_crash.c` installs handlers for, and no others. */
+/** The five signals `shim/crash.c` installs handlers for, and no others. */
 const SIGNAL_NAMES: Record<number, string> = {
 	4: "SIGILL",
 	6: "SIGABRT",

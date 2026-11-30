@@ -1,6 +1,6 @@
 /**
- * The page-facing half of the accessibility unit: `shim/106_accessibility_page.c` and
- * `shim/106_accessibility_focus.c`, concatenated into one unit and compiled by `cc()` with AppKit
+ * The page-facing half of the accessibility unit: `shim/accessibility_page.c` and
+ * `shim/accessibility_focus.c`, concatenated into one unit and compiled by `cc()` with AppKit
  * and ApplicationServices linked by name — no artifact, no header.
  * Split from `accessibility-ffi.ts` because these are the calls a page makes (speak, name a window,
  * move focus) while that one is the trust probe, and one bundle for both would put a page surface
@@ -15,8 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside it as text.
-import focusPart from "./shim/106_accessibility_focus.c" with { type: "text" };
-import pagePart from "./shim/106_accessibility_page.c" with { type: "text" };
+import focusPart from "./shim/accessibility_focus.c" with { type: "text" };
+import pagePart from "./shim/accessibility_page.c" with { type: "text" };
 import { auditFlags, auditSource, auditSymbols } from "./shim-audit.ts";
 
 export const accessibilityPageSource = [pagePart, focusPart].join("");
@@ -44,7 +44,10 @@ export interface AccessibilityPageUnit {
 
 /** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
 function sourcePath(): string {
-	const hash = createHash("sha256").update(compiledAccessibilityPageSource).digest("hex").slice(0, 16);
+	const hash = createHash("sha256")
+		.update(compiledAccessibilityPageSource)
+		.digest("hex")
+		.slice(0, 16);
 	const file = join(tmpdir(), `crust-accessibility-page-${hash}.c`);
 	if (!existsSync(file)) writeFileSync(file, compiledAccessibilityPageSource);
 	return file;

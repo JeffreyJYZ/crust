@@ -1,5 +1,5 @@
 /**
- * The connectivity unit's C boundary: `shim/120_network_status.c` compiled by `cc()` with
+ * The connectivity unit's C boundary: `shim/network_status.c` compiled by `cc()` with
  * SystemConfiguration, in its own translation unit the way `dock-ffi.ts` is, because the network
  * interception unit is already one and its statics must not be joined with these.
  *
@@ -12,7 +12,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import statusPart from "./shim/120_network_status.c" with { type: "text" };
+import statusPart from "./shim/network_status.c" with { type: "text" };
 
 export const networkStatusSource = statusPart;
 

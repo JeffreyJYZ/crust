@@ -1,6 +1,6 @@
 /**
- * The compiled QuickLook unit: `shim/125_preview.c` (the C-side path array, the data source and its
- * items) joined with `shim/126_preview_panel.c` (the panel itself), compiled by `cc()` on the first
+ * The compiled QuickLook unit: `shim/preview.c` (the C-side path array, the data source and its
+ * items) joined with `shim/preview_panel.c` (the panel itself), compiled by `cc()` on the first
  * show with `-framework QuickLookUI`.
  * One unit, because the two halves share statics: the panel's IMPs answer from the array the first
  * half holds. `preview.ts` is the adapter on top; this file is only the boundary.
@@ -16,11 +16,11 @@ import { join } from "node:path";
 // text and are materialised before `cc()` sees them — the device `opener.ts` uses. The order is the
 // order the unit reads in: prelude and file list, the data source, the window's own close, the
 // panel, then the proof hooks.
-import listPart from "./shim/125_preview.c" with { type: "text" };
-import dataPart from "./shim/126_preview_data.c" with { type: "text" };
-import observerPart from "./shim/127_preview_observer.c" with { type: "text" };
-import panelPart from "./shim/128_preview_panel.c" with { type: "text" };
-import probePart from "./shim/129_preview_probe.c" with { type: "text" };
+import listPart from "./shim/preview.c" with { type: "text" };
+import dataPart from "./shim/preview_data.c" with { type: "text" };
+import observerPart from "./shim/preview_observer.c" with { type: "text" };
+import panelPart from "./shim/preview_panel.c" with { type: "text" };
+import probePart from "./shim/preview_probe.c" with { type: "text" };
 
 /** The unit's own source, in the only order that compiles. */
 export const previewSource = [listPart, dataPart, observerPart, panelPart, probePart].join("\n");

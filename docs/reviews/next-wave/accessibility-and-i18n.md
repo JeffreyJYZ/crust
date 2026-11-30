@@ -26,19 +26,19 @@ Method: read `src/plugins/accessibility*.ts`, `src/plugins/i18n*.ts`, the darwin
 
 ### 4. No crust API into the WebView's accessibility tree
 
-- `elementCount` walks the app's own AX element (`src/platform/darwin/accessibility.ts:114-120`, C unit `src/platform/darwin/shim/106_accessibility.c`), never `WKWebView` content. The guide is honest (`site/app/docs/guides/accessibility/page.mdx:115`: "`elementCount` walks the app's own element only").
+- `elementCount` walks the app's own AX element (`src/platform/darwin/accessibility.ts:114-120`, C unit `src/platform/darwin/shim/accessibility.c`), never `WKWebView` content. The guide is honest (`site/app/docs/guides/accessibility/page.mdx:115`: "`elementCount` walks the app's own element only").
 - Genuinely absent: no command to read, name or focus an element inside the page's AX tree. A page can only speak a whole string through `announce` or rename the window through `title`.
 - OS/WebKit limit: the content tree itself belongs to `WKWebView` and VoiceOver; crust neither configures nor verifies it. So a green `elementCount` is not evidence that a page is screen-reader accessible — it says nothing about web content.
 
 ### 5. Keyboard focus is window-level, not DOM-level
 
-- `window.focus` is `makeKeyAndOrderFront:` (`src/platform/darwin/window-adapter.ts:74-75`); `accessibility.focus` sets `AXFocusedWindow`/`AXFocused` and posts changes (`src/platform/darwin/shim/106_accessibility_page.c:185-191`) — assistive focus, not keyboard focus.
+- `window.focus` is `makeKeyAndOrderFront:` (`src/platform/darwin/window-adapter.ts:74-75`); `accessibility.focus` sets `AXFocusedWindow`/`AXFocused` and posts changes (`src/platform/darwin/shim/accessibility_page.c:185-191`) — assistive focus, not keyboard focus.
 - Genuinely absent: no DOM-element focus command, no tab-order API. A native menu item cannot move the caret into a specific control.
 - OS limit: the menu bar and Tab order are AppKit/WebKit's; the parity page records that the Edit menu makes ⌘C/⌘V reach the webview (`site/app/docs/reference/parity/page.mdx:37`). A keyboard-only user gets the page as a plain web page; crust adds nothing and takes nothing away at DOM level.
 
 ## Honest already — do not re-report as defects
 
-- Untrusted `announce` posts and lets the OS drop it: guide `site/app/docs/guides/accessibility/page.mdx:29`, C `shim/106_accessibility_page.c:105-133`, and `src/platform/darwin/accessibility-page.test.ts:50-55` claims only "reports the post", never a spoken string.
+- Untrusted `announce` posts and lets the OS drop it: guide `site/app/docs/guides/accessibility/page.mdx:29`, C `shim/accessibility_page.c:105-133`, and `src/platform/darwin/accessibility-page.test.ts:50-55` claims only "reports the post", never a spoken string.
 - Linux and Windows refuse `announce`/`title`/`focus` by name (`src/plugins/accessibility-requires.ts:28-73`), documented at `site/app/docs/guides/accessibility/page.mdx:51-61`.
 - AX visibility is gated on app activation (`site/app/docs/guides/accessibility/page.mdx:94-107`), measured, not assumed.
 

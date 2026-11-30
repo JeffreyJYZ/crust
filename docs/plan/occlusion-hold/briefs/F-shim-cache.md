@@ -4,11 +4,11 @@ Diagnosis first. Read-only unless step 4 says otherwise.
 
 ## Why this is urgent
 
-A pump fix just landed in `src/platform/darwin/shim/50_app.c`. On CI the behaviour changed as expected
+A pump fix just landed in `src/platform/darwin/shim/app.c`. On CI the behaviour changed as expected
 (a never-composited window now settles an eval). On the owner's Mac the same test still stalled for
 2503 ms in one lane's run, which is the **old** behaviour.
 
-If the local run used a cached compiled shim built from the previous `50_app.c`, then:
+If the local run used a cached compiled shim built from the previous `app.c`, then:
 
 - the fix is not proven locally, and the e2e numbers measured locally describe the old shim;
 - worse, an installed app may keep running a stale shim after an upgrade, which would mean users never
@@ -24,7 +24,7 @@ Both are release blockers. Answer plainly which is true.
    version tag, a mtime, or nothing. If the key is a version tag only, say so — that is the bug.
 2. **Does a source change invalidate it?** Prove it, do not reason it: find the cache entries on this
    machine (`ls -1 --sort=date` on the real dirs, and `stat` their mtimes), locate the compiled artefact,
-   and determine whether it predates the last edit of `50_app.c`. Compare `git log -1 --format=%cI -- src/platform/darwin/shim/50_app.c`
+   and determine whether it predates the last edit of `app.c`. Compare `git log -1 --format=%cI -- src/platform/darwin/shim/app.c`
    against the artefact's mtime. State which shim a fresh launch right now would load.
 3. **Can a stale shim survive an upgrade?** If the path embeds the crust version, an upgrade gets a new
    dir and is safe — say so with the evidence. If it does not, a user upgrading in place keeps the old

@@ -15,7 +15,7 @@ import { join } from "node:path";
 import type { FrameRect } from "@/plugins/window-frame";
 
 // A compiled binary has no readable source tree, so the C travels inside it.
-import screenSource from "./shim/97_screen.c" with { type: "text" };
+import screenSource from "./shim/screen.c" with { type: "text" };
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;

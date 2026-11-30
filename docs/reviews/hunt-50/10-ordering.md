@@ -18,11 +18,11 @@ wrong promise (and repeats the wrong text).**
   answer for the next one") is false: nothing stops its completion handler from firing.
 - `src/platform/darwin/find.ts:43-49` — the completion callback takes only `found: number`, clears
   `pending`, and settles whatever is there. No webview, no token.
-- `src/platform/darwin/shim/108_find.c:41` — one global `find_sink`.
-- `src/platform/darwin/shim/108_find.c:84-91` — `find_invoke` reports a single BOOL, no identity.
-- `src/platform/darwin/shim/108_find.c:130-135` — `find_last` (the string `next`/`previous` repeat)
+- `src/platform/darwin/shim/find.c:41` — one global `find_sink`.
+- `src/platform/darwin/shim/find.c:84-91` — `find_invoke` reports a single BOOL, no identity.
+- `src/platform/darwin/shim/find.c:130-135` — `find_last` (the string `next`/`previous` repeat)
   is one global; a second search overwrites the first window's text.
-- `src/platform/darwin/shim/108_find.c:146-155` — `crust_find_repeat` uses that global `find_last`
+- `src/platform/darwin/shim/find.c:146-155` — `crust_find_repeat` uses that global `find_last`
   even when aimed at a different webview.
 
 **Reached:** (a) a page calls `findinpage.search` twice without awaiting (`Promise.all`): call 1 sets
@@ -94,7 +94,7 @@ latches the earliest, worst-timed answer.
 - `src/plugins/network-status.ts:73-75` — comment claims "a second call replaces the listener set,
   so a page that re-registers does not stack duplicate `network:change` events."
 - The JS `listener` is indeed replaced (`src/platform/darwin/network-status.ts:77-79`), but
-  `src/platform/darwin/shim/120_network_status.c:59-65` — `ns_watch()` calls
+  `src/platform/darwin/shim/network_status.c:59-65` — `ns_watch()` calls
   `SCNetworkReachabilityScheduleWithRunLoop` on every call and there is no matching
   `SCNetworkReachabilityUnscheduleFromRunLoop`.
 
@@ -107,9 +107,9 @@ schedules the same reachability target on the main run loop again. One OS change
 
 ## F6 (conditional on WebKit issuing concurrent scheme tasks) — global native buffers and `reply` cross tasks
 
-- `src/platform/darwin/shim/110_network.c:29` — `net_text` is one global; `net_start` (`:92-110`)
+- `src/platform/darwin/shim/network.c:29` — `net_text` is one global; `net_start` (`:92-110`)
   copies the task's URL into it before calling `net_decide`.
-- `src/platform/darwin/shim/113_network_serve.c:14-15` — `net_body`/`net_mime` are globals.
+- `src/platform/darwin/shim/network_serve.c:14-15` — `net_body`/`net_mime` are globals.
 - `src/platform/darwin/network.ts:64` — one `reply` is set by the decide callback (`:69-75`) and
   read by the fill callback (`:78-90`).
 

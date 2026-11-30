@@ -13,7 +13,7 @@ export const NETWORK_LOG_LIMIT = 100;
 
 /**
  * The most bytes the native handler can hold for a URL, and the bound a rule is matched under.
- * `net_copy` (`src/platform/darwin/shim/110_network.c`, `NET_TEXT` 2048) keeps at most 2047 bytes
+ * `net_copy` (`src/platform/darwin/shim/network.c`, `NET_TEXT` 2048) keeps at most 2047 bytes
  * and the NUL, so a longer URL reaches the matcher as a prefix — and a prefix match lets a
  * tail-anchored `block` rule be dodged with a long query string.
  * A URL at or beyond this bound is answered `block` instead of matched. That is fail-closed by one
@@ -28,7 +28,7 @@ export const NETWORK_PATTERN_LIMIT = 2048;
 export const NETWORK_WILDCARD_LIMIT = 32;
 
 /**
- * The size of the native `net_body[NET_BODY]` buffer (`shim/113_network_serve.c`), NUL included.
+ * The size of the native `net_body[NET_BODY]` buffer (`shim/network_serve.c`), NUL included.
  * The largest body a rule may serve is one less: the C side keeps a byte for the terminator, so
  * `NETWORK_BODY_LIMIT` bytes would be delivered as `NETWORK_BODY_LIMIT - 1` and the last byte lost.
  * `readBody` refuses at the limit, never silently truncates.

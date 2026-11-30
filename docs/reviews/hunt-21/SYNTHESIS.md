@@ -10,7 +10,7 @@ Scope: `01-pty.md` … `20-ci-gates.md` plus `21-external-perch.md`. Every HIGH 
 | HIGH | `shell.allow` misses execution-capable binaries; allow list stops bounding | 16 | validate-shell.ts:7-18 | documented-boundary-never-engages | confirmed |
 | HIGH | Custom CSP with `script-src-elem` bypasses nonce guard | 16 | validate-security.ts:104-123,148-154 | documented-boundary-never-engages | confirmed |
 | HIGH | Windows create failure returns handle 0 and aliases app webview | 03 | 57_browser.c:43-55, browser.ts:98-104 | windows-handle-zero-sentinel | confirmed |
-| HIGH | `browser.origins` not applied to committed navigations or redirects | 03 | browser.ts:107-132, 107_navigation.c:86-121, 58_browser_events.c:74-84, 31_browser.c:48-77 | origin-gate-entry-only | confirmed |
+| HIGH | `browser.origins` not applied to committed navigations or redirects | 03 | browser.ts:107-132, navigation.c:86-121, 58_browser_events.c:74-84, 31_browser.c:48-77 | origin-gate-entry-only | confirmed |
 | HIGH | Concurrent stronghold writes drop secrets; both answer ok | 12 | stronghold.ts:59-65,98-125 | stronghold-write-isolation | confirmed |
 | HIGH | Core stronghold uses one vault for every crust app | 12 | core.ts:38-46, stronghold.ts:54 | stronghold-write-isolation | confirmed |
 | HIGH | Context menu rewrites live app menu id table; wrong command fires | 13 | menu-api.ts:101-116 | menu-id-table-alias | confirmed |
@@ -27,9 +27,9 @@ Scope: `01-pty.md` … `20-ci-gates.md` plus `21-external-perch.md`. Every HIGH 
 | MEDIUM | Naturally exited terminal never closed or pruned; `list()` lies | 01 | pty.ts:55-59,114-127,169-174 | pty-lifecycle-state | — |
 | MEDIUM | No emit budget or backpressure on `pty-data` | 01 | pty-stream.ts:11,22-39, events.ts:82-90 | pty-stream-unbounded | — |
 | MEDIUM | Scope checked on canonical path, raw string opened (TOCTOU) | 02 | preview.ts:95-98, darwin/preview.ts:111-115 | preview-scope-toctou | — |
-| MEDIUM | macOS surface open/close leaks NSView, WKWebView, config, delegates | 03,08 | browser.ts:80-104, 131_browser.c:50-77 | native-object-ownership | — |
-| MEDIUM | Autorelease pool never created or drained; `+1` Cocoa objects retained | 08 | 50_app.c:39-49,84-106, index.ts:136-138 | native-object-ownership | — |
-| MEDIUM | AXChildren refusal reported as "AX listed no windows" | 04 | 106_accessibility.c:114-133, accessibility.ts:85-89 | misclassified-native-status | — |
+| MEDIUM | macOS surface open/close leaks NSView, WKWebView, config, delegates | 03,08 | browser.ts:80-104, browser.c:50-77 | native-object-ownership | — |
+| MEDIUM | Autorelease pool never created or drained; `+1` Cocoa objects retained | 08 | app.c:39-49,84-106, index.ts:136-138 | native-object-ownership | — |
+| MEDIUM | AXChildren refusal reported as "AX listed no windows" | 04 | accessibility.c:114-133, accessibility.ts:85-89 | misclassified-native-status | — |
 | MEDIUM | `trusted`/`elementCount` throw instead of typed refusal | 04 | accessibility-trust.ts:55-58,85-101 | typed-refusal-contract | — |
 | MEDIUM | Page a11y tree omits shadow DOM and falsely refuses focus | 04 | a11y-page.ts:138-145,171-180 | shadow-dom-tree | — |
 | MEDIUM | Native symbol named after generated local makes unparseable module | 06 | extension-names.ts:58-61, extension-bindings.ts:76-105 | extension-bindings-validation | — |
@@ -42,15 +42,15 @@ Scope: `01-pty.md` … `20-ci-gates.md` plus `21-external-perch.md`. Every HIGH 
 | MEDIUM | Title-bar close consumes a min-size slot permanently | 09 | 20_class.c:60-67, 44_minsize.c:10-40 | win32-slot-lifecycle | — |
 | MEDIUM | Linux `close` drops host wrapper without destroying GtkFixed | 03,10 | 30_webview.c:147-154, 42_host.c:20-29 | linux-host-wrapper-leak | — |
 | MEDIUM | Tray menu flattens labels on `\n`; clicks hit wrong handler | 10 | 81_tray.c:101-137,71-75, tray-args.ts:43-63 | tray-delimiter-injection | — |
-| MEDIUM | Second `navigation.start` deletes first page's listener | 11 | darwin/navigation.ts:112-130, 107_navigation.c:160-180 | listener-map-mutation | — |
+| MEDIUM | Second `navigation.start` deletes first page's listener | 11 | darwin/navigation.ts:112-130, navigation.c:160-180 | listener-map-mutation | — |
 | MEDIUM | `deep-link.scheme` always not-implemented; scheme guard inert | 11 | deep-link.ts:72-97, runtime-plugins.ts:133-135,191 | documented-boundary-never-engages | — |
 | MEDIUM | Later deep links stored but never delivered to a page | 11 | app-loop.ts:117-125, darwin/deep-link.ts:100-115 | deep-link-delivery | — |
 | MEDIUM | Windows keychain target names collide on `\` | 12 | keychain.ts:62-71, 48_keychain.c:91-104 | keychain-name-validation | — |
-| MEDIUM | Find/repeat in one window searches another window's text | 13 | 108_find.c:37,118-131,145-156, find.ts:120-165 | global-state-without-window-key | — |
+| MEDIUM | Find/repeat in one window searches another window's text | 13 | find.c:37,118-131,145-156, find.ts:120-165 | global-state-without-window-key | — |
 | MEDIUM | Overlapping find completion answers the newer search | 13 | find.ts:34-38,45-62,65-107 | async-native-result-without-request-identity | — |
-| MEDIUM | Repeated `sleepPrevent` leaks first assertion; `sleepAllow` reports released | 13 | 105_power.c:133-176, power.ts:124-144 | single-resource-handle | — |
-| MEDIUM | Shortcut unregister drops bookkeeping before OS agrees | 13 | darwin/shortcuts.ts:148-164, 93_shortcuts.c:98-108 | state-before-os-confirm | — |
-| MEDIUM | Bare key accepted as a global hotkey | 13 | shortcut-accelerator.ts:78-107, 93_shortcuts.c:82-93 | missing-input-validation | — |
+| MEDIUM | Repeated `sleepPrevent` leaks first assertion; `sleepAllow` reports released | 13 | power.c:133-176, power.ts:124-144 | single-resource-handle | — |
+| MEDIUM | Shortcut unregister drops bookkeeping before OS agrees | 13 | darwin/shortcuts.ts:148-164, shortcuts.c:98-108 | state-before-os-confirm | — |
+| MEDIUM | Bare key accepted as a global hotkey | 13 | shortcut-accelerator.ts:78-107, shortcuts.c:82-93 | missing-input-validation | — |
 | MEDIUM | One invoke fills disk; each failed line written twice | 14 | records.ts:36-52,70-92, plugins/logging.ts:128-133 | unbounded-log-input | — |
 | MEDIUM | `Error` redacts `message` but not `stack`; secret leaks in stack[0] | 14 | redact.ts:110-117 | redaction-incomplete | — |
 | MEDIUM | Crash guard watches pid by number only; recycled pid orphans it | 15 | runtime-crash-guard.ts:42-50,153-159 | pid-identity | — |
@@ -73,7 +73,7 @@ Scope: `01-pty.md` … `20-ci-gates.md` plus `21-external-perch.md`. Every HIGH 
 | LOW | Fractional terminal sizes silently floored | 01 | pty-args.ts:26-41 | pty-arg-validation | — |
 | LOW | Failed macOS show/hide reported as `not-implemented` | 02 | preview-surface.ts:63-80 | typed-refusal-contract | — |
 | LOW | Compiled preview unit is a predictable, never-cleaned temp file | 02 | darwin/preview-unit.ts:80-84 | predictable-temp-source | — |
-| LOW | Refused `-addSubview:` ignored; invisible surface answers ok | 03 | darwin/browser.ts:85, 131_browser.c:67-72 | false-success-artifacts | — |
+| LOW | Refused `-addSubview:` ignored; invisible surface answers ok | 03 | darwin/browser.ts:85, browser.c:67-72 | false-success-artifacts | — |
 | LOW | `focus` never returns `bad-request` for an unknown label | 04 | accessibility-page.ts:147-154 | typed-refusal-contract | — |
 | LOW | `waitFor` reports configured budget as elapsed and returns raw failure | 05 | testing-observe.ts:43-62 | testing-honesty | — |
 | LOW | Every evaluated script buffer retained for process lifetime | 05 | testing-darwin.ts:98-99,121-124 | testing-honesty | — |
@@ -89,10 +89,10 @@ Scope: `01-pty.md` … `20-ci-gates.md` plus `21-external-perch.md`. Every HIGH 
 | LOW | Over-long `args` silently dropped by ConPTY spawn | 09 | 65_pty_open.c:127-138, pty-conpty.ts:33-41 | pty-arg-validation | — |
 | LOW | Linux view-state table never frees a slot; 33rd view loses state | 10 | 32_view_state.c:12,41-64, 30_webview.c:94-107 | linux-slot-table-leak | — |
 | LOW | Host created with all 32 slots taken is leaked | 10 | 42_host.c:31-47 | linux-slot-table-leak | — |
-| LOW | `allow` body at exactly `NETWORK_BODY_LIMIT` drops last byte | 11 | network-rules.ts:66-72, 113_network_serve.c:11,46-50 | off-by-one-bound | — |
+| LOW | `allow` body at exactly `NETWORK_BODY_LIMIT` drops last byte | 11 | network-rules.ts:66-72, network_serve.c:11,46-50 | off-by-one-bound | — |
 | LOW | Linux keychain silently truncates a secret containing NUL | 12 | keychain.ts:127-131, cstring.ts:5-7, 70_keyring.c:94-107 | keychain-buffer-truncation | — |
 | LOW | Windows `keychain.get` can return a truncated secret | 12 | windows/keychain.ts:45-61, 48_keychain.c:130-152 | keychain-buffer-truncation | — |
-| LOW | `isDefault` is a shape check; caller-built bar claims default | 13 | 98_menu_read.c:131-142, menu-readback.ts:38-40 | menu-id-table-alias | — |
+| LOW | `isDefault` is a shape check; caller-built bar claims default | 13 | menu_read.c:131-142, menu-readback.ts:38-40 | menu-id-table-alias | — |
 | LOW | `theme.current` throws; `set` flips override before readback | 13 | plugins/theme.ts:48-78, darwin/theme.ts:69-75 | typed-refusal-contract | — |
 | LOW | `dock.badgeLabel` answers ok with empty label when native unavailable | 13 | darwin/dock.ts:76-82, plugins/dock.ts:106-109 | false-success-artifacts | — |
 | LOW | Redaction misses `jwt`/`auth`/`bearer`/`session`, `?apiKey=`, `Cookie:` | 14 | redact.ts:16-56,62-68 | redaction-incomplete | — |

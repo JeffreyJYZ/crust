@@ -30,7 +30,7 @@ const SYMBOLS = [
 	"shim_audit_reset",
 ];
 
-describe("98_menu_api.c with 98_menu_read.c and 99_menu_context.c", () => {
+describe("menu_api.c with menu_read.c and menu_context.c", () => {
 	test("compile through cc() as one unit and export every symbol the adapter binds", () => {
 		expect(Object.keys(menuUnit().symbols).sort()).toEqual(SYMBOLS);
 	});

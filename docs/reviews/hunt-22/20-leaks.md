@@ -46,7 +46,7 @@ Read-only audit. No source files changed. Searches used `rg`, scoped to the repo
 
 ## Low (unproven) — `network.onChange` re-schedules the reachability observer
 
-- where: `src/plugins/network-status.ts:77-96`, `src/platform/darwin/shim/120_network_status.c:59-64`; contrast the idempotence bit in `src/platform/darwin/shim/116_power_events.c:139-143`
+- where: `src/plugins/network-status.ts:77-96`, `src/platform/darwin/shim/network_status.c:59-64`; contrast the idempotence bit in `src/platform/darwin/shim/power_events.c:139-143`
 - mechanism: every `network.onChange` call replaces the JS `listener` and then calls `ns_watch()`, which calls `SCNetworkReachabilitySetCallback` and `SCNetworkReachabilityScheduleWithRunLoop` again. There is no unschedule and no "already watching" guard. If Core Foundation does not treat a repeat schedule as a no-op, repeated subscriptions leave duplicate run-loop registrations and duplicate callbacks.
 - reachable by: static only. This runs against real SystemConfiguration; it needs a macOS probe that counts callbacks after several `network.onChange` calls. Do not report as a confirmed leak without that measurement.
 - smallest fix: add a `watching` bit in the shim (as the power shim does) so `ns_watch` installs once.
@@ -65,7 +65,7 @@ Read-only audit. No source files changed. Searches used `rg`, scoped to the repo
 - **Platform pump timers** (`src/platform/darwin/pump.ts:41-45`, `src/platform/linux/platform.ts:69-73`, `src/platform/windows/platform.ts:109-114`): each self-rearming chain is stopped and its pending timer cleared by `stopPump()`; each platform's `quit()` calls it.
 - **Watch timers are unref'd** (`src/app-watch.ts:103,181`, `src/app-loop.ts:140`, `src/plugins/window-frame-memory.ts:120,162,174-179`, `src/platform/windows/pty-conpty.ts:109-111`): lifecycle/window/frame watches cannot keep an otherwise idle process alive, and the frame memory clears both of its handles in `stop()`.
 - **One-shot waiters** (`src/bridge/client/install.ts:133-159`, `src/plugins/testing-eval-queue.ts:53-85`): `once()` and the eval queue clear their timers on delivery, remove the waiter on timeout and unref where the platform allows it.
-- **Power assertion** (`src/plugins/power.ts:93-99,154-167`, `src/platform/darwin/power.ts:146-164`, `src/platform/darwin/shim/116_power_events.c:132-144`): a second `sleepPrevent` reuses the held id, the darwin adapter releases on exit, and native notification observers are registered once per kind.
+- **Power assertion** (`src/plugins/power.ts:93-99,154-167`, `src/platform/darwin/power.ts:146-164`, `src/platform/darwin/shim/power_events.c:132-144`): a second `sleepPrevent` reuses the held id, the darwin adapter releases on exit, and native notification observers are registered once per kind.
 - **Doctor stderr pipe** (`src/cli/doctor/check.ts:13-22`): suspected deadlock from an undrained stderr pipe did not reproduce — a bounded probe with 1 MB of child stderr exited in 12 ms. Bun drains the pipe; not a finding.
 - **Packaging/CLI child streams** (`src/packaging/exec.ts:19-31`, `src/cli/perf/command.ts:71-81`): both stdout and stderr are read concurrently with the exit promise, so a chatty child cannot block on a full pipe.
 - **FFI library handles** (`src/platform/linux/preflight.ts:115-124`, `src/platform/windows/backend-default.ts:44-55`): `dlopen` handles are closed in `finally` / immediately after the symbol check.

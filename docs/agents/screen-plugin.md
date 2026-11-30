@@ -5,7 +5,7 @@ Butter's `screen.list()` → `screen.list` / `screen.primary`, one coordinate sy
 ## Built
 
 - `src/plugins/screen.ts` + `screen-fake.ts` + `screen.test.ts`; exported from `barrel-platform.ts`.
-- darwin `platform/darwin/screen.ts` + `shim/97_screen.c`: `[NSScreen screens]`, `-frame`,
+- darwin `platform/darwin/screen.ts` + `shim/screen.c`: `[NSScreen screens]`, `-frame`,
   `-visibleFrame`, `-backingScaleFactor`, primary = `screens[0]`.
 - windows `platform/windows/screen.ts` + `shim/47_screen.c`: `EnumDisplayMonitors` +
   `GetMonitorInfoW`, bound in `12_win32.c` and named in the preflight table.

@@ -4,14 +4,14 @@ Repo: `/Users/jyz/dev/worktrees/crust/merge-main`, branch `fix/occlusion-hold`. 
 
 ## Why
 
-The pump fix lives in `src/platform/darwin/shim/50_app.c`. An audit just found that the loader accepts the
+The pump fix lives in `src/platform/darwin/shim/app.c`. An audit just found that the loader accepts the
 **first existing dylib** with no content check:
 
 - source-compile (TinyCC) cache keys on `sha256-16` of the audited shim source — that path would rebuild;
 - the **prebuilt** cache keys on the release tag only, and `dist/native/libcrust-shim-darwin-arm64.dylib` is
   accepted by existence (`native-resolve.ts:71`, `shim-loader.ts:93`).
 
-Every artefact in `dist/native` and `~/.cache/crust/native/<tag>` predates the `50_app.c` edit
+Every artefact in `dist/native` and `~/.cache/crust/native/<tag>` predates the `app.c` edit
 (fix landed 2026-11-30T12:55:32+08:00; all artefacts are from 2026-11-29). So a fresh launch right now loads
 the **old** shim, and the local `e2e:occlusion` 42/42 measured the pre-fix behaviour. The number was real,
 the conclusion was not.

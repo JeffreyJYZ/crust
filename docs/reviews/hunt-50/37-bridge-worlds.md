@@ -1,7 +1,7 @@
 # hunt-50 · bridge worlds and the page console tap (37)
 
 Read-only hunt. Scope: `src/bridge/page-console.ts` and the darwin content-world sources
-(`src/platform/darwin/content-world-source.ts`, `content-world.ts`, `shim/121_content_world.c`),
+(`src/platform/darwin/content-world-source.ts`, `content-world.ts`, `shim/content_world.c`),
 traced into the two page-world consumers (`src/plugins/testing-script.ts`,
 `testing-observe.ts`, `src/bridge/client/invoke.ts`) to establish reachability. Discovery and
 tracing used `rg`/`fd` only; no source was changed, no gate or probe run.

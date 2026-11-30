@@ -44,7 +44,7 @@ void *objc_msgSend(void *self, void *sel, ...) {
 static void pool_drain(void) { if (world_refs <= 0) world_alive = 0; }
 `;
 
-const PARTS = ["10_prelude.c", "121_content_world.c"];
+const PARTS = ["prelude.c", "content_world.c"];
 
 describe("the cached content world owns its reference", () => {
 	const main = `

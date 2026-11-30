@@ -25,7 +25,7 @@ a leak or a silent lie in a C body; none is a wrong `args:` count.
 
 ### 1. LEAK — every served `crust-net:` request leaks its NSData, response and strings
 
-`src/platform/darwin/shim/113_network_serve.c:54-85` builds, with `alloc`/`init…`
+`src/platform/darwin/shim/network_serve.c:54-85` builds, with `alloc`/`init…`
 so they are **owned (+1)** and deliberately not autoreleased:
 
 - `data` at :54-57 — `[[NSData alloc] initWithBytes:length:]`, up to 256 KB
@@ -38,7 +38,7 @@ are never released. No autorelease pool exists in this C callback; the comment a
 the release they would have supplied. WebKit retains what it needs, so a release
 after `didFinish` is safe.
 
-`src/platform/darwin/shim/110_network.c:69-77` — `net_fail` leaks `domain`
+`src/platform/darwin/shim/network.c:69-77` — `net_fail` leaks `domain`
 (`net_nsstring("NSURLErrorDomain", 16)`) on every refused or cancelled task.
 `error` is an autoreleased convenience object and is fine.
 
@@ -48,7 +48,7 @@ bound. Class: **leak**, fixable without architectural change (release after the 
 
 ### 2. LEAK — downloads leak the NSString they hand to WebKit
 
-`src/platform/darwin/shim/downloads/00_prelude.c:58-64` — `dl_nsstring` is
+`src/platform/darwin/shim/downloads/prelude.c:58-64` — `dl_nsstring` is
 `alloc` + `initWithBytes:length:encoding:` (+1). Two callers never release it:
 
 - `30_api.c:59` — `text = dl_nsstring(bytes, len)` in `dl_start`, passed to
@@ -79,7 +79,7 @@ The typed contract and adapter are built around that missing value:
 refused, or nothing is stored"; `src/platform/windows/keychain.ts:63-67` throws
 "refused the delete" only when status `< 0`; `src/platform/windows/keychain.test.ts:79-80`
 asserts that throw. The darwin twin makes the distinction properly
-(`119_keychain_b.c:50-53`, `:73-75`: `errSecItemNotFound` → 0, any other → -1).
+(`keychain_b.c:50-53`, `:73-75`: `errSecItemNotFound` → 0, any other → -1).
 
 Manifestation: a genuine refusal reads as "no credential stored" or "nothing to
 delete"; the documented throw path is unreachable from the real Windows shim.
@@ -87,7 +87,7 @@ Class: **silently lies** (error-code mismatch), not a crash and not a leak.
 
 ### 4. SILENTLY LIES — download completion tokens assume FIFO ordering
 
-`src/platform/darwin/shim/downloads/20_delegate.c:57-60`: whichever
+`src/platform/darwin/shim/downloads/delegate.c:57-60`: whichever
 `startDownloadUsingRequest:completionHandler:` block fires first is assigned
 `dl_pending[0]`, on the assumption that starts complete in the order sent
 (the comment at :57 states the assumption; `docs/agents/downloads-network.md:24`
@@ -102,7 +102,7 @@ are unaffected.
 
 ### 5. LEAK (small, one-time) — a failed runtime class registration wedges the unit
 
-`30_api.c:33-45` (`dl_install`) and `110_network.c:134-148` (`net_install`) call
+`30_api.c:33-45` (`dl_install`) and `network.c:134-148` (`net_install`) call
 `objc_allocateClassPair`, then return 0 if any `class_addMethod` fails, without
 `objc_disposeClassPair`. The cached class pointer stays set (`:33` /
 `:134`) and the instance pointer stays null, so the next call re-enters
@@ -121,13 +121,13 @@ on an older macOS), low likelihood.
   caller wraps them in `Number(...)` (`platform.ts:87,95-96`,
   `window-open.ts:81,113-116`) — the i64/RAX trap documented in AGENTS.md is
   closed.
-- **objc_msgSend prototypes**: `20_sends.c:3-58` has one fixed cast per
+- **objc_msgSend prototypes**: `sends.c:3-58` has one fixed cast per
   arity/shape; BOOL returns read one byte via `char` (:25-31).
 - **Linux ownership**: `30_webview.c:96-120` releases the GLib string with
   `g_free` (not Bun's `free`) and unrefs the JSC value on both success and
   error paths; `10_prelude.c:94-124` `dlclose`s both handles on a failed
   resolve.
-- **Darwin keychain**: `118_keychain_a.c:83-153` and `119_keychain_b.c:15-123`
+- **Darwin keychain**: `keychain_a.c:83-153` and `keychain_b.c:15-123`
   release every CF object on success and on every early return; the
   single-dictionary-with-five-keys fix and the `kCFBooleanTrue` fix are present.
 

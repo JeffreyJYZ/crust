@@ -1,5 +1,5 @@
 /**
- * The media-capture unit's C boundary: `shim/122_media_capture.c` compiled by `cc()` with AppKit,
+ * The media-capture unit's C boundary: `shim/media_capture.c` compiled by `cc()` with AppKit,
  * Foundation and WebKit linked by name. It is its own unit rather than a part of the shared shim
  * for the same reason `find` is: it installs a runtime `WKUIDelegate`, and the statics that
  * remember the grant belong to one translation unit, not to every window's code.
@@ -14,7 +14,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import mediaPart from "./shim/122_media_capture.c" with { type: "text" };
+import mediaPart from "./shim/media_capture.c" with { type: "text" };
 
 export const mediaCaptureSource = mediaPart;
 

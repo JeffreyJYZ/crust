@@ -11,7 +11,7 @@ bun run build:native
 ```
 
 `package.json:60` maps it to `bun run scripts/build-native.ts`. That script writes the source from
-`auditSource(shimSource)` — the current `shim/50_app.c` included — into `dist/native/.build/`
+`auditSource(shimSource)` — the current `shim/app.c` included — into `dist/native/.build/`
 and compiles it with the contract command:
 
 ```
@@ -30,7 +30,7 @@ Result: `symbols 87 declared, 0 missing (dlopen)`, `build-native PASS bun-darwin
 | `dist/native/libcrust-shim-darwin-arm64.dylib` mtime | `2026-11-29T19:45:16+0800` | `2026-11-30T13:08:01+0800` |
 | bytes | 72,768 | 72,720 |
 
-`git log -1 --format=%cI -- src/platform/darwin/shim/50_app.c` = `2026-11-30T12:55:32+08:00`
+`git log -1 --format=%cI -- src/platform/darwin/shim/app.c` = `2026-11-30T12:55:32+08:00`
 (`7c75860`). The old artefact predates the fix; the new one postdates it.
 
 Disassembly-free check used, not a guess: `rg` on the actual compiler input

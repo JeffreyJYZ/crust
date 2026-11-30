@@ -11,7 +11,7 @@ import { bytesOf, DOCK_SYMBOL_NAMES, dockUnit, dockUnitStatus } from "@/platform
 import { createDockPlugin, DOCK_COMMANDS, dockPlugin } from "@/plugins/dock.ts";
 import { fake } from "./dock-fake.ts";
 
-describe("104_dock.c", () => {
+describe("dock.c", () => {
 	test("compiles through cc(), links AppKit and exports exactly the declared symbols", () => {
 		const compiled = dockUnit();
 		expect(Number(compiled.symbols.crust_dock_abi())).toBe(1);

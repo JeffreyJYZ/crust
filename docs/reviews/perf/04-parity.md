@@ -68,7 +68,7 @@ Tauri embeds the same system WebView wry exposes: wry builds a `WKWebView` and r
   `setTimeout` chain (`src/platform/darwin/pump.ts:34-48`, `src/platform/darwin/platform.ts:77-82`).
   Each tick builds autoreleased `NSDate`/`NSEvent`/`NSString`/`NSValue` objects, calls
   `nextEventMatchingMask:...` with a 4 ms deadline, then `sendEvent:` and `updateWindows`
-  (`src/platform/darwin/shim/50_app.c:72-77`, `:84-109`). A second 16 ms `setInterval` drains
+  (`src/platform/darwin/shim/app.c:72-77`, `:84-109`). A second 16 ms `setInterval` drains
   deep links (`src/app-loop.ts:131-140`). This is the clearest structural difference: crust does
   periodic native event work on a JS timer; tao does not.
 
@@ -109,8 +109,8 @@ move frame rate without a re-measure.
 
 | Tauri technique | Crust file that would change | Status | Expected win (hypothesis) and measurement |
 |---|---|---|---|
-| Native event loop instead of a JS-timer AppKit pump | `src/app-types.ts:117`, `src/platform/darwin/pump.ts`, `src/platform/darwin/platform.ts`, `src/platform/darwin/shim/50_app.c` | `transferable` | Fewer 16 ms wakeups and no per-tick `NSDate`/`NSEvent` allocation. Measure frame-time p95, long tasks, main-thread delay and CPU with bridge idle and under load; compare against a same-flag control row. |
-| Custom-protocol invoke (`ipc://` POST with header-carried callback) | `src/bridge/client/invoke.ts`, `src/bridge/server.ts`, `src/platform/darwin/webview-configuration.ts` (reuse the existing `WKURLSchemeHandler` at `src/platform/darwin/shim/110_network.c:146,173`) | `transferable` | Removes loopback socket work and the token-in-query for page invokes. Likely small: reused-socket cost is already `0.045 ms` (`research/bridge.md:307`). Must preserve the Origin/token model (`src/bridge/server.ts:3`) and wry's cross-platform Origin caveat (`wry/src/lib.rs:1060-1066`). Measure invoke p50/p95. |
+| Native event loop instead of a JS-timer AppKit pump | `src/app-types.ts:117`, `src/platform/darwin/pump.ts`, `src/platform/darwin/platform.ts`, `src/platform/darwin/shim/app.c` | `transferable` | Fewer 16 ms wakeups and no per-tick `NSDate`/`NSEvent` allocation. Measure frame-time p95, long tasks, main-thread delay and CPU with bridge idle and under load; compare against a same-flag control row. |
+| Custom-protocol invoke (`ipc://` POST with header-carried callback) | `src/bridge/client/invoke.ts`, `src/bridge/server.ts`, `src/platform/darwin/webview-configuration.ts` (reuse the existing `WKURLSchemeHandler` at `src/platform/darwin/shim/network.c:146,173`) | `transferable` | Removes loopback socket work and the token-in-query for page invokes. Likely small: reused-socket cost is already `0.045 ms` (`research/bridge.md:307`). Must preserve the Origin/token model (`src/bridge/server.ts:3`) and wry's cross-platform Origin caveat (`wry/src/lib.rs:1060-1066`). Measure invoke p50/p95. |
 | Async/off-main-thread protocol work (`RequestAsyncResponder` is `Send`) | `src/bridge/server/invoke.ts`, `src/bridge/server.ts` | `transferable` | Heavy plugin handlers stop blocking the Bun event loop. Measure event-loop delay and invoke p95 with a deliberately slow handler. |
 | Large-payload channel: store bytes in the backend, fetch by id | `src/bridge/client/invoke.ts:52-85`, `src/bridge/server/bytes.ts` | `transferable` | Avoids base64 expansion and the page-side `atob` revive for binary results. Crust's 1 MB costs are already `2.4 ms` JSON / `1.8 ms` binary (`research/bridge.md:106-107`); measure 1 MB payload round trips before/after. |
 | postMessage fallback / isolated world for the credential | `src/platform/darwin/content-world.ts:1-15`, `src/bridge/client/invoke.ts:96-117` | `not-applicable` | Crust already runs a `WKContentWorld` half and relays DOM `CustomEvent`s to the page; Tauri's fallback is crust's baseline, not a new gap. |

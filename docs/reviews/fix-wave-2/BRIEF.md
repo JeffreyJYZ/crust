@@ -67,8 +67,8 @@ Own: `src/plugins/updater*.ts`, `src/plugins/shell-env.ts`, `package.json`, and 
 
 Read `docs/reviews/next-wave/native-surface.md` §leaks.
 
-Own: `src/platform/darwin/shim/113_network_serve.c`, `src/platform/darwin/shim/110_network.c`,
-`src/platform/darwin/shim/downloads/00_prelude.c`, `src/platform/windows/shim/48_keychain.c`, and
+Own: `src/platform/darwin/shim/network_serve.c`, `src/platform/darwin/shim/network.c`,
+`src/platform/darwin/shim/downloads/prelude.c`, `src/platform/windows/shim/48_keychain.c`, and
 the darwin/windows ffi or adapter files those touch.
 
 Fix the leaks the report names: owned NSData / NSHTTPURLResponse / NSStrings never released per

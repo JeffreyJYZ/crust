@@ -1,6 +1,6 @@
 # Early darwin C shim (`10_*.c`–`49_*.c`) — C that assumes its caller
 
-Read-only hunt. Scope: the four numbered shim files in range — `10_prelude.c`, `20_sends.c`,
+Read-only hunt. Scope: the four numbered shim files in range — `10_prelude.c`, `sends.c`,
 `30_webview.c`, `40_window.c` — plus the JS that calls their symbols. "Assumes its caller" here means
 C that supplies no guard of its own and relies on the JS side to have already checked the receiver,
 the argument, the selector or the lifetime. No code was changed.
@@ -19,11 +19,11 @@ terminates the process with SIGABRT and no JS error.**
 
 ## F1 (high, worst) — Auto Layout constraints assume non-nil `item`, and are the unguarded send
 
-- `src/platform/darwin/shim/30_webview.c:106-114` — `shim_constraint`: the comment literally says
+- `src/platform/darwin/shim/webview.c:106-114` — `shim_constraint`: the comment literally says
   "`item` must never be nil (AppKit raises)", but there is no `if (!item) return 0;`. The
   `objc_msgSend` at `:109-114` hands `item` straight to
   `constraintWithItem:attribute:relatedBy:toItem:attribute:multiplier:constant:`.
-- `src/platform/darwin/shim/30_webview.c:119-123` — `shim_constraint_simple` has the same hole: no
+- `src/platform/darwin/shim/webview.c:119-123` — `shim_constraint_simple` has the same hole: no
   check on `item` before `constraintWithItem:attribute:relatedBy:constant:`.
 - `src/platform/darwin/index.ts:97-98` — both are public FFI symbols (`args: [P, …]`), so any TS
   caller can pass `0`.
@@ -45,11 +45,11 @@ is exactly what `shim_constraint_simple` exists for.)
 
 ## F2 (medium) — `shim_webview_load` assumes a live webview and a terminated URL, then reports success on nil
 
-- `src/platform/darwin/shim/30_webview.c:46-63` — no `if (!web) return 0;` at entry. The four
+- `src/platform/darwin/shim/webview.c:46-63` — no `if (!web) return 0;` at entry. The four
   intermediate ObjC objects are each null-checked (`:49,54,57,60`), but the receiver is not.
   `:61` sends `loadRequest:` to whatever `web` was, and `:62` returns `1` regardless of whether
   anything loaded. Sending a message to `nil` is a no-op, so a null webview returns "success".
-- `src/platform/darwin/shim/30_webview.c:52` — `shim_cstr_len(url)` walks `url` with no null check,
+- `src/platform/darwin/shim/webview.c:52` — `shim_cstr_len(url)` walks `url` with no null check,
   so a null pointer is a hard fault before any of the guards.
 
 **Reached:** `src/platform/darwin/window-create.ts:183-184` treats a `1` as proof the page loaded;
@@ -63,10 +63,10 @@ segfault, with the error check at `:184` unable to detect either.
 
 ## F3 (medium) — raw send ladder does no validation; it assumes every caller used the guarded `S` wrapper and picked the right ABI prototype
 
-- `src/platform/darwin/shim/20_sends.c:3-58` — all 17 `shim_send_*` helpers cast `objc_msgSend` to a
+- `src/platform/darwin/shim/sends.c:3-58` — all 17 `shim_send_*` helpers cast `objc_msgSend` to a
   caller-selected prototype and send immediately. None checks the receiver, the selector, or that
   the prototype matches the selector's real signature.
-- `src/platform/darwin/shim/10_prelude.c:1-2` — the file's own header names this hazard: the
+- `src/platform/darwin/shim/prelude.c:1-2` — the file's own header names this hazard: the
   plain-varargs form "compiles and delivers wrong values with no diagnostic (41 arrived as
   1806466472)"; the fixed prototype is the only protection, and it is chosen by the caller.
 - `src/platform/darwin/objc.ts:66-68,95-97,99-151` — `S.*` is where `must()` (receiver/selector
@@ -87,7 +87,7 @@ call site.
 
 ## F4 (low) — `shim_window_title_utf8` returns a borrowed pointer and assumes the caller reads it before the lifetime ends
 
-- `src/platform/darwin/shim/40_window.c:39-44` — returns the raw `-UTF8String` pointer of the
+- `src/platform/darwin/shim/window.c:39-44` — returns the raw `-UTF8String` pointer of the
   window's title NSString, with no copy into a caller-owned buffer. The pointer is valid only while
   that string is alive and its title unchanged.
 - `src/platform/darwin/index.ts:103` — declared as returning a C string (`CS`), so JS can hold the

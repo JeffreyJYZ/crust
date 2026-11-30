@@ -8,7 +8,7 @@ public docs pages that describe them. Every claim below is `read` unless stated 
 
 ## MEDIUM — `crust_ax_focus` reports focus moved without checking whether any AX attribute was set
 
-- where: `src/platform/darwin/shim/106_accessibility_page.c:153-194`; adapter
+- where: `src/platform/darwin/shim/accessibility_page.c:153-194`; adapter
   `src/platform/darwin/accessibility.ts:145-154`; handler `src/plugins/accessibility-page.ts:140-159`;
   docs `site/app/docs/guides/accessibility/page.mdx:47`
 - mechanism: `crust_ax_focus` resolves a matching window element, then issues three
@@ -33,7 +33,7 @@ public docs pages that describe them. Every claim below is `read` unless stated 
 
 ## MEDIUM — `menu.read` silently truncates submenus past the first level, and the result cannot express it
 
-- where: `src/platform/darwin/shim/98_menu_read.c:47-63`; tree assembly `src/plugins/menu-read.ts:60-76`;
+- where: `src/platform/darwin/shim/menu_read.c:47-63`; tree assembly `src/plugins/menu-read.ts:60-76`;
   type `src/plugins/menu-read.ts:16-23`; docs `site/app/docs/reference/api-ui/page.mdx:55`
 - mechanism: `menu_api_read` walks the main menu's root rows and, for each root, exactly one level of
   that root's submenu (`:51-61`). It never descends into a child's own submenu. The file's own header
@@ -46,7 +46,7 @@ public docs pages that describe them. Every claim below is `read` unless stated 
   silently"; that holds for the 64-row and 256-byte caps, not for this depth limit, which is not a cap
   and carries no marker.
 - reachable by: any spec with nested submenus — `planRow` recurses without a TS depth limit
-  (`src/plugins/menu-spec.ts:161-164`) and the C builder allows depth 8 (`98_menu_api.c:28,145`). A
+  (`src/plugins/menu-spec.ts:161-164`) and the C builder allows depth 8 (`menu_api.c:28,145`). A
   caller building `File → Recent → Today → item` and reading back gets `File` with child `Recent`,
   `Recent.hasSubmenu === true`, and no `children`, so `menu.read` cannot verify two thirds of the menu
   it installed. The readback test (`src/platform/darwin/menu-readback.test.ts:20-39`) builds a single
@@ -79,7 +79,7 @@ public docs pages that describe them. Every claim below is `read` unless stated 
 
 ## LOW — Unknown-label `focus` drifted from its documented shape, and a no-windows state is mislabelled `bad-request`
 
-- where: `src/plugins/accessibility-page.ts:146-158`; C reason `106_accessibility_page.c:153-155`;
+- where: `src/plugins/accessibility-page.ts:146-158`; C reason `accessibility_page.c:153-155`;
   docs `site/app/docs/guides/accessibility/page.mdx:49`
 - mechanism: the handler now classifies any reason matching `/no (?:AX )?window matched/i` as
   `bad-request` (`:152-155`) — a typed failure with `message`, not a success. The guide still promises
@@ -100,7 +100,7 @@ public docs pages that describe them. Every claim below is `read` unless stated 
 ## Checked and deliberately not re-reported
 
 - **`AXChildren` refusal reported as empty list** — already closed by the `-3` sentinel and
-  `ax-status.test.ts` (`106_accessibility.c:122-141`, `accessibility.ts:82-89`).
+  `ax-status.test.ts` (`accessibility.c:122-141`, `accessibility.ts:82-89`).
 - **Typed refusals for `trusted`/`elementCount` adapter throws** — already closed by the `try/catch`
   in `accessibility-trust.ts:69-73,114-118` (hunt-21 finding 33, closed by #57).
 - **Shadow-DOM omission and false `not-focusable`** — already closed in `a11y-page.ts:133-141,175-180`.
@@ -118,7 +118,7 @@ public docs pages that describe them. Every claim below is `read` unless stated 
 
 ## Worst finding
 
-Finding 1: `src/platform/darwin/shim/106_accessibility_page.c:185-194`. One page call to
+Finding 1: `src/platform/darwin/shim/accessibility_page.c:185-194`. One page call to
 `crust.accessibility.focus({ label })` returns `{ ok: true, focused: true }` on a matching window even
 when every `AXUIElementSetAttributeValue` was refused. In an app that is untrusted by default, that is
 the caller being told a screen reader moved when it did not.

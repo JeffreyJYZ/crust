@@ -55,7 +55,7 @@ other code re-derives or rewrites the style mask, resizability, movability or fu
   `src/platform/darwin/preflight.ts:42` — `["NSWindow", "setCollectionBehavior:"],` — which preflights the
   selector and sends nothing; other hits are `spike/`, `research/` and `docs/`).
 - The C constructor passes the mask through untouched, so nothing is OR-ed in behind JS:
-  `src/platform/darwin/shim/40_window.c:18-20` —
+  `src/platform/darwin/shim/window.c:18-20` —
   `return ((obj_t (*)(void *, void *, shim_rect, long long, long long, int))objc_msgSend)(w0, sel_registerName("initWithContentRect:styleMask:backing:defer:"), r, style, backing, defer);`
 - The one `setStyleMask:` sender exists for the decorations command, and it re-derives from the live
   mask instead of replacing it: `src/platform/darwin/window-chrome-adapter.ts:35-38` —
@@ -68,7 +68,7 @@ other code re-derives or rewrites the style mask, resizability, movability or fu
   `src/`. The fullscreen API is a flip, not a stored state, and is command-driven only:
   `src/platform/darwin/window-state-adapter.ts:36-39` —
   `setFullscreen(label, value) { const win = require(label); if (sends.fullscreen(win) !== value) sends.toggleFullscreen(win); }`,
-  sent through `src/platform/darwin/shim/92_window_state.c:62` —
+  sent through `src/platform/darwin/shim/window_state.c:62` —
   `((void (*)(void *, void *, void *))objc_msgSend)(win, sel_registerName("toggleFullScreen:"), ...)`.
   The plugin surface that reaches it is `src/plugins/window-state-toggles.ts:31-40` (`setFullscreen`),
   i.e. a page's own invoke.
@@ -102,7 +102,7 @@ window unless the page itself invokes `window.setDecorations` or `window.setFull
 ## Notes for lane A (read, not run)
 
 - `-isFullScreen` does not resolve on macOS 27, so a verification read must use style mask bit 14:
-  `src/platform/darwin/shim/92_window_state.c:44-47` — "`-isFullScreen` does not resolve on macOS 27
+  `src/platform/darwin/shim/window_state.c:44-47` — "`-isFullScreen` does not resolve on macOS 27
   (measured 2026-11-15), so the state is styleMask's bit 14, NSWindowStyleMaskFullScreen."
 - The site documents the current 257 as an activation fix, so it will read stale after the change:
   `site/app/docs/reference/config/page.mdx:32` — "on every Space (`setCollectionBehavior: 257`)".

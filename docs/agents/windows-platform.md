@@ -55,7 +55,7 @@ Written 2026-11-16 by the lane that built `src/platform/windows/`. Nothing here 
 
 ## Page loading: why there is no scheme here
 
-- **A page-serving `crust://` scheme was built and then removed** (2026-11-16) — darwin has no such scheme either: `src/platform/darwin/shim/30_webview.c` loads the bridge URL directly with `-loadRequest:`, so a Windows-only scheme was a contract the framework does not have.
+- **A page-serving `crust://` scheme was built and then removed** (2026-11-16) — darwin has no such scheme either: `src/platform/darwin/shim/webview.c` loads the bridge URL directly with `-loadRequest:`, so a Windows-only scheme was a contract the framework does not have.
 - **`crust://` is the app's deep-link scheme** (`src/config/types.ts` `urlScheme`, written into the plist) — a framework page-serving scheme with that name collides with an app's own deep links, which is the defect the removal fixes.
 - **`createWindow` navigates on the URL the window was created with** — `platform.ts:144-145` resolves it then passes it to `shim_webview_new(hwnd, url, userData)`, which converts it to UTF-16 and calls `ICoreWebView2::Navigate` (slot 37) at `42_webview.c:51`, and nothing rewrites it in between.
 - **A relative URL still becomes `about:blank` before it reaches C** — no browser takes a bare path, and the bridge URL is the runtime's, not the platform's; that rule is unchanged by the removal.

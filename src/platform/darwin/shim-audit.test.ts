@@ -109,11 +109,19 @@ function unit(
 }
 
 const units: Record<string, AuditUnit> = {
-	menu: unit("menu", ["98_menu_prelude.c", "98_menu_api.c", "98_menu_read.c", "99_menu_context.c"], MENU_DRIVER),
+	menu: unit(
+		"menu",
+		["menu_prelude.c", "menu_api.c", "menu_read.c", "menu_context.c"],
+		MENU_DRIVER,
+	),
 	tray: unit("tray", STATUS_BAR_PARTS, TRAY_DRIVER),
-	window: unit("window", ["10_prelude.c", "20_sends.c", "30_webview.c", "40_window.c", "121_content_world.c"], WINDOW_DRIVER),
-	find: unit("find", ["108_find.c", "109_find_ids.c"], FIND_DRIVER),
-	announce: unit("announce", ["106_accessibility_page.c", "106_accessibility_focus.c"], ANNOUNCE_DRIVER),
+	window: unit(
+		"window",
+		["prelude.c", "sends.c", "webview.c", "window.c", "content_world.c"],
+		WINDOW_DRIVER,
+	),
+	find: unit("find", ["find.c", "find_ids.c"], FIND_DRIVER),
+	announce: unit("announce", ["accessibility_page.c", "accessibility_focus.c"], ANNOUNCE_DRIVER),
 };
 
 const DRIVERS: Record<string, [string, string]> = {
@@ -153,8 +161,8 @@ describe("native ownership audit", () => {
 	});
 
 	test("a deliberately missing release is reported, not hidden", () => {
-		const broken = unit("find", ["108_find.c", "109_find_ids.c"], FIND_DRIVER, (name, source) =>
-			name === "108_find.c" ? source.replace(/\tcrust_release\((config|text)\);/g, "") : source,
+		const broken = unit("find", ["find.c", "find_ids.c"], FIND_DRIVER, (name, source) =>
+			name === "find.c" ? source.replace(/\tcrust_release\((config|text)\);/g, "") : source,
 		);
 		expect(Number(broken.find_warm!())).toBe(1);
 		const symbols = auditOf(broken);
@@ -162,7 +170,9 @@ describe("native ownership audit", () => {
 		expect(Number(broken.find_drive!())).toBe(1);
 		const balance = Number(symbols.shim_audit_balance());
 		expect(balance).toBe(2);
-		expect(balanced({ find: { balance, events: Number(symbols.shim_audit_events()) } })).not.toEqual([]);
+		expect(
+			balanced({ find: { balance, events: Number(symbols.shim_audit_events()) } }),
+		).not.toEqual([]);
 	});
 
 	test("activation is opt-in and a shipped app cannot request it", () => {

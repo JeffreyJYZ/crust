@@ -7,7 +7,7 @@ Source ledger: `docs/agents/butter-coverage.md` F3/F6/F7.
 ## tests
 - New `store-named.test.ts`, `tray-tooltip.test.ts`, `navigation-loadurl.test.ts`; updated `tray.test.ts`, `navigation-label.test.ts`, `plugins.test.ts`. 13-file `bun test` 79 pass / 0 fail.
 ## not fixed (other owner)
-- darwin native setters: `status_bar/*.c` needs a `setToolTip:` export, `shim/109_navigation_state.c` a load-by-URL export, plus adapter/ffi/symbol plumbing. The plugin answers by name until those land; no app omitting the new commands is affected.
+- darwin native setters: `status_bar/*.c` needs a `setToolTip:` export, `shim/navigation_state.c` a load-by-URL export, plus adapter/ffi/symbol plumbing. The plugin answers by name until those land; no app omitting the new commands is affected.
 ## checks / ledger
 - Own files `bun check` clean (133 files), `bun fmt` applied, `check:lines` PASS. Whole-tree `bun check` blocked by Lane P's in-flight `accessibility-announce.test.ts`, not mine.
 - `butter-coverage.md` F3/F6/F7 flipped to `same`; parity page Tray/Store/Navigation rows updated.

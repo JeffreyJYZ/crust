@@ -26,7 +26,7 @@ later on that thread, or that block the thread the bridge depends on.
 - `src/platform/darwin/menu-api.ts:109-116` — `setAppMenu()` installs the built menu as
   `-[NSApp mainMenu]`; `showContext()` builds another menu with the *same* helper and pops it. The
   app menu stays installed, with rows whose tags still index the old list.
-- `src/platform/darwin/shim/98_menu_api.c:78-99,120-140` — every row of both menus uses the same
+- `src/platform/darwin/shim/menu_api.c:78-99,120-140` — every row of both menus uses the same
   runtime target class and the same `crustMenuSelected:` IMP; the row's `tag` is the only identity.
 - `src/plugins/menu.ts:84-87` — the selection is emitted as `{ id }` from whatever ids the callback
   found.
@@ -48,7 +48,7 @@ assumption is false as soon as two menus coexist. No concurrency is needed.
 
 - `src/platform/darwin/menu-context.ts:9-16` — states the popup "blocks inside AppKit's own tracking
   loop until the menu is dismissed, which is why no test opens one".
-- `src/platform/darwin/shim/99_menu_context.c:8-25` — `popUpMenuPositioningItem:atLocation:inView:`
+- `src/platform/darwin/shim/menu_context.c:8-25` — `popUpMenuPositioningItem:atLocation:inView:`
   is a synchronous `objc_msgSend` from the FFI call; it does not return until dismissal.
 - `src/platform/darwin/menu-api.ts:113-116` and `src/plugins/menu.ts:142-151` — the command handler
   calls it inline, so the `showContext` invoke's response is held by the same blocked thread.
@@ -66,9 +66,9 @@ that the dialog half went to lengths to remove.
 
 ## 3 (medium) — context menu needs a key window; a background app gets a false "selector absent" error
 
-- `src/platform/darwin/shim/99_menu_context.c:10-14` — the only window source is `-[NSApplication
+- `src/platform/darwin/shim/menu_context.c:10-14` — the only window source is `-[NSApplication
   keyWindow]`; nil returns 0. There is no `mainWindow`/first-visible fallback.
-- `src/platform/darwin/shim/70_sheet_block.c:57-89` — the dialog half fixed exactly this case:
+- `src/platform/darwin/shim/sheet_block.c:57-89` — the dialog half fixed exactly this case:
   "`keyWindow` is nil whenever the process is not the active app — which an unbundled `bun`
   process frequently is", and falls back through `mainWindow` to the first visible window.
 - `src/platform/darwin/menu-context.ts:15` — the 0 becomes `checked(...)`, whose text is hardcoded
@@ -94,13 +94,13 @@ fallback above.
 
 **Reached:** a sheet is started (`SHIM_PANEL_SHEET_STARTED`) but its completion handler never runs —
 for instance the panel's window goes away before the user answers, or AppKit refuses the handler on
-this system. `panel_sheet_done` stays 0 (`shim/60_panels.c:28`), so the `setTimeout` loop never exits
+this system. `panel_sheet_done` stays 0 (`shim/panels.c:28`), so the `setTimeout` loop never exits
 and the `dialog.openPanel` invoke never settles. The page must know to issue a separate
 `dialog.cancel`; nothing in the pending invoke reports that it is stuck. The windowless branch has
 the same exposure because it now also reports through the poll (`dialog.ts:90-98`).
 
 Note the companion stale comment: `dialog.ts:3` still says the no-window path "falls back to
-`-runModal`, which does block", while `dialog.ts:90-93`, `shim/75_open_panel.c:65-81` and
+`-runModal`, which does block", while `dialog.ts:90-93`, `shim/open_panel.c:65-81` and
 `site/app/docs/guides/dialogs/page.mdx:60` all say it uses `beginWithCompletionHandler:` and does
 not block. The code is non-blocking; the header is wrong.
 
@@ -129,7 +129,7 @@ substitutes the most recent command's context.
 - `src/platform/darwin/clipboard.ts:141-156` — the first read into `READ_CHUNK` (64 KiB) reports a
   full length; if it exceeds the buffer, a second read goes into an exact-size buffer and
   `Math.min(length, buffer.length - 1)` is decoded.
-- `src/platform/darwin/shim/90_clipboard.c:61-77` — each call fetches `generalPasteboard` anew and
+- `src/platform/darwin/shim/clipboard.c:61-77` — each call fetches `generalPasteboard` anew and
   copies at most `cap - 1` bytes; the returned `length` is the *current* pasteboard's length.
 - `src/platform/darwin/clipboard.ts:152-154` — the comment calls the clamp "a race guard", but it
   does not retry or report a short read.
@@ -145,20 +145,20 @@ synchronous AppKit reads see one immutable pasteboard.
 
 ## Checked and clean
 
-- **FFI arity and widths** for the five units: `dock-ffi.ts:63-71` matches `shim/104_dock.c`
+- **FFI arity and widths** for the five units: `dock-ffi.ts:63-71` matches `shim/dock.c`
   (`long` is 64-bit on arm64), `clipboard.ts:50-57` matches `shim/90,101`, `menu-ffi.ts:70-88`
   matches `shim/98,99`, and `status-bar-ffi.ts:48-71` matches `status_bar/*.c`.
 - **JSCallback lifetime** in `menu-api.ts:68-91` and `status-bar-item.ts:23-50`: one callback per
   process held in a module variable; C never holds a dangling JS pointer. The `try/catch` around both
   routes keeps a handler exception from crossing back into AppKit.
-- **Dialog one-sheet state machine**: `panel_sheet_busy()` (`shim/60_panels.c:66-72`) and the
+- **Dialog one-sheet state machine**: `panel_sheet_busy()` (`shim/panels.c:66-72`) and the
   `panel_reset()` placement in `shim/75,80` keep a second request from clearing a live sheet's
   pointer, response or paths. The completion handler writes response and paths before the `volatile`
-  done flag (`shim/70_sheet_block.c:42-55`), which is sufficient while the poll and the handler run
+  done flag (`shim/sheet_block.c:42-55`), which is sufficient while the poll and the handler run
   on the same main thread.
 - **Tray one-item rule**: `status-bar-item.ts:57-67` refuses a second live bar, matching the single
   runtime target and IMP in `status_bar/20_target.c`; destroy frees the slot and reuses the
   trampoline.
-- **Dock badge/progress**: all `objc_msgSend` calls in `shim/104_dock.c` are guarded by nil checks,
+- **Dock badge/progress**: all `objc_msgSend` calls in `shim/dock.c` are guarded by nil checks,
   the progress indicator is owned in C for the process lifetime, and the `pinned` buffer in
   `dock-ffi.ts:94-106` stays alive across each synchronous call.

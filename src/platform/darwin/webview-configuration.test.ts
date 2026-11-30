@@ -22,7 +22,7 @@ const TEST_SCHEME = "crust-webview-test";
 
 describe("the webview is built from a configuration", () => {
 	test("the C unit uses -initWithFrame:configuration:, never a bare -init", () => {
-		const c = read("shim/30_webview.c");
+		const c = read("shim/webview.c");
 		expect(c).toContain("shim_webview_configuration");
 		expect(c).toContain("initWithFrame:configuration:");
 		// The defect this replaces: `[[WKWebView alloc] init]` builds WebKit's own

@@ -19,16 +19,16 @@
   releases them.** `net_nsstring` / `dl_nsstring` exist because a short ASCII
   NSString is a tagged pointer that cannot cross bun:ffi and a convenience
   constructor autoreleases too early. The fix is a release after the send,
-  never a convenience constructor. `113_network_serve.c:54-85` leaks an NSData
+  never a convenience constructor. `network_serve.c:54-85` leaks an NSData
   (up to 256 KB), NSHTTPURLResponse and two NSStrings per served request;
-  `110_network.c:69` leaks one per failed task; `dl_start` and
+  `network.c:69` leaks one per failed task; `dl_start` and
   `dl_file_url` leak one per download. Check any new unit using that helper.
 - **The Windows keychain C collapses real OS errors into the not-found
   sentinel.** `48_keychain.c:121` maps any `CredReadW` failure to -1;
   `:137-139` maps any `CredDeleteW` failure to 0 despite the comment
   promising -1. The adapter's "refused the delete" throw is therefore
   unreachable. The darwin twin distinguishes errSecItemNotFound from a
-  refusal (`119_keychain_b.c:50-53,73-75`). Match the twin, not the comment.
+  refusal (`keychain_b.c:50-53,73-75`). Match the twin, not the comment.
 - **Download tokens are assigned FIFO, not by identity.**
   `20_delegate.c:57-60` gives the first completion `dl_pending[0]`; WebKit
   promises no ordering. Concurrent starts can report finish/progress under

@@ -79,10 +79,15 @@ describe.skipIf(!live)("window.capture prime on a real never-composited view", (
 			expect(row.after?.[key], key).toBe(row.before?.[key]);
 	}, 60_000);
 
+	/**
+	 * Prime is one-shot: the primed capture restores the composited bit, so a later capture must
+	 * still see it cleared. The old `second` expectation encoded that such a capture stalls; the
+	 * stall was the missing event service, and with every pump tick dequeuing it now answers. That
+	 * makes `second` a platform-dependent observation, not a property, so it is not asserted here.
+	 */
 	test("a second capture that did not ask for prime sees the bit cleared", async () => {
 		const row = probe("capture");
 		expect(row.secondCaptureComposited).toBe(0);
-		expect(row.second).toContain("no composited picture");
 	}, 60_000);
 
 	/**

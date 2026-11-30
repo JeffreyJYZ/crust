@@ -1,5 +1,5 @@
 /**
- * macOS global shortcuts: the accelerator grammar lives in `plugins/shortcuts.ts`; this file is the OS half, a `RegisterEventHotKey` unit compiled at launch from `shim/93_shortcuts.c` the way the tray compiles its own (`cc()`, no artifact, no Xcode, Carbon linked by name).
+ * macOS global shortcuts: the accelerator grammar lives in `plugins/shortcuts.ts`; this file is the OS half, a `RegisterEventHotKey` unit compiled at launch from `shim/shortcuts.c` the way the tray compiles its own (`cc()`, no artifact, no Xcode, Carbon linked by name).
  * The press reaches JavaScript the way a tray click does: the C event handler calls the `JSCallback` this module installs once, and the id it carries is mapped back to a canonical accelerator here, so no Carbon object is ever held on the JS side.
  * `dispatch` is the test seam: it builds the event a press would have carried and sends it to the application event target, so the installed handler runs for real with no key, no HID post and no accessibility grant.
  */
@@ -10,7 +10,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ParsedAccelerator, ShortcutAdapter, ShortcutResult } from "@/plugins/shortcuts";
-import source from "./shim/93_shortcuts.c" with { type: "text" };
+import source from "./shim/shortcuts.c" with { type: "text" };
 import { KEYCODES, MODIFIER_BITS } from "./shortcut-keycodes";
 
 const P = FFIType.ptr;

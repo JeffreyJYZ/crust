@@ -76,7 +76,7 @@ int test_menu(void) {
 }
 `;
 	test("begin/item/submenu/close/install balance every +1", () => {
-		expect(compile(OBJC, ["98_menu_prelude.c", "98_menu_api.c"], main, "test_menu")).toBe(6);
+		expect(compile(OBJC, ["menu_prelude.c", "menu_api.c"], main, "test_menu")).toBe(6);
 	});
 });
 
@@ -114,12 +114,12 @@ int test_ax(void) {
 }
 `;
 	test("one announcement and one title release their strings", () => {
-		expect(compile(AX_STUB, ["106_accessibility_page.c"], main, "test_ax")).toBe(2);
+		expect(compile(AX_STUB, ["accessibility_page.c"], main, "test_ax")).toBe(2);
 	});
 });
 
 describe("a matched AX window does not claim focus moved when AppKit refused the set", () => {
-	const parts = ["106_accessibility_page.c", "106_accessibility_focus.c"];
+	const parts = ["accessibility_page.c", "accessibility_focus.c"];
 	const refused = `
 int test_focus_refused(void) {
 	ax_set_result = -252;

@@ -3,7 +3,7 @@
 ## What exists
 
 - **`src/platform/darwin/shim/downloads/{00_prelude,10_block,20_delegate,30_api}.c` is ONE translation unit**, joined in `downloads-ffi.ts` — the parts share statics (`dl_downloads`, `dl_text`, `dl_delegate`), so compiling them separately gives each its own copy and the delegate reports into a table nobody reads.
-- **`src/platform/darwin/shim/110_network.c` is a single part**, compiled by `network-ffi.ts`; `109_downloads.c` was deleted when the C moved into the folder.
+- **`src/platform/darwin/shim/network.c` is a single part**, compiled by `network-ffi.ts`; `109_downloads.c` was deleted when the C moved into the folder.
 - **The plugin split is types / scope / wiring**: `downloads-types.ts` (shapes + command map), `downloads-scope.ts` (`requireText`, `inside`, `destination`), `downloads.ts` (commands); `network-types.ts` (shapes + `NETWORK_SCHEME` + `NETWORK_LOG_LIMIT` + `NETWORK_URL_LIMIT` + command map), `network-match.ts` (`patternMatches`, `foldsCase`), `network.ts` (commands, re-exporting the matcher so the old import path still works); `fs-scope-path.ts` (`canonical`, `contains`, `readPath`, `outsideScope`), `fs-scope-store.ts` (`SCOPE_FILE`, `readStore`, `writeStore`), `fs-scope.ts` (types + `createFsScope` + `scopeCommands`).
 - **`downloads-fake.ts` is the shared test fake** (adapter + `recorder()` ctx), the way `window-fake.ts` and `tray-fake.ts` already work; both test files import it.
 - **`darwinDownloadsAdapter({ webview })` and `darwinNetworkAdapter({ configuration })` are structural** — they never import a plugin at runtime, only its types.

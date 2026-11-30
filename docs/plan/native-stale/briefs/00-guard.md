@@ -4,7 +4,7 @@ Repo: `/Users/jyz/dev/worktrees/crust/merge-main`, branch off current `main`. On
 
 ## The defect, measured today
 
-Editing `src/platform/darwin/shim/50_app.c` and running `crust build` silently used
+Editing `src/platform/darwin/shim/app.c` and running `crust build` silently used
 `dist/native/libcrust-shim-darwin-arm64.dylib` built the day before. A live test then measured the **old**
 behaviour (2503 ms stall) and looked like the fix had failed. `bun run build:native` rebuilds it correctly
 (71 ms), so nothing is wrong with the build — what is wrong is that a stale override is accepted without a word.

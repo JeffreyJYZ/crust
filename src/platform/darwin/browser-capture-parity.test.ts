@@ -74,9 +74,7 @@ async function browserMessage(shim: SnapshotShim): Promise<string> {
 		...ports(new FakeNative()),
 		snapshot: (web: number) => takeSnapshot(web, shim),
 	};
-	const answer = await readCommands(surfaces(), () => browserPorts).capture(
-		"docs",
-	);
+	const answer = await readCommands(surfaces(), () => browserPorts).capture("docs");
 	if (answer.ok) throw new Error("browser.capture answered a picture");
 	return answer.message;
 }
@@ -84,8 +82,7 @@ async function browserMessage(shim: SnapshotShim): Promise<string> {
 /** The app webview's answer for the same state. */
 async function windowMessage(shim: SnapshotShim): Promise<string> {
 	const capture = windowCaptureAdapter(() => WEB, shim).capture;
-	if (capture === undefined)
-		throw new Error("the window adapter has no capture");
+	if (capture === undefined) throw new Error("the window adapter has no capture");
 	try {
 		await capture("main");
 	} catch (error) {
@@ -98,9 +95,7 @@ describe("browser.capture is the window.capture snapshot unit", () => {
 	test("a render the unit refuses fails with the same named reason on both", async () => {
 		const browser = await browserMessage(refusesShim());
 		expect(browser).toBe(await windowMessage(refusesShim()));
-		expect(browser).toContain(
-			snapshotStartReason(SNAPSHOT_STATUS.unavailable),
-		);
+		expect(browser).toContain(snapshotStartReason(SNAPSHOT_STATUS.unavailable));
 	});
 
 	test("a render that draws nothing fails the same on both", async () => {

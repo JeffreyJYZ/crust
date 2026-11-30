@@ -109,7 +109,7 @@ messages stay as the caller wrote them.
 
 ## 4. MEDIUM — keychain.list silently drops account names over 255 bytes
 
-**Where.** `src/platform/darwin/shim/119_keychain_b.c:104-105` copies each
+**Where.** `src/platform/darwin/shim/keychain_b.c:104-105` copies each
 account into a fixed stack `char small[256]` with
 `CFStringGetCString(name, small, 256, SHIM_KCF_UTF8)`; a longer name makes the
 call fail and the loop `continue`s, dropping the account. The TS adapter's

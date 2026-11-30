@@ -1,5 +1,5 @@
 /**
- * The macOS half of `crust:menu`: NSMenu over bun:ffi, in its own unit (`shim/98_menu_api.c` with the readback `98_menu_read.c` and the context `99_menu_context.c`) because the window shim's parts are one unit assembled in `shim-source.ts` and this one must compile alone, the way `90_clipboard.c` does. **Selection.** The seam is the status item's, reused verbatim: one runtime class whose `crustMenuSelected:` IMP is the JSCallback passed to `menu_api_target`, one static target instance (because `-setTarget:` is unretained), and the row's `tag` read back in C as the index into the id table the row was built for. A context menu builds a *different* table at a disjoint tag range, so popping one can never reindex the bar that is still installed.
+ * The macOS half of `crust:menu`: NSMenu over bun:ffi, in its own unit (`shim/menu_api.c` with the readback `menu_read.c` and the context `menu_context.c`) because the window shim's parts are one unit assembled in `shim-source.ts` and this one must compile alone, the way `clipboard.c` does. **Selection.** The seam is the status item's, reused verbatim: one runtime class whose `crustMenuSelected:` IMP is the JSCallback passed to `menu_api_target`, one static target instance (because `-setTarget:` is unretained), and the row's `tag` read back in C as the index into the id table the row was built for. A context menu builds a *different* table at a disjoint tag range, so popping one can never reindex the bar that is still installed.
  */
 
 import { FFIType, JSCallback } from "bun:ffi";
@@ -41,7 +41,12 @@ export function resolveMenuTag(tag: number): string | undefined {
 }
 
 /** Rows are added in the order C's stack expects: a container adds its entry, then descends. */
-function addRows(unit: MenuUnit, items: readonly MenuItemPlan[], into: string[], base: number): void {
+function addRows(
+	unit: MenuUnit,
+	items: readonly MenuItemPlan[],
+	into: string[],
+	base: number,
+): void {
 	for (const item of items) {
 		if (item.separator) {
 			checked(unit.symbols.menu_api_separator(), "separator");
@@ -61,7 +66,14 @@ function addRows(unit: MenuUnit, items: readonly MenuItemPlan[], into: string[],
 		}
 		into.push(item.id);
 		checked(
-			unit.symbols.menu_api_item(label.p, label.len, key.p, key.len, mask, base + into.length - 1),
+			unit.symbols.menu_api_item(
+				label.p,
+				label.len,
+				key.p,
+				key.len,
+				mask,
+				base + into.length - 1,
+			),
 			`item ${item.label}`,
 		);
 	}
@@ -133,7 +145,7 @@ export function darwinMenuAdapter(
 		},
 		reset(): void {
 			appIds = [];
-			// The default bar is 55_menu.c's, so it is reused rather than rebuilt here.
+			// The default bar is menu.c's, so it is reused rather than rebuilt here.
 			checked(shim().symbols.shim_menu_install(cstr(appName)), "restore the default menu");
 			unit.symbols.menu_api_mark_default();
 		},

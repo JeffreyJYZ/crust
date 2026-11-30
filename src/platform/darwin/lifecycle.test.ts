@@ -13,8 +13,8 @@ import {
 	LIFECYCLE_BITS,
 	lifecycleEventsFromMask,
 } from "@/platform/darwin/lifecycle.ts";
-import shimSource from "./shim/95_deeplink.c" with { type: "text" };
-import lifecycleUnitSource from "./shim/117_lifecycle.c" with { type: "text" };
+import shimSource from "./shim/deeplink.c" with { type: "text" };
+import lifecycleUnitSource from "./shim/lifecycle.c" with { type: "text" };
 
 function shim(overrides: Partial<LifecycleShim> = {}): LifecycleShim {
 	return { take: () => 0, settle: () => 0, ...overrides };
