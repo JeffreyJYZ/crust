@@ -161,16 +161,30 @@ red here, and keeping `stalled` is red there. Deleting the arm avoids a tautolog
 on one platform and lies on the other. The stable claim kept is that the prime override still lets
 an eval settle promptly on the never-composited view, bounded at 1500 ms; locally it settles in 88 ms.
 
-The two capture arms stay untouched: real pixels restored with all native facts identical, and the
-second capture without prime seeing the bit cleared. Both still discriminate.
+The first capture arm stays untouched: real pixels restored with every native fact identical. The
+second arm keeps only its real property — the primed capture is one-shot, so
+`row.secondCaptureComposited` is still `0`. Its `row.second` expectation was deleted: that string
+encoded "an unprimed capture on a never-composited view stalls", which was the missing event service.
+With every pump tick dequeuing, the unprimed capture answers on CI, so asserting `"answered"` would
+just freeze today's behaviour as a requirement. `scripts/capture-prime-probe.ts`'s stale comment
+claiming the stall is expected was replaced with the honest diagnostic-only wording.
 
 ```
-bun test src/platform/darwin/snapshot-prime-live.test.ts  3 pass / 0 fail / 21 expect() calls [11.79s]
-bun check                                                 No type errors in 1,443 files [128.56ms]
+bun test src/platform/darwin/snapshot-prime-live.test.ts  3 pass / 0 fail / 20 expect() calls [11.91s]
+bun check                                                 No type errors in 1,445 files [128.83ms]
 bun run check:lines                                       PASS no file exceeds 200 lines
 ```
 
 All three ran locally on macOS 27 with a real WKWebView child; the child never activates, moves the
 window online, changes a Space or moves the cursor, and `probe-run` restored the frontmost app.
-CI will differ only in WebKit behaviour (macOS 26 saw the control settle); the deleted arm is the
-only part that depended on it.
+CI will differ only in WebKit behaviour (macOS 26 saw the control settle and the second capture
+answer); both removed expectations were the only parts that depended on it.
+
+## Windows gate (PR #133)
+
+Runner flake, not the shim rename. `scripts/windows-smoke.ts:149-155` routes creation through
+`createWithAbortRetry`, and `scripts/windows/cold-abort.ts:23-28` retries only the exact
+`WebView2 controller failed` + `controller callback 0x80004004` + `environment callback 0x0`
+signature: a healthy environment with a cold `msedgewebview2.exe`, bounded to one retry. Two such
+failures are the first attempt and that single retry, both hitting the same cold start. Commit
+`7c75860` touches only `src/platform/darwin/**` and docs, so no Windows call path changed.
