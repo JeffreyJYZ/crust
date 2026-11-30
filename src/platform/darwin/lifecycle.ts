@@ -1,8 +1,9 @@
 /**
  * The macOS lifecycle source: decode the bits the app delegate recorded into
- * AppEvent names, and acknowledge a deferred `before-quit`. The delegate is the
- * one deep-link already installs (`shim/95_deeplink.c`), so this adds no object
- * and no second compile — it only drains what that delegate wrote.
+ * AppEvent names. The delegate is the one deep-link already installs
+ * (`shim/95_deeplink.c`), so this adds no object and no second compile — it only
+ * drains what that delegate wrote. A `before-quit` bit now makes JS drive the
+ * quit; the C half cancels AppKit's terminate instead of deferring it.
  */
 import type { AppEvent, LifecycleSource } from "@/app-types.ts";
 import { deepLinkUnit } from "./deep-link-unit.ts";

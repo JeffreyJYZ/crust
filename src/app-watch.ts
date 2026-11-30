@@ -11,7 +11,7 @@ import {
 	type Platform,
 } from "./app-types.ts";
 import type { CrustConfig, WindowConfig } from "./config/index.ts";
-import { logLifecycleError } from "./app-log.ts";
+import { reportLifecycleRefusal } from "./app-lifecycle-errors.ts";
 import { logEvent } from "@/logging/logger";
 import { appRecord } from "@/logging/records";
 import { emit } from "./app-loop.ts";
@@ -137,14 +137,17 @@ export function emitOnQuit(
  * Drain a platform's lifecycle queue into `app.on` listeners.
  *
  * Same rule as `window-all-closed`: a listener that throws is named and never blocks termination. A
- * `before-quit` is deferred on the native side, so `settle` runs after its listeners (throwing or
- * not) — otherwise a thrown listener would leave AppKit waiting for a reply it never gets. The
+ * native `before-quit` is a request, not a decision: macOS returns NSTerminateCancel from
+ * `applicationShouldTerminate:` and JS drives `app.quit()` with `onBeforeQuit`, so the save listeners
+ * run while the windows still exist and no AppKit nested run loop can starve this timer. When no
+ * callback is supplied (a test driving a source directly) the old `settle` handshake still runs. The
  * timer is unref'd: watching for events must not by itself keep a process alive.
  */
 export function watchLifecycle(
 	listeners: Map<AppEvent, Set<AppListener>>,
 	source: LifecycleSource,
 	intervalMs: number = LIFECYCLE_CHECK_INTERVAL_MS,
+	onBeforeQuit?: () => void,
 ): ReturnType<typeof setInterval> {
 	// One tail across drains. A native `take()` can return several events at once; starting each
 	// fan-out with `void emit` let a later event's first listener run before an earlier event's last
@@ -157,40 +160,28 @@ export function watchLifecycle(
 		try {
 			events = source.take();
 		} catch (cause) {
-			// A platform with no lifecycle concept throws the typed `unsupportedLifecycle` refusal on
-			// every `take`. The old bare `return` left every `app.on` listener waiting for an event that
-			// can never arrive, with no error anywhere. Chosen shape: surface it on the `error` channel
-			// `app.on` already routes, once, with the real refusal so its `code` and `requires` survive;
-			// then stop polling, because a source that cannot yield events must not spin. Registration
-			// stays legal on every platform, and a real lifecycle source never enters this branch.
+			// A platform with no lifecycle concept throws `unsupportedLifecycle` on every `take`.
+			// Report once on `error`, then stop polling: a source that cannot yield must not spin.
 			clearInterval(handle);
-			const error = cause instanceof Error ? cause : new Error(String(cause));
-			logLifecycleError(error);
-			const errorListeners = listeners.get("error");
-			if (errorListeners?.size) {
-				for (const listener of errorListeners) {
-					void Promise.resolve()
-						.then(() => listener(error))
-						.catch((thrown: unknown) => {
-							const text = thrown instanceof Error ? thrown.message : String(thrown);
-							console.warn(`  lifecycle an error listener threw: ${text}`);
-						});
-				}
-			} else {
-				// No subscriber to the channel: still never silent.
-				console.warn(`  lifecycle ${error.message}`);
-			}
+			reportLifecycleRefusal(cause, listeners);
 			return;
 		}
 		for (const event of events) {
 			tail = tail
 				.then(async () => {
+					// The real app hands `this.quit` here. It emits before-quit/will-quit itself, so
+					// publishing the native bit as well would give a page two app:before-quit frames
+					// and run a save listener twice. With no callback, tests keep the old fan-out.
+					if (event === "before-quit" && onBeforeQuit !== undefined) {
+						onBeforeQuit();
+						return;
+					}
 					publishPageEvent(event);
 					logEvent(appRecord(`app.${event}`, event, { event }));
 					await emitGuarded(listeners, event);
 				})
 				.finally(() => {
-					if (event === "before-quit") source.settle?.();
+					if (event === "before-quit" && onBeforeQuit === undefined) source.settle?.();
 				});
 		}
 	}, intervalMs);

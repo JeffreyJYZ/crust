@@ -6,6 +6,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { cc, FFIType } from "bun:ffi";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import {
 	darwinLifecycleSource,
@@ -56,19 +60,67 @@ describe("darwinLifecycleSource", () => {
 });
 
 describe("the C app delegate", () => {
-	test("registers all four lifecycle selectors and the terminate reply", () => {
+	test("registers all four lifecycle selectors and cancels termination for JS to drive", () => {
 		const source = `${shimSource}\n${lifecycleUnitSource}`;
 		for (const selector of [
 			"applicationDidBecomeActive:",
 			"applicationShouldTerminate:",
 			"applicationWillTerminate:",
 			"applicationShouldHandleReopen:hasVisibleWindows:",
-			"replyToApplicationShouldTerminate:",
 		]) {
 			expect(source).toContain(selector);
 		}
-		expect(source).toContain("NSTerminateLater");
+		// NSTerminateLater parks AppKit in a nested run loop that never runs the JS timer owing the
+		// reply, so a windowless app cannot quit. Cancel and let the drained bit drive app.quit().
+		expect(source).toContain("NSTerminateCancel");
+		expect(lifecycleUnitSource).not.toContain("replyToApplicationShouldTerminate:");
 		expect(source).toContain("crust_lifecycle_take");
-		expect(source).toContain("crust_lifecycle_settle");
+		expect(source).toContain("crust_lifecycle_immediate");
 	});
+
+	test.skipIf(process.platform !== "darwin")(
+		"the compiled delegate cancels the first quit and allows the JS-driven one",
+		() => {
+			/** Wrappers call the static IMPs directly: no delegate is installed and no window opens. */
+			const probes = `
+int lc_probe_terminate(void) { return (int)lc_should_terminate(0, 0, 0); }
+signed char lc_probe_reopen(void) { return lc_should_reopen(0, 0, 0, 0); }
+`;
+			const dir = mkdtempSync(join(tmpdir(), "crust-lc-probe-"));
+			const file = join(dir, "unit.c");
+			writeFileSync(file, `${shimSource}\n${lifecycleUnitSource}\n${probes}\n`);
+			const I32 = FFIType.i32;
+			const unit = cc({
+				source: file,
+				flags: ["-framework", "AppKit", "-framework", "Foundation"],
+				symbols: {
+					lc_probe_terminate: { args: [], returns: I32 },
+					lc_probe_reopen: { args: [], returns: I32 },
+					crust_lifecycle_take: { args: [], returns: I32 },
+					crust_lifecycle_immediate: { args: [], returns: FFIType.void },
+					crust_lifecycle_settle: { args: [], returns: I32 },
+				},
+			}) as unknown as {
+				symbols: {
+					lc_probe_terminate: () => number;
+					lc_probe_reopen: () => number;
+					crust_lifecycle_take: () => number;
+					crust_lifecycle_immediate: () => void;
+					crust_lifecycle_settle: () => number;
+				};
+			};
+			// The user's Quit: cancel immediately, leaving JS to drain and run the save listeners.
+			expect(unit.symbols.lc_probe_terminate()).toBe(0); // NSTerminateCancel
+			expect(unit.symbols.crust_lifecycle_take()).toBe(LIFECYCLE_BITS.beforeQuit);
+			// No deferred reply exists any more; a stale settle must never end the app early.
+			expect(unit.symbols.crust_lifecycle_settle()).toBe(0);
+			// The JS quit's second -terminate: goes through, so AppKit can finish terminating.
+			unit.symbols.crust_lifecycle_immediate();
+			expect(unit.symbols.lc_probe_terminate()).toBe(1); // NSTerminateNow
+			expect(unit.symbols.crust_lifecycle_take()).toBe(0);
+			// A Dock click records reopen and answers YES so AppKit activates the app.
+			expect(unit.symbols.lc_probe_reopen()).toBe(1);
+			expect(unit.symbols.crust_lifecycle_take()).toBe(LIFECYCLE_BITS.reopen);
+		},
+	);
 });
