@@ -4,7 +4,7 @@ Repo: `/Users/jyz/dev/worktrees/crust/merge-main`, branch `fix/occlusion-hold`. 
 
 ## Why
 
-A pump fix landed in `src/platform/darwin/shim/50_app.c` on this branch. Locally it was never exercised,
+A pump fix landed in `src/platform/darwin/shim/app.c` on this branch. Locally it was never exercised,
 because the loader accepted a prebuilt dylib from 2026-11-29 and never recompiled. The question that decides
 whether `0.2.29` carries the fix for real users:
 
@@ -16,14 +16,14 @@ reused/copied from something stale?**
 1. Trace the release path: `.github/workflows/*` (find the release/native jobs) → `scripts/release.ts` →
    `scripts/build-native.ts` and `scripts/build-native/plan.ts` → `scripts/release/native-asset.ts`. Quote the
    lines that decide what gets uploaded as `crust-shim-darwin-*`, `crust-shim-linux-*`, `crust-shim-windows-*`.
-2. State plainly: if `50_app.c` changes and a new tag is cut, does the published `darwin-arm64` dylib contain
+2. State plainly: if `app.c` changes and a new tag is cut, does the published `darwin-arm64` dylib contain
    that change? Answer yes/no with the line that decides it. If the answer is "yes only because CI has no
    `dist/native` cache", say that, and say what would happen on a runner that did.
 3. Consumer risk: an app built with crust `v0.2.29` fetches the shim into `~/.cache/crust/native/v0.2.29/`
    and copies it into `Contents/Frameworks`. Is that path version-scoped, so an upgrade gets a new file?
    Quote the layout. Then say whether any path can hand a **new crust version** an **old** shim — that is the
    only genuinely dangerous case, and it is different from "same version, edited source".
-4. The author loop: for someone hacking on `50_app.c` in a checkout, what clears the stale prebuilt? Name the
+4. The author loop: for someone hacking on `app.c` in a checkout, what clears the stale prebuilt? Name the
    one command or step, and say whether any script already does it automatically.
 5. `CHANGELOG.md` already has a `## [0.2.29]` section. Read it and say whether it mentions this pump fix; if not,
    add one bullet in the existing style — symptom first, then what changed, no PR number, no line numbers.

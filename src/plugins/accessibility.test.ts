@@ -51,7 +51,7 @@ function fake(overrides: Partial<AccessibilityAdapter> = {}): Recorded {
 	return { adapter, calls };
 }
 
-describe("106_accessibility.c", () => {
+describe("accessibility.c", () => {
 	test("compiles through cc(), links ApplicationServices, exports the declared symbols", () => {
 		const compiled = accessibilityUnit();
 		expect(Number(compiled.symbols.crust_ax_abi())).toBe(1);

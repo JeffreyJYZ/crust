@@ -21,7 +21,7 @@ work, not `accessibility*.ts`":
 2. **There is no DOM focus command.** Keyboard focus is window-level only: a page cannot move focus to
    an element, and an app cannot be driven by keyboard from outside.
 
-Read `src/platform/darwin/shim/106_accessibility.c`, `src/platform/darwin/accessibility*.ts`,
+Read `src/platform/darwin/shim/accessibility.c`, `src/platform/darwin/accessibility*.ts`,
 `src/plugins/accessibility*.ts`, and the page side in `src/bridge/client/`.
 
 Decide the smallest honest answer for each and implement it:

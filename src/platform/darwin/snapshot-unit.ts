@@ -1,6 +1,6 @@
 /**
- * The snapshot C unit: `shim/123_snapshot.c` plus its reads in `shim/124_snapshot_read.c` and the
- * flatness measurement in `shim/127_snapshot_flat.c`, compiled together at first capture by `cc()`
+ * The snapshot C unit: `shim/snapshot.c` plus its reads in `shim/snapshot_read.c` and the
+ * flatness measurement in `shim/snapshot_flat.c`, compiled together at first capture by `cc()`
  * — one unit, because the reads live on the statics the completion handler fills. It builds a GLOBAL block for
  * `-[WKWebView takeSnapshotWithConfiguration:completionHandler:]`, which is how a block crosses
  * into WebKit at all, and the picture itself never leaves C: the handler encodes PNG bytes, keeps
@@ -16,11 +16,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C parts travel inside it as text.
-import blockPart from "./shim/123_snapshot.c" with { type: "text" };
-import idPart from "./shim/125_snapshot_ids.c" with { type: "text" };
-import readPart from "./shim/124_snapshot_read.c" with { type: "text" };
-import primePart from "./shim/126_snapshot_prime.c" with { type: "text" };
-import flatPart from "./shim/127_snapshot_flat.c" with { type: "text" };
+import blockPart from "./shim/snapshot.c" with { type: "text" };
+import idPart from "./shim/snapshot_ids.c" with { type: "text" };
+import readPart from "./shim/snapshot_read.c" with { type: "text" };
+import primePart from "./shim/snapshot_prime.c" with { type: "text" };
+import flatPart from "./shim/snapshot_flat.c" with { type: "text" };
 
 export const snapshotSource = `${blockPart}\n${flatPart}\n${idPart}\n${readPart}\n${primePart}`;
 

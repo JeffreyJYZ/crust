@@ -5,14 +5,14 @@ finding is structural: `PUMP_INTERVAL_MS = 16` (`src/app-types.ts:117`) drives a
 `setTimeout` (`src/platform/darwin/pump.ts:34-48`, `src/platform/darwin/platform.ts:77-82`), and every
 tick builds autoreleased `NSDate`/`NSEvent`/`NSString`/`NSValue`, calls
 `nextEventMatchingMask:…` with a 4 ms deadline, then `sendEvent:` and `updateWindows`
-(`src/platform/darwin/shim/50_app.c:72-77`, `:84-109`). A second 16 ms `setInterval` drains deep links
+(`src/platform/darwin/shim/app.c:72-77`, `:84-109`). A second 16 ms `setInterval` drains deep links
 (`src/app-loop.ts:131-140`). Tauri runs tao's native event loop instead and has no repeating JS timer
 doing AppKit work.
 
 ## Own
 
 - `src/platform/darwin/pump.ts`, `src/platform/darwin/platform.ts`,
-  `src/platform/darwin/shim/50_app.c`, `src/app-types.ts`, `src/app-loop.ts`, plus their tests.
+  `src/platform/darwin/shim/app.c`, `src/app-types.ts`, `src/app-loop.ts`, plus their tests.
 - A new worktree: `~/dev/worktrees/crust/perf-pump`, branch `perf/pump`.
 
 Nothing else. Do not touch `scripts/perf/**`, `src/bridge/**`, `src/perf/**`, or another lane's worktree.

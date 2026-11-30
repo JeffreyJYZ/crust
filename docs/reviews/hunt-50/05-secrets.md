@@ -103,7 +103,7 @@ where a stored secret lands and the FFI shims those plugins drive. Read-only sou
   `SecItem*`/`Cred*`/libsecret in-process; no `security`/`osascript` shell-out. The C sources written to
   `tmpdir()` (`darwin/keychain-ffi.ts:73-80`, `windows/keychain-ffi.ts:70-77`) are fixed source text
   hashed by content — no argument or secret reaches those files. `rg` found no `printf`/`fprintf`/`open`
-  of a log in `118_keychain_a.c`, `119_keychain_b.c` or `48_keychain.c`.
+  of a log in `keychain_a.c`, `keychain_b.c` or `48_keychain.c`.
 - **No plaintext fallback for a missing adapter** — `read`: `keychain.ts:97-102,124,141,157,170` returns
   `not-implemented` naming the OS API; `linux/keychain.ts:87` omits `list` rather than inventing an
   answer. No file is written when the OS store is unavailable.

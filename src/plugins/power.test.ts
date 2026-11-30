@@ -60,7 +60,7 @@ async function thrown(run: () => Promise<unknown>): Promise<unknown> {
 	}
 }
 
-describe("105_power.c", () => {
+describe("power.c", () => {
 	test("compiles through cc(), links IOKit and CoreGraphics, exports the declared symbols", () => {
 		const compiled = powerUnit();
 		expect(Number(compiled.symbols.crust_power_abi())).toBe(1);

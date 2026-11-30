@@ -15,7 +15,7 @@ The plugin (`src/plugins/preview.ts`), its capability and its config section bel
   device): `CrustPreviewDataSource` (`numberOfPreviewItemsInPreviewPanel:`,
   `previewPanel:previewItemAtIndex:`), `CrustPreviewItem` (`previewItemURL`, one `int slot` ivar read
   off `ivar_getOffset`), and `CrustPreviewObserver` (`windowWillClose:`).
-- Paths cross as newline-separated bytes into a C array (`32 × 2048`), exactly like `60_panels.c`.
+- Paths cross as newline-separated bytes into a C array (`32 × 2048`), exactly like `panels.c`.
 - Teardown: `previewWindowClosed(win)` from `window-store.ts`'s `destroy`, and the window-close
   observer for the red-button path, which never reaches `Platform.destroy`. `previewOwnerCheck()` is
   only a last resort.

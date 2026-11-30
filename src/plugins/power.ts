@@ -59,7 +59,7 @@ export const POWER_COMMANDS = [
 /**
  * What a refusal names, per platform: each OS reads power from its own API, and only darwin has an
  * adapter in-tree. Sources for the names: `IOPSCopyPowerSourcesInfo` is bound in
- * `src/platform/darwin/shim/105_power.c`; `RegisterPowerSettingNotification` is a User32.dll export
+ * `src/platform/darwin/shim/power.c`; `RegisterPowerSettingNotification` is a User32.dll export
  * on Microsoft Learn's winuser.h page (Powrprof.dll exports the distinct
  * `PowerSettingRegisterNotification`); `org.freedesktop.UPower` is UPower's D-Bus service per
  * upower.freedesktop.org/docs/UPower.html.

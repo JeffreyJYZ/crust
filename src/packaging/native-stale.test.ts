@@ -45,7 +45,7 @@ describe("stale dist/native guard", () => {
 	test("a newer shim source refuses with a named error naming the fix", async () => {
 		const t = tree();
 		try {
-			const source = t.source("50_app.c", NEW);
+			const source = t.source("app.c", NEW);
 			t.built(OLD);
 			let thrown: unknown;
 			try {
@@ -68,8 +68,8 @@ describe("stale dist/native guard", () => {
 	test("a newer source nested in a subfolder is compared too", async () => {
 		const t = tree();
 		try {
-			t.source("50_app.c", OLD);
-			t.source("downloads/20_delegate.c", NEW);
+			t.source("app.c", OLD);
+			t.source("downloads/delegate.c", NEW);
 			t.built(OLD);
 			await expect(
 				assertFreshDistNative({ artefact: t.artefact, sourceDir: t.sources }),
@@ -82,7 +82,7 @@ describe("stale dist/native guard", () => {
 	test("an artefact newer than every source proceeds", async () => {
 		const t = tree();
 		try {
-			t.source("50_app.c", OLD);
+			t.source("app.c", OLD);
 			t.built(NEW);
 			await expect(
 				assertFreshDistNative({ artefact: t.artefact, sourceDir: t.sources }),
@@ -95,7 +95,7 @@ describe("stale dist/native guard", () => {
 	test("the escape hatch warns once and proceeds", async () => {
 		const t = tree();
 		try {
-			t.source("50_app.c", NEW);
+			t.source("app.c", NEW);
 			t.built(OLD);
 			const lines: string[] = [];
 			await assertFreshDistNative({

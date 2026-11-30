@@ -1,5 +1,5 @@
 /**
- * The dock tile's C boundary: `shim/104_dock.c` compiled by `cc()` with AppKit, Foundation and
+ * The dock tile's C boundary: `shim/dock.c` compiled by `cc()` with AppKit, Foundation and
  * CoreFoundation linked by name — no artifact, no Xcode, no header.
  * The shim's four rules live here: one fixed prototype per `objc_msgSend`, no framework header, no
  * object and no struct across `bun:ffi`, and every string arriving as bytes. This file only knows
@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside it as text and
 // is materialised before `cc()` sees it — the device `platform/darwin/opener.ts` uses.
-import dockPart from "./shim/104_dock.c" with { type: "text" };
+import dockPart from "./shim/dock.c" with { type: "text" };
 
 export const dockSource = dockPart;
 

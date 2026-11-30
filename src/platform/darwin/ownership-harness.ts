@@ -152,10 +152,10 @@ export function probeWith(stub: string, parts: string[], main: string, symbol: s
 export const probe = (parts: string[], main: string, symbol: string) =>
 	probeWith(STUB, parts, main, symbol);
 
-export const NETWORK = ["110_network.c", "113_network_serve.c"];
+export const NETWORK = ["network.c", "network_serve.c"];
 export const DOWNLOADS = [
-	"downloads/00_prelude.c",
-	"downloads/10_block.c",
-	"downloads/20_delegate.c",
-	"downloads/30_api.c",
+	"downloads/prelude.c",
+	"downloads/block.c",
+	"downloads/delegate.c",
+	"downloads/api.c",
 ];

@@ -54,7 +54,7 @@ Three code comments still state numbers the docs no longer do. F5 corrected the 
 these because they sit in `src/`:
 
 ```
-src/platform/darwin/shim/50_app.c:72      "0.25 ms" pump interval; measured optimum is 4 ms / 2 ms
+src/platform/darwin/shim/app.c:72      "0.25 ms" pump interval; measured optimum is 4 ms / 2 ms
 src/app-types.ts:94                       same claim
 README.md:57                              "~85 MB" — measured 86.18 MiB compiled, 85.68 signed
 site/app/docs/evidence/page.mdx           cold-start 790.1 ms vs perf.md's 1,322.5 ms
@@ -65,7 +65,7 @@ for how F5 phrased them. Correct each to what was measured. Where the two measur
 evidence page's 790 ms versus perf's 1,322 ms), say which machine and which conditions each one came
 from rather than picking one — a number with no conditions is the defect.
 
-Own: `src/platform/darwin/shim/50_app.c`, `src/app-types.ts`, `README.md`,
+Own: `src/platform/darwin/shim/app.c`, `src/app-types.ts`, `README.md`,
 `site/app/docs/evidence/page.mdx`.
 
 Prove: `bun run site:build`, `bun run check:links`, `bun run check:parity`, and

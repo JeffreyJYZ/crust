@@ -1,7 +1,7 @@
 # crash-reporter lane memory
 
 - **Slice**: `crust:crash-reporter` plugin, the separate guard process, the C fault handler and the record format.
-- **Files**: `src/platform/darwin/shim/111_crash.c` (148), `src/platform/darwin/shim/112_crash_install.c` (96), `src/platform/darwin/crash.ts` (172), `src/platform/darwin/crash-record.ts` (101), `src/runtime-crash-store.ts` (124), `src/runtime-crash-guard.ts` (176), `src/runtime-crash-guard.test.ts` (172), `src/runtime-crash-guard-launch.test.ts` (57), `src/plugins/crash-reporter.ts` (157), `src/plugins/crash-reporter.test.ts` (148).
+- **Files**: `src/platform/darwin/shim/crash.c` (148), `src/platform/darwin/shim/crash_install.c` (96), `src/platform/darwin/crash.ts` (172), `src/platform/darwin/crash-record.ts` (101), `src/runtime-crash-store.ts` (124), `src/runtime-crash-guard.ts` (176), `src/runtime-crash-guard.test.ts` (172), `src/runtime-crash-guard-launch.test.ts` (57), `src/plugins/crash-reporter.ts` (157), `src/plugins/crash-reporter.test.ts` (148).
 - **Measured (Bun 1.4.4, macOS 27 arm64)**: `process.kill(process.pid, "SIGSEGV")` never reaches a handler installed through `sigaction` from `bun:ffi` — the child dies by the default disposition (exit 139, no record), while the identical signal sent from outside the process runs the handler and exits 70.
 - **Consequence**: the guard test raises a real fault instead — a `cc()`-compiled `boom()` that dereferences NULL — which does reach the handler and writes the record.
 - **Measured**: that real fault exits 70 and the record decodes as `{ signal: 11, code: 2, address: "0x0", handler: "SIGSEGV" }` (`code` 2 is `SEGV_ACCERR`).

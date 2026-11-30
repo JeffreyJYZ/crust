@@ -19,7 +19,7 @@ badly a reader is misled, not by edit size.
 > a 0.25 ms slice delivered 186 of 187 ticks (99.5%); 4 ms delivered 82.4%, worse than not pumping
 > at all (184 of 187)
 
-`src/platform/darwin/shim/50_app.c:86,90-91,103`:
+`src/platform/darwin/shim/app.c:86,90-91,103`:
 
 ```c
 if (!app) return CFRunLoopRunInMode(mode, 0.004, 0);
@@ -27,7 +27,7 @@ deadline = ... sel_registerName("dateByAddingTimeInterval:"), 0.004);
 return CFRunLoopRunInMode(mode, 0.002, 0);
 ```
 
-Even the comment above the function (`50_app.c:72`) says "one 0.25 ms slice" while passing `0.004`.
+Even the comment above the function (`app.c:72`) says "one 0.25 ms slice" while passing `0.004`.
 `0.004 s` is 4 ms, `0.002 s` is 2 ms; nothing in the shipped shim passes 0.00025 s. The docs'
 central claim is that 4 ms is worse than not pumping, yet that is the value in the code.
 
@@ -35,7 +35,7 @@ Wrong: both doc pages (or the code regressed after the measurement). The reader 
 is tuned to a value it does not use. `PUMP_INTERVAL_MS = 16` (`src/app-types.ts:95`) is correct; only
 the slice is wrong.
 
-Command: `rg -n '0\.004|0\.002|0\.25' src/platform/darwin/shim/50_app.c`
+Command: `rg -n '0\.004|0\.002|0\.25' src/platform/darwin/shim/app.c`
 
 ## 2. The API reference's `app.on` signature omits four events that exist
 

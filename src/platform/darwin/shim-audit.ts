@@ -12,7 +12,7 @@
 import { FFIType } from "bun:ffi";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import prelude from "./shim/00_audit.c" with { type: "text" };
+import prelude from "./shim/audit.c" with { type: "text" };
 
 /** The single TinyCC define that switches the counters on. */
 export const AUDIT_DEFINE = "-DCRUST_SHIM_AUDIT";
@@ -40,7 +40,7 @@ let requested = false;
 /** A compiled app has no source tree; that and production mode both refuse the flag. */
 export function shimAuditAvailable(): boolean {
 	if (process.env.NODE_ENV === "production") return false;
-	return existsSync(join(import.meta.dir, "shim", "10_prelude.c"));
+	return existsSync(join(import.meta.dir, "shim", "prelude.c"));
 }
 
 /**

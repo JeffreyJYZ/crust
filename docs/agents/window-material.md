@@ -2,7 +2,7 @@
 
 Butter source read at `~/dev/resources/butter-src/src/shim/{darwin.m,windows.c}` (read-only, no build).
 
-- darwin.m:114-123: `NSVisualEffectView`, blend `BehindWindow`=0, state `Active`=1, material `Sidebar`=7, `addSubview:positioned:NSWindowBelow`(-1), `setOpaque:NO`, clear background → `shim/115_window_material.c`; `window-create.ts` adds full-size content mask, transparent titlebar.
+- darwin.m:114-123: `NSVisualEffectView`, blend `BehindWindow`=0, state `Active`=1, material `Sidebar`=7, `addSubview:positioned:NSWindowBelow`(-1), `setOpaque:NO`, clear background → `shim/window_material.c`; `window-create.ts` adds full-size content mask, transparent titlebar.
 - darwin.m:1240,2140: `drawsBackground=NO` is load-bearing — WebKit paints over the effect otherwise → `shim_webview_set_draws_background` in `shim/30_webview.c`.
 - windows.c:2388-2402: DWM attribute 38, `mica`=2/`acrylic`=3/`tabbed`=4; Butter also sends 20 (immersive dark) and silently no-ops on old builds. Crust refuses build < 22621 with `CrustError("not-implemented")` before creating a window, leaves attribute 20 alone, destroys the window on a refused HRESULT.
 

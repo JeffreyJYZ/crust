@@ -1,5 +1,5 @@
 /**
- * The native half of `crust:clipboard` on macOS: `NSPasteboard` over `bun:ffi`, in its own C unit — `shim/90_clipboard.c` for text, `shim/101_clipboard_image.c` for images — because the window shim's parts are assembled in `shim-source.ts` and this one must also compile alone.
+ * The native half of `crust:clipboard` on macOS: `NSPasteboard` over `bun:ffi`, in its own C unit — `shim/clipboard.c` for text, `shim/clipboard_image.c` for images — because the window shim's parts are assembled in `shim-source.ts` and this one must also compile alone.
  * **Nothing but bytes crosses.** A read copies into a caller-sized buffer and reports the full length, so a long pasteboard or a big image is re-read at its exact size instead of being silently truncated; a write encodes UTF-8 or hands over PNG bytes, and every `NSString`/`NSImage`/`NSData` stays in C, because a short ASCII `NSString` is a tagged pointer that cannot survive `bun:ffi`. Nothing is sent on trust: `-generalPasteboard` and every selector are guarded in C, since an uncaught Objective-C exception kills the process with no JavaScript error.
  */
 
@@ -13,8 +13,8 @@ import type { ClipboardAdapter, ClipboardWriteVerdict } from "@/plugins/clipboar
 
 // A compiled binary has no `import.meta.dir`, so the C parts travel inside the
 // binary as text and are materialised before `cc()` sees them.
-import clipboardTextSource from "./shim/90_clipboard.c" with { type: "text" };
-import clipboardImageSource from "./shim/101_clipboard_image.c" with { type: "text" };
+import clipboardTextSource from "./shim/clipboard.c" with { type: "text" };
+import clipboardImageSource from "./shim/clipboard_image.c" with { type: "text" };
 
 /** One unit: the image part carries only `img_*` statics, so the join is safe. */
 const UNIT_SOURCE = `${clipboardTextSource}\n${clipboardImageSource}`;

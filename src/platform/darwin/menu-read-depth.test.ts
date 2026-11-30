@@ -81,7 +81,7 @@ describe("menu_api_read walks every level of the installed bar", () => {
 		const body = auditSource(
 			[
 				STUB,
-				...["98_menu_prelude.c", "98_menu_api.c", "98_menu_read.c"].map((name) =>
+				...["menu_prelude.c", "menu_api.c", "menu_read.c"].map((name) =>
 					readFileSync(join(dir, name), "utf8"),
 				),
 				MAIN,

@@ -1,5 +1,5 @@
 /**
- * The real page unit: `106_accessibility_page.c` must compile through `cc()`, link AppKit and
+ * The real page unit: `accessibility_page.c` must compile through `cc()`, link AppKit and
  * ApplicationServices, and answer honestly with no window up.
  *
  * Nothing here moves focus or raises a dialog: `crust_ax_focus` is only called through the adapter on a
@@ -18,7 +18,7 @@ import {
 } from "@/platform/darwin/accessibility.ts";
 import { cstr } from "@/platform/darwin/objc.ts";
 
-describe("106_accessibility_page.c", () => {
+describe("accessibility_page.c", () => {
 	test("compiles through cc(), links both frameworks, exports the declared symbols", () => {
 		const compiled = accessibilityPageUnit();
 		expect(accessibilityPageUnitStatus()).toEqual({ available: true, reason: "compiled" });

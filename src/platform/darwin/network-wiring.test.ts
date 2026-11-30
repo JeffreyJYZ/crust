@@ -20,7 +20,9 @@ const notDarwin = process.platform !== "darwin";
 describe("the macOS runtime wires the interceptor", () => {
 	test("the runtime passes the window configuration to the network plugin", () => {
 		const runtime = read("../../runtime-plugins.ts");
-		expect(runtime).toContain("darwinNetworkPlugin({ configuration: darwin.webviewConfiguration })");
+		expect(runtime).toContain(
+			"darwinNetworkPlugin({ configuration: darwin.webviewConfiguration })",
+		);
 		expect(runtime).not.toMatch(/^\s*darwinNetworkPlugin\(\),$/m);
 	});
 
@@ -38,17 +40,20 @@ describe("the macOS runtime wires the interceptor", () => {
 		expect(landed.reason).toContain("WKWebViewConfiguration");
 	});
 
-	test.skipIf(notDarwin)("registering twice on the same configuration is a no-op, not an abort", () => {
-		const configuration = webviewConfiguration();
-		expect(configuration).toBeGreaterThan(0);
-		expect(primeNetwork(configuration, NETWORK_SCHEME)).toEqual({
-			ok: true,
-			reason: "registered",
-		});
-		expect(
-			installNetwork(configuration, NETWORK_SCHEME, () => ({ action: "block" })),
-		).toEqual({ ok: true, reason: "registered" });
-	});
+	test.skipIf(notDarwin)(
+		"registering twice on the same configuration is a no-op, not an abort",
+		() => {
+			const configuration = webviewConfiguration();
+			expect(configuration).toBeGreaterThan(0);
+			expect(primeNetwork(configuration, NETWORK_SCHEME)).toEqual({
+				ok: true,
+				reason: "registered",
+			});
+			expect(
+				installNetwork(configuration, NETWORK_SCHEME, () => ({ action: "block" })),
+			).toEqual({ ok: true, reason: "registered" });
+		},
+	);
 
 	test("a null configuration is refused by name", () => {
 		expect(primeNetwork(0, NETWORK_SCHEME).reason).toContain("WKWebViewConfiguration");

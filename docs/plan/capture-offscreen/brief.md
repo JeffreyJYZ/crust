@@ -9,8 +9,8 @@ fullscreen.
 ## What is known before any lane starts
 
 - macOS `window.capture` is `-[WKWebView takeSnapshotWithConfiguration:completionHandler:]`, called from
-  `src/platform/darwin/shim/123_snapshot.c:158`. The unit builds a stack block by hand, one block per
-  in-flight id in `125_snapshot_ids.c`, and the reads live in `124_snapshot_read.c`.
+  `src/platform/darwin/shim/snapshot.c:158`. The unit builds a stack block by hand, one block per
+  in-flight id in `snapshot_ids.c`, and the reads live in `snapshot_read.c`.
 - The seam above it is `src/platform/darwin/snapshot.ts` (promise, request id, timeout) and
   `src/platform/darwin/snapshot-unit.ts` (compiles the three C parts with `cc()`).
 - **Nothing in that path considers window visibility, window ordering, or Spaces.** There is no

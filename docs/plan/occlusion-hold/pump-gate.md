@@ -2,10 +2,10 @@
 
 ## Step 1 — confirmation
 
-Read `src/platform/darwin/shim/50_app.c` and `src/platform/darwin/pump.ts` before any edit.
+Read `src/platform/darwin/shim/app.c` and `src/platform/darwin/pump.ts` before any edit.
 The report is correct: option 1, the `-1` branch genuinely never serviced events.
 
-Quoted from `50_app.c` before the change:
+Quoted from `app.c` before the change:
 
 ```
 88:  static int shim_window_occluded(obj_t win) {
@@ -58,7 +58,7 @@ Reference: **BunKit**, `native/src/runloop.m`, `br_pump()` (read upstream at
 after the first event, and gates only `updateWindows` on "events handled or every 50th idle pump".
 It never lets a quiet app stop the event loop. That is the pattern followed here.
 
-Patch in `50_app.c`:
+Patch in `app.c`:
 
 ```
 157:         int painting = shim_any_window_painting(app);
@@ -129,7 +129,7 @@ The e2e's four arms all ran with `testing.activation: "none"`, reported `not act
 `never fronted` in every arm, left `pids=[]` and removed its scratch tree. `document.hasFocus()`
 read false. The pointer readings are read-only `CGEventGetLocation`, moved only by the human.
 
-No commit, no push, no CI watch. Files changed: `src/platform/darwin/shim/50_app.c`,
+No commit, no push, no CI watch. Files changed: `src/platform/darwin/shim/app.c`,
 `src/platform/darwin/pump.ts`, `src/platform/darwin/pump-pool.test.ts`, and the new
 `src/platform/darwin/pump-event-service.test.ts`, plus this report.
 

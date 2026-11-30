@@ -7,7 +7,7 @@
  *   scripts and the `crust-net` scheme handler; a remote page built from it would receive a bridge
  *   transport on an untrusted origin. `shim_webview_configuration()` alloc-inits a new object on
  *   every call, so `realPorts` asks for a fresh one and never touches `webviewConfiguration()`.
- * - **The capture denial is part of the surface.** `shim/132_browser_ui.c` installs a
+ * - **The capture denial is part of the surface.** `shim/browser_ui.c` installs a
  *   `WKUIDelegate` that denies media capture and refuses every new webview; reusing the app's
  *   capture delegate would clobber the new-window policy, because a webview has exactly one.
  * - **Navigation state is already per webview**, so `state` reuses the navigation unit's reads

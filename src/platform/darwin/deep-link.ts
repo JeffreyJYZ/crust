@@ -1,5 +1,5 @@
 /**
- * The native half of `crust:deep-link` on macOS: an app delegate that answers `application:openURLs:`, plus the argv scan for a launch that never gets an Apple Event. Its own C unit (`shim/95_deeplink.c`), compiled alone like the clipboard's, because a compiled binary has no source tree.
+ * The native half of `crust:deep-link` on macOS: an app delegate that answers `application:openURLs:`, plus the argv scan for a launch that never gets an Apple Event. Its own C unit (`shim/deeplink.c`), compiled alone like the clipboard's, because a compiled binary has no source tree.
  * **A URL crosses only as bytes.** The delegate copies into a static C buffer, `last` reports the full length so a caller re-reads at the exact size, and nothing but an int or a length returns. The delegate is unretained by AppKit, so the C unit keeps the only reference.
  */
 

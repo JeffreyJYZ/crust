@@ -11,7 +11,9 @@ import type { SurfaceStore } from "./browser-surface";
 
 export function readCommands(surfaces: SurfaceStore, port: () => BrowserPorts) {
 	return {
-		async capture(label: string): Promise<(BrowserCapture & { ok: true }) | ReturnType<typeof asFailure>> {
+		async capture(
+			label: string,
+		): Promise<(BrowserCapture & { ok: true }) | ReturnType<typeof asFailure>> {
 			const surface = surfaces.mine(label, port());
 			if ("ok" in surface) return surface;
 			try {
@@ -24,7 +26,10 @@ export function readCommands(surfaces: SurfaceStore, port: () => BrowserPorts) {
 			// A `target=_blank` handoff is a navigation of the surface that asked for it: let no
 			// surface's policy hand a URL it refused to the system opener.
 			if (surfaces.all().some((surface) => !askDecision(surface.web, url))) {
-				return { opened: false, reason: "the surface's navigation policy refused this URL" };
+				return {
+					opened: false,
+					reason: "the surface's navigation policy refused this URL",
+				};
 			}
 			try {
 				const outcome = port().opener(url);

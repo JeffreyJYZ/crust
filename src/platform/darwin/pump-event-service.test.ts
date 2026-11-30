@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const source = readFileSync(join(import.meta.dir, "shim/50_app.c"), "utf8");
+const source = readFileSync(join(import.meta.dir, "shim/app.c"), "utf8");
 const pump = source.split("int shim_pump(")[1] ?? "";
 
 const DEQUEUE = 'sel_registerName("nextEventMatchingMask:untilDate:inMode:dequeue:")';

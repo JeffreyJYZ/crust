@@ -4,7 +4,7 @@ Lane E deliverable for `docs/plan/perf/BRIEF.md`. Worktree `~/dev/worktrees/crus
 `perf/pump`. The cited structure is `docs/reviews/perf/04-parity.md` §1: `PUMP_INTERVAL_MS = 16`
 (`src/app-types.ts:117`) drives a self-rearming timer (`src/platform/darwin/pump.ts`) and every tick
 called `shim_pump`, whose 4 ms `NSDate` deadline, event drain and 2 ms run-loop fallback are in
-`src/platform/darwin/shim/50_app.c`.
+`src/platform/darwin/shim/app.c`.
 
 ## Verdict
 
@@ -60,7 +60,7 @@ from load spikes on this machine, not from a second code path.
 
 ## Changes
 
-1. `src/platform/darwin/shim/50_app.c`: pass a nil deadline to
+1. `src/platform/darwin/shim/app.c`: pass a nil deadline to
    `nextEventMatchingMask:untilDate:inMode:dequeue:` so an empty queue returns immediately, instead of
    creating two `NSDate` objects and waiting 4 ms every tick. `sendEvent:` / `updateWindows` still run
    for real events.

@@ -141,7 +141,7 @@ No Windows or Linux runtime claim appears here.
   names (`keychain.ts:62-71`), so the C-string halves cannot have two names collapse through a
   terminator. The NUL rule does not cover secrets or Windows' `\` — see the two findings above.
 - **Keychain enumeration** — `read`. Darwin builds a service-only attributes query and sizes account
-  buffers from `CFStringGetLength` (`119_keychain_b.c:84-136`); Windows uses `CredEnumerateW` with a
+  buffers from `CFStringGetLength` (`keychain_b.c:84-136`); Windows uses `CredEnumerateW` with a
   NULL filter so `*`/`?` stay literal (`48_keychain.c:168-188`); `splitAccounts` dedups and sorts.
   A missing `list` answers `not-implemented` naming the platform's API, never an empty array
   (`keychain.ts:175-186`). The prior "Windows list is not-implemented" defect is closed.

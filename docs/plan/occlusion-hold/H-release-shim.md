@@ -26,16 +26,16 @@ Verdict: **yes.** A pushed `v*` tag rebuilds every shim from that tag's checked-
 
 `src/platform/darwin/shim-source.ts`:
 
-- `:9` `import app from "./shim/50_app.c" with { type: "text" };` — Bun resolves this text import from the checked-out tag at build time.
+- `:9` `import app from "./shim/app.c" with { type: "text" };` — Bun resolves this text import from the checked-out tag at build time.
 - `:44` `export const shimSource = SHIM_PARTS.join("\n");`
 
 `scripts/release/native-asset.ts`:
 
 - `:27-40` `selectNativeAsset()` reads `dist/native`, requires exactly one contract-named shim, and returns `join(dir, names[0])`. It selects the file just built; it never fetches or copies one from elsewhere.
 
-## 2. Does a `50_app.c` edit reach a new tag's dylib?
+## 2. Does a `app.c` edit reach a new tag's dylib?
 
-**Yes.** The deciding line is `release.yml:148` `run: bun run scripts/build-native.ts --target "${{ matrix.target }}"`, backed by `build-native.ts:90` `await writeFile(sourceFile, sourceFor(plan.platform), "utf8");` and `shim-source.ts:9` `import app from "./shim/50_app.c" with { type: "text" };`. The tag's own C bytes are compiled on the runner, verified for symbols (`build-native.ts:120-127`), selected by contract name (`native-asset.ts:38-40`) and uploaded (`release.yml:184`).
+**Yes.** The deciding line is `release.yml:148` `run: bun run scripts/build-native.ts --target "${{ matrix.target }}"`, backed by `build-native.ts:90` `await writeFile(sourceFile, sourceFor(plan.platform), "utf8");` and `shim-source.ts:9` `import app from "./shim/app.c" with { type: "text" };`. The tag's own C bytes are compiled on the runner, verified for symbols (`build-native.ts:120-127`), selected by contract name (`native-asset.ts:38-40`) and uploaded (`release.yml:184`).
 
 It is **not** "yes only because CI has no `dist/native` cache" — no `actions/cache` step exists in `release.yml` at all, and darwin/linux compile straight to the output path (`build-native.ts:99`), so even a warm runner overwrites a pre-existing artefact. The stale-file class would require the build step to be skipped; it is unconditional for every target, including Windows MSVC legs (`release.yml:118-122`).
 
@@ -59,7 +59,7 @@ No path hands a new crust version an old shim for a released app: new tag → ne
 
 ## 4. Author loop
 
-For someone editing `src/platform/darwin/shim/50_app.c` in a checkout, the one step that clears the stale prebuilt is **`bun run build:native`** (`package.json:60` → `scripts/build-native.ts`), which rewrites `dist/native/<contract name>` from the current source (`:90`, `:100-104`, `:114`). Deleting `dist/native/libcrust-shim-darwin-arm64.dylib` also works, by dropping to the TinyCC path (`shim-loader.ts:113-118`).
+For someone editing `src/platform/darwin/shim/app.c` in a checkout, the one step that clears the stale prebuilt is **`bun run build:native`** (`package.json:60` → `scripts/build-native.ts`), which rewrites `dist/native/<contract name>` from the current source (`:90`, `:100-104`, `:114`). Deleting `dist/native/libcrust-shim-darwin-arm64.dylib` also works, by dropping to the TinyCC path (`shim-loader.ts:113-118`).
 
 No script does this automatically on source edit. `crust build` does not recompile: `native-resolve.ts:70-77` accepts an existing `dist/native` file without checking its age, which is why the local pump fix was never exercised.
 

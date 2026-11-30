@@ -1,5 +1,5 @@
 /**
- * The find C unit: `shim/108_find.c`, compiled at launch by `cc()`. It builds a GLOBAL block
+ * The find C unit: `shim/find.c`, compiled at launch by `cc()`. It builds a GLOBAL block
  * for `-findString:withConfiguration:completionHandler:`, because a block may not cross
  * `bun:ffi`, and reports the one BOOL it carries through a `JSCallback`.
  * `WKFindResult` has `-matchFound` and no count, and `WKFindConfiguration` has no
@@ -15,8 +15,8 @@ import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the
 // binary as text and is materialised before `cc()` sees it.
-import blockPart from "./shim/108_find.c" with { type: "text" };
-import idPart from "./shim/109_find_ids.c" with { type: "text" };
+import blockPart from "./shim/find.c" with { type: "text" };
+import idPart from "./shim/find_ids.c" with { type: "text" };
 import { auditFlags, auditSource, auditSymbols } from "./shim-audit.ts";
 
 const source = auditSource(`${blockPart}\n${idPart}`);

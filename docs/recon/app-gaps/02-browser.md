@@ -33,7 +33,7 @@ once. `window`, `tray` and `shell` all take a native adapter and degrade (`src/p
   `WKWebView` construction at `:76-80` and four edge constraints at `:110-120`. The only other view
   ever attached to the content view is the material's effect view, and it uses the *positioned* form
   `addSubview:positioned:relativeTo:` with `NSWindowBelow` (`-1`) —
-  `src/platform/darwin/shim/115_window_material.c:32-35`. That same call with `NSWindowAbove` (`1`)
+  `src/platform/darwin/shim/window_material.c:32-35`. That same call with `NSWindowAbove` (`1`)
   is the primitive an overlay surface needs, so no new `NSView` class work is required on darwin —
   only a frame setter, which C must own.
 - Windows 1:1 window→controller: `shim_webview_new(hwnd, …)` is called once per window
@@ -52,15 +52,15 @@ once. `window`, `tray` and `shell` all take a native adapter and degrade (`src/p
 - Load state, history and failure events are **per webview**, not per window:
   `crust_nav_install(view)` / `crust_nav_uninstall(view)` with a `listeners` map keyed by the webview
   pointer — `src/platform/darwin/navigation.ts:112-136`, `:49-50`, unit at
-  `src/platform/darwin/navigation-unit.ts:58-60`, `107_navigation.c:160-190`.
+  `src/platform/darwin/navigation-unit.ts:58-60`, `navigation.c:160-190`.
 - The resolver already takes a label and refuses an unknown one rather than falling back
   (`src/platform/darwin/webview-target.ts:39-52`), so the routing seam exists; what it reads is
   `windowLabels()` + `webview(label)` (`WebviewWindows`, `src/platform/darwin/webview-target.ts:15-20`).
 - A view host needs no new class: `shim_new(cls)` exists and is bound
-  (`src/platform/darwin/index.ts:77`, `shim/20_sends.c:61`), and `NSView addSubview:` is already
+  (`src/platform/darwin/index.ts:77`, `shim/sends.c:61`), and `NSView addSubview:` is already
   preflighted (`src/platform/darwin/preflight.ts:81`).
 - A **clean** configuration is free: `shim_webview_configuration()` alloc-inits a new one on every
-  call (`src/platform/darwin/shim/30_webview.c:15-20`), so a surface that must carry no bridge
+  call (`src/platform/darwin/shim/webview.c:15-20`), so a surface that must carry no bridge
   user scripts can simply not use the shared one (`src/platform/darwin/webview-configuration.ts:22-28`).
 
 **Security and identity.**

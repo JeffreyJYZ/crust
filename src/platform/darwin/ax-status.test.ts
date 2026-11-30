@@ -28,7 +28,7 @@ describe("AX element count status", () => {
 	});
 
 	test("the C unit gives AXChildren its own sentinel", () => {
-		const source = readFileSync(join(import.meta.dir, "shim/106_accessibility.c"), "utf8");
+		const source = readFileSync(join(import.meta.dir, "shim/accessibility.c"), "utf8");
 		expect(source).toContain("count = -3;");
 		expect(source).toMatch(/AXChildren[\s\S]{0,240}count = -3;/);
 	});

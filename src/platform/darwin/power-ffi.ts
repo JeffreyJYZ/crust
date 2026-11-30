@@ -1,6 +1,6 @@
 /**
- * The power unit's C boundary: `shim/105_power.c` (battery, idle, assertion) joined with
- * `shim/116_power_events.c` (the sleep and lock notification observers) into one translation unit,
+ * The power unit's C boundary: `shim/power.c` (battery, idle, assertion) joined with
+ * `shim/power_events.c` (the sleep and lock notification observers) into one translation unit,
  * compiled by `cc()` with IOKit, CoreGraphics, Foundation, CoreFoundation and AppKit linked by name —
  * no artifact, no header. AppKit supplies `NSWorkspace`, whose center posts the sleep notification.
  * The shim's four rules hold here: no framework header, no object and no struct across `bun:ffi`,
@@ -15,8 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C units travel inside it as text.
-import powerPart from "./shim/105_power.c" with { type: "text" };
-import eventsPart from "./shim/116_power_events.c" with { type: "text" };
+import powerPart from "./shim/power.c" with { type: "text" };
+import eventsPart from "./shim/power_events.c" with { type: "text" };
 
 /** The two halves as one translation unit; the events half uses the battery half's CFString helper. */
 export const powerSource = [powerPart, eventsPart].join("\n");

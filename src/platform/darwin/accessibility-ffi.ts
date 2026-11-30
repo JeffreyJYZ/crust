@@ -1,5 +1,5 @@
 /**
- * The accessibility unit's C boundary: `shim/106_accessibility.c` compiled by `cc()` with
+ * The accessibility unit's C boundary: `shim/accessibility.c` compiled by `cc()` with
  * ApplicationServices and CoreFoundation linked by name — no artifact, no header.
  * An `AXUIElement` never leaves the C unit: the walk happens there and only a count crosses, because
  * an AX element is an opaque object `bun:ffi` must never hold.
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside it as text.
-import accessibilityPart from "./shim/106_accessibility.c" with { type: "text" };
+import accessibilityPart from "./shim/accessibility.c" with { type: "text" };
 
 export const accessibilitySource = accessibilityPart;
 

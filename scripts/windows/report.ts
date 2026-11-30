@@ -27,7 +27,7 @@ export function hex(value: number | bigint): string {
  * index is a printed number next to its method name rather than something inferred from a crash.
  */
 export async function slotReport(): Promise<void> {
-	const path = join(import.meta.dir, "../../src/platform/windows/shim/10_prelude.c");
+	const path = join(import.meta.dir, "../../src/platform/windows/shim/prelude.c");
 	const text = await Bun.file(path).text();
 	const found = [...text.matchAll(/#define (SHIM_SLOT_\w+) (\d+)/g)];
 	console.log(`stage     slots ${found.map((match) => `${match[1]}=${match[2]}`).join(" ")}`);

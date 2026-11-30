@@ -52,8 +52,8 @@ here except where the fix created a new mismatch or the same file drifted again.
   `width`/`height` "are what `setBounds` last set". `setBounds` takes window points and passes them
   through unchanged (`src/plugins/browser-args.ts:42-75`, `src/platform/darwin/browser-ports.ts:80-81`,
   both `read`); the PNG's dimensions come from `pixelsWide`/`pixelsHigh`
-  (`src/platform/darwin/shim/123_snapshot.c:111-112`, `read`) with `scale = pixels / frame width`
-  (`:154`, `read`) and are returned verbatim (`src/platform/darwin/shim/124_snapshot_read.c:7`, `read`).
+  (`src/platform/darwin/shim/snapshot.c:111-112`, `read`) with `scale = pixels / frame width`
+  (`:154`, `read`) and are returned verbatim (`src/platform/darwin/shim/snapshot_read.c:7`, `read`).
   On a Retina display a 480×640 bound therefore reports 960×1280. `site/public/SKILL.md:358` (`read`)
   already states "page pixels" correctly.
 - reachable by: An app author sizes an `<img>` or canvas from `capture.width` expecting the rectangle

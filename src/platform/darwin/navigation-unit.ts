@@ -1,6 +1,6 @@
 /**
- * The navigation C unit: `shim/107_navigation.c` (the runtime `WKNavigationDelegate` and its
- * sink) joined with `shim/109_navigation_state.c` (the state reads, the history sends and the
+ * The navigation C unit: `shim/navigation.c` (the runtime `WKNavigationDelegate` and its
+ * sink) joined with `shim/navigation_state.c` (the state reads, the history sends and the
  * webview lookup) into one translation unit, exactly as `opener.ts` joins its two halves —
  * the second part uses the first's `nav_has`, `nav_copy` and `nav_error`.
  * Compiled at launch by `cc()`, so there is no native artifact and no Xcode. Every export
@@ -15,10 +15,10 @@ import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C units travel inside the
 // binary as text and are materialised before `cc()` sees them.
-import delegatePart from "./shim/107_navigation.c" with { type: "text" };
-import installPart from "./shim/107_navigation_install.c" with { type: "text" };
-import policyPart from "./shim/110_navigation_policy.c" with { type: "text" };
-import statePart from "./shim/109_navigation_state.c" with { type: "text" };
+import delegatePart from "./shim/navigation.c" with { type: "text" };
+import installPart from "./shim/navigation_install.c" with { type: "text" };
+import policyPart from "./shim/navigation_policy.c" with { type: "text" };
+import statePart from "./shim/navigation_state.c" with { type: "text" };
 
 /** The four halves as one translation unit; the policy IMP needs the delegate's helpers. */
 export const navigationSource = [delegatePart, policyPart, statePart, installPart].join("\n");

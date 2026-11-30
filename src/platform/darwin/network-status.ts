@@ -1,6 +1,6 @@
 /**
  * The macOS half of `crust:network`'s connectivity pair: `SCNetworkReachability` over `bun:ffi`
- * (`network-status-ffi.ts` compiles `shim/120_network_status.c`).
+ * (`network-status-ffi.ts` compiles `shim/network_status.c`).
  *
  * **Why reachability and not `NWPathMonitor`.** `NWPathMonitor` is the modern API, but it needs a
  * `nw_path_monitor_t` object kept alive across threads and a block per update; reachability answers

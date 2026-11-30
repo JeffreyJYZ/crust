@@ -12,7 +12,7 @@ const read = (file: string): string => readFileSync(join(import.meta.dir, file),
 
 describe("the darwin pump's autorelease pool", () => {
 	test("a pool is created at entry and drained after the tick, on every path", () => {
-		const source = read("shim/50_app.c");
+		const source = read("shim/app.c");
 		const pump = source.slice(source.indexOf("int shim_pump("));
 		const created = pump.indexOf("shim_pool_new()");
 		const drained = pump.lastIndexOf("shim_pool_drain(pool)");
@@ -26,7 +26,7 @@ describe("the darwin pump's autorelease pool", () => {
 	});
 
 	test("an empty queue does not wait on an NSDate deadline", () => {
-		const pump = read("shim/50_app.c").split("int shim_pump(")[1] ?? "";
+		const pump = read("shim/app.c").split("int shim_pump(")[1] ?? "";
 		// A nil date makes nextEventMatchingMask: return at once; the 4 ms deadline held the JS
 		// thread 6.84 ms per tick in the measured baseline, for only 1.7% process CPU.
 		expect(pump).not.toContain('sel_registerName("dateByAddingTimeInterval:")');
@@ -37,7 +37,7 @@ describe("the darwin pump's autorelease pool", () => {
 	});
 
 	test("occluded windows slow the cadence but still report -1", () => {
-		const source = read("shim/50_app.c");
+		const source = read("shim/app.c");
 		const pump = source.split("int shim_pump(")[1] ?? "";
 		expect(source).toContain('sel_registerName("occlusionState")');
 		expect(source).toContain("state & 2LL");

@@ -1,7 +1,7 @@
 # Hunt 20 — app lifecycle
 
 ## HIGH — `before-quit` and `will-quit` never run on the normal quit path
-- where: `src/app.ts:167-172`, `src/platform/darwin/platform.ts:166-185`, `src/platform/darwin/shim/117_lifecycle.c:35-45`, `src/runtime-process.ts:12-17`
+- where: `src/app.ts:167-172`, `src/platform/darwin/platform.ts:166-185`, `src/platform/darwin/shim/lifecycle.c:35-45`, `src/runtime-process.ts:12-17`
 - mechanism: (read) The all-windows-closed watch calls `platform.quit()` directly. Darwin `quit()` first calls `lifecycle().immediate()`, which sets `terminating = 1`; `-terminate:` then takes the `NSTerminateNow` branch that never records `BEFORE_QUIT` (C lines 39-45), and `process.exit(0)` at platform.ts:185 kills the process before the 250 ms lifecycle tick can drain any `WILL_QUIT` bit. SIGINT/SIGTERM call `process.exit(0)` with no event at all. Only an AppKit-initiated quit (⌘Q) records `before-quit` and defers, so the documented `await saveDraft()` in `before-quit` and the "last write" in `will-quit` are skipped on the path virtually every app uses to quit.
 - reachable by: (read) Default template has `app.on("window-all-closed", …)`; closing the last window triggers the watch → `platform.quit()` → immediate terminate → exit. Docs promise the opposite at `site/app/docs/guides/lifecycle/page.mdx:36-42`.
 - smallest fix: Emit `before-quit` and `will-quit` through the same `emit()` path before `platform.quit()` in the all-closed handler, with a guard so a native-deferred `before-quit` is not delivered twice; route SIGINT/SIGTERM through that path too (or at least give it a bounded drain).
