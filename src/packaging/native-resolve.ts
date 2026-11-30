@@ -21,6 +21,7 @@ import {
 } from "./native-cache.ts";
 import { nativeCacheMetaPath, nativeCachePath, shimLibraryName } from "./native.ts";
 import { CLI_VERSION, projectCrustPin } from "./native-pin.ts";
+import { assertFreshDistNative } from "./native-stale.ts";
 
 export interface ResolveNativeDeps {
 	projectDir: string;
@@ -34,6 +35,8 @@ export interface ResolveNativeDeps {
 	cacheRoot?: string;
 	/** One line naming a fetch failure; silent by default. */
 	print?: (line: string) => void;
+	/** Overridable so a staleness test uses a temp source tree, never the real shim sources. */
+	shimSourceDir?: string;
 }
 
 export type NativeSource = "dist" | "cached" | "fetched" | "none";
@@ -69,6 +72,13 @@ export async function resolveNativeLibrary(deps: ResolveNativeDeps): Promise<Nat
 	const pin = await projectCrustPin(deps.projectDir, deps.version ?? CLI_VERSION);
 	const dist = join(deps.outDir, "native", name);
 	if (await isFile(dist)) {
+		// The developer override is the only artefact that can predate the checkout's shim
+		// sources. Refuse it before an app is bundled with a library built from older C.
+		await assertFreshDistNative({
+			artefact: dist,
+			...(deps.shimSourceDir === undefined ? {} : { sourceDir: deps.shimSourceDir }),
+			...(deps.print === undefined ? {} : { print: deps.print }),
+		});
 		const note = pin.kind === "link" ? " (link: checkout, no release to fetch)" : "";
 		return {
 			path: dist,

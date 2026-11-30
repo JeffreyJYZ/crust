@@ -21,6 +21,12 @@ checkout there is no artefact, so `crust dev` may compile the shim with TinyCC o
 that fallback is why developing needs no SDK and no per-arch build step. App code is unchanged
 either way: the library exports the same symbols the FFI declarations already name.
 
+A `crust build` that would bundle a `dist/native` shim older than the shim C sources refuses with
+`StaleNativeError`, naming the artefact, the newer source and the fix, `bun run build:native`. A
+warning would scroll past and let a live test measure the old library, so the refusal is hard. The
+versioned `~/.cache/crust/native/<tag>` entry is never refused. Set `CRUST_ALLOW_STALE_NATIVE=1` to
+downgrade the refusal to one warning line and proceed.
+
 ## Quickstart
 
 ```sh

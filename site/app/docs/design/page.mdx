@@ -27,6 +27,11 @@ naming its path, never a silent fall back — a broken shipped artefact must be 
 lesson of a green tree and a broken package. The `allow-unsigned-executable-memory` entitlement is
 added only when the app will compile at launch; a bundled library does not need it.
 
+That loudness extends to staleness in the checkout: a `dist/native` artefact older than the shim
+sources is refused at build time with `StaleNativeError`, which names `bun run build:native` as the
+fix. `CRUST_ALLOW_STALE_NATIVE=1` downgrades it to one warning. A versioned cache entry is correct
+for its tag and is never compared.
+
 The cost is not why this changed. That compile measures about 99 ms cold and 21 ms warm, and the
 loader comment puts `cc()` at 3–20 ms. The TinyCC-vs-clang probe (PR #114) built the same source
 four ways — TinyCC, `clang -O2`, `clang -O0` and a second `clang -O2` as a noise control — loaded
