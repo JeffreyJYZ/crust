@@ -69,22 +69,36 @@ function cleanup(root: string, ...libraries: (LoadedLibrary | undefined)[]): voi
 
 // Probing must RUN the tool. `Bun.which` alone finds Windows app aliases and
 // broken shims that cannot start, which earlier read as `exitCode === null`
-// with empty stderr. Only a clean `--version` makes a candidate a driver.
-// Runtime details go to the log; the skip name stays static so check-skips can
-// allowlist it exactly (no wildcards in that file).
-function probeDriver(): { driver?: "cl" | "clang"; dead: string[]; details: string[] } {
+// with empty stderr. `cl` has no `--version`: `/Bv` is its version report, and
+// it always ends with D8003 (no source filename), so exit 2 still proves the
+// compiler ran. `clang --version` exits 0. Keep the resolved path: the compile
+// must launch the exact binary the probe ran, not a bare name Windows may
+// resolve to a different shim. Runtime details go to the log; the skip name
+// stays static so check-skips can allowlist it exactly (no wildcards there).
+interface DriverProbe {
+	driver?: "cl" | "clang";
+	path?: string;
+	dead: string[];
+	details: string[];
+}
+
+function probeDriver(): DriverProbe {
 	const dead: string[] = [];
 	const details: string[] = [];
 	for (const name of ["cl", "clang"] as const) {
 		const path = Bun.which(name);
 		if (path === null || path === undefined) continue;
-		const result = Bun.spawnSync([path, "--version"], { stdout: "pipe", stderr: "pipe" });
-		const stdout = result.stdout.toString().trim();
-		if (result.exitCode === 0 && stdout !== "") return { driver: name, dead, details };
+		const args = name === "cl" ? ["/Bv"] : ["--version"];
+		const result = Bun.spawnSync([path, ...args], { stdout: "pipe", stderr: "pipe" });
+		const output = `${result.stdout.toString()}\n${result.stderr.toString()}`.trim();
+		const ran =
+			name === "cl"
+				? result.exitCode !== null &&
+					output.includes("Microsoft (R) C/C++ Optimizing Compiler Version")
+				: result.exitCode === 0 && output !== "";
+		if (ran) return { driver: name, path, dead, details };
 		dead.push(name);
-		details.push(
-			`${name}: exit ${String(result.exitCode)}, stderr ${JSON.stringify(result.stderr.toString().trim())}`,
-		);
+		details.push(`${name}: exit ${String(result.exitCode)}, output ${JSON.stringify(output)}`);
 	}
 	return { dead, details };
 }
@@ -104,7 +118,7 @@ const PE_TEST =
 test.skipIf(skipReason !== undefined)(PE_TEST, () => {
 	if (driver === undefined)
 		throw new Error(
-			`crust: no runnable compiler for the Windows shim proof — cl and clang both failed the --version probe (${DRIVER_PROBE.details.join("; ")})`,
+			`crust: no runnable compiler for the Windows shim proof — cl and clang both failed the compiler probe (${DRIVER_PROBE.details.join("; ")})`,
 		);
 	const root = mkdtempSync(join(tmpdir(), "crust-winshim-"));
 	let opened: LoadedLibrary | undefined;
@@ -119,8 +133,12 @@ test.skipIf(skipReason !== undefined)(PE_TEST, () => {
 		const stubs = BOUND.map((item) => `int ${item}(void) { return 0; }\n`).join("");
 		writeFileSync(source, `${stubs}int ${PROBE}(void) { return 42; }\n`);
 		writeFileSync(def, windowsDefFile([...BOUND, PROBE]));
-		// The shipping invocation verbatim, with the def it actually links.
+		// The shipping flags verbatim, with the def it actually links. argv[0]
+		// is the path the probe proved runnable: a bare Windows name can resolve
+		// to a different shim than `Bun.which` returned.
 		const command = windowsCompileCommand(dll, source, def, driver ?? "cl");
+		const resolved = DRIVER_PROBE.path;
+		if (resolved !== undefined) command[0] = resolved;
 		const built = Bun.spawnSync(command, { stdout: "ignore", stderr: "pipe" });
 		if (built.exitCode === null)
 			throw new Error(`${command[0]} could not start: ${built.stderr.toString()}`);
