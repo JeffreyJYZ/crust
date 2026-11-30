@@ -4,6 +4,12 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [Unreleased]
+
+### Fixed
+
+- **A stale `dist/native` shim can no longer be bundled without a word.** After a shim C edit, `crust build` compared the newest shim source against the artefact and silently shipped yesterday's dylib, so a live test measured the old behaviour. It now refuses with `StaleNativeError`, naming the artefact, the newer source and `bun run build:native`; `CRUST_ALLOW_STALE_NATIVE=1` downgrades the refusal to one warning. Versioned `~/.cache/crust/native/<tag>` entries are never compared, so a normal user is unaffected.
+
 ## [0.2.29] — 2026-11-30
 
 ### Added

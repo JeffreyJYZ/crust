@@ -15,7 +15,10 @@ export function fixture(pin = `github:JeffreyJYZ/crust#${TAG}`) {
 	const projectDir = join(dir, "project");
 	const outDir = join(projectDir, "dist");
 	const cacheRoot = join(dir, "cache");
+	/** Empty by default: resolution-order tests must not depend on real shim-source mtimes. */
+	const shimSourceDir = join(dir, "shim-sources");
 	mkdirSync(outDir, { recursive: true });
+	mkdirSync(shimSourceDir, { recursive: true });
 	writeFileSync(
 		join(projectDir, "package.json"),
 		JSON.stringify({ devDependencies: { crust: pin } }),
@@ -25,6 +28,7 @@ export function fixture(pin = `github:JeffreyJYZ/crust#${TAG}`) {
 		projectDir,
 		outDir,
 		cacheRoot,
+		shimSourceDir,
 		cacheDir: join(dir, "cache", "crust", "native", TAG),
 		cleanup: () => rmSync(dir, { recursive: true, force: true }),
 		resolve: (fetcher: NativeFetcher, print?: (line: string) => void) =>
@@ -32,6 +36,7 @@ export function fixture(pin = `github:JeffreyJYZ/crust#${TAG}`) {
 				projectDir,
 				outDir,
 				cacheRoot,
+				shimSourceDir,
 				platform: "darwin",
 				arch: "arm64",
 				version: "0.2.25",
