@@ -120,3 +120,12 @@ No `#include` edits were needed — the parts carry no includes. The build also 
 | `bun fmt --check src/platform/darwin` | PASS — all 186 files formatted |
 
 `bun run build:native` also passed twice (87 declared symbols, 0 missing) and is the source of the byte-diff above. CHANGELOG untouched. No commit, no push, no CI watch.
+
+## Follow-ups
+
+- `src/cli/assets.ts:83` illustrated embedded-path trimming with `darwin/shim/10_prelude.c`. The example is now `darwin/shim/<name>.c`, so a future part rename cannot stale it.
+- `docs/reviews/resize/AUDIT.md:112` cited `10_prelude.c:168-178` for `shim_pump`; that range is `shim_com_init` and the `MSG` typedef. The function is at `10_prelude.c:185-195` (read directly from the Windows shim), and the citation now says so.
+
+## Windows stays numbered
+
+This rename applied to `src/platform/darwin/shim/` only. `src/platform/windows/shim/` keeps every numeric prefix (`10_prelude.c`, `42_webview.c`, …) and `src/platform/windows/shim-source.ts:11,131` still imports and lists those exact names. `git diff --numstat -- src/platform/windows` is empty. Do not "fix" Windows.
