@@ -121,6 +121,10 @@ security: {
 - **The grant belongs to the window label bound to the token when its document was served.** A page
   writing `"window": "admin"` in its own invoke body can address that window but cannot hold its
   grants.
+- **A runtime `window.create` target must be declared first** — a key in `grants` or a `windows[]`
+  entry — and its grants must be a subset of the caller's: an undeclared label answers
+  `undeclared-window`, one with broader grants answers `unauthorized-label`, both before any document
+  token exists.
 - This is authorisation, not a sandbox. A label holding `fs:*` reaches every path `fs` can.
 
 `fs.scope` (absolute prefixes), `shell.allow` (program allowlist), `shell.cwdRoot`, `updater.pubkey`
