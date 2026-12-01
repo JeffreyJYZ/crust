@@ -4,6 +4,26 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.32] — 2026-12-01
+
+### Fixed
+
+- **A page can no longer name the label its window is minted for.** `window.create` read the process seed, wrote the page-supplied `label` into the child document URL and appended the seed. A child window is a top-level navigation with no `Origin`, so the bridge minted a document token bound to that label and granted capability authority from the binding: a page with a narrow grant could open a window with a wider one, and a child page could repeat it. Creation now goes through a policy the bridge injects into `window.create` only. A permitted child receives a freshly minted non-seeding token bound to the validated label, and the seed stays on the host path that opens configured windows at startup.
+
+- **A page-supplied `url` can no longer carry a token off-origin.** The scheme and origin checks ran on the raw string, so a leading space, tab, NUL or CRLF made an external URL read as relative and the token was appended to it. The URL is normalised and refused when it resolves off-origin, with a test per character.
+
+- **`shell.kill()` escalates.** It called `child.kill()` once, so a child that ignored `SIGTERM` survived and held its registry slot. It now sends `SIGTERM`, waits a grace period, then `SIGKILL`, the shape the sidecar path already used.
+
+- **`shell.output()` settles when a descendant holds the pipe.** It awaited both readers after the child exited, and a background descendant inheriting stdout or stderr kept the pipe open, so the promise never resolved. It now settles on a no-progress window — every chunk restarts it, both EOFs release it — and flushes a trailing partial line that was previously dropped.
+
+- **Spawned children no longer inherit `CRUST_BRIDGE_TOKEN`.** The shell and sidecar spawn sites passed the whole environment, and both return child output to the page. `childEnv()` copies it, applies the plan overlay and deletes the variable, without mutating `process.env`.
+
+- **Download history is bounded, and cancelled partials are removed.** Every download was kept for the life of the process and `list()` returned the whole map; a cancelled or failed download also left its partial file on disk. The map now keeps at most `MAX_FINISHED_DOWNLOADS` settled rows, oldest first, never evicting an in-flight row. Only a cancelled or failed partial is deleted — a completed file is the thing the user asked for.
+
+### Changed
+
+- **`window.create` refuses an undeclared or over-broad label.** The target must be declared in `security.grants` or `windows[]`, and its grants must be a subset of the caller's. An undeclared label answers `undeclared-window`; one the caller could not hold answers `unauthorized-label`. Both are refused before a token exists, so a create that used to open a window with a label no config declared now rejects. `examples/multi-window` and the window guide were updated for this.
+
 ## [0.2.31] — 2026-12-01
 
 First published release of the changes below. `0.2.30` was tagged and never published: its
