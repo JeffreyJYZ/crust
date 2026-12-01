@@ -107,8 +107,43 @@ jobs:
             # floating canary; a future canary can be pinned by revision once it actually
             # buys the documented 85.27 -> 53.10 MiB.
             - uses: oven-sh/setup-bun@v2
+              if: matrix.target != 'bun-windows-arm64'
               with:
                   bun-version: 1.4.4
+
+            # The arm64 leg is the one leg that installs Bun by URL rather than by version,
+            # and the reason is measured, not theoretical. `setup-bun@v2` DOES support native
+            # Windows arm64 — it maps `RUNNER_ARCH=ARM64` to `bun-windows-aarch64.zip` for
+            # Bun >= 1.3.10 (`src/utils.ts` `getArchitecture`), and this repo's own cache key
+            # proves it picked that zip (`bun-xkUuKam78IJZnymCpIJthMZ/HBk=` is the sha1 of
+            # that URL). What failed in run 46619712637 was the restore of that cached
+            # executable: `Cache restored successfully` at 09:46:05.512, then
+            # `Unable to locate executable file: C:\Users\runneradmin\.bun\bin\bun.exe` at
+            # 09:46:05.516. The same cache entry ran this leg green on 2026-11-29 and 11-30,
+            # when the workspace was `C:\a\crust\crust`; on 2026-12-01 it was
+            # `D:\a\crust\crust`, and the archive holds the absolute member it was saved
+            # with. A URL pin skips version resolution AND the cache path entirely
+            # (`isCacheEnabled` returns false for a custom URL), so this leg cannot be
+            # poisoned by an entry written on a different drive again.
+            - name: install Bun from the pinned arm64 zip
+              if: matrix.target == 'bun-windows-arm64'
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.4.4
+                  bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-windows-aarch64.zip
+                  no-cache: true
+
+            # A URL pin is a version pin in disguise: it names 1.4.4 inside the path, so a
+            # future bump that edits only `bun-version` would leave this leg on the old
+            # binary. Assert the bytes the toolchain claims to be, here, where the failure
+            # is still named `bun`.
+            - name: prove bun is the pinned version
+              if: matrix.target == 'bun-windows-arm64'
+              shell: pwsh
+              run: |
+                  $version = (bun --version).Trim()
+                  if ($version -ne "1.4.4") { throw "bun $version, expected 1.4.4" }
+                  Write-Host "bun $version"
 
             - run: bun install --frozen-lockfile
 

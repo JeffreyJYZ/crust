@@ -44,9 +44,19 @@ jobs:
 
             # Same pin as release.yml's build leg: the runtime shim must be compiled by
             # the toolchain that produced the shipped binary, not a floating current Bun.
-            - uses: oven-sh/setup-bun@v2
+            # Installed by explicit URL with `no-cache: true` for the same measured reason
+            # as that leg: a cache hit restores an archive whose member names carry the
+            # drive the entry was saved under, so a run whose workspace moves from `C:\`
+            # to `D:\` gets `Cache restored successfully` followed by
+            # `Unable to locate executable file: C:\Users\runneradmin\.bun\bin\bun.exe`
+            # (this workflow, v0.2.30, job 142545931331). A custom URL also disables
+            # version resolution, so the artefact is named here instead of derived.
+            - name: install Bun from the pinned arm64 zip
+              uses: oven-sh/setup-bun@v2
               with:
                   bun-version: 1.4.4
+                  bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-windows-aarch64.zip
+                  no-cache: true
 
             - name: assert the runner is really arm64
               shell: pwsh
@@ -56,7 +66,11 @@ jobs:
                   if ($arch -ne 'ARM64') {
                     throw "this job must run on windows-11-arm, but the runner reports $arch"
                   }
-                  bun --version
+                  # The URL pin names 1.4.4 inside its path, so a `bun-version` bump alone
+                  # would leave this proof on the old toolchain and still look green.
+                  $version = (bun --version).Trim()
+                  Write-Host "bun $version"
+                  if ($version -ne '1.4.4') { throw "bun $version, expected 1.4.4" }
 
             - run: bun install --frozen-lockfile
 
