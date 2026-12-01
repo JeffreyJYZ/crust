@@ -4,9 +4,13 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
-## [Unreleased]
+## [0.2.30] — 2026-12-01
 
 ### Fixed
+
+- **Quit works with no window open.** With every window closed, the Dock icon did not activate, Dock Quit did not quit, the menu bar's Quit did not quit and Cmd+Q did not quit. `applicationShouldTerminate:` answered `NSTerminateLater`, and AppKit answers that by spinning a nested run loop while it waits for a reply — but the reply was owed by a JS watcher polling on a 250 ms timer, which cannot tick inside the loop AppKit just entered. Deferring to a callback driven by the loop you just blocked is a deadlock, so the delegate now cancels the terminate, records the bit, and JS drives `app.quit()`: `before-quit` and `will-quit` listeners still run first, then the second `-terminate:` answers `NSTerminateNow`.
+
+- **A Dock click with no window opens one.** `reopen` used to record a bit that nothing handled. The runtime now creates a missing window by default, and an app listener still overrides it.
 
 - **A stale `dist/native` shim can no longer be bundled without a word.** After a shim C edit, `crust build` compared the newest shim source against the artefact and silently shipped yesterday's dylib, so a live test measured the old behaviour. It now refuses with `StaleNativeError`, naming the artefact, the newer source and `bun run build:native`; `CRUST_ALLOW_STALE_NATIVE=1` downgrades the refusal to one warning. Versioned `~/.cache/crust/native/<tag>` entries are never compared, so a normal user is unaffected.
 
