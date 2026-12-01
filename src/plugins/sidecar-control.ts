@@ -6,6 +6,7 @@
 import { existsSync } from "node:fs";
 
 import { trackChild } from "../child-reap.ts";
+import { childEnv } from "./child-env";
 import { makeControlCommands, type LiveSidecar } from "./sidecar-commands";
 import { resolveSidecar } from "./sidecar-locate";
 import { bunSpawn, KILL_GRACE_MS, streamText } from "./sidecar-process";
@@ -67,7 +68,7 @@ export function makeSidecarCommands(config: {
 		}
 		let child: SidecarChild;
 		try {
-			child = spawnChild([target, ...argv], { env: process.env as Record<string, string> });
+			child = spawnChild([target, ...argv], { env: childEnv() });
 		} catch (error) {
 			return {
 				ok: false,
