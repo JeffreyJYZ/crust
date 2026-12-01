@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { createRunner, type Run } from "../bridge/server/invoke.ts";
 import type { CommandHandler, PluginContext } from "../plugins/define.ts";
 import { countWrites, requestedBytes } from "./alloc.ts";
+import { baselineSource } from "./baseline-source.ts";
 import { perfCollector } from "./collector.ts";
 
 const N = 10_000;
@@ -43,20 +44,7 @@ interface Row {
 
 async function baseline(): Promise<typeof createRunner> {
 	const source = await Bun.file(join(import.meta.dir, "../bridge/server/invoke.ts")).text();
-	const stripped = source
-		.split("\n")
-		.filter((line) => !line.includes("// perf-hook"))
-		.join("\n")
-		.replaceAll('from "../../plugins/define"', 'from "@/plugins/define"')
-		.replaceAll('from "../errors"', 'from "@/bridge/errors"')
-		.replaceAll('from "./actions.ts"', 'from "@/bridge/server/actions.ts"')
-		.replaceAll('from "./body.ts"', 'from "@/bridge/server/body.ts"')
-		.replaceAll('from "./capabilities.ts"', 'from "@/bridge/server/capabilities.ts"')
-		.replaceAll(
-			'from "./window-create-policy.ts"',
-			'from "@/bridge/server/window-create-policy.ts"',
-		)
-		.replaceAll('from "./invoke-request.ts"', 'from "@/bridge/server/invoke-request.ts"');
+	const stripped = baselineSource(source);
 	if (stripped.includes("perfCollector"))
 		throw new Error("baseline still carries instrumentation");
 	await Bun.write(BASELINE, stripped);
