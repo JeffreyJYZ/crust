@@ -4,7 +4,10 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
-## [0.2.30] — 2026-12-01
+## [0.2.31] — 2026-12-01
+
+First published release of the changes below. `0.2.30` was tagged and never published: its
+Windows arm64 build leg failed before any crust code ran, so nothing in it reached users.
 
 ### Fixed
 
@@ -13,6 +16,13 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 - **A Dock click with no window opens one.** `reopen` used to record a bit that nothing handled. The runtime now creates a missing window by default, and an app listener still overrides it.
 
 - **A stale `dist/native` shim can no longer be bundled without a word.** After a shim C edit, `crust build` compared the newest shim source against the artefact and silently shipped yesterday's dylib, so a live test measured the old behaviour. It now refuses with `StaleNativeError`, naming the artefact, the newer source and `bun run build:native`; `CRUST_ALLOW_STALE_NATIVE=1` downgrades the refusal to one warning. Versioned `~/.cache/crust/native/<tag>` entries are never compared, so a normal user is unaffected.
+
+- **The Windows arm64 release binary is published again.** The arm64 runner's workspace moved from `C:` to `D:`, and the Bun setup action restored a cache entry whose absolute paths no longer existed — then treated that hit as fatal instead of downloading. Both arm64 workflows now install Bun from the pinned aarch64 archive with the cache disabled, and assert the version afterwards.
+
+## [0.2.30] — 2026-12-01
+
+Tagged, never published. The Windows arm64 build leg failed in the Bun setup action before any crust
+code ran, so the release stayed a draft and nothing here reached users; the entries moved to `0.2.31`.
 
 ## [0.2.29] — 2026-11-30
 
