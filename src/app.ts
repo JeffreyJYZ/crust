@@ -10,13 +10,7 @@ import type { BridgeTarget } from "@/bridge/server.ts";
 import { type CrustConfig, loadConfig } from "@/config";
 import { frameQuitListener, quitAfterSaving } from "./app-frames.ts";
 import { type AppInfo, appInfo } from "./app-info.ts";
-import {
-	installLaunchDeepLink,
-	loadPlatform,
-	mountable,
-	openWindows,
-	watchLifecycle,
-} from "./app-loop.ts";
+import { installLaunchDeepLink, loadPlatform, mountable, openWindows } from "./app-loop.ts";
 import { emitGuarded } from "./app-watch.ts";
 import {
 	APP_NAMESPACE,
@@ -29,7 +23,7 @@ import {
 } from "./app-types.ts";
 import { invokeCommand, type PluginDefinition } from "./plugins/define.ts";
 import { frameMemory } from "./plugins/window-frame-memory.ts";
-import { watchAllClosed } from "./app-window-watch.ts";
+import { installLifecycleWatches } from "./app-watches.ts";
 
 export type { AppInfo } from "./app-info.ts";
 export * from "./app-types.ts";
@@ -165,17 +159,15 @@ export class App {
 			await emitGuarded(this.#listeners, "ready");
 			logAppReady(platform);
 			platform.pump(PUMP_INTERVAL_MS);
-			const lifecycle = platform.lifecycle?.();
-			const lifecycleCheck = lifecycle
-				? watchLifecycle(this.#listeners, lifecycle)
-				: undefined;
-			let windowCheck: ReturnType<typeof setInterval> | undefined;
-			if (this.#listeners.get("window-all-closed")?.size) {
-				windowCheck = watchAllClosed(this.#listeners, config, platform, () =>
-					this.#quitter.begin("window-all-closed"),
-				);
-			}
-			this.#quitter.timers(windowCheck, lifecycleCheck);
+			installLifecycleWatches(
+				this.#listeners,
+				platform,
+				config,
+				this.#quitter,
+				this.#bridge,
+				frameMemory(),
+				() => this.quit(),
+			);
 		} catch (error) {
 			// A failure here must not leave windows behind; `quit()` would exit(0) and hide the error.
 			closeConfiguredWindows(platform, config);

@@ -15,6 +15,7 @@ import {
 	unsupportedLifecycle,
 } from "@/app-types.ts";
 import { watchLifecycle } from "@/app-loop.ts";
+import { emitGuarded } from "@/app-watch.ts";
 import type { CrustConfig } from "@/config";
 
 const CONFIG: CrustConfig = {
@@ -70,6 +71,43 @@ describe("watchLifecycle", () => {
 		console.warn = warn;
 
 		expect(settled).toBe(1);
+		expect(warned.some((line) => line.includes("before-quit listener threw"))).toBe(true);
+	});
+
+	test("a native before-quit drives the app quit even with no listener", async () => {
+		const map = listeners();
+		let quits = 0;
+		const source: LifecycleSource = {
+			take: (() => {
+				let drained = false;
+				return () => {
+					if (drained) return [];
+					drained = true;
+					return ["before-quit"] as AppEvent[];
+				};
+			})(),
+		};
+		const handle = watchLifecycle(map, source, 10, () => void quits++);
+		await waitFor(() => (quits >= 1 ? quits : null), 2000, "native quit without a listener");
+		clearInterval(handle);
+
+		expect(quits).toBe(1);
+	});
+
+	test("a throwing before-quit listener is named without blocking the app quit", async () => {
+		const map = listeners();
+		const warned: string[] = [];
+		const warn = console.warn;
+		console.warn = (message: string) => void warned.push(message);
+		const source: LifecycleSource = { take: () => [] };
+		listen(map, "before-quit", () => {
+			throw new Error("listener blew up");
+		});
+		const handle = watchLifecycle(map, source, 10);
+		await emitGuarded(map, "before-quit");
+		clearInterval(handle);
+		console.warn = warn;
+
 		expect(warned.some((line) => line.includes("before-quit listener threw"))).toBe(true);
 	});
 

@@ -95,3 +95,23 @@ export async function openWindows(
 	}
 	memory?.observe();
 }
+
+/**
+ * The reopen default: bring back the configured windows that are gone. A Dock click on an app with
+ * no window records a `reopen` bit; without this it would reach the app and change nothing. An app
+ * that registers its own `reopen` listener replaces this default entirely, which is the documented
+ * override. A window still open is left alone, so `createWindow` cannot throw duplicate-label here.
+ */
+export async function openMissingWindows(
+	platform: Platform,
+	config: CrustConfig,
+	bridge: BridgeTarget | undefined,
+	memory?: FrameMemory,
+): Promise<void> {
+	const open = new Set(platform.windowLabels?.() ?? []);
+	const windows = config.windows.filter((window) => !open.has(window.label));
+	// A windowless app still owes the Dock a window: otherwise clicking the tile activates a process
+	// with nothing on screen, which is the reported defect rather than a deliberate choice.
+	const missing = windows.length > 0 ? windows : [{ label: "main" }];
+	await openWindows(platform, { ...config, windows: missing }, bridge, memory);
+}

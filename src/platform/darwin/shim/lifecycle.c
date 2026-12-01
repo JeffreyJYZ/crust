@@ -3,9 +3,12 @@
 // attach to the CrustDeepLinkDelegate class that part creates — no second object
 // and no second delegate on NSApplication. `dl_has` comes from that part.
 // Each callback only records a bit; nothing blocking or throwing runs on the
-// AppKit thread. `applicationShouldTerminate:` returns NSTerminateLater and JS
-// calls `crust_lifecycle_settle` once its listeners have run, so a throwing
-// listener is named in JS but still lets the app quit.
+// AppKit thread. `applicationShouldTerminate:` returns NSTerminateCancel: the JS
+// watcher drains the bit and drives `app.quit()` itself. NSTerminateLater used to
+// spin an AppKit run loop that starved the JS timer owing the reply (`app-watch.ts`
+// polls at 250 ms), so ⌘Q and Dock Quit hung with no window. The JS quit emits
+// before-quit/will-quit and calls `-terminate:` again with `crust_lifecycle_terminating`
+// set, which answers NSTerminateNow. A throwing listener is named and never blocks.
 
 extern void *objc_msgSend(void *self, void *sel, ...);
 extern void *objc_getClass(const char *name);
@@ -18,11 +21,8 @@ extern int class_addMethod(void *cls, void *sel, void *imp, const char *types);
 #define CRUST_LC_WILL_QUIT 4
 #define CRUST_LC_REOPEN 8
 static int crust_lifecycle_events = 0;
-static int crust_lifecycle_await_reply = 0;
-// Set by `crust_lifecycle_immediate`, i.e. the app is already quitting and nothing may be deferred.
-// Without it, `-terminate:` from `platform.quit()` answers NSTerminateLater, AppKit spins a nested
-// run loop waiting for a reply that only a JS watcher would send, and `process.exit` is never
-// reached — measured as `e2e:window` passing "all closed" and then hanging for 40 s.
+// Set by `crust_lifecycle_immediate`: this process is already quitting on its own terms, so the
+// second `-terminate:` from `platform.quit()` answers NSTerminateNow instead of another cancel.
 static int crust_lifecycle_terminating = 0;
 
 static void lc_activate(void *self, void *cmd, void *note) {
@@ -36,13 +36,13 @@ static unsigned long lc_should_terminate(void *self, void *cmd, void *sender) {
 	(void)self;
 	(void)cmd;
 	(void)sender;
-	// Already quitting on our own terms: answer NSTerminateNow so AppKit does not defer. This is the
-	// second entry — `platform.quit()` sends `-terminate:` after every window closed — and deferring
-	// here is what left the process alive with nothing on screen.
+	// The JS quit calls `-terminate:` a second time; let that one through so AppKit finishes.
 	if (crust_lifecycle_terminating) return 1; // NSTerminateNow
 	crust_lifecycle_events |= CRUST_LC_BEFORE_QUIT;
-	crust_lifecycle_await_reply = 1;
-	return 2; // NSTerminateLater
+	// Cancel here, never defer. NSTerminateLater parks AppKit in a nested run loop that does not run
+	// the JS timer which owns the reply, so a quit with no window hung forever. JS drains the bit and
+	// runs `app.quit()`, which emits before-quit/will-quit and terminates with the flag above set.
+	return 0; // NSTerminateCancel
 }
 
 static void lc_will_terminate(void *self, void *cmd, void *note) {
@@ -88,18 +88,8 @@ int crust_lifecycle_take(void) {
 // answers NSTerminateNow instead of deferring to a JS watcher that is already shutting down.
 void crust_lifecycle_immediate(void) { crust_lifecycle_terminating = 1; }
 
-// Answer a deferred `applicationShouldTerminate:`. A reply is sent only when a
-// should-terminate was actually recorded, and only once, so an errant drain
-// cannot terminate the app on its own. Returns 1 when a reply was sent.
-int crust_lifecycle_settle(void) {
-	if (!crust_lifecycle_await_reply) return 0;
-	crust_lifecycle_await_reply = 0;
-	void *appCls = objc_getClass("NSApplication");
-	if (!appCls) return 0;
-	void *app =
-	    ((void *(*)(void *, void *))objc_msgSend)(appCls, sel_registerName("sharedApplication"));
-	if (!app || !dl_has(app, "replyToApplicationShouldTerminate:")) return 0;
-	((void (*)(void *, void *, signed char))objc_msgSend)(
-	    app, sel_registerName("replyToApplicationShouldTerminate:"), 1);
-	return 1;
-}
+// Kept for ABI compatibility with callers that still offer a settle. Termination is no longer
+// deferred, so there is nothing to answer: JS drives `app.quit()` from the drained bit instead.
+// Never send a terminate reply here — with no pending deferral it can end the app before a
+// `before-quit` listener has run.
+int crust_lifecycle_settle(void) { return 0; }

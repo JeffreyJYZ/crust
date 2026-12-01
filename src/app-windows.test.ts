@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Platform, WindowOptions } from "./app-types.ts";
-import { openWindows } from "./app-windows.ts";
+import { openMissingWindows, openWindows } from "./app-windows.ts";
 import type { CrustConfig } from "./config";
 import type { FrameMemory } from "./plugins/window-frame-memory.ts";
 import type { WindowFrame } from "./plugins/window-persist-store.ts";
@@ -74,5 +74,26 @@ describe("openWindows", () => {
 		const { platform, created } = fakePlatform();
 		await openWindows(platform, CONFIG, BRIDGE);
 		expect(created).toHaveLength(2);
+	});
+});
+
+describe("openMissingWindows", () => {
+	test("a Dock click with no window recreates the configured windows", async () => {
+		const { platform, created } = fakePlatform();
+		await openMissingWindows(platform, CONFIG, BRIDGE);
+		expect(created.map((options) => options.label)).toEqual(["main", "prefs"]);
+	});
+
+	test("a window still open is never created twice", async () => {
+		const { platform, created } = fakePlatform();
+		const withOpen = { ...platform, windowLabels: () => ["main"] };
+		await openMissingWindows(withOpen, CONFIG, BRIDGE);
+		expect(created.map((options) => options.label)).toEqual(["prefs"]);
+	});
+
+	test("an app with no configured windows still gets one to click", async () => {
+		const { platform, created } = fakePlatform();
+		await openMissingWindows(platform, { ...CONFIG, windows: [] }, BRIDGE);
+		expect(created.map((options) => options.label)).toEqual(["main"]);
 	});
 });

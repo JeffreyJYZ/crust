@@ -70,8 +70,9 @@ export type CommandHandler = (args: Record<string, unknown>) => unknown | Promis
 
 /**
  * A drainable queue of native lifecycle events. `take` returns every event
- * recorded since the last call; `settle` answers a deferred `before-quit` once
- * its listeners have run, so the native side can finish terminating.
+ * recorded since the last call. A `before-quit` is a request: the app drives its
+ * own `quit()` from it, so listeners run while windows still exist. `settle` stays
+ * for sources that still defer; macOS no longer defers termination.
  */
 export interface LifecycleSource {
 	take(): AppEvent[];
