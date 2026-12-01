@@ -22,6 +22,11 @@ export { downloadsSource, downloadsUnit, type DownloadsUnit } from "./downloads-
 const ASK = 0;
 const FINISHED = 1;
 
+/** The adapter's private seam: which half-written file WebKit was told to use for an id. */
+interface DownloadsWithPartial extends DownloadsAdapter {
+	partialPath(id: string): string | undefined;
+}
+
 // A strong reference for the duration of one send: bun:ffi reads the bytes during the call, and a
 // local `Uint8Array` may be collected before it returns.
 let pinned: Uint8Array | undefined;
@@ -89,9 +94,10 @@ export interface DarwinDownloadsOptions {
 export function darwinDownloadsAdapter(
 	options: DarwinDownloadsOptions,
 	unit: () => DownloadsUnit = downloadsUnit,
-): LabeledAdapter<DownloadsAdapter> {
+): LabeledAdapter<DownloadsWithPartial> {
 	const tokens = new Map<string, number>();
 	const ids = new Map<number, string>();
+	const partials = new Map<string, string>();
 	let directory = "";
 	let sink: ((event: DownloadNativeEvent) => void) | undefined;
 	// One trampoline for the process: the delegate class registers one IMP, so a second JSCallback
@@ -107,7 +113,10 @@ export function darwinDownloadsAdapter(
 				const text = String(compiled.symbols.dl_text_copy() ?? "");
 				if (kind === ASK) {
 					// The delegate is waiting on this answer: an empty one cancels the download.
-					const { address, length } = bytesOf(uniquePath(directory, text));
+					const chosen = uniquePath(directory, text);
+					const asked = ids.get(token);
+					if (asked !== undefined) partials.set(asked, chosen);
+					const { address, length } = bytesOf(chosen);
 					compiled.symbols.dl_answer(address, length);
 					return;
 				}
@@ -116,7 +125,9 @@ export function darwinDownloadsAdapter(
 				compiled.symbols.dl_forget(token);
 				if (id === undefined) return;
 				tokens.delete(id);
+				if (kind === FINISHED) partials.delete(id);
 				sink?.({ kind: kind === FINISHED ? "finished" : "failed", id, text });
+				if (kind !== FINISHED) partials.delete(id);
 			},
 			{ args: [FFIType.i64, FFIType.i32], returns: FFIType.void },
 		);
@@ -154,6 +165,11 @@ export function darwinDownloadsAdapter(
 			const token = tokens.get(id);
 			if (token === undefined) return -1;
 			return Number(unit().symbols.dl_progress(token) ?? -1);
+		},
+		partialPath(id) {
+			const path = partials.get(id);
+			partials.delete(id);
+			return path;
 		},
 		setDirectory(next) {
 			directory = next;
