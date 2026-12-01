@@ -102,14 +102,16 @@ describe("the page reads its own token", () => {
 	});
 });
 
-describe("window.create carries the token", () => {
-	test("a recorded bridge token rides on the new window's own document", () => {
+describe("window.create carries no process seed", () => {
+	test("a recorded bridge token never rides on a page-initiated create", () => {
 		setBridgeToken("tok-1");
 		try {
 			const adapter = fakeAdapter([]);
 			const plugin = createWindowPlugin(adapter);
 			plugin.commands.create({ label: "prefs" });
-			expect(adapter.calls).toEqual(["create:prefs:-x-:-:/?window=prefs&token=tok-1"]);
+			// The recorded token is still here for origin checks, but it is a seed: handing it to a
+			// page's child window would let that page mint a document for any label it named.
+			expect(adapter.calls).toEqual(["create:prefs:-x-:-:/?window=prefs"]);
 			expect(currentBridgeToken()).toBe("tok-1");
 		} finally {
 			setBridgeToken(undefined);

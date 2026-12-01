@@ -18,6 +18,11 @@ export const OPENING = { width: 900, height: 640 };
 /**
  * The two configured windows. `other` serves the driver and `main` is the spare: `focus` on another label must reach a different `NSWindow`, and `create` is proved on `main` while the driver stays alive, since closing the driver kills the page mid-proof.
  * `main` loads `/spare/idle.html` so a path-relative `create` URL must resolve to `/spare/child/…`; at `/` the recorded base and this page's own would coincide and the resolution would be unobservable.
+ *
+ * `relative`, `absolute` and `spawn` are declared only in `grants`: a `windows` entry opens at
+ * startup and would make the page's create a duplicate. Their grants are a subset of the driver's,
+ * so a child with the same commands opens. `master` holds `privileged` (`shell:spawn`), which the
+ * driver lacks, so a create naming it must be refused before any window exists.
  */
 export const CONFIG_SOURCE = `import type { CrustConfig } from "crust";
 
@@ -27,6 +32,21 @@ export default {
 		{ label: "main", url: "/spare/idle.html", width: 420, height: 280, title: "Spare" },
 		{ label: "other", url: "/", width: ${OPENING.width}, height: ${OPENING.height}, title: ${JSON.stringify(APP_NAME)} },
 	],
+	security: {
+		capabilities: [
+			{ name: "windows", actions: ["window:*"] },
+			{ name: "reporting", actions: ["app:*"] },
+			{ name: "privileged", actions: ["shell:spawn"] },
+		],
+		grants: {
+			main: ["windows", "reporting"],
+			other: ["windows", "reporting"],
+			relative: ["windows", "reporting"],
+			absolute: ["windows", "reporting"],
+			spawn: ["windows", "reporting"],
+			master: ["windows", "reporting", "privileged"],
+		},
+	},
 } satisfies CrustConfig;
 `;
 

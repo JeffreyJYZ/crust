@@ -69,6 +69,10 @@ export type WindowErrorCode =
 	| "invalid-value"
 	| "invalid-url"
 	| "duplicate-label"
+	/** A page asked for a label the app never declared as a window. */
+	| "undeclared-window"
+	/** The requested label holds an action the calling page's label does not. */
+	| "unauthorized-label"
 	| "unknown-adapter"
 	| "handler-error"
 	/** WebKit answered, but the platform knows the view drew nothing (a flat picture from a view that never composited). */

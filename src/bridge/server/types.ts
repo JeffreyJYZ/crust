@@ -23,6 +23,8 @@ export interface StartBridgeOptions {
 	devOrigin?: string | readonly string[] | null;
 	/** `security` from the config: the capability table the invoke path checks. Absent allows everything. */
 	security?: Pick<SecurityConfig, "capabilities" | "grants">;
+	/** `windows` from the config: the labels a page-initiated create is allowed to name. */
+	windows?: readonly { label: string }[];
 	/** Built frontend embedded in the binary: request path -> body. */
 	assets?: AssetTable;
 	/** Built frontend on disk, for development and for `crust build` output. */
@@ -43,6 +45,8 @@ export interface BridgeHandle {
 	 * can never seed a document for a label of its choosing.
 	 */
 	mintPageToken(label?: string): string;
+	/** How many document tokens have been issued, for tests that must prove a refusal minted none. */
+	documentTokenCount(): number;
 	/** Push an event to every connected page. */
 	emit(event: string, data: unknown): void;
 	stop(): Promise<void>;

@@ -12,6 +12,7 @@ import { createHandler, EVENTS_PATH, INVOKE_PATH } from "./server/handler.ts";
 import { compileCapabilities } from "./server/capabilities.ts";
 import { createRunner } from "./server/invoke.ts";
 import { createDocumentTokenLedger, mintDocumentToken } from "./server/document-tokens.ts";
+import { createWindowCreatePolicy } from "./server/window-create-policy.ts";
 import type { BridgeHandle, StartBridgeOptions } from "./server/types.ts";
 import { DEFAULT_WINDOW_LABEL } from "./window-identity.ts";
 
@@ -55,6 +56,14 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 	const labels = new Map<string, string | undefined>();
 	labels.set(token, DEFAULT_WINDOW_LABEL);
 	const ledger = createDocumentTokenLedger(labels);
+	// Page-initiated creates are checked here, where the config, grants and ledger meet. The seed
+	// stays in `app-windows.ts` for host-initiated windows and never reaches this policy.
+	const windowPolicy = createWindowCreatePolicy(
+		options.windows,
+		options.security,
+		capabilities,
+		ledger,
+	);
 	const state = {
 		options,
 		// Only the app's own override: the document route builds the default policy per response so
@@ -66,7 +75,7 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 		labels,
 		ledger,
 		port: () => port,
-		run: createRunner(handlers, ctx, capabilities),
+		run: createRunner(handlers, ctx, capabilities, windowPolicy),
 	};
 
 	const server = Bun.serve({
@@ -86,6 +95,7 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 		server,
 		emit,
 		mintPageToken: (label) => mintDocumentToken(ledger, label),
+		documentTokenCount: () => ledger.count(),
 		async stop() {
 			events.stop();
 			await server.stop(true);

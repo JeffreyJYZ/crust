@@ -4,7 +4,9 @@ Two windows from config, a third created at runtime, one page served to all of
 them. It exists because nothing else in the repo demonstrates more than one
 window, and the multi-window path had a real bug: the webview resolver was built
 from `windowLabels()[0]`, so navigation, find-in-page and downloads all acted on
-the first window silently.
+the first window silently. `scout` is declared in `security.grants` with a strict
+subset of `main`'s commands: a page can only create a declared label, and an
+entry in `windows` would open it at startup and make that create a duplicate.
 
 Run it, watch the `inspector` window jump to 100,120 and 420×300 while the
 command runs in `main`, and read the lines on stdout.

@@ -52,6 +52,10 @@ async function baseline(): Promise<typeof createRunner> {
 		.replaceAll('from "./actions.ts"', 'from "@/bridge/server/actions.ts"')
 		.replaceAll('from "./body.ts"', 'from "@/bridge/server/body.ts"')
 		.replaceAll('from "./capabilities.ts"', 'from "@/bridge/server/capabilities.ts"')
+		.replaceAll(
+			'from "./window-create-policy.ts"',
+			'from "@/bridge/server/window-create-policy.ts"',
+		)
 		.replaceAll('from "./invoke-request.ts"', 'from "@/bridge/server/invoke-request.ts"');
 	if (stripped.includes("perfCollector"))
 		throw new Error("baseline still carries instrumentation");
