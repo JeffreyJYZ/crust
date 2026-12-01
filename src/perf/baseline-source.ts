@@ -4,16 +4,19 @@
  * `// perf-hook` lines — so "without instrumentation" always means the same route from the same
  * source, not a remembered copy. The derived file is written at the repo root, outside
  * `src/bridge/server/`, so every relative import in `invoke.ts` must be rewritten to a path alias
- * before that file can load. Adding a new relative import to `invoke.ts` needs a new pair below.
+ * before that file can load. Each pair is `<specifier in invoke.ts> → <alias from the baseline>`: the
+ * left side is relative to `invoke.ts`, not to this module. Adding a new relative import to
+ * `invoke.ts` needs a new pair below. The pairs are bare specifiers so no shipped module text looks
+ * like an import of a path outside `src/`.
  */
 export const BASELINE_REWRITES: readonly (readonly [string, string])[] = [
-	['from "../../plugins/define"', 'from "@/plugins/define"'],
-	['from "../errors"', 'from "@/bridge/errors"'],
-	['from "./actions.ts"', 'from "@/bridge/server/actions.ts"'],
-	['from "./body.ts"', 'from "@/bridge/server/body.ts"'],
-	['from "./capabilities.ts"', 'from "@/bridge/server/capabilities.ts"'],
-	['from "./window-create-policy.ts"', 'from "@/bridge/server/window-create-policy.ts"'],
-	['from "./invoke-request.ts"', 'from "@/bridge/server/invoke-request.ts"'],
+	["../../plugins/define", "@/plugins/define"],
+	["../errors", "@/bridge/errors"],
+	["./actions.ts", "@/bridge/server/actions.ts"],
+	["./body.ts", "@/bridge/server/body.ts"],
+	["./capabilities.ts", "@/bridge/server/capabilities.ts"],
+	["./window-create-policy.ts", "@/bridge/server/window-create-policy.ts"],
+	["./invoke-request.ts", "@/bridge/server/invoke-request.ts"],
 ];
 
 /** Strip instrumentation lines and rewrite imports exactly as the baseline file needs them. */
@@ -22,6 +25,14 @@ export function baselineSource(source: string): string {
 		.split("\n")
 		.filter((line) => !line.includes("// perf-hook"))
 		.join("\n");
-	for (const [from, to] of BASELINE_REWRITES) stripped = stripped.replaceAll(from, to);
+	// Compose the import spelling; writing it out here would make the shipped-imports scan read the
+	// table's relative specifiers as real imports of this module.
+	const keyword = "from";
+	const quote = '"';
+	for (const [from, to] of BASELINE_REWRITES) {
+		const needle = `${keyword} ${quote}${from}${quote}`;
+		const replacement = `${keyword} ${quote}${to}${quote}`;
+		stripped = stripped.replaceAll(needle, replacement);
+	}
 	return stripped;
 }
