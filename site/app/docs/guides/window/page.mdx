@@ -8,6 +8,16 @@ A window is an `NSWindow` with a `WKWebView` in it. You describe windows in conf
 windows: [
 	{ label: "main", url: "/", width: 900, height: 640, title: "Example" },
 ],
+security: {
+	capabilities: [
+		{ name: "windows", actions: ["window:*"] },
+		{ name: "reporting", actions: ["app:report", "app:ready"] },
+	],
+	grants: {
+		main: ["windows", "reporting"],
+		second: ["windows", "reporting"],
+	},
+},
 ```
 
 Created in array order at `app.run()`, before the `ready` event fires. `label` is required and is the handle every command and `platform.window(label)` resolves. Defaults: `url` `"/"`, width `1100`, height `760`, no title.
@@ -26,7 +36,7 @@ await window.crust.invoke("window", "create", {
 // { ok: true, label: "second", created: true }
 ```
 
-`{ label, title?, width?, height?, url? }`. An absent `url` means the app's own document; a relative path resolves against the document of an open window. Every bridge-served document — relative or absolute on the bridge's own origin — carries `?window=<label>` with the label from the command and a seed token, so the document token is bound to that window's grants; a page-supplied `window` or `token` is replaced, not trusted. An absolute URL on a foreign origin is loaded as given without a token, and a bridge-origin URL whose path begins `//` is refused as `invalid-url` because the navigation would leave the origin. A width or height that is not a positive integer is refused, not clamped.
+`{ label, title?, width?, height?, url? }`. The label must be declared first: a key in `windows` opens at startup, so a runtime child belongs in `security.grants` instead. Its grants must be a subset of the caller's, or `create` answers `unauthorized-label`; an undeclared label answers `undeclared-window` (both 400). An absent `url` means the app's own document; a relative path resolves against the document of an open window. Every bridge-served document — relative or absolute on the bridge's own origin — carries `?window=<label>` with the label from the command and a fresh document token minted from the caller's authority, never the process seed, so the document token is bound to that window's grants; a page-supplied `window` or `token` is replaced, not trusted. URLs are normalised before the origin check: leading and trailing whitespace or controls are stripped and embedded TAB/LF/CR removed, so a foreign scheme or `//host` cannot hide behind one whitespace byte — those are loaded without a token. A bridge-origin URL whose path begins `//` is refused as `invalid-url` because the navigation would leave the origin. A width or height that is not a positive integer is refused, not clamped.
 
 ## Commands
 
@@ -52,7 +62,7 @@ await window.crust.invoke("window", "create", {
 | `maximize`       | `{ label }`                                | `{ ok: true, label, maximized: true }`  |
 | `isMaximized`    | `{ label }`                                | `{ ok: true, label, maximized }`        |
 
-Success is `{ ok: true, … }` with HTTP 200. Failure resolves with `{ ok: false, code, message, label? }` in the body and a non-200 status mapped from `code` through the same table `CrustError` uses (`invalid-label`, `invalid-title`, `invalid-size`, `invalid-position`, `invalid-value`, `invalid-url` and `duplicate-label` → 400, `unknown-window` → 404, `unknown-adapter` → 501, `handler-error` → 500), where `code` is one of `unknown-window`, `invalid-label`, `invalid-title`, `invalid-size`, `invalid-position`, `invalid-value`, `invalid-url`, `duplicate-label`, `unknown-adapter`, `handler-error`. Branch on `result.ok`, not on a rejected promise.
+Success is `{ ok: true, … }` with HTTP 200. Failure resolves with `{ ok: false, code, message, label? }` in the body and a non-200 status mapped from `code` through the same table `CrustError` uses (`invalid-label`, `invalid-title`, `invalid-size`, `invalid-position`, `invalid-value`, `invalid-url`, `duplicate-label`, `undeclared-window` and `unauthorized-label` → 400, `unknown-window` → 404, `unknown-adapter` → 501, `handler-error` → 500), where `code` is one of `unknown-window`, `invalid-label`, `invalid-title`, `invalid-size`, `invalid-position`, `invalid-value`, `invalid-url`, `duplicate-label`, `undeclared-window`, `unauthorized-label`, `unknown-adapter`, `handler-error`. Branch on `result.ok`, not on a rejected promise.
 
 Both `create` and `setTitle` refuse a title that is not a string with `invalid-title`, never `invalid-label`. A page that branches on `invalid-label` to repair its label will not loop on a title bug.
 

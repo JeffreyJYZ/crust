@@ -7,6 +7,11 @@
 
 import type { PluginContext } from "../../plugins/define";
 import { type CommandHandler, isNotImplemented } from "../../plugins/define";
+import {
+	type WindowCreateAuthority,
+	windowCreateAuthority,
+	type WindowCreatePolicy,
+} from "./window-create-policy.ts";
 import { CrustError, toCrustError } from "../errors";
 import { logEvent } from "@/logging/logger";
 import { invokeRecord, platformRecord, refuseRecord } from "@/logging/records";
@@ -51,6 +56,7 @@ export function createRunner(
 	handlers: Map<string, CommandHandler>,
 	ctx: PluginContext,
 	capabilities: CompiledCapabilities = compileCapabilities(undefined),
+	windowPolicy?: WindowCreatePolicy,
 ): Run {
 	return async function run(plugin, command, args, routing, authority, bytesIn, credential) {
 		const key = `${plugin}.${command}`;
@@ -90,11 +96,17 @@ export function createRunner(
 			}
 			// The calling window rides on the request, never in the handler's own arguments: it is a
 			// routing hint `window.label` answers, so no command can mistake it for a label it was given.
-			const request: PluginContext = {
+			const base: PluginContext = {
 				...ctx,
 				...(routing === undefined ? {} : { window: routing }),
 				pageId: credential,
 			};
+			// Only `window.create` sees the authority to create another window. Giving every plugin the
+			// mint would turn a third-party handler into a document-token factory.
+			const request: PluginContext & { windowCreate?: WindowCreateAuthority } =
+				key === "window.create" && windowPolicy !== undefined
+					? { ...base, windowCreate: windowCreateAuthority(windowPolicy, authority) }
+					: base;
 			let result: unknown;
 			try {
 				result = await handler(args, request);

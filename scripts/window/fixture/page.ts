@@ -133,6 +133,15 @@ const PAGE_DRIVER = `async function main() {
 	await report("badurl", await ask("window", "create", { label: "nowhere", url: "" }));
 	await report("reflist", await ask("window", "list"));
 
+	// A label declared only in grants is creatable when its grants fit inside the caller's; a label
+	// with one extra capability is refused before a window or a document token exists. The list
+	// after the refusal proves that no window was built for master.
+	await report(
+		"escalate",
+		await ask("window", "create", { label: "master", url: "/spare/idle.html" }),
+	);
+	await report("escalatelist", await ask("window", "list"));
+
 	await report("closeagain", await ask("window", "close", { label: "main" }));
 	await report("maingone", await ask("window", "isOpen", { label: "main" }));
 	await report("closing", { how: "resolved", value: "close other" });

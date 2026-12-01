@@ -75,8 +75,8 @@ export function checkCreates(verdict: Verdict, byTag: Map<string, PageAnswer>): 
 	);
 
 	// An absolute bridge-owned URL loads the path the page named, but crust forces the command's
-	// native label into the query before appending the seed token. That is what binds the minted
-	// document token to this window instead of `main`; leaving `window=` absent made the document
+	// native label into the query before appending a non-seeding document token. That binds the
+	// credential to this window instead of `main`; leaving `window=` absent made the document
 	// route fall back to `main` and handed a `window:create` caller main's grants. Both the URL's
 	// `window` parameter and the page's own `window.label` answer must name this window.
 	const absoluteChild = childReport(byTag.get("child.absolute"));

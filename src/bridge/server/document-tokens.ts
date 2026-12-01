@@ -13,6 +13,8 @@ export const MAX_DOCUMENT_TOKENS = 256;
 export interface DocumentTokenLedger {
 	/** Bind a token to a label and revoke the oldest document token when the cap is exceeded. */
 	remember(token: string, label: string | undefined): void;
+	/** How many document tokens have been issued, for proving a refusal minted nothing. */
+	count(): number;
 }
 
 export function createDocumentTokenLedger(
@@ -28,6 +30,9 @@ export function createDocumentTokenLedger(
 				const oldest = issued.shift();
 				if (oldest !== undefined) labels.delete(oldest);
 			}
+		},
+		count() {
+			return issued.length;
 		},
 	};
 }

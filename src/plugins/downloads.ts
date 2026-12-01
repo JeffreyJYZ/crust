@@ -7,6 +7,7 @@
  * without polling.
  */
 
+import { rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { CrustError } from "../bridge/errors";
@@ -27,6 +28,17 @@ import { defaultStateRoot } from "./window-persist-store.ts";
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
+/**
+ * How many settled rows `list()` keeps. Live rows are never evicted: a caller is waiting on them.
+ * A named cap keeps the number and its test in step.
+ */
+export const MAX_FINISHED_DOWNLOADS = 64;
+
+/** An adapter that can name the half-written file WebKit was told to use. */
+type PartialAwareAdapter = DownloadsAdapter & {
+	partialPath?: (id: string) => string | undefined;
+};
+
 export function createDownloadsPlugin(
 	adapter?: DownloadsAdapter,
 	options: DownloadsOptions = {},
@@ -38,6 +50,26 @@ export function createDownloadsPlugin(
 	let context: PluginContext | undefined;
 	let installed = false;
 	let counter = 0;
+
+	/** Drop the oldest settled rows past the cap, never a row that is still downloading. */
+	const prune = (): void => {
+		let settled = 0;
+		for (const entry of entries.values()) if (entry.status !== "downloading") settled++;
+		let excess = settled - MAX_FINISHED_DOWNLOADS;
+		if (excess <= 0) return;
+		for (const [id, entry] of entries) {
+			if (excess === 0) break;
+			if (entry.status === "downloading") continue;
+			entries.delete(id);
+			excess--;
+		}
+	};
+
+	/** Remove a partial file only. A finished file is the product and is never touched. */
+	const removePartial = (id: string): void => {
+		const path = (native as PartialAwareAdapter | undefined)?.partialPath?.(id);
+		if (path) rmSync(path, { force: true });
+	};
 
 	const missing = (command: string) =>
 		notImplemented(
@@ -59,11 +91,14 @@ export function createDownloadsPlugin(
 				entry.progress = 1;
 				entry.path = event.text;
 				context?.emit("download:finished", { ...entry });
+				prune();
 				return;
 			}
+			removePartial(event.id);
 			entry.status = "failed";
 			entry.error = event.text;
 			context?.emit("download:failed", { ...entry });
+			prune();
 		});
 	};
 
@@ -133,6 +168,8 @@ export function createDownloadsPlugin(
 				);
 			}
 			entry.status = "cancelled";
+			removePartial(id);
+			prune();
 			return { ok: true, id, cancelled: true };
 		},
 		/** The directory new downloads are written to. */

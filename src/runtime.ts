@@ -121,6 +121,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 					// The capability table is compiled once inside `startBridge`; the config section
 					// goes in whole so the bridge itself decides what "absent" means.
 					security: runConfig.security,
+					windows: runConfig.windows,
 					devOrigin: runConfig.dev?.url ? originOf(runConfig.dev.url) : undefined,
 					// Walk upward from the app's stable port; the last attempt lets the
 					// OS pick, so a machine with no free port still starts.

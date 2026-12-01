@@ -11,7 +11,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
-import { uniquePath } from "./downloads.ts";
+import { darwinDownloadsAdapter, uniquePath } from "./downloads.ts";
+import { fakeDownloads } from "./webview-target-fixture.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "crust-downloads-unique-"));
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
@@ -47,5 +48,15 @@ describe("uniquePath", () => {
 		const chosen = uniquePath(directory, "../../etc/passwd");
 		expect(chosen.startsWith(directory)).toBe(true);
 		expect(basename(chosen)).toBe(".._.._etc_passwd");
+	});
+});
+
+describe("the partial-path seam", () => {
+	test("an id WebKit never told a destination has no partial file", () => {
+		const { unit } = fakeDownloads();
+		const adapter = darwinDownloadsAdapter({ webview: () => 1 }, () => unit);
+		adapter.install(directory, () => {});
+		expect(adapter.start("https://example.test/a.zip", "dl-1")).toBe(true);
+		expect(adapter.partialPath("dl-1")).toBeUndefined();
 	});
 });

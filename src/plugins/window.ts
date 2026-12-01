@@ -42,7 +42,10 @@ export {
 export function createWindowPlugin(adapter?: WindowNative): PluginDefinition<
 	"window",
 	{
-		create: (args: WindowCreateArgs) => WindowCreateResult | WindowFailure | NotImplemented;
+		create: (
+			args: WindowCreateArgs,
+			ctx?: PluginContext,
+		) => WindowCreateResult | WindowFailure | NotImplemented;
 		close: (args: WindowLabelArgs) => WindowCloseResult | WindowFailure | NotImplemented;
 		focus: (args: WindowLabelArgs) => WindowFocusResult | WindowFailure | NotImplemented;
 		setTitle: (args: WindowSetTitleArgs) => WindowTitleResult | WindowFailure | NotImplemented;
@@ -75,7 +78,8 @@ export function createWindowPlugin(adapter?: WindowNative): PluginDefinition<
 	return definePlugin({
 		name: "window",
 		commands: {
-			create: (args: WindowCreateArgs) => createWindowCommand(adapter, args),
+			create: (args: WindowCreateArgs, ctx?: PluginContext) =>
+				createWindowCommand(adapter, args, ctx),
 			close: (args: WindowLabelArgs) =>
 				act(
 					"close",

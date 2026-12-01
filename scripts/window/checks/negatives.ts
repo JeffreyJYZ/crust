@@ -4,7 +4,7 @@
  * still alive after both.
  */
 import type { Verdict } from "../../e2e-harness.ts";
-import { type PageAnswer, resolved, show } from "../answers.ts";
+import { type PageAnswer, resolved, sameLabels, show } from "../answers.ts";
 
 export function checkNegatives(verdict: Verdict, byTag: Map<string, PageAnswer>): void {
 	// ---- 10. negatives: unknown command and a non-string label -------------
@@ -41,5 +41,19 @@ export function checkNegatives(verdict: Verdict, byTag: Map<string, PageAnswer>)
 		aliveOk
 			? "the backend answered a further list after both failures"
 			: `answered ${show(byTag.get("alive"))}`,
+	);
+
+	// The boundary in a built app: `master` is declared (so this is not a missing-label refusal),
+	// but it holds `shell:spawn`, which the driver's labels do not. The create must be refused by
+	// authority, and the next list must still show only the two ordinary windows.
+	const escalate = resolved(byTag.get("escalate"));
+	const escalateOk = escalate?.ok === false && escalate?.code === "unauthorized-label";
+	const untouched = sameLabels(byTag.get("escalatelist"), ["main", "other"]);
+	verdict.check(
+		"escalate refused",
+		escalateOk && untouched,
+		escalateOk && untouched
+			? `declared label refused with ${show(escalate?.code)}, no window added`
+			: `create ${show(escalate)}, list ${show(byTag.get("escalatelist"))}`,
 	);
 }

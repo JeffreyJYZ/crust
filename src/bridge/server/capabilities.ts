@@ -36,6 +36,8 @@ export interface CompiledCapabilities {
 	/** True when no capability list was configured, so every command is allowed. */
 	readonly open: boolean;
 	allows(label: string | undefined, action: string): boolean;
+	/** The configured action patterns for `label`, for checks that compare two labels' grants. */
+	actionsFor(label: string | undefined): readonly string[];
 	/** The first configured capability whose actions cover `action`, for the refusal to name it. */
 	covering(action: string): string | undefined;
 }
@@ -44,6 +46,7 @@ export interface CompiledCapabilities {
 const OPEN: CompiledCapabilities = {
 	open: true,
 	allows: () => true,
+	actionsFor: () => [],
 	covering: () => undefined,
 };
 
@@ -98,6 +101,9 @@ export function compileCapabilities(
 			if (label === undefined) return false;
 			const patterns = perLabel.get(label);
 			return patterns !== undefined && matchesAny(patterns, action);
+		},
+		actionsFor(label) {
+			return label === undefined ? [] : (perLabel.get(label) ?? []);
 		},
 		covering(action) {
 			for (const [name, patterns] of byName) {

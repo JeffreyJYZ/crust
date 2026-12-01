@@ -2,12 +2,16 @@
  * `window.create`, the one command whose native half is optional. Split out of `window.ts` because it carries its own ordering rules: ask whether the adapter can create before validating arguments, refuse a label the platform still holds, and read the platform's list back rather than trusting the call just made.
  */
 
-import { currentBridgeToken, isBridgeOrigin, withToken } from "@/bridge/window-identity.ts";
+import type {
+	WindowCreateAuthority,
+	WindowCreateRefusal,
+} from "@/bridge/server/window-create-policy.ts";
+import { isBridgeOrigin, withToken } from "@/bridge/window-identity.ts";
 import { withForcedWindowLabel } from "@/bridge/window-query.ts";
 import { logEvent } from "@/logging/logger";
 import { windowRecord } from "@/logging/records";
-import type { NotImplemented } from "./define";
-import { duplicateLabel, failure, missingWindow, parseCreate } from "./window-args.ts";
+import type { NotImplemented, PluginContext } from "./define";
+import { duplicateLabel, failure, invalidUrl, missingWindow, parseCreate } from "./window-args.ts";
 import type {
 	WindowCreateArgs,
 	WindowCreateOptions,
@@ -19,9 +23,39 @@ import type {
 /**
  * The missing-window case this exists for: with five commands a page could close its only window and never open another, forcing an app that wanted a reopen to keep a hidden one alive. Creation is a command like any other — typed args, typed failure, and the platform tracks the label afterwards, so `list`, `isOpen`, `close` and `setTitle` all find it next call.
  */
+/** The refusal a page gets instead of a child window whose grants exceed its own. */
+function authorityFailure(label: string, reason: WindowCreateRefusal): WindowFailure {
+	return reason === "undeclared-window"
+		? {
+				ok: false,
+				code: "undeclared-window",
+				message: `crust: window.create label ${JSON.stringify(label)} is not declared in config.windows`,
+				label,
+			}
+		: {
+				ok: false,
+				code: "unauthorized-label",
+				message:
+					`crust: window.create cannot grant ${JSON.stringify(label)} to the calling ` +
+					"window: that label holds an action the caller does not",
+				label,
+			};
+}
+
+/**
+ * WHATWG strips C0 controls and spaces at either end and removes TAB/LF/CR anywhere before it
+ * resolves a URL. Do the same before deciding whether to attach a credential: a leading space makes
+ * ` https://evil.example` look like a path to the checks below while the webview still navigates to
+ * the foreign origin. Normalising first makes the check and the navigation agree.
+ */
+function normalizeCreateUrl(url: string): string {
+	return url.replace(/[\t\n\r]/g, "").replace(/^[\s\u0000-\u001f]+|[\s\u0000-\u001f]+$/g, "");
+}
+
 export function createWindowCommand(
 	adapter: WindowNative | undefined,
 	args: WindowCreateArgs,
+	ctx?: PluginContext,
 ): WindowCreateResult | WindowFailure | NotImplemented {
 	if (!adapter) return missingWindow("create");
 	const native = adapter;
@@ -46,11 +80,18 @@ export function createWindowCommand(
 	// A window's identity is its URL, so a runtime-created window gets the same treatment as a
 	// configured one — but only for the app's own document. An absolute URL is the app's to define
 	// in full (it may carry a signature), so a genuinely foreign one is handed through untouched.
-	// A scheme OR two leading slash/backslash characters make a URL authority-absolute: the
-	// adapter's `new URL(url, documentBase())` resolves `//evil.example/x` (and `\\...`) to a
+	// Check the normalised string: the webview trims before resolving too. A scheme OR two leading
+	// slash/backslash characters make a URL authority-absolute: the adapter's
+	// `new URL(url, documentBase())` resolves `//evil.example/x` (and `\\...`) to a
 	// foreign origin, so those must pass through untouched too. One leading backslash is only a
 	// path and stays our own document.
-	const url = parsed.options.url;
+	const rawUrl = parsed.options.url;
+	const url = rawUrl === undefined ? undefined : normalizeCreateUrl(rawUrl);
+	if (rawUrl !== undefined && (url === undefined || url.length === 0)) {
+		return invalidUrl(args, rawUrl);
+	}
+	const options: WindowCreateOptions = { ...parsed.options };
+	if (url !== undefined) options.url = url;
 	const own =
 		url === undefined || (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url) && !/^[\\/][\\/]/.test(url));
 	// An absolute URL is still the app's own document when it points at this bridge: a page that
@@ -78,9 +119,23 @@ export function createWindowCommand(
 			};
 		}
 	}
-	// The token rides along on the same URL, because the document route refuses a request that
-	// cannot present one — a window opened without it would answer `401` and show an error page.
-	const token = currentBridgeToken();
+	// The caller's authority is bound to its bearer token by the bridge, not taken from the body's
+	// `window` hint. A label the app never declared, or one holding an action the caller lacks, is
+	// refused before a credential or a native window exists. A direct host call has no such context:
+	// it composes no token, and the host's configured windows keep their own seed path in app-windows.
+	const authority = (
+		ctx as (PluginContext & { windowCreate?: WindowCreateAuthority }) | undefined
+	)?.windowCreate;
+	if (authority !== undefined) {
+		const refusal = authority.refusal(parsed.options.label);
+		if (refusal !== undefined) return authorityFailure(parsed.options.label, refusal);
+	}
+	// A fresh, non-seeding document token for the authorised label rides on the same URL. The
+	// process seed is never used here: it could mint a document for any label the page named.
+	const token =
+		(own || bridgeOwned) && authority !== undefined
+			? authority.mint(parsed.options.label)
+			: undefined;
 	const appDocument = (): string => {
 		// Identity follows the command, not the page's query. A bridge-owned absolute URL is the
 		// app's path, so it gets the native label exactly like a relative one: stripping `window=`
@@ -91,8 +146,7 @@ export function createWindowCommand(
 		const labelled = withForcedWindowLabel(document, parsed.options.label);
 		return token === undefined ? labelled : withToken(labelled, token);
 	};
-	const options: WindowCreateOptions =
-		own || bridgeOwned ? { ...parsed.options, url: appDocument() } : parsed.options;
+	if (own || bridgeOwned) options.url = appDocument();
 	// Only the adapter can tell a closed-but-tracked label from a free
 	// one; this check covers what `list` reports, and the adapter throws
 	// `duplicate-label` for the rest.
