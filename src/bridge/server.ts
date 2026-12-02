@@ -3,13 +3,14 @@
  * Security posture: ephemeral port + per-launch bearer token + an Origin check that refuses a *present* and foreign header and allows an absent one (a browser always sends `Origin` on a cross-origin request; WebKitGTK's `EventSource` sends none on a same-origin GET) + an explicit CSP. Loopback is reachable by any local process, so the token is what actually protects IPC — and the document route, which carries that token in its inline bootstrap, *requires the same token in its own query string* before it will serve anything, so fetching `/` yields a `401` rather than a credential. The residual is a process that can read the app's own launch arguments, its temp handshake at `devHandshakePath()` (0600) or the page's URL: those hold the token by design, and the boundary is the OS account.
  */
 
-import type { PluginContext } from "../plugins/define";
 import { handlerMap } from "../plugins/registry";
 import { CrustError } from "./errors";
 import { HOST, normalizeDevOrigins } from "./server/cors.ts";
 import { Events } from "./server/events.ts";
+import type { BridgePluginContext } from "./server/event-scope.ts";
 import { createHandler, EVENTS_PATH, INVOKE_PATH } from "./server/handler.ts";
 import { compileCapabilities } from "./server/capabilities.ts";
+import { createRequestLimiter } from "./server/concurrency.ts";
 import { createRunner } from "./server/invoke.ts";
 import { createDocumentTokenLedger, mintDocumentToken } from "./server/document-tokens.ts";
 import { createWindowCreatePolicy } from "./server/window-create-policy.ts";
@@ -43,8 +44,15 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 	const events = new Events();
 	let port = options.port ?? 0;
 
-	const emit = (event: string, data: unknown): void => events.emit(event, data);
-	const ctx: PluginContext = { emit };
+	const emit = (event: string, data: unknown, label?: string): void =>
+		events.emit(event, data, label);
+	const ctx: BridgePluginContext = {
+		emit,
+		emitScoped: emit,
+		revokeDocumentTokens(label) {
+			for (const token of ledger.forgetLabel(label)) events.revokeToken(token);
+		},
+	};
 	// Resolved once at start, never per call: the invoke path reads a compiled table, so a request
 	// costs one map lookup plus up to a few literal compares, and the config cannot be mutated
 	// underneath a running bridge.
@@ -74,6 +82,7 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 		events,
 		labels,
 		ledger,
+		limiter: createRequestLimiter(),
 		port: () => port,
 		run: createRunner(handlers, ctx, capabilities, windowPolicy),
 	};

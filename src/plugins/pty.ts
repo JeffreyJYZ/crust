@@ -10,25 +10,28 @@
  */
 
 import { installReapOnExit, trackChild } from "../child-reap.ts";
+import { childEnv } from "./child-env";
 import {
 	definePlugin,
 	type NotImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define";
-import { type OpenArgs, readId, readOpen, readResize, readWrite } from "./pty-args";
+import { type OpenArgs, readId, readOpen } from "./pty-args";
 import { type PtyBackend, type PtyTerminal } from "./pty-backend";
 import { hostShell, sameProgram, windowsRefusal } from "./pty-host";
+import { makeIoCommands, type ResizeOutcome, type WriteOutcome } from "./pty-io";
 import { posixPtyBackend } from "./pty-posix";
 import { frameSink } from "./pty-stream";
 import {
 	isPtyFailure,
+	type Live,
 	type PtyExit,
 	type PtyFailure,
 	type PtyOptions,
 	ptyFailure,
 } from "./pty-types";
-import { homeDir, shut, unknown } from "./pty-helpers.ts";
+import { homeDir, unknown } from "./pty-helpers.ts";
 import { signalName } from "./shell-stream";
 
 /** What `signalName` reads: Bun's own `Signals` union, which a backend may answer as a plain string. */
@@ -36,12 +39,11 @@ type SignalCode = Parameters<typeof signalName>[0];
 
 export type { PtyData, PtyExit, PtyFailure, PtyOptions } from "./pty-types";
 export type { PtyBackend, PtyTerminal } from "./pty-backend";
+export type { WriteOutcome, ResizeOutcome } from "./pty-io";
 
 const MAX_RECORDS = 64; // a closed handle keeps answering `terminal-closed` until this cap prunes it
 
 export type OpenOutcome = { ok: true; id: string; pid: number } | PtyFailure | NotImplemented;
-export type WriteOutcome = { ok: true; bytes: number } | PtyFailure;
-export type ResizeOutcome = { ok: true; id: string; cols: number; rows: number } | PtyFailure;
 export type CloseOutcome = { ok: true; closed: boolean; id: string } | PtyFailure;
 export type ListOutcome = { ok: true; ids: string[] };
 
@@ -52,17 +54,6 @@ export type PtyCommands = {
 	close: (args: { id: string }) => CloseOutcome;
 	list: () => ListOutcome;
 };
-
-interface Live {
-	id: string;
-	term: PtyTerminal;
-	/** The page called `close`. */
-	closed: boolean;
-	/** Set before `term.close()` so the exit handler can tell a page close from a natural exit. */
-	closing: boolean;
-	/** The child ended on its own; the master fd is released and `list` no longer reports the handle. */
-	dead: boolean;
-}
 
 export function createPtyPlugin(
 	options: PtyOptions = {},
@@ -107,7 +98,8 @@ export function createPtyPlugin(
 						cols: parsed.cols,
 						rows: parsed.rows,
 						cwd: homeDir(),
-						env: { ...process.env, TERM: "xterm-256color" } as Record<string, string>,
+						// The third launch path uses the same explicit environment as shell and sidecar.
+						env: childEnv({ TERM: "xterm-256color" }, options.envPassthrough),
 						onData: (bytes) => void sink(bytes),
 					});
 				} catch (error) {
@@ -127,7 +119,9 @@ export function createPtyPlugin(
 					emit?.("pty-exit", {
 						id,
 						exitCode: record.closing ? null : code,
-						signal: record.closing ? "SIGTERM" : signalName(term.signalCode as SignalCode),
+						signal: record.closing
+							? "SIGTERM"
+							: signalName(term.signalCode as SignalCode),
 					} satisfies PtyExit);
 					// A shell that typed `exit` still owns a master fd and a handle entry. Release both
 					// and prune the record, or `list()` keeps reporting a dead terminal as open.
@@ -143,31 +137,7 @@ export function createPtyPlugin(
 				prune();
 				return { ok: true, id, pid: term.pid };
 			},
-			write: (args): WriteOutcome => {
-				const parsed = readWrite(args);
-				if (isPtyFailure(parsed)) return parsed;
-				const record = terminals.get(parsed.id);
-				if (record === undefined) return unknown("write", parsed.id);
-				if (record.closed || record.dead || record.term.closed) return shut("write", parsed.id);
-				try {
-					return { ok: true, bytes: record.term.write(parsed.data) };
-				} catch (error) {
-					return shut("write", parsed.id, error);
-				}
-			},
-			resize: (args): ResizeOutcome => {
-				const parsed = readResize(args);
-				if (isPtyFailure(parsed)) return parsed;
-				const record = terminals.get(parsed.id);
-				if (record === undefined) return unknown("resize", parsed.id);
-				if (record.closed || record.dead || record.term.closed) return shut("resize", parsed.id);
-				try {
-					record.term.resize(parsed.cols, parsed.rows);
-				} catch (error) {
-					return shut("resize", parsed.id, error);
-				}
-				return { ok: true, id: parsed.id, cols: parsed.cols, rows: parsed.rows };
-			},
+			...makeIoCommands(terminals),
 			close: (args): CloseOutcome => {
 				const asked = readId(args, "close");
 				if (isPtyFailure(asked)) return asked;

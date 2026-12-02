@@ -100,6 +100,7 @@ int shim_win32_ready(void);
 // GetBrowserProcessId(UINT*) and silently did nothing.
 #define SHIM_SLOT_ENV_CREATE_CONTROLLER 3  // ICoreWebView2Environment::CreateCoreWebView2Controller
 #define SHIM_SLOT_IUNKNOWN_ADDREF 1        // IUnknown::AddRef — the refcount a borrowed object needs
+#define SHIM_IUNKNOWN_RELEASE_SLOT 2       // IUnknown::Release — slot 2, not a WebView2 method index
 #define SHIM_SLOT_CONTROLLER_PUT_BOUNDS 6  // ICoreWebView2Controller::put_Bounds
 #define SHIM_SLOT_CONTROLLER_PUT_VISIBLE 4 // ICoreWebView2Controller::put_IsVisible
 #define SHIM_SLOT_CONTROLLER_CLOSE 24      // ICoreWebView2Controller::Close

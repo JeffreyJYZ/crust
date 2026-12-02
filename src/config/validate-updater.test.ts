@@ -25,6 +25,15 @@ describe("updater config", () => {
 		});
 	});
 
+	test("accepts allowUnsigned, the opt-in for digest-only updates with no pinned key", () => {
+		expect(validateConfig(withUpdater({ allowUnsigned: true })).updater).toEqual({
+			allowUnsigned: true,
+		});
+		expect(validateConfig(withUpdater({ allowUnsigned: false })).updater).toEqual({
+			allowUnsigned: false,
+		});
+	});
+
 	test("an empty section is valid, and registers the plugin with no defaults", () => {
 		expect(validateConfig(withUpdater({})).updater).toEqual({});
 	});
@@ -48,6 +57,15 @@ describe("updater config", () => {
 	test("refuses an allowFileUrl that is not a boolean", () => {
 		expect(() => validateConfig(withUpdater({ allowFileUrl: "yes" }))).toThrow(
 			/updater\.allowFileUrl/,
+		);
+	});
+
+	test("refuses an allowUnsigned that is not a boolean", () => {
+		expect(() => validateConfig(withUpdater({ allowUnsigned: "yes" }))).toThrow(
+			/updater\.allowUnsigned/,
+		);
+		expect(() => validateConfig(withUpdater({ allowUnsigned: 1 }))).toThrow(
+			/updater\.allowUnsigned/,
 		);
 	});
 

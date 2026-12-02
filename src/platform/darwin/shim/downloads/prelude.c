@@ -29,7 +29,6 @@ extern void objc_disposeClassPair(void *cls);
 static obj_t dl_downloads[DL_SLOTS];
 static long long dl_tokens[DL_SLOTS];
 static long long dl_next_token;
-static int dl_started_count;
 static char dl_text[DL_TEXT];
 static char dl_destination[DL_PATH];
 static long dl_destination_len;
@@ -84,11 +83,14 @@ static obj_t dl_file_url(const char *bytes, long len) {
 	return url;
 }
 
-// The slot holding a token, the slot holding an object, and the first free slot.
+// The slot holding a token, the slot holding an object, and the first truly free slot.
+// A start reserves its slot immediately: `dl_tokens` is set while `dl_downloads` is still empty, so
+// pending and active downloads share one bound and a completion cannot pass a full table.
 static long dl_slot(long long token) {
 	long i;
+	if (token <= 0) return -1;
 	for (i = 0; i < DL_SLOTS; i++)
-		if (dl_downloads[i] && dl_tokens[i] == token) return i;
+		if (dl_tokens[i] == token) return i;
 	return -1;
 }
 
@@ -102,6 +104,6 @@ static long dl_slot_of(obj_t download) {
 static long dl_free_slot(void) {
 	long i;
 	for (i = 0; i < DL_SLOTS; i++)
-		if (!dl_downloads[i]) return i;
+		if (!dl_downloads[i] && dl_tokens[i] == 0) return i;
 	return -1;
 }

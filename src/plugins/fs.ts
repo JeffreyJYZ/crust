@@ -4,14 +4,21 @@
  */
 
 import type { Dirent } from "node:fs";
-import { readdir, rename as renamePath, rm, stat as statPath } from "node:fs/promises";
-import { resolve } from "node:path";
+import {
+	lstat,
+	readdir,
+	rename as renamePath,
+	rm,
+	stat as statPath,
+	unlink,
+} from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 
 import { CrustError } from "../bridge/errors";
 import { definePlugin } from "./define";
 import { binaryCommands, type ScopedPath } from "./fs-binary.ts";
 import { createFsScope, type FsScopeOptions, scopeCommands } from "./fs-scope.ts";
-import { canonical } from "./fs-scope-path.ts";
+import { canonical, entryPath } from "./fs-scope-path.ts";
 import type {
 	ListArgs,
 	ListEntry,
@@ -73,6 +80,19 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 		const approved = await canonical(value);
 		await scope.check(approved);
 		return { path: resolve(value), approved };
+	};
+
+	/**
+	 * Mutations name a directory entry, not the bytes at its resolved target. Both ends of a rename
+	 * and the argument to remove are checked twice: the resolved target must be inside the scope,
+	 * and so must the entry's parent. A link to an outside target is refused, never followed; a link
+	 * to an inside target is removed, renamed or replaced as a link.
+	 */
+	const scopedEntry = async (value: unknown): Promise<{ raw: string; entry: string }> => {
+		const { path: raw } = await scoped(value);
+		const entry = await entryPath(value as string);
+		await scope.check(dirname(entry));
+		return { raw, entry };
 	};
 
 	/**
@@ -146,14 +166,21 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 				};
 			},
 			remove: async ({ path, recursive }: RemoveArgs): Promise<RemoveResult> => {
-				const { path: raw, approved: target } = await scoped(path);
-				await attempt("remove", target, rm(target, { recursive: recursive === true }));
+				const { raw, entry } = await scopedEntry(path);
+				const isLink = await lstat(entry).then(
+					(info) => info.isSymbolicLink(),
+					() => false,
+				);
+				// unlink addresses the entry itself, even when the caller asked to recurse.
+				if (isLink) await attempt("remove", entry, unlink(entry));
+				else await attempt("remove", entry, rm(entry, { recursive: recursive === true }));
 				return { removed: true, path: raw };
 			},
 			rename: async ({ from, to }: RenameArgs): Promise<RenameResult> => {
 				// Both ends: a rename out of a prefix leaks the file as surely as a read.
-				const { approved: source } = await scoped(from);
-				const { path: raw, approved: destination } = await scoped(to);
+				const { entry: source } = await scopedEntry(from);
+				const { raw, entry: destination } = await scopedEntry(to);
+				// rename replaces a symlinked destination entry; it never writes through one.
 				await attempt("rename", source, renamePath(source, destination));
 				return { path: raw };
 			},

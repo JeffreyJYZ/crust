@@ -7,7 +7,7 @@
  * `fs` and `database` and neither can drift from the other.
  */
 
-import { mkdir } from "node:fs/promises";
+import { chmod, mkdir, open } from "node:fs/promises";
 import { dirname, isAbsolute, join, sep } from "node:path";
 
 import { CrustError } from "../bridge/errors";
@@ -65,17 +65,19 @@ export function databaseFile(name: unknown, options: DatabasePathOptions = {}): 
 }
 
 /**
- * The file, created with its directory, after the canonical path is proved inside the root. The
- * canonical check runs on the resolved form, so a symlink already sitting in the data directory
- * cannot carry the open outside it.
+ * The canonical file, created with its directory, after that same path is proved inside the root.
+ * The checked path is the path returned to SQLite: keeping the caller's name would reintroduce the
+ * symlink the check just resolved, and a link swapped after the check could carry the open outside.
+ * A symlink already sitting in the data directory is therefore resolved before it is opened too.
  */
 export async function ensureDatabaseFile(
 	name: unknown,
 	options: DatabasePathOptions = {},
+	/** A readonly open must not create or chmod a file it only reads. */
+	readonly = false,
 ): Promise<string> {
 	const file = databaseFile(name, options);
 	const root = await canonical(databaseRoot(options));
-	await mkdir(dirname(file), { recursive: true });
 	const target = await canonical(file);
 	if (!contains(root, target)) {
 		throw new CrustError(
@@ -83,5 +85,13 @@ export async function ensureDatabaseFile(
 			`database.open: ${file} resolves outside the app's data directory`,
 		);
 	}
-	return file;
+	await mkdir(dirname(target), { recursive: true });
+	if (!readonly) {
+		// Creation mode is only a hint on an existing file, so tighten both paths: a newly
+		// created database and one that was already sitting there with a looser mode.
+		const created = await open(target, "a", 0o600);
+		await created.close();
+		await chmod(target, 0o600);
+	}
+	return target;
 }

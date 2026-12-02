@@ -4,6 +4,7 @@
  */
 
 import { encoder } from "./sidecar-process";
+import { groupAlive, signalGroup } from "./shell-group";
 import type {
 	SidecarChild,
 	SidecarCommands,
@@ -103,7 +104,7 @@ export function makeControlCommands(deps: {
 			return { ok: true, id: args.id, killed: false };
 		}
 		try {
-			live.child.kill(args.signal ?? "SIGTERM");
+			signalGroup(live.child, args.signal ?? "SIGTERM");
 		} catch (error) {
 			return {
 				ok: false,
@@ -116,12 +117,14 @@ export function makeControlCommands(deps: {
 		// left in the meantime is pruned rather than signalled a second time.
 		live.killTimer = setTimeout(() => {
 			if (!running.has(live.id)) return;
-			if (departed(live.child)) {
+			live.killTimer = undefined;
+			// A daemon can exit on SIGTERM while its own descendant keeps the group alive.
+			if (departed(live.child) && !groupAlive(live.child)) {
 				running.delete(live.id);
 				return;
 			}
 			try {
-				live.child.kill("SIGKILL");
+				signalGroup(live.child, "SIGKILL");
 			} catch {
 				running.delete(live.id);
 			}

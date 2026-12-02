@@ -29,6 +29,8 @@ export interface ShellRuleOptions {
 	cwdRoot?: string;
 	/** The host's opt-in for a page-supplied `env`; the loader and shell names stay refused. */
 	env?: boolean;
+	/** Extra variable names copied from the runtime into a child's explicit environment. */
+	envPassthrough?: readonly string[];
 }
 
 /** A path's real path, or `undefined` when it does not exist. */

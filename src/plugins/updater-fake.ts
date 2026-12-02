@@ -28,7 +28,14 @@ export function plugin(
 	/** The fake executable path `relaunch` derives this app's own bundle from. */
 	execPath: string = process.execPath,
 ) {
-	return createUpdaterPlugin(adapter, options, execPath).commands;
+	// Digest-only downloads are now opt-in. Fixtures that predate that gate keep their explicit
+	// opt-in here so they still prove their own behaviour; trust tests pass `allowUnsigned: false`
+	// or call `createUpdaterPlugin` directly to exercise the default.
+	const unsigned =
+		options.pubkey === undefined && options.allowUnsigned === undefined
+			? { allowUnsigned: true }
+			: {};
+	return createUpdaterPlugin(adapter, { ...unsigned, ...options }, execPath).commands;
 }
 
 export async function scratch(): Promise<string> {

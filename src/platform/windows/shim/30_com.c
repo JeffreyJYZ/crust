@@ -7,7 +7,7 @@
 // layout is a jump to 0xFFFFFFFFFFFFFFFF rather than a bad return value — so it carries its own
 // readback (`shim_handler_*` below) instead of being taken on trust.
 
-typedef struct {
+typedef struct shim_handler {
 	void **vtbl;
 	long refs;
 	void *result;
@@ -21,11 +21,34 @@ typedef struct {
 	int addref;
 	/** Which thread step this handler's callback belongs to, for `shim_thread_at`. */
 	int step;
+	/** 1 once a timeout has abandoned this attempt; its late callback must not become current. */
+	int detached;
+	/** Link in the parked list, where a timed-out attempt waits for its callback. */
+	struct shim_handler *next;
+	/** 1 while this object belongs to an attempt; cleared by the reaper. */
+	int in_use;
 } shim_handler;
 
-// One translation unit: the readback part reads these two directly.
-shim_handler g_env_handler;
-shim_handler g_ctrl_handler;
+// One handler object per attempt. The names below stay as the readable handle for the current
+// attempt; the objects behind them are renewed in 32_env.c and parked on timeout. The readback in
+// 36_probe.c and the probes that print `g_env_handler.*` therefore follow the current attempt.
+static shim_handler *g_env_active;
+static shim_handler *g_ctrl_active;
+static shim_handler g_env_fallback;
+static shim_handler g_ctrl_fallback;
+static shim_handler *g_parked;
+#define g_env_handler (*handler_slot(&g_env_active, &g_env_fallback))
+#define g_ctrl_handler (*handler_slot(&g_ctrl_active, &g_ctrl_fallback))
+
+// Implemented in 34_slots.c, later in this one translation unit.
+shim_handler *handler_new(int step);
+shim_handler *handler_slot(shim_handler **slot, shim_handler *fallback);
+void handler_renew(shim_handler **slot, int step);
+void handler_park(shim_handler *h);
+void handler_park_slot(shim_handler **slot);
+void handler_reap(void);
+int wv2_addref(void *obj);
+int wv2_release(void *obj);
 
 static shim_i64 handler_qi(void *self, const void *iid, void **out) {
 	if (!out) return -2147467261LL; /* E_POINTER */
@@ -56,8 +79,9 @@ static shim_u64 handler_release(void *self) {
  * by the time we read either one the memory had been recycled — `0xffffffff` where a vtable belongs, a
  * null first field, `UI_E_WRONG_THREAD` from a dead environment, `E_FAIL` from `get_CoreWebView2`.
  *
- * Nothing in this layer calls `Release`: these objects live for the process, the same convention as the
- * loader handle. Do not "balance" this later — that is how the bug comes back.
+ * The owning surface calls `Release` once on close or slot reuse, and a timed-out attempt releases
+ * the object it no longer keeps. Dropping the reference without a later owner is how the bug comes
+ * back; so is releasing the same reference twice.
  */
 static int handler_addref_object(void *obj) {
 	void **vt = shim_object_vtbl(obj);
@@ -73,6 +97,13 @@ static shim_i64 handler_invoke(void *self, int code, void *created) {
 	shim_note_thread(h->step);
 	h->failed = code;
 	h->created = created;
+	// A timed-out attempt no longer has a caller. Its late callback may not adopt the object into
+	// the newer attempt, so take and drop the borrowed reference here and stop.
+	if (h->detached) {
+		if (code == 0 && created && handler_addref_object(created) > 0) wv2_release(created);
+		h->done = 1;
+		return 0;
+	}
 	// AddRef *before* the store: the out-parameter is borrowed and WebView2 drops its reference the
 	// moment this returns. `result` stays 0 when the reference could not be taken, so a caller sees "no
 	// object" rather than a pointer into recycled memory.
@@ -87,7 +118,7 @@ static shim_i64 handler_invoke(void *self, int code, void *created) {
 	// The environment's own completion is the frame WebView2 created the environment in. The call is
 	// deferred by one statement (`shim_controller_deferred`), never made here: a reentrant call inside a
 	// handler is unsupported, and `done` is set first so a slow call cannot keep `handler_wait` spinning.
-	if (h->step == SHIM_THREAD_ENV_CALLBACK && code == 0 && h->result)
+	if (h == g_env_active && h->step == SHIM_THREAD_ENV_CALLBACK && code == 0 && h->result)
 		shim_controller_from_callback(h->result);
 	return 0;
 }
@@ -124,9 +155,13 @@ void handler_init(shim_handler *h, int step) {
 	}
 	h->vtbl = g_handler_vtbl;
 	h->refs = 1;
+	// Reusing a slot must not strand the reference the previous result took.
+	if (h->result) wv2_release(h->result);
 	h->result = 0;
 	h->failed = 0;
 	h->done = 0;
+	h->detached = 0;
+	h->next = 0;
 	h->step = step;
 }
 

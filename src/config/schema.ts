@@ -13,6 +13,7 @@ import { validateFs } from "./validate-fs.ts";
 import { validateLogging } from "./validate-logging.ts";
 import { validateSecurity } from "./validate-security.ts";
 import { validateShell } from "./validate-shell.ts";
+import { validateSidecar } from "./validate-sidecar.ts";
 import { validateSingleInstance } from "./validate-single-instance.ts";
 import { validateTesting } from "./validate-testing.ts";
 import { validateUpdater } from "./validate-updater.ts";
@@ -34,6 +35,7 @@ const ROOT_KEYS = [
 	"security",
 	"fs",
 	"shell",
+	"sidecar",
 	"updater",
 	"logging",
 	"pty",
@@ -73,6 +75,7 @@ export function validateConfig(value: unknown, source = "crust config"): CrustCo
 		validateSecurity(v, root.security);
 		validateFs(v, root.fs);
 		validateShell(v, root.shell);
+		validateSidecar(v, root.sidecar);
 		validateUpdater(v, root.updater);
 		validateLogging(v, root.logging);
 		validatePty(v, root.pty);

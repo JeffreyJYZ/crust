@@ -14,6 +14,7 @@ import { join } from "node:path";
 
 import { shim } from "./index.ts";
 import {
+	assertCaptureInstall,
 	installMediaCapture,
 	MEDIA_CAPTURE_STATUS,
 	mediaCaptureInstalled,
@@ -36,6 +37,16 @@ describe("media capture delegate", () => {
 		expect(mediaCaptureInstalled(web)).toBe(true);
 		// A second install finds its own delegate instead of stacking another class.
 		expect(installMediaCapture(web, false)).toBe(MEDIA_CAPTURE_STATUS.already);
+	});
+
+	test("a failed install fails closed even without the microphone opt-in", () => {
+		const { installed, already, missing, unavailable, occupied } = MEDIA_CAPTURE_STATUS;
+		expect(() => assertCaptureInstall(installed, false)).not.toThrow();
+		expect(() => assertCaptureInstall(already, false)).not.toThrow();
+		for (const status of [missing, unavailable, occupied]) {
+			expect(() => assertCaptureInstall(status, false)).toThrow(/could not be installed/);
+			expect(() => assertCaptureInstall(status, true)).toThrow(String(status));
+		}
 	});
 
 	test("the C unit registers the public capture delegate selector", () => {

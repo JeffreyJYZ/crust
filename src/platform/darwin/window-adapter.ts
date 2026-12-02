@@ -1,4 +1,7 @@
+import { invalidateNavigation, invalidateNavigationInstance } from "@/plugins/navigation-listeners";
 import { WindowAdapterError, type WindowNative } from "@/plugins/window";
+import { releaseBrowserOwner } from "../browser-owner-registry.ts";
+import { bridgeDocumentBase, resolveBridgeDocument } from "../document-base.ts";
 import { holdRegistry } from "./occlusion.ts";
 import { shim } from "./index.ts";
 import { cstr, S } from "./objc.ts";
@@ -26,29 +29,16 @@ export function darwinWindowAdapter(platform: DarwinPlatform): WindowNative {
 	};
 
 	/**
-	 * The app's own document, as an absolute base URL. Neither `CRUST_BRIDGE_URL` nor the temp handshake at `devHandshakePath()` is usable — the runtime publishes them only when a dev server exists, and a built app runs from `/` with no handshake — so the base is the first tracked window whose URL is a real web URL, skipping one loaded as `about:blank` because resolving against it yields nothing loadable.
+	 * The app's own document, as an absolute base URL. A tracked foreign window is not a base: the
+	 * plugin appends the document token before this resolution, so inheriting its origin would hand
+	 * that credential to the foreign host. See `document-base.ts` for the shared rule.
 	 */
-	const documentBase = (): URL => {
-		for (const label of platform.windowLabels()) {
-			const url = platform.windowUrl(label);
-			if (url === undefined || !/^https?:/i.test(url)) continue;
-			try {
-				return new URL(url);
-			} catch {
-				continue;
-			}
-		}
-		throw new WindowAdapterError(
-			"handler-error",
-			"crust: window.create needs an absolute url — no open window has loaded one to resolve against",
-		);
-	};
+	const documentBase = (): URL =>
+		bridgeDocumentBase(platform.windowLabels().map((label) => platform.windowUrl(label)));
 
-	/** Absolute URLs load as given; a relative one joins the app's own document. */
-	const resolveDocument = (url: string | undefined): string => {
-		if (url !== undefined && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) return url;
-		return new URL(url ?? "/", documentBase()).toString();
-	};
+	/** Absolute URLs load as given; a relative one joins the app's bridge document. */
+	const resolveDocument = (url: string | undefined): string =>
+		resolveBridgeDocument(url, documentBase);
 
 	/**
 	 * The webview a label names, for `capture`. A label whose window is gone is the same refusal the
@@ -94,6 +84,11 @@ export function darwinWindowAdapter(platform: DarwinPlatform): WindowNative {
 			const view = platform.webview(label);
 			if (view !== undefined && view !== 0) holdRegistry.releaseView(view);
 			holdRegistry.release(label);
+			// Instance-scoped state dies with the window: no stale delegate, no orphan surface, and
+			// a window recreated under this label starts with both fresh.
+			invalidateNavigation(label);
+			if (view !== undefined && view !== 0) invalidateNavigationInstance(view);
+			releaseBrowserOwner(win);
 			S.v0(win, "close");
 		},
 

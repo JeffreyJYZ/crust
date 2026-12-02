@@ -120,7 +120,12 @@ export function createBrowserPlugin(
 					label,
 					url,
 					bounds,
-					...(ctx.window === undefined ? {} : { owner: ctx.window }),
+					// `ctx.window` is the page's routing hint and can name any open window. Only the
+					// label bound to the presenting credential decides where a surface is placed;
+					// the hint remains available for message routing and for direct host calls.
+					...(ctx.owner === undefined && ctx.window === undefined
+						? {}
+						: { owner: ctx.owner ?? ctx.window }),
 					onPopup,
 					onNavigate,
 				};

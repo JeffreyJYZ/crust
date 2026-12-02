@@ -6,21 +6,16 @@
 
 import { definePlugin } from "./define";
 import {
-	badCheck,
 	type CheckResult,
-	checkFailure,
 	errorOf,
 	invalidArguments,
-	isNewer,
 	notAppBundle,
 	platformFailure,
 	readString,
 	type UpdaterFailure,
 } from "./updater-args";
-import { parseManifest } from "./updater-manifest";
+import { runCheck } from "./updater-check";
 import { nodeUpdaterAdapter } from "./updater-node";
-import { samePubkey } from "./updater-signature";
-import { fetchUrlFailure } from "./updater-url";
 import { createLauncher, ownBundleFailure } from "./updater-bundle";
 import { runDownload } from "./updater-download";
 import { runRelaunch } from "./updater-relaunch-command";
@@ -63,7 +58,7 @@ export function createUpdaterPlugin(
 	platform: string = process.platform,
 ) {
 	/** Every artifact this instance verified, so `install` can refuse anything else. */
-	const receipts = createReceipts();
+	const receipts = createReceipts(adapter);
 	/** `undefined` once the bundle starts; a refusal, a missing launcher or a throw is the answer. */
 	const start = createLauncher(adapter, execPath);
 
@@ -76,42 +71,8 @@ export function createUpdaterPlugin(
 				autoCheck: options.autoCheck === true,
 				allowFileUrl: options.allowFileUrl === true,
 			}),
-			check: async (args: CheckArgs): Promise<CheckResult> => {
-				const endpoint = readString(args, "endpoint") ?? options.endpoint;
-				const currentVersion = readString(args, "currentVersion");
-				if (endpoint === undefined || currentVersion === undefined) {
-					return badCheck("check", "needs { endpoint, currentVersion }", args);
-				}
-				// check fetches a page-supplied endpoint too, so it obeys the same scheme policy as
-				// download: https only, and file only when the app opted in with updater.allowFileUrl.
-				const refused = fetchUrlFailure(
-					endpoint,
-					{ allowFile: options.allowFileUrl === true },
-					"check",
-				);
-				if (refused !== undefined) return checkFailure(refused.code, refused.message);
-				let payload: unknown;
-				try {
-					payload = await adapter.fetchJson(endpoint);
-				} catch (error) {
-					const { code, message } = errorOf(error, "check-failed");
-					return checkFailure(code, message);
-				}
-				const parsed = parseManifest(payload);
-				if (!parsed.ok) {
-					return checkFailure("bad-manifest", `crust: updater.check: ${parsed.reason}`);
-				}
-				const { version, url, notes, sha256, signature, pubkey } = parsed.manifest;
-				const pinned = options.pubkey;
-				if (pubkey !== undefined && pinned !== undefined && !samePubkey(pubkey, pinned)) {
-					return checkFailure(
-						"bad-manifest",
-						"crust: updater.check: the manifest's pubkey is not this app's",
-					);
-				}
-				if (!isNewer(version, currentVersion)) return { available: false, version };
-				return { available: true, version, url, notes, sha256, signature, pubkey };
-			},
+			check: async (args: CheckArgs): Promise<CheckResult> =>
+				runCheck(adapter, options, args),
 			download: (args: DownloadArgs): Promise<DownloadResult | UpdaterFailure> =>
 				runDownload(adapter, options, receipts, args),
 			install: async (

@@ -112,11 +112,15 @@ static int preview_initialize(void *handler) {
 	return 0;
 }
 
-/** `SetRect`: the area, in the host window, the handler paints. 1 when the call answered. */
-static void preview_set_rect(void *handler, int *rect) {
+/** `SetRect`: the area, in the host window, the handler paints. The HRESULT decides `size`. */
+static int preview_set_rect(void *handler, int *rect) {
 	void **vt = shim_object_vtbl(handler);
-	if (!vt || !shim_slot_ok(vt, SHIM_PREVIEW_SLOT_SET_RECT)) return;
-	((int (*)(void *, const int *))vt[SHIM_PREVIEW_SLOT_SET_RECT])(handler, rect);
+	int hr;
+	if (!vt || !shim_slot_ok(vt, SHIM_PREVIEW_SLOT_SET_RECT))
+		return preview_failed_at(SHIM_PREVIEW_STEP_SET_RECT, SHIM_E_NOINTERFACE);
+	hr = ((int (*)(void *, const int *))vt[SHIM_PREVIEW_SLOT_SET_RECT])(handler, rect);
+	if (hr < 0) return preview_failed_at(SHIM_PREVIEW_STEP_SET_RECT, hr);
+	return hr;
 }
 
 // SetWindow, SetRect, DoPreview — the three calls that put the preview on screen, each recorded so a

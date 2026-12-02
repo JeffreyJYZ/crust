@@ -64,6 +64,19 @@ describe("the world the token lives in", () => {
 		expect(scriptsOn(second)).toBe(2);
 	});
 
+	test("a tokenless dev window after a tokenised one still takes the fetch path", () => {
+		// The controller is shared, so a later webview carries the scripts the first window
+		// installed. Reading the count first made this dev window report success and send
+		// `Bearer ` with an empty token on every invoke.
+		const tokenised = Number(
+			shim().symbols.shim_webview_new(webviewConfiguration(), 0, 0) ?? 0,
+		);
+		expect(installContentWorldBridge(tokenised, "http://127.0.0.1:1/?token=abc")).toBe(true);
+		const dev = Number(shim().symbols.shim_webview_new(webviewConfiguration(), 0, 0) ?? 0);
+		expect(dev).toBeGreaterThan(0);
+		expect(installContentWorldBridge(dev, "http://localhost:5173/")).toBe(false);
+	});
+
 	test("window creation installs the bridge before the URL is loaded", () => {
 		const create = readFileSync(join(DIR, "window-create.ts"), "utf8");
 		expect(create).toContain("installContentWorldBridge(web, url)");

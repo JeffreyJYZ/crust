@@ -53,8 +53,13 @@ describe("a pinned updater.pubkey is a gate", () => {
 		expect(result.message).toContain("updater.pubkey");
 	});
 
-	test("an app with no pinned key may still download with a digest alone", async () => {
-		const result = await plugin(writing(payload)).download({ url: UPDATE_URL, sha256: digest });
+	test("an app that opts into unsigned updates may still download with a digest alone", async () => {
+		// This used to be the default. A digest proves bytes, not a publisher, so the default is
+		// now a refusal and the old behaviour needs the explicit updater.allowUnsigned opt-in.
+		const result = await plugin(writing(payload), { allowUnsigned: true }).download({
+			url: UPDATE_URL,
+			sha256: digest,
+		});
 		expect(result).toMatchObject({ ok: true, sha256: digest });
 	});
 });

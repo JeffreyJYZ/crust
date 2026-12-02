@@ -41,6 +41,13 @@ static obj_t panel_nsstring(const char *s) {
 	    (unsigned long)shim_cstr_len(s), 4LL);
 }
 
+// An NSMutableArray retains what addObject: takes and the panel's setters copy their strings, so
+// each +1 string built here is dropped immediately after the consuming send.
+static void panel_release(obj_t object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // Guard for every selector this section sends. An uncaught ObjC exception
 // kills the process with no JS error, so nothing is sent unchecked.
 static int panel_has_instance(const char *cls, const char *selname) {
@@ -138,9 +145,11 @@ static void panel_set_file_types(const char *clsname, obj_t panel, const char *t
 		while (*ext == '*' || *ext == '.') ext++;
 		if (!*ext) continue;
 		obj_t s = panel_nsstring(ext);
-		if (s)
+		if (s) {
 			((void (*)(void *, void *, obj_t))objc_msgSend)(
 			    array, sel_registerName("addObject:"), s);
+			panel_release(s);
+		}
 	}
 	((void (*)(void *, void *, obj_t))objc_msgSend)(
 	    panel, sel_registerName("setAllowedFileTypes:"), array);

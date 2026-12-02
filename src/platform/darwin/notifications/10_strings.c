@@ -54,3 +54,9 @@ static obj_t nf_nsstring(const char *s) {
 	    allocd, nf_sel("initWithBytes:length:encoding:"), s, (unsigned long)nf_strlen(s), 4LL);
 }
 
+// Every setter and factory below copies or retains its string, so the +1 is dropped at the send.
+static void nf_release(obj_t object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+

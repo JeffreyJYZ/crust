@@ -102,3 +102,99 @@ int wv2_navigate(void *web, const shim_wchar *url) {
 	if (!shim_slot_ok(vt, SHIM_SLOT_WEBVIEW_NAVIGATE)) return -2147467262;
 	return ((int (*)(void *, const shim_wchar *))vt[SHIM_SLOT_WEBVIEW_NAVIGATE])(web, url);
 }
+
+// IUnknown slots 1 and 2. A borrowed out-parameter is AddRef'd once and the owning surface drops
+// that reference on close or when a slot is reused; a borrowed object we decide not to keep is
+// released here too. The vtable guard is the same one every WebView2 call uses.
+int wv2_addref(void *obj) {
+	void **vt = shim_object_vtbl(obj);
+	if (!vt || !shim_slot_ok(vt, SHIM_SLOT_IUNKNOWN_ADDREF)) return -1;
+	return (int)((unsigned int (*)(void *))vt[SHIM_SLOT_IUNKNOWN_ADDREF])(obj);
+}
+
+int wv2_release(void *obj) {
+	void **vt = shim_object_vtbl(obj);
+	if (!vt || !shim_slot_ok(vt, SHIM_IUNKNOWN_RELEASE_SLOT)) return -1;
+	return (int)((unsigned int (*)(void *))vt[SHIM_IUNKNOWN_RELEASE_SLOT])(obj);
+}
+
+// --- one handler object per create attempt ---------------------------------
+// WebView2 keeps the handler pointer until its completion arrives; reinitialising one static object
+// rewrites the result a late callback is about to deliver. Each attempt gets its own pooled object,
+// with two fallback statics for a full pool.
+// A fixed pool, not theCRT heap: this unit imports only the two kernel32 resolvers, and a bounded
+// pool also bounds how many abandoned attempts can wait for a callback that may never arrive.
+#define SHIM_HANDLER_POOL 16
+static shim_handler g_handler_pool[SHIM_HANDLER_POOL];
+
+shim_handler *handler_new(int step) {
+	int i;
+	(void)step;
+	for (i = 0; i < SHIM_HANDLER_POOL; i++) {
+		shim_handler *h = &g_handler_pool[i];
+		if (h->in_use) continue;
+		{
+			unsigned char *bytes = (unsigned char *)h;
+			unsigned long n;
+			for (n = 0; n < sizeof(*h); n++) bytes[n] = 0;
+		}
+		h->in_use = 1;
+		return h;
+	}
+	return 0;
+}
+
+// Reads of a handler that has been parked must not consume a pool entry: they resolve to the
+// empty fallback. Only `handler_renew` allocates a fresh object for a new WebView2 attempt.
+shim_handler *handler_slot(shim_handler **slot, shim_handler *fallback) {
+	if (!*slot) *slot = fallback;
+	return *slot;
+}
+
+void handler_renew(shim_handler **slot, int step) {
+	shim_handler *old = *slot;
+	shim_handler *fresh;
+	shim_handler *fallback = slot == &g_env_active ? &g_env_fallback : &g_ctrl_fallback;
+	*slot = 0;
+	handler_reap();
+	if (old) {
+		if (old->done && old != &g_env_fallback && old != &g_ctrl_fallback) old->in_use = 0;
+		else handler_park(old);
+	}
+	fresh = handler_new(step);
+	if (!fresh) fresh = fallback;
+	handler_init(fresh, step);
+	*slot = fresh;
+}
+
+void handler_park(shim_handler *h) {
+	if (!h) return;
+	if (h->result) {
+		wv2_release(h->result);
+		h->result = 0;
+	}
+	h->failed = 0;
+	h->done = 0;
+	h->detached = 1;
+	if (h->next) return; /* already parked */
+	h->next = g_parked;
+	g_parked = h;
+}
+
+void handler_park_slot(shim_handler **slot) {
+	handler_park(*slot);
+	*slot = 0;
+}
+
+void handler_reap(void) {
+	shim_handler **link = &g_parked;
+	while (*link) {
+		shim_handler *h = *link;
+		if (!h->done) {
+			link = &h->next;
+			continue;
+		}
+		*link = h->next;
+		if (h != &g_env_fallback && h != &g_ctrl_fallback) h->in_use = 0;
+	}
+}

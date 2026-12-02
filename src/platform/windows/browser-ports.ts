@@ -26,6 +26,8 @@ export interface WindowsBrowserPorts {
 	shim(): WindowsShim;
 	owner(label?: string): BrowserOwner | undefined;
 	windowOpen(label: string): boolean;
+	/** Whether that exact `HWND` is still live; a recreated label has a different instance. */
+	instanceOpen?(hwnd: number): boolean;
 	/** The child window one surface lives in. */
 	child(parent: number, bounds: BrowserBounds): number;
 	move(child: number, bounds: BrowserBounds): number;
@@ -91,6 +93,11 @@ export function realPorts(): WindowsBrowserPorts {
 			return hwnd === 0 ? undefined : { label: chosen, hwnd };
 		},
 		windowOpen: (label) => activeWindowsPlatform()?.windowLabels().includes(label) ?? false,
+		instanceOpen: (hwnd) => {
+			const platform = activeWindowsPlatform();
+			if (platform === undefined) return false;
+			return platform.windowLabels().some((label) => platform.nativeWindow(label) === hwnd);
+		},
 		child: (parent, bounds) =>
 			Number(
 				shim().shim_child_new(

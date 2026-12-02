@@ -4,6 +4,10 @@
 // is what makes it constructible from C with no compiler support. The isa is
 // found through objc_getClass("__NSGlobalBlock__") rather than the exported
 // _NSConcreteGlobalBlock data symbol, so a missing symbol cannot break linking.
+//
+// Each post mints its OWN block and entry. A timed-out wait parks the entry; a late OS callback
+// writes into that parked entry and never into the next post's result. The next post reaps only
+// entries whose callback has arrived, so an abandoned entry stays alive until its invoke.
 #define NF_BLOCK_GLOBAL (1 << 28)
 
 typedef struct {
@@ -11,12 +15,24 @@ typedef struct {
 	unsigned long size;
 } nf_descriptor;
 
+typedef struct nf_entry {
+	volatile int done;
+	volatile int granted;
+	volatile int failed;
+	int error_code;
+	char error_text[NF_REASON_BYTES];
+	char error_domain[128];
+	void *block;
+	struct nf_entry *next;
+} nf_entry_t;
+
 typedef struct {
 	void *isa;
 	int flags;
 	int reserved;
 	void (*invoke)(void *, int, void *); // (^)(BOOL granted, NSError *error)
 	void *descriptor;
+	nf_entry_t *entry;
 } nf_auth_block_t;
 
 typedef struct {
@@ -25,20 +41,13 @@ typedef struct {
 	int reserved;
 	void (*invoke)(void *, void *); // (^)(NSError *error)
 	void *descriptor;
+	nf_entry_t *entry;
 } nf_job_block_t;
 
-static volatile int nf_auth_done;
-static volatile int nf_auth_granted;
-static volatile int nf_job_done;
-static volatile int nf_job_failed;
-
-// What the OS said when it refused. "Denied" alone hides the difference between a user
-// declining and the system refusing an app it does not recognise — `UNErrorDomain code=1`
-// with no text is what an unsigned or unregistered bundle gets — so the code and the
-// localized description are kept and reported.
-static char nf_error_text[NF_REASON_BYTES];
-static char nf_error_domain[128];
-static int nf_error_code;
+static obj_t nf_block_isa;
+static nf_descriptor nf_auth_desc;
+static nf_descriptor nf_job_desc;
+static nf_entry_t *nf_pending;
 
 static int nf_same(const char *a, const char *b) {
 	while (*a && *a == *b) {
@@ -48,66 +57,107 @@ static int nf_same(const char *a, const char *b) {
 	return *a == *b;
 }
 
-static void nf_take_error(void *error) {
-	nf_error_text[0] = 0;
-	nf_error_domain[0] = 0;
-	nf_error_code = 0;
+// The OS's own words go into the entry that received the error, never into a global.
+static void nf_take_error(void *error, nf_entry_t *entry) {
+	entry->error_text[0] = 0;
+	entry->error_domain[0] = 0;
+	entry->error_code = 0;
 	if (!error) return;
-	nf_error_code =
+	entry->error_code =
 	    (int)((long long (*)(void *, void *))objc_msgSend)(error, sel_registerName("code"));
 	void *domain = ((void *(*)(void *, void *))objc_msgSend)(error, sel_registerName("domain"));
 	if (domain) {
 		const char *utf8 =
 		    ((const char *(*)(void *, void *))objc_msgSend)(domain, sel_registerName("UTF8String"));
-		if (utf8) nf_set(nf_error_domain, sizeof nf_error_domain, utf8);
+		if (utf8) nf_set(entry->error_domain, sizeof entry->error_domain, utf8);
 	}
 	void *description =
 	    ((void *(*)(void *, void *))objc_msgSend)(error, sel_registerName("localizedDescription"));
 	if (!description) return;
 	const char *utf8 =
 	    ((const char *(*)(void *, void *))objc_msgSend)(description, sel_registerName("UTF8String"));
-	if (utf8) nf_set(nf_error_text, NF_REASON_BYTES, utf8);
+	if (utf8) nf_set(entry->error_text, NF_REASON_BYTES, utf8);
 }
 
 static void nf_auth_invoke(void *block, int granted, void *error) {
-	(void)block;
-	nf_auth_granted = granted ? 1 : 0;
-	if (!granted) nf_take_error(error);
-	nf_auth_done = 1;
+	nf_entry_t *entry = ((nf_auth_block_t *)block)->entry;
+	entry->granted = granted ? 1 : 0;
+	if (!granted) nf_take_error(error, entry);
+	entry->done = 1;
 }
 
 static void nf_job_invoke(void *block, void *error) {
-	(void)block;
-	nf_job_failed = error ? 1 : 0;
-	nf_job_done = 1;
+	nf_entry_t *entry = ((nf_job_block_t *)block)->entry;
+	entry->failed = error ? 1 : 0;
+	entry->done = 1;
 }
 
-static nf_descriptor nf_auth_desc;
-static nf_auth_block_t nf_auth_block;
-static nf_descriptor nf_job_desc;
-static nf_job_block_t nf_job_block;
-static int nf_blocks_ready;
-
 static int nf_blocks_init(void) {
-	if (nf_blocks_ready) return 1;
-	obj_t isa = objc_getClass("__NSGlobalBlock__");
-	if (!isa) return 0;
+	if (nf_block_isa) return 1;
+	nf_block_isa = objc_getClass("__NSGlobalBlock__");
+	if (!nf_block_isa) return 0;
 	nf_auth_desc.reserved = 0;
 	nf_auth_desc.size = sizeof(nf_auth_block_t);
-	nf_auth_block.isa = isa;
-	nf_auth_block.flags = NF_BLOCK_GLOBAL;
-	nf_auth_block.reserved = 0;
-	nf_auth_block.invoke = nf_auth_invoke;
-	nf_auth_block.descriptor = &nf_auth_desc;
 	nf_job_desc.reserved = 0;
 	nf_job_desc.size = sizeof(nf_job_block_t);
-	nf_job_block.isa = isa;
-	nf_job_block.flags = NF_BLOCK_GLOBAL;
-	nf_job_block.reserved = 0;
-	nf_job_block.invoke = nf_job_invoke;
-	nf_job_block.descriptor = &nf_job_desc;
-	nf_blocks_ready = 1;
 	return 1;
+}
+
+// One block, one entry, one owner. The block memory is zeroed because a block built from C carries
+// no compiler-generated initialiser; the entry holds the block so a parked pair is freed together.
+static void *nf_block_new(unsigned long size, void *invoke, void *desc, nf_entry_t **out) {
+	nf_entry_t *entry = (nf_entry_t *)malloc(sizeof(nf_entry_t));
+	void *block;
+	unsigned long i;
+	if (!entry) return 0;
+	block = malloc(size);
+	if (!block) {
+		free(entry);
+		return 0;
+	}
+	for (i = 0; i < size / sizeof(unsigned long); i++) ((unsigned long *)block)[i] = 0;
+	((void **)block)[0] = nf_block_isa;
+	((int *)block)[2] = NF_BLOCK_GLOBAL; /* word 1 is flags(int) + reserved(int) */
+	((void **)block)[2] = invoke;
+	((void **)block)[3] = desc;
+	((void **)block)[4] = entry;
+	entry->done = 0;
+	entry->granted = 0;
+	entry->failed = 0;
+	entry->error_code = 0;
+	entry->error_text[0] = 0;
+	entry->error_domain[0] = 0;
+	entry->block = block;
+	entry->next = 0;
+	*out = entry;
+	return block;
+}
+
+static void *nf_auth_block_new(nf_entry_t **out) {
+	return nf_block_new(sizeof(nf_auth_block_t), (void *)nf_auth_invoke, &nf_auth_desc, out);
+}
+
+static void *nf_job_block_new(nf_entry_t **out) {
+	return nf_block_new(sizeof(nf_job_block_t), (void *)nf_job_invoke, &nf_job_desc, out);
+}
+
+static void nf_park(nf_entry_t *entry) {
+	entry->next = nf_pending;
+	nf_pending = entry;
+}
+
+// Called at the start of each post. A callback that arrived after its caller timed out has both
+// its block and its entry freed here; one that never arrived stays parked until it does.
+static void nf_reap(void) {
+	nf_entry_t **link = &nf_pending;
+	while (*link) {
+		nf_entry_t *entry = *link;
+		if (entry->done) {
+			*link = entry->next;
+			free(entry->block);
+			free(entry);
+		} else link = &entry->next;
+	}
 }
 
 // The completion handlers run on a private queue, not the main one, so the
@@ -142,4 +192,3 @@ static obj_t nf_identifier(void) {
 	}
 	return nf_nsstring(buf);
 }
-

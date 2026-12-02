@@ -80,7 +80,8 @@ export function createDownloadsPlugin(
 	/** One delegate for the process: WebKit holds it, and a second install would replace it. */
 	const install = (): void => {
 		if (installed || !native) return;
-		installed = true;
+		// A throw from the native installer must leave the guard open: WebKit's C class builder is
+		// retryable after a partial failure, and a stuck flag would answer commands with no delegate.
 		native.install(directory, (event) => {
 			const entry = entries.get(event.id);
 			// A cancelled or already-finished entry is settled: a late native event must not
@@ -100,6 +101,7 @@ export function createDownloadsPlugin(
 			context?.emit("download:failed", { ...entry });
 			prune();
 		});
+		installed = true;
 	};
 
 	const commands: DownloadsCommands = {

@@ -14,8 +14,10 @@ export interface Surface {
 	label: string;
 	web: number;
 	view: number;
-	/** The window label the surface was opened in; its close prunes the surface. */
+	/** The window label the surface was opened in; retained for messages and compatibility. */
 	owner: string;
+	/** The `NSWindow *` instance, never the reusable label. */
+	ownerInstance?: number;
 	onPopup?: (url: string) => void;
 }
 
@@ -57,10 +59,24 @@ export class SurfaceStore {
 	mine(label: string, ports: BrowserPorts): Surface | BrowserFailure {
 		const surface = this.#surfaces.get(label);
 		if (surface === undefined) return absent(label);
-		if (ports.windowOpen(surface.owner)) return surface;
+		if (
+			ports.windowOpen(surface.owner) &&
+			(ports.instanceOpen === undefined ||
+				(surface.ownerInstance !== undefined && ports.instanceOpen(surface.ownerInstance)))
+		)
+			return surface;
 		teardown(surface, ports);
 		this.#surfaces.delete(label);
 		return absent(label);
+	}
+}
+
+/** Close every surface owned by one native window instance, from the window-close path. */
+export function releaseSurfacesFor(owner: string, store: SurfaceStore, ports: BrowserPorts): void {
+	for (const surface of store.all()) {
+		if (String(surface.ownerInstance ?? surface.owner) !== owner) continue;
+		teardown(surface, ports);
+		store.delete(surface.label);
 	}
 }
 

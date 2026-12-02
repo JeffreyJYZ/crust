@@ -26,16 +26,78 @@ type Installed = {
 	pages: Map<Identity, PluginContext["emit"]>;
 	status: number;
 	reason: string;
+	stops: (() => void)[];
+	/** The webview instance for a real adapter; label fallback only when no instance exists. */
+	instance?: string;
+	/** The labels recorded for the close path only, never used as the live key. */
+	label?: string;
+	owner?: string;
 };
 
 export type StartAnswer = { ok: true; status: number; reason: string } | NavigationFailure;
 export type StopAnswer = { ok: true; stopped: boolean } | NavigationFailure;
 
+/** Every live bookkeeping instance, so a window close can invalidate one from the platform half. */
+const active = new Set<NavigationListeners>();
+
+/** Drop every install for one webview instance. Preferred on platforms that expose its pointer. */
+export function invalidateNavigationInstance(instance: string | number): void {
+	for (const listeners of active) listeners.invalidateInstance(String(instance));
+}
+
+/** Label fallback for a close path that has no webview pointer to name. */
+export function invalidateNavigation(label?: string): void {
+	for (const listeners of active) listeners.invalidate(label);
+}
+
 export class NavigationListeners {
 	readonly #installs = new Map<string, Installed>();
 
-	private key(label?: string): string {
-		return label ?? "";
+	constructor() {
+		active.add(this);
+	}
+
+	/**
+	 * Identity is the webview instance, never the reusable label. Where an adapter has no instance,
+	 * the credential-bound owner is the key — a page-supplied `label` is only a routing hint and
+	 * must not decide whose listener a document installs.
+	 */
+	private key(label: string | undefined, web: NavigationAdapter, owner?: string): string {
+		const instance = web.identity?.(label);
+		return instance === undefined
+			? `owner:${owner ?? label ?? ""}`
+			: `instance:${String(instance)}`;
+	}
+
+	/** Forget one webview's installs by instance; used by the close path. */
+	invalidateInstance(instance: string): void {
+		for (const [key, install] of this.#installs) {
+			if (install.instance !== instance) continue;
+			this.#drop(key, install);
+		}
+	}
+
+	/** Label fallback for a close path that cannot name the webview instance. */
+	invalidate(label?: string): void {
+		for (const [key, install] of this.#installs) {
+			if (
+				install.instance !== undefined ||
+				(install.label !== label && install.owner !== label)
+			)
+				continue;
+			this.#drop(key, install);
+		}
+	}
+
+	#drop(key: string, install: Installed): void {
+		for (const stop of install.stops) {
+			try {
+				stop();
+			} catch {
+				// A webview already gone needs no delegate removal.
+			}
+		}
+		this.#installs.delete(key);
 	}
 
 	start(
@@ -43,11 +105,16 @@ export class NavigationListeners {
 		label: string | undefined,
 		emit: PluginContext["emit"],
 		pageId?: string,
+		owner?: string,
 	): StartAnswer {
-		const key = this.key(label);
+		const key = this.key(label, web, owner);
+		const instance = web.identity?.(label);
 		const identity: Identity = pageId ?? emit;
 		const current = this.#installs.get(key);
 		if (current) {
+			// A new document in the SAME webview replaces the old one: two pages in one window are
+			// one delegate, and the old document must not keep receiving this window's events.
+			if (pageId !== undefined) current.pages.clear();
 			current.pages.set(identity, emit);
 			return { ok: true, status: current.status, reason: current.reason };
 		}
@@ -65,7 +132,15 @@ export class NavigationListeners {
 		if (!installed.ok) {
 			return { ok: false, code: "handler-error", message: installed.reason };
 		}
-		this.#installs.set(key, { pages, status: installed.status, reason: installed.reason });
+		this.#installs.set(key, {
+			pages,
+			status: installed.status,
+			reason: installed.reason,
+			stops: [() => web.stop(label)],
+			...(instance === undefined ? {} : { instance: String(instance) }),
+			label,
+			owner,
+		});
 		return { ok: true, status: installed.status, reason: installed.reason };
 	}
 
@@ -74,8 +149,9 @@ export class NavigationListeners {
 		label: string | undefined,
 		emit: PluginContext["emit"],
 		pageId?: string,
+		owner?: string,
 	): StopAnswer {
-		const key = this.key(label);
+		const key = this.key(label, web, owner);
 		const current = this.#installs.get(key);
 		if (current) {
 			current.pages.delete(pageId ?? emit);

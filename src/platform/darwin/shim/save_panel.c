@@ -21,7 +21,10 @@ int shim_save_panel(const char *title, const char *suggested_name, const char *t
 
 	if (title && title[0] && panel_has_instance("NSSavePanel", "setTitle:")) {
 		obj_t t = panel_nsstring(title);
-		if (t) ((void (*)(void *, void *, obj_t))objc_msgSend)(panel, sel_registerName("setTitle:"), t);
+		if (t) {
+			((void (*)(void *, void *, obj_t))objc_msgSend)(panel, sel_registerName("setTitle:"), t);
+			panel_release(t);
+		}
 	}
 
 	// The name field's starting value. It is a bare file name; the panel still
@@ -29,9 +32,11 @@ int shim_save_panel(const char *title, const char *suggested_name, const char *t
 	if (suggested_name && suggested_name[0] &&
 	    panel_has_instance("NSSavePanel", "setNameFieldStringValue:")) {
 		obj_t n = panel_nsstring(suggested_name);
-		if (n)
+		if (n) {
 			((void (*)(void *, void *, obj_t))objc_msgSend)(
 			    panel, sel_registerName("setNameFieldStringValue:"), n);
+			panel_release(n);
+		}
 	}
 
 	panel_set_file_types("NSSavePanel", panel, types);

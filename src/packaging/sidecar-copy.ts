@@ -3,8 +3,8 @@
  * paths and writing the manifest the runtime plugin reads. Split from `build.ts`
  * so the build pipeline stays short; re-exported there for existing callers.
  */
-import { chmod, copyFile, mkdir, stat, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { chmod, copyFile, mkdir, realpath, stat, writeFile } from "node:fs/promises";
+import { dirname, join, resolve, sep } from "node:path";
 import { resolveSidecar, SIDECAR_MANIFEST } from "@/plugins/sidecar";
 
 /** Copy each declared sidecar into the directory holding the executable, mode 0755. */
@@ -23,7 +23,21 @@ export async function copySidecars(options: {
 		const source = resolveSidecar(options.projectDir, name);
 		if (source === undefined) {
 			throw new Error(
-				`sidecar ${JSON.stringify(name)} is not a relative path inside the project`,
+				`sidecar ${JSON.stringify(name)} is not a relative path inside the project, ` +
+					"or resolves outside the project through a symlink",
+			);
+		}
+		// The validator folds links at config time; fold again here, because a link can be
+		// swapped between validation and build. Both endpoints are canonical before the copy.
+		const root = await realpath(options.projectDir).catch(() => resolve(options.projectDir));
+		const canonical = await realpath(source).catch(() => undefined);
+		if (
+			canonical !== undefined &&
+			canonical !== root &&
+			!canonical.startsWith(`${root}${sep}`)
+		) {
+			throw new Error(
+				`sidecar ${JSON.stringify(name)} resolves outside the project at ${canonical}`,
 			);
 		}
 		const info = await stat(source).catch(() => undefined);

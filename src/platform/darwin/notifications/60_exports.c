@@ -5,6 +5,9 @@
 // buffers, never objects; `body` may be "" and must never be null from JS.
 int crust_notification_post(const char *title, const char *body, int auth_wait_ms) {
 	int status;
+	// Reclaim only callbacks that have already fired. An entry whose OS callback is still
+	// outstanding stays alive, so a late invoke cannot write into this post's replacement.
+	nf_reap();
 	nf_reason[0] = 0;
 	nf_skip[0] = 0;
 	nf_center = 0;

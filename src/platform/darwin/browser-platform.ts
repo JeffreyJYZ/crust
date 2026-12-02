@@ -56,3 +56,10 @@ export function browserWindowOpen(label: string): boolean {
 	if (host === undefined) return false;
 	return host.windowLabels().includes(label);
 }
+
+/** Whether that exact `NSWindow *` instance is still live, so a recreated label cannot inherit. */
+export function browserWindowInstanceOpen(win: number): boolean {
+	const current = host;
+	if (current === undefined) return false;
+	return current.windowLabels().some((label) => current.nativeWindow(label) === win);
+}

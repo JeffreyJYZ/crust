@@ -11,6 +11,10 @@ const INJECTION = [
 	"BASH_ENV", // sourced by bash before the program runs
 	"ENV", // sourced by sh
 	"GIT_EXEC_PATH", // where git looks for its own subcommands
+	"GIT_SSH_COMMAND", // the program git runs to open a remote
+	"GIT_ASKPASS", // the helper program git runs for credentials
+	"GIT_EDITOR", // the program git runs for commit messages
+	"GIT_SEQUENCE_EDITOR", // the program git runs to edit a rebase sequence
 	"PYTHONSTARTUP", // run by an interactive python
 	"PERL5OPT", // -M… switches for perl
 	"RUBYOPT", // -r… switches for ruby
@@ -20,6 +24,8 @@ const INJECTION = [
 
 /** `DYLD_*` is a family, not a name: every member redirects or injects a library on macOS. */
 const DYLD_PREFIX = "dyld_";
+/** `GIT_CONFIG_KEY_n` / `GIT_CONFIG_VALUE_n` can set `core.sshCommand` or `core.askPass`. */
+const GIT_CONFIG_PREFIX = "git_config_";
 
 // Windows environment names are case-insensitive, so `node_options` reaches Node as NODE_OPTIONS.
 // Compare folded names; the caller's original spelling still goes into the refusal message.
@@ -27,7 +33,11 @@ const INJECTION_FOLDED = INJECTION.map((name) => name.toLowerCase());
 
 function injection(key: string): boolean {
 	const folded = key.toLowerCase();
-	return folded.startsWith(DYLD_PREFIX) || INJECTION_FOLDED.some((name) => name === folded);
+	return (
+		folded.startsWith(DYLD_PREFIX) ||
+		folded.startsWith(GIT_CONFIG_PREFIX) ||
+		INJECTION_FOLDED.some((name) => name === folded)
+	);
 }
 
 export type EnvPlan = { ok: true; env: Record<string, string> } | ShellFailure;

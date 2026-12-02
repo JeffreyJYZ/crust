@@ -5,6 +5,9 @@
 import type { BrowserBounds, BrowserState } from "@/plugins/browser";
 import type { WindowsBrowserPorts } from "./browser-ports";
 
+/** One rectangle shared by the adapter suite and the open/cleanup suite. */
+export const BOUNDS: BrowserBounds = { x: 10, y: 20, width: 640, height: 400 };
+
 export const STATE: BrowserState = {
 	url: "http://127.0.0.1:4321/",
 	title: "Remote Title",

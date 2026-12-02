@@ -3,7 +3,8 @@
  * `install` refuses any path without one, so a page cannot hand the plugin a bundle it dropped on
  * disk and have it renamed over the running app.
  * The registry is per plugin instance and in memory only: a receipt cannot be forged, persisted or
- * replayed from an earlier run, and it dies with the process that made it.
+ * replayed from an earlier run. Outstanding receipts are capped and their temp dirs are discarded
+ * on eviction or at process shutdown, so a download nobody installs cannot pile up on disk.
  */
 
 import { resolve } from "node:path";
@@ -30,19 +31,64 @@ export interface DownloadReceipt {
 }
 
 export interface Receipts {
-	record(receipt: DownloadReceipt): void;
+	record(receipt: DownloadReceipt): Promise<void>;
 	/** The receipt `download` recorded for exactly this path, if this run recorded one. */
 	get(path: string): DownloadReceipt | undefined;
+	/** Discard every receipt and its temp dirs; the shutdown hook calls this. */
+	dispose(): Promise<void>;
 }
 
-export function createReceipts(): Receipts {
+/** Downloads with no install outlive no process and no more than this many of them stay live. */
+export const MAX_OUTSTANDING_DOWNLOADS = 8;
+
+const live = new Set<Receipts>();
+let shutdownHooked = false;
+
+/** One hook for all plugin instances, so a test suite creating many adds no listener per plugin. */
+function hookShutdown(): void {
+	if (shutdownHooked) return;
+	shutdownHooked = true;
+	process.once("beforeExit", () => {
+		void cleanupAllReceipts();
+	});
+}
+
+/** Discard what this process never installed; both the shutdown hook and a test call this. */
+export async function cleanupAllReceipts(): Promise<void> {
+	for (const receipts of [...live]) await receipts.dispose();
+}
+
+export function createReceipts(adapter: UpdaterAdapter): Receipts {
 	const byPath = new Map<string, DownloadReceipt>();
-	return {
-		record: (receipt) => {
-			byPath.set(resolve(receipt.path), receipt);
+	const registry: Receipts = {
+		record: async (receipt) => {
+			const key = resolve(receipt.path);
+			const previous = byPath.get(key);
+			if (previous !== undefined) {
+				byPath.delete(key);
+				await discardTemps(adapter, previous.tempDirs);
+			}
+			// A `Map` keeps insertion order, so the oldest unconsumed download goes first.
+			while (byPath.size >= MAX_OUTSTANDING_DOWNLOADS) {
+				const oldest = byPath.keys().next().value;
+				if (oldest === undefined) break;
+				const evicted = byPath.get(oldest);
+				byPath.delete(oldest);
+				await discardTemps(adapter, evicted?.tempDirs);
+			}
+			byPath.set(key, receipt);
 		},
 		get: (path) => byPath.get(resolve(path)),
+		dispose: async () => {
+			const all = [...byPath.values()];
+			byPath.clear();
+			live.delete(registry);
+			for (const receipt of all) await discardTemps(adapter, receipt.tempDirs);
+		},
 	};
+	live.add(registry);
+	hookShutdown();
+	return registry;
 }
 
 /** The artifact has been moved into place; its temp dirs have no further part in the update. */

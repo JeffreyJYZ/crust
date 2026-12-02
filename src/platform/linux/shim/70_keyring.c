@@ -94,6 +94,14 @@ static void shim_keyring_error(const char *what, void *error) {
 /** Store one credential. 1 stored, 0 refused with `shim_error` set. */
 int shim_keyring_set(const char *service, const char *account, const char *secret) {
 	if (!shim_secret && !shim_keyring_open()) return 0;
+	// The read path returns at most SHIM_KEYRING_MAX - 1 bytes. Never store a secret that get() would
+	// report as -2: that entry could not be read or deleted through this adapter once written.
+	int length = 0;
+	while (secret && secret[length]) length++;
+	if (length >= SHIM_KEYRING_MAX) {
+		shim_set_error("secret is larger than the 64 KiB buffer", "refusing a value get() cannot return");
+		return 0;
+	}
 	void *error = 0;
 	void *attrs = shim_keyring_attrs(service, account);
 	if (!attrs) return 0;
@@ -145,12 +153,12 @@ const char *shim_keyring_get(const char *service, const char *account, int *stat
 	return truncated ? 0 : shim_keyring_value;
 }
 
-/** Delete one credential. 1 removed, 0 nothing was stored, -1 refused with `shim_error` set. */
+/**
+ * Delete one credential. 1 removed, 0 nothing was stored, -1 refused with `shim_error` set. Clear
+ * directly: probing with the bounded get() first made an oversized entry from an older release
+ * undeletable (get() returned -2, so clear() was never reached).
+ */
 int shim_keyring_delete(const char *service, const char *account) {
-	int status = 0;
-	if (!shim_keyring_get(service, account, &status)) {
-		return status == 0 ? 0 : -1;
-	}
 	if (!shim_secret && !shim_keyring_open()) return -1;
 	void *error = 0;
 	void *attrs = shim_keyring_attrs(service, account);

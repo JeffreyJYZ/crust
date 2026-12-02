@@ -1,11 +1,14 @@
 /**
- * Process-level helpers for `crust:sidecar`: how a child is spawned, how its output streams are
- * decoded, and the bounded grace before a stubborn child is killed. Kept apart from the command
- * registry so neither file passes the 200-line cap.
+ * Process-level helpers for `crust:sidecar`: how a child is spawned and the bounded grace before a
+ * stubborn child is killed. Kept apart from the command registry so neither file passes the 200-line cap.
  */
 
 /** SIGTERM first; a child that ignores it gets SIGKILL after this long. Injectable in tests. */
 export const KILL_GRACE_MS = 2000;
+
+/** Readers get a short quiet window after exit and a hard ceiling even if a descendant keeps writing. */
+export const SIDECAR_DRAIN_QUIET_MS = 100;
+export const SIDECAR_DRAIN_CEILING_MS = 1000;
 
 export const encoder = new TextEncoder();
 
@@ -17,21 +20,6 @@ export const bunSpawn: import("./sidecar-types").SidecarSpawner = (cmd, options)
 		stdin: "pipe",
 		stdout: "pipe",
 		stderr: "pipe",
+		// POSIX only; Windows would need a Job Object to reach a daemon's descendants.
+		detached: options.detached ?? process.platform !== "win32",
 	}) as unknown as import("./sidecar-types").SidecarChild;
-
-/** Decode a stream to text chunks; an exit does not cancel a reader that is still draining. */
-export async function streamText(
-	stream: ReadableStream<Uint8Array> | null,
-	onText: (text: string) => void,
-): Promise<void> {
-	if (!stream) return;
-	const reader = stream.getReader();
-	const decoder = new TextDecoder();
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		if (value && value.byteLength > 0) onText(decoder.decode(value, { stream: true }));
-	}
-	const tail = decoder.decode();
-	if (tail.length > 0) onText(tail);
-}

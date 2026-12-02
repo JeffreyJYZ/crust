@@ -72,11 +72,24 @@ describe("sidecar.spawn streaming", () => {
 		fake.out("hello\n");
 		fake.err("warn\n");
 		await new Promise((done) => setTimeout(done, 0));
-		const texts = seen
+		const emitted = seen
 			.filter((s) => s.event === "sidecar-stdout")
-			.map((s) => (s.data as SidecarStdout).text);
-		expect(texts.join("")).toContain("hello");
-		expect(texts.join("")).toContain("warn");
+			.map((s) => s.data as SidecarStdout);
+		expect(emitted.map((s) => s.text).join("")).toContain("hello");
+		expect(emitted.map((s) => s.text).join("")).toContain("warn");
+		expect(emitted.map((s) => s.stream)).toEqual(["stdout", "stderr"]);
+		await fake.exit(0);
+	});
+
+	test("a burst is bounded to the same 500-line ring the shell uses", async () => {
+		await plugin().spawn({ name: "tool" });
+		fake.out(`${Array.from({ length: 600 }, (_, n) => `n-${n}`).join("\n")}\n`);
+		await new Promise((done) => setTimeout(done, 0));
+		const lines = seen.filter((s) => s.event === "sidecar-stdout");
+		expect(lines).toHaveLength(500);
+		expect((lines[0]?.data as SidecarStdout).text).toBe("n-0");
+		expect((lines[499]?.data as SidecarStdout).text).toBe("n-499");
+		expect((lines[0]?.data as SidecarStdout).stream).toBe("stdout");
 		await fake.exit(0);
 	});
 

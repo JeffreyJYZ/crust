@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
+import { setBridgeToken } from "@/bridge/window-identity.ts";
 import { WindowAdapterError } from "@/plugins/window";
 import { fakeAdapter } from "./window-adapter-fake.ts";
 import { type FakeOptions, openFake } from "./window-fake.ts";
@@ -9,6 +10,8 @@ import { type FakeOptions, openFake } from "./window-fake.ts";
  * did, and a plausible success is the defect these tests exist for.
  */
 const URL = "http://127.0.0.1:4123/";
+
+afterEach(() => setBridgeToken(undefined));
 
 async function adapter(options: FakeOptions = {}) {
 	const { shim, platform } = await openFake(options);
@@ -44,6 +47,20 @@ describe("create, list, close", () => {
 		native.create({ label: "main", url: URL });
 		native.create({ label: "about", url: "/about" });
 		expect(shim.urls).toEqual([URL, `${URL}about`]);
+	});
+
+	test("a foreign label that sorts first cannot become the relative base", async () => {
+		setBridgeToken("seed", "http://127.0.0.1:4123");
+		const { native, shim } = await adapter();
+		native.create({ label: "aaa", url: "https://foreign.example/" });
+		native.create({ label: "zzz", url: URL });
+		native.create({ label: "child", url: "/next?token=secret" });
+		// The foreign entry sorts first but is skipped: the credential lands on the bridge only.
+		expect(shim.urls).toEqual([
+			"https://foreign.example/",
+			URL,
+			"http://127.0.0.1:4123/next?token=secret",
+		]);
 	});
 
 	test("an absolute url is handed through unchanged", async () => {

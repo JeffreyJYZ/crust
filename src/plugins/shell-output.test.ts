@@ -116,4 +116,39 @@ describe("shell.output with an inherited pipe", () => {
 			await h.stop();
 		}
 	}, 15000);
+
+	test("a descendant that keeps writing still settles output at the drain ceiling", async () => {
+		const h = await shellHarness({
+			allow: [...ALLOW, "/bin/sh"],
+			drainCeilingMs: 300,
+		});
+		const pidFile = join(h.root, "writer.pid");
+		try {
+			const id = await h.id({
+				program: "/bin/sh",
+				args: [
+					"-c",
+					`(while :; do echo tick; sleep 0.1; done) & echo $! > ${JSON.stringify(pidFile)}; echo ready; exit 0`,
+				],
+			});
+			const out = await Promise.race([h.settled(id), sleep(2500).then(() => undefined)]);
+			expect(out).not.toBeUndefined();
+			const result = out as Extract<OutputOutcome, { ok: true }>;
+			expect(result.stdout).toContain("ready");
+			expect(result.stdout).toContain("tick");
+			expect(result.exitCode).toBe(0);
+		} finally {
+			if (existsSync(pidFile)) {
+				const pid = Number((await readFile(pidFile, "utf8")).trim());
+				if (Number.isInteger(pid) && pid > 0) {
+					try {
+						process.kill(pid, "SIGKILL");
+					} catch {
+						// Already gone.
+					}
+				}
+			}
+			await h.stop();
+		}
+	}, 10000);
 });

@@ -62,9 +62,12 @@ function scriptsOn(web: number): number {
  */
 export function installContentWorldBridge(web: number, documentUrl: string): boolean {
 	if (!web) return false;
+	// The token check comes first. The controller is shared, so a webview created after a
+	// tokenised window already carries the scripts; reading the count first answered true for a
+	// `crust dev` page with no token, whose invokes then went out as `Bearer ` and failed.
+	if (!/[?&]token=/.test(documentUrl)) return false;
 	// The controller already carries both halves, so this webview has them without a second copy.
 	if (scriptsOn(web) > 0) return true;
-	if (!/[?&]token=/.test(documentUrl)) return false;
 	const symbols = shim().symbols;
 	// Never a bare 0 for the page's world: `-initWithSource:…inContentWorld:` dereferences it and
 	// faults at 0x10 with no Objective-C exception, so each world is resolved from an integer.

@@ -67,7 +67,12 @@ int dl_install(void *sink) {
 long long dl_start(obj_t web, const char *bytes, long len) {
 	obj_t text, url, request, block;
 	long long token;
-	if (!web || !dl_delegate || dl_started_count >= DL_SLOTS) return 0;
+	long slot;
+	if (!web || !dl_delegate) return 0;
+	// One bound for pending and active downloads: a slot is reserved here, before WebKit can
+	// finish the request, so two completions can never both claim the one remaining slot.
+	slot = dl_free_slot();
+	if (slot < 0) return 0;
 	text = dl_nsstring(bytes, len);
 	if (!text) return 0;
 	url = ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(objc_getClass("NSURL"),
@@ -82,7 +87,8 @@ long long dl_start(obj_t web, const char *bytes, long len) {
 	token = ++dl_next_token;
 	block = dl_start_block_for(token);
 	if (!block) return 0;
-	dl_started_count++;
+	dl_tokens[slot] = token;
+	dl_downloads[slot] = 0;
 	((void (*)(void *, void *, obj_t, void *))objc_msgSend)(
 	    web, sel_registerName("startDownloadUsingRequest:completionHandler:"), request, block);
 	return token;
@@ -95,6 +101,9 @@ int dl_cancel(long long token) {
 	download = dl_downloads[slot];
 	dl_downloads[slot] = 0;
 	dl_tokens[slot] = 0;
+	// A pending start has no download object yet; its completion sees the empty slot and cancels
+	// the object WebKit created, so cancellation still frees the reservation exactly once.
+	if (!download) return 1;
 	((void (*)(void *, void *, void *))objc_msgSend)(download, sel_registerName("cancel:"),
 	                                                 &dl_cancel_block);
 	return 1;

@@ -39,7 +39,10 @@ int shim_open_panel(const char *title, const char *types, int allowDirectories, 
 
 	if (title && title[0] && panel_has_instance("NSOpenPanel", "setTitle:")) {
 		obj_t t = panel_nsstring(title);
-		if (t) ((void (*)(void *, void *, obj_t))objc_msgSend)(panel, sel_registerName("setTitle:"), t);
+		if (t) {
+			((void (*)(void *, void *, obj_t))objc_msgSend)(panel, sel_registerName("setTitle:"), t);
+			panel_release(t);
+		}
 	}
 
 	// File-type filters, comma-separated because a JS array cannot cross the

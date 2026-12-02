@@ -136,6 +136,11 @@ shim_i64 shim_env_begin(shim_h hwnd, const char *userData) {
 	if (hasDir && shim_utf16(userData, dir, 1024) < 0) return -2147024809LL; /* E_INVALIDARG */
 	create_env = shim_load_create_env();
 	if (!create_env) return -2147467259LL; /* E_FAIL */
+	// Each attempt owns its handler objects. Recycling one after a timeout is what let a late
+	// environment callback attach a previous window's controller to this one.
+	handler_reap();
+	handler_renew(&g_env_active, SHIM_THREAD_ENV_CALLBACK);
+	handler_renew(&g_ctrl_active, SHIM_THREAD_CTRL_CALLBACK);
 	// Both handlers are initialised here, before the environment call: the controller's callback fires
 	// during `shim_env_wait`, and a `handler_init` after that would reset refs/done under it.
 	handler_init(&g_env_handler, SHIM_THREAD_ENV_CALLBACK);
@@ -154,6 +159,9 @@ shim_i64 shim_env_begin(shim_h hwnd, const char *userData) {
 // Drain the queue for up to 5 s. 1 when the callback fired, 0 when it timed out.
 int shim_env_wait(void) {
 	handler_wait(&g_env_handler, 5000);
+	// Drop this attempt's result on timeout. A callback that arrives later writes only to the
+	// parked object, so the next attempt cannot inherit its environment or controller.
+	if (!g_env_handler.done) handler_park_slot(&g_env_active);
 	shim_controller_deferred(3);
 	return g_env_handler.done;
 }
@@ -168,6 +176,8 @@ shim_i64 shim_controller_begin(shim_h hwnd) {
 	if (!g_env_handler.result) return -2147467259LL; /* E_FAIL */
 	if (g_ctrl_requested && g_ctrl_hwnd == hwnd) return g_ctrl_hresult;
 	shim_note_thread(SHIM_THREAD_CTRL_CALL);
+	handler_reap();
+	handler_renew(&g_ctrl_active, SHIM_THREAD_CTRL_CALLBACK);
 	handler_init(&g_ctrl_handler, SHIM_THREAD_CTRL_CALLBACK);
 	g_ctrl_hwnd = hwnd;
 	g_ctrl_requested = 1;
@@ -180,6 +190,7 @@ shim_i64 shim_controller_begin(shim_h hwnd) {
 
 int shim_controller_wait(void) {
 	handler_wait(&g_ctrl_handler, 5000);
+	if (!g_ctrl_handler.done) handler_park_slot(&g_ctrl_active);
 	return g_ctrl_handler.done;
 }
 

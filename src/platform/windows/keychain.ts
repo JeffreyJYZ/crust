@@ -29,23 +29,17 @@ export {
 export const SECRET_CHUNK = 8 * 1024;
 
 /**
- * `CredWriteW` keys a generic credential on one `service\account` target string. A backslash inside
- * either name would let two different (service, account) pairs address the same target — a write
- * under one pair would overwrite the other and `get` would answer it to both. Refuse it here, at the
- * adapter boundary, rather than let a name collide in C.
+ * `CredWriteW` keys a generic credential on one `service\account` target string. The C half escapes
+ * each component by doubling its backslashes before joining, so two pairs that used to collide now
+ * name different credentials and a backslash in either field keeps working. Names pass through as
+ * supplied; a name with no backslash produces the exact old target.
  */
-function assertName(service: string, account: string): void {
-	if (service.includes("\\") || account.includes("\\")) {
-		throw new Error("keychain: a service or account may not contain a backslash on Windows");
-	}
-}
 
 /** Build the keychain adapter. The unit compiles on the first command, not before. */
 export function windowsKeychainAdapter(
 	native: WindowsKeychainShim = windowsKeychainShim(),
 ): KeychainAdapter {
 	const set = (service: string, account: string, secret: string): void => {
-		assertName(service, account);
 		const status = native.set(service, account, secret);
 		if (status === WINDOWS_KEYCHAIN_STATUS.ok) return;
 		// Name the OS call and status so the plugin's refusal is actionable, never a bare failure.
@@ -57,7 +51,6 @@ export function windowsKeychainAdapter(
 	};
 
 	const get = (service: string, account: string): string | null => {
-		assertName(service, account);
 		let buffer = new Uint8Array(SECRET_CHUNK);
 		// A secret can grow between the size probe and the read. Re-read at the reported size at
 		// most three times, then refuse: a truncated secret is worse than a refusal (a half token
@@ -79,7 +72,6 @@ export function windowsKeychainAdapter(
 	};
 
 	const remove = (service: string, account: string): boolean => {
-		assertName(service, account);
 		const status = native.delete(service, account);
 		if (status === 1) return true;
 		// Nothing stored is the same success: the entry the caller named is gone.
@@ -88,7 +80,6 @@ export function windowsKeychainAdapter(
 	};
 
 	const list = (service: string): string[] => {
-		assertName(service, "");
 		const accounts: string[] = [];
 		for (let index = 0; ; index++) {
 			const account = native.list(service, index);

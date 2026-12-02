@@ -6,6 +6,7 @@
  */
 
 import { KILL_GRACE_MS } from "./sidecar-process";
+import { groupAlive, signalGroup } from "./shell-group";
 import { finished, type Child } from "./shell-stream";
 
 /** The part of a shell record the escalation needs. */
@@ -32,14 +33,17 @@ export function terminate(
 	record: Killable,
 	grace = KILL_GRACE_MS,
 ): void {
-	if (finished(record.child)) return;
-	record.child.kill("SIGTERM");
+	if (finished(record.child) && !groupAlive(record.child)) return;
+	signalGroup(record.child, "SIGTERM");
 	clearKillTimer(record);
 	record.killTimer = setTimeout(() => {
 		if (registry.get(record.id) !== record) return;
-		if (finished(record.child)) return;
+		// The direct child may have accepted SIGTERM while a descendant still holds the group;
+		// that descendant is why the escalation exists, so keep going until the group is gone.
+		if (finished(record.child) && !groupAlive(record.child)) return;
+		record.killTimer = undefined;
 		try {
-			record.child.kill("SIGKILL");
+			signalGroup(record.child, "SIGKILL");
 		} catch {
 			// Nothing left can end it; do not keep reporting it as live.
 			registry.delete(record.id);

@@ -10,6 +10,7 @@ import {
 	fromBase64,
 	IV_BYTES,
 	KDF_ITERATIONS,
+	ENTRY_BINDING,
 	KDF_MIN_ITERATIONS,
 	KDF_NAME,
 	kdfRefusal,
@@ -33,6 +34,13 @@ const MARKER = "crust:stronghold:v1";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+/** The GCM parameter shape this build uses; the DOM lib does not export a name for it. */
+type GcmParameters = {
+	name: "AES-GCM";
+	iv: Uint8Array<ArrayBuffer>;
+	additionalData?: Uint8Array<ArrayBuffer>;
+};
 
 export async function deriveKeys(
 	password: string,
@@ -66,27 +74,41 @@ export async function deriveKeys(
 	return { aes, mac };
 }
 
+/**
+ * The GCM additional authenticated data for one field of one entry. It binds a ciphertext to its
+ * HMAC entry id and to its role, so a value copied from another entry cannot authenticate under a
+ * different id and a name cannot be passed off as a value. The store's version marker is namespace
+ * enough; an old vault has no binding and is migrated before any command reads it.
+ */
+export function entryAad(id: string, field: "name" | "value"): Uint8Array<ArrayBuffer> {
+	return encoder.encode(`${MARKER}:${field}:${id}`);
+}
+
 /** A fresh 12-byte IV per call: reusing one under the same key would break GCM outright. */
-export async function seal(aes: CryptoKey, plaintext: string): Promise<Sealed> {
+export async function seal(
+	aes: CryptoKey,
+	plaintext: string,
+	aad?: Uint8Array<ArrayBuffer>,
+): Promise<Sealed> {
 	const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-	const data = await crypto.subtle.encrypt(
-		{ name: "AES-GCM", iv },
-		aes,
-		encoder.encode(plaintext),
-	);
+	const parameters: GcmParameters = { name: "AES-GCM", iv };
+	if (aad !== undefined) parameters.additionalData = aad;
+	const data = await crypto.subtle.encrypt(parameters, aes, encoder.encode(plaintext));
 	return { iv: toBase64(iv), data: toBase64(new Uint8Array(data)) };
 }
 
-/** `undefined` means the bytes did not authenticate: a wrong key, or a tampered ciphertext. */
-export async function unseal(aes: CryptoKey, sealed: Sealed): Promise<string | undefined> {
+/** `undefined` means the bytes did not authenticate: a wrong key, a tampered ciphertext or a moved entry. */
+export async function unseal(
+	aes: CryptoKey,
+	sealed: Sealed,
+	aad?: Uint8Array<ArrayBuffer>,
+): Promise<string | undefined> {
 	try {
 		const iv = fromBase64(sealed.iv);
 		if (iv.length !== IV_BYTES) return undefined;
-		const plain = await crypto.subtle.decrypt(
-			{ name: "AES-GCM", iv },
-			aes,
-			fromBase64(sealed.data),
-		);
+		const parameters: GcmParameters = { name: "AES-GCM", iv };
+		if (aad !== undefined) parameters.additionalData = aad;
+		const plain = await crypto.subtle.decrypt(parameters, aes, fromBase64(sealed.data));
 		return decoder.decode(plain);
 	} catch {
 		return undefined;
@@ -118,6 +140,9 @@ export async function createStore(
 		version: STORE_VERSION,
 		kdf: { algorithm: KDF_NAME, iterations, salt: toBase64(salt) },
 		check: await seal(keys.aes, MARKER),
+		// A new vault is bound from the first entry: without the marker, its AAD-sealed entries
+		// would be treated as legacy on reopen and fail the unbound-field decrypt.
+		binding: ENTRY_BINDING,
 		entries: {},
 	};
 	return { file, keys };

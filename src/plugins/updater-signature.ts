@@ -4,6 +4,7 @@
  */
 
 import { readString, seen, type UpdaterFailure } from "./updater-args";
+import type { UpdaterOptions } from "./updater-types";
 
 export const ED25519_PUBKEY_BYTES = 32;
 export const ED25519_SIGNATURE_BYTES = 64;
@@ -95,6 +96,23 @@ export function samePubkey(left: string, right: string): boolean {
 	const b = decodeBase64(right);
 	if (a?.length !== ED25519_PUBKEY_BYTES || b?.length !== ED25519_PUBKEY_BYTES) return false;
 	return Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
+}
+
+/**
+ * Verifying bytes is not authenticating a publisher: a page that can answer its own manifest and
+ * artifact can supply a matching digest for both. With no pinned key the app must opt into that
+ * mode by name; the refusal names both what to set and what the weaker alternative is.
+ */
+export function requiresPublisherKey(
+	options: UpdaterOptions,
+	args: unknown,
+): UpdaterFailure | undefined {
+	if (options.pubkey !== undefined || options.allowUnsigned === true) return undefined;
+	const message =
+		"crust: updater requires updater.pubkey in crust.config.ts to authenticate the publisher; " +
+		"digest-only updates need the explicit opt-in updater.allowUnsigned: true, got " +
+		seen(args);
+	return { ok: false, code: "invalid-arguments", message, requires: "updater.pubkey" };
 }
 
 /** A signature with no configured key is refused by name: the page's own key is never accepted. */

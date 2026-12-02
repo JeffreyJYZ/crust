@@ -29,22 +29,12 @@ import { asFailure } from "@/plugins/browser-failures";
 import { type Surface, SurfaceStore } from "@/plugins/browser-surfaces";
 import { type NotImplemented, notImplemented } from "@/plugins/define";
 import { NavigationDecisions, navigationAllowed, navigationChannel } from "./browser-navigation.ts";
-import { registerWindowsSurface } from "./browser-surface.ts";
+import { openWindowsSurface, type WindowsSurface } from "./browser-open.ts";
+import { registerBrowserRelease } from "../browser-owner-registry.ts";
 import { realPorts, type WindowsBrowserPorts } from "./browser-ports";
 
 export type { WindowsBrowserPorts } from "./browser-ports";
-
-/**
- * The embedded-surfaces lane adds `onNavigate` to `BrowserOpenInput`. Declared as an intersection so
- * this adapter compiles whether that lane has merged or not; it touches no plugin file.
- */
-type NavigateInput = BrowserOpenInput & { onNavigate?: (url: string) => boolean };
-
-/** What one surface is on this platform: its handle in the table, and the child window holding it. */
-export interface WindowsSurface {
-	handle: number;
-	child: number;
-}
+export type { WindowsSurface } from "./browser-open.ts";
 
 export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapter {
 	/** One callback for this adapter: C keeps a single function pointer. */
@@ -53,6 +43,7 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 	const decisions = new NavigationDecisions();
 	let live: WindowsBrowserPorts | undefined = ports;
 	const port = (): WindowsBrowserPorts => (live ??= realPorts());
+	registerBrowserRelease((owner) => store.releaseOwner(owner, releasePort(port(), decisions)));
 
 	/** Install the one sink for refused windows (kind 0) and NavigationStarting (kind 1). */
 	const channel = (): void => {
@@ -77,47 +68,7 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 					message: `browser.open: a surface called ${JSON.stringify(input.label)} is already open`,
 				};
 			}
-			try {
-				const p = port();
-				const owner = p.owner(input.owner);
-				if (owner === undefined)
-					return asFailure(new Error("browser.open: no open window to host the surface"));
-				const child = p.child(owner.hwnd, input.bounds);
-				if (child === 0)
-					return asFailure(new Error("browser.open: Win32 refused the child window"));
-				const handle = p.surface(child, input.url);
-				if (handle <= 0) {
-					p.release(child);
-					return asFailure(
-						new Error(`browser.open: the surface could not load ${input.url}`),
-					);
-				}
-				// Both subscriptions are required: no load state, and no popup WebView2 owns itself.
-				const undo = registerWindowsSurface(
-					store,
-					decisions,
-					input as NavigateInput,
-					{ handle, child },
-					owner.label,
-					() => p.release(child),
-				);
-				if (!p.watch(handle)) {
-					undo();
-					return asFailure(
-						new Error("browser.open: WebView2 refused the navigation handlers"),
-					);
-				}
-				if (!p.refusePopups(handle)) {
-					undo();
-					return asFailure(
-						new Error("browser.open: WebView2 refused the new-window handler"),
-					);
-				}
-				channel();
-				return { ok: true, label: input.label };
-			} catch (error) {
-				return asFailure(error);
-			}
+			return openWindowsSurface(input, { port, store, decisions, channel });
 		},
 		navigate(label: string, url: string): { ok: true; loaded: boolean } | BrowserFailure {
 			const surface = store.mine(label, releasePort(port(), decisions));
@@ -188,6 +139,7 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 function releasePort(ports: WindowsBrowserPorts, decisions: NavigationDecisions) {
 	return {
 		windowOpen: (label: string) => ports.windowOpen(label),
+		instanceOpen: (instance: number) => ports.instanceOpen?.(instance) ?? true,
 		release: (surface: Surface<WindowsSurface>) => {
 			decisions.delete(surface.label);
 			ports.release(surface.web.child);

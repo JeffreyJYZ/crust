@@ -22,24 +22,24 @@ import type {
 	SavePanelOptions,
 	SavePanelResult,
 } from "@/plugins/dialog";
-import { DIALOG_MAX_PATHS, filterSpec } from "@/plugins/dialog-transport";
+import { filterSpec } from "@/plugins/dialog-transport";
 import { cstring } from "./cstring.ts";
+import { readDialogPaths } from "./dialog-answer.ts";
+import { createDialogSlot } from "./dialog-slot.ts";
+import {
+	DIALOG_POLL_INTERVAL_MS,
+	LINUX_DIALOG_START,
+	LINUX_DIALOG_STATUS,
+} from "./dialog-status.ts";
 import type { LinuxPlatform } from "./platform.ts";
 import { type LinuxShim, shim } from "./shim-ffi.ts";
 
-/** `shim_dialog_status`: 0 idle, 1 pending, 2 accepted, 3 cancelled. */
-export const LINUX_DIALOG_STATUS = {
-	idle: 0,
-	pending: 1,
-	accepted: 2,
-	cancelled: 3,
-} as const;
-
-/** How often the wait re-reads the status; the signal itself lands in a pump slice. */
-export const DIALOG_POLL_INTERVAL_MS = 50;
-
-/** What `shim_dialog_open`/`shim_dialog_save` answer: 1 started, -2 an entry point is absent, -3 refused. */
-export const LINUX_DIALOG_START = { started: 1, missing: -2, refused: -3 } as const;
+export {
+	DIALOG_POLL_INTERVAL_MS,
+	LINUX_DIALOG_START,
+	LINUX_DIALOG_STATUS,
+	LINUX_DIALOG_TRUNCATED,
+} from "./dialog-status.ts";
 
 /** The adapter's own shape: `DialogNative` plus the two commands' names, as the darwin half has. */
 export interface LinuxDialogAdapter extends DialogNative {
@@ -56,7 +56,8 @@ export function linuxDialogAdapter(
 	/** The one gate: GTK 3.20 carries GtkFileChooserNative, an older GTK does not, and that is a name. */
 	const gate = (command: string): void => {
 		if (Number(native.shim_dialog_ready?.() ?? 0) === 1) return;
-		const absent = String(native.shim_dialog_missing?.() ?? "") || "gtk_file_chooser_native_new";
+		const absent =
+			String(native.shim_dialog_missing?.() ?? "") || "gtk_file_chooser_native_new";
 		throw new Error(
 			`crust: ${command} needs GtkFileChooserNative (GTK 3.20+): ${absent} did not resolve`,
 		);
@@ -74,25 +75,7 @@ export function linuxDialogAdapter(
 
 	/** The page's way out of the panel it has in flight, if any. */
 	let pending: { abandon(): void } | null = null;
-
-	/** The paths of an accepted panel, checked before they are believed. */
-	const readPaths = (command: string): string[] => {
-		const count = Number(native.shim_dialog_count?.() ?? 0);
-		if (!Number.isInteger(count) || count < 1 || count > DIALOG_MAX_PATHS) {
-			throw new Error(
-				`crust: ${command} reported ${count} paths, outside 1…${DIALOG_MAX_PATHS}`,
-			);
-		}
-		const paths: string[] = [];
-		for (let index = 0; index < count; index++) {
-			const path = String(native.shim_dialog_path?.(index) ?? "");
-			if (path.length === 0) {
-				throw new Error(`crust: ${command} answered a pick with an empty path at ${index}`);
-			}
-			paths.push(path);
-		}
-		return paths;
-	};
+	const slot = createDialogSlot();
 
 	/**
 	 * Await the answer without blocking: the status is re-read on a timer, so the pump slice that
@@ -111,8 +94,13 @@ export function linuxDialogAdapter(
 				if (request.abandoned) return { paths: [] };
 				const status = Number(native.shim_dialog_status?.() ?? 0);
 				if (status === LINUX_DIALOG_STATUS.accepted) {
-					const paths = readPaths(command);
-					native.shim_dialog_release?.();
+					let paths: string[];
+					try {
+						paths = readDialogPaths(native, command);
+					} finally {
+						// A malformed or truncated answer is still a panel that must be released.
+						native.shim_dialog_release?.();
+					}
 					return { paths };
 				}
 				if (status === LINUX_DIALOG_STATUS.cancelled) {
@@ -131,6 +119,9 @@ export function linuxDialogAdapter(
 
 	const started = (status: number, command: string): void => {
 		if (status === LINUX_DIALOG_START.started) return;
+		if (status === LINUX_DIALOG_START.busy) {
+			throw new Error(`crust: ${command} is already pending; cancel it first`);
+		}
 		if (status === LINUX_DIALOG_START.missing) {
 			gate(command);
 			throw new Error(`crust: ${command} could not resolve a panel entry point`);
@@ -139,32 +130,45 @@ export function linuxDialogAdapter(
 	};
 
 	const pickOpen = async (panel: OpenPanelOptions = {}): Promise<OpenPanelResult> => {
-		gate("openPanel");
-		const status = Number(
-			native.shim_dialog_open?.(
-				cstring(panel.title ?? ""),
-				cstring(filterSpec(panel.filters)),
-				panel.multiple ? 1 : 0,
-				panel.directory ? 1 : 0,
-				parent(),
-			) ?? LINUX_DIALOG_START.refused,
-		);
-		started(status, "openPanel");
-		return awaitAnswer("openPanel");
+		const turn = slot.claim("openPanel");
+		if (!turn.immediate) await turn.wait;
+		try {
+			gate("openPanel");
+			const status = Number(
+				native.shim_dialog_open?.(
+					cstring(panel.title ?? ""),
+					cstring(filterSpec(panel.filters)),
+					panel.multiple ? 1 : 0,
+					panel.directory ? 1 : 0,
+					parent(),
+				) ?? LINUX_DIALOG_START.refused,
+			);
+			started(status, "openPanel");
+			// `await`, not a bare return: the slot must stay held until the panel answers.
+			return await awaitAnswer("openPanel");
+		} finally {
+			turn.release();
+		}
 	};
 
 	const pickSave = async (panel: SavePanelOptions = {}): Promise<SavePanelResult> => {
-		gate("savePanel");
-		const status = Number(
-			native.shim_dialog_save?.(
-				cstring(panel.title ?? ""),
-				cstring(panel.suggestedName ?? ""),
-				cstring(filterSpec(panel.filters)),
-				parent(),
-			) ?? LINUX_DIALOG_START.refused,
-		);
-		started(status, "savePanel");
-		return awaitAnswer("savePanel");
+		const turn = slot.claim("savePanel");
+		if (!turn.immediate) await turn.wait;
+		try {
+			gate("savePanel");
+			const status = Number(
+				native.shim_dialog_save?.(
+					cstring(panel.title ?? ""),
+					cstring(panel.suggestedName ?? ""),
+					cstring(filterSpec(panel.filters)),
+					parent(),
+				) ?? LINUX_DIALOG_START.refused,
+			);
+			started(status, "savePanel");
+			return await awaitAnswer("savePanel");
+		} finally {
+			turn.release();
+		}
 	};
 
 	/**
@@ -173,7 +177,8 @@ export function linuxDialogAdapter(
 	 * is an ordinary state and an error would make a completed pick look like a broken cancel.
 	 */
 	const cancel = async (): Promise<CancelPanelResult> => {
-		if (Number(native.shim_dialog_cancel?.() ?? 0) !== 1) return { cancelled: false, paths: [] };
+		if (Number(native.shim_dialog_cancel?.() ?? 0) !== 1)
+			return { cancelled: false, paths: [] };
 		pending?.abandon();
 		native.shim_dialog_release?.();
 		return { cancelled: true, paths: [] };

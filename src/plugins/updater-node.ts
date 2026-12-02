@@ -3,11 +3,10 @@
  * Each member is a seam a test replaces, which is why the plugin never reaches past it.
  */
 
-import { createHash, type Hash } from "node:crypto";
+import { createHash } from "node:crypto";
 import {
 	mkdir,
 	mkdtemp,
-	readdir,
 	readFile,
 	realpath,
 	rename,
@@ -21,31 +20,9 @@ import { dirname, join } from "node:path";
 
 import { isZip, readArchive, type Archive } from "./updater-archive";
 import { fileNameFor, UpdaterAdapterError } from "./updater-args";
+import { digestTreeAt } from "./updater-digest";
 import { fetchFollowing, readBounded, readJsonBounded } from "./updater-fetch";
 import type { UpdaterAdapter } from "./updater-types";
-
-/**
- * A directory artifact's digest: relative names and file bytes in sorted order, so an `.app` bundle
- * is verifiable the same way a downloaded file is. `install` re-runs this against the digest
- * `download` recorded, so a bundle swapped in afterwards is caught. A plain file keeps the plain
- * sha256 of its bytes, which is the value a manifest publishes.
- */
-async function digestTree(hash: Hash, path: string, name: string): Promise<void> {
-	const info = await stat(path);
-	if (info.isDirectory()) {
-		hash.update(`d ${name}\n`);
-		// The name is the path relative to the bundle root, never the basename: `X/a.txt` and
-		// `Y/a.txt` are different files, and hashing only `a.txt` let one tree digest stand for
-		// both, so a verified bundle could be rearranged between directories undetected.
-		for (const entry of (await readdir(path)).sort()) {
-			const relative = name === "" ? entry : `${name}/${entry}`;
-			await digestTree(hash, join(path, entry), relative);
-		}
-		return;
-	}
-	hash.update(`f ${name}\n`);
-	hash.update(await readFile(path));
-}
 
 /**
  * How many bytes one artifact may be, and the redirect policy: both live in `updater-fetch` so the
@@ -79,7 +56,7 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 		async sha256(path) {
 			const hash = createHash("sha256");
 			if ((await stat(path)).isDirectory()) {
-				await digestTree(hash, path, "");
+				await digestTreeAt(hash, path);
 			} else {
 				hash.update(await readFile(path));
 			}

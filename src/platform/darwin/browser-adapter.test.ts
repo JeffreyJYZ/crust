@@ -60,6 +60,42 @@ describe("darwinBrowserAdapter", () => {
 		expect(native.calls).toContain("detach:100");
 	});
 
+	test("a native throw after allocation releases the half-built surface", () => {
+		const native = new FakeNative();
+		const p = ports(native);
+		const adapter = darwinBrowserAdapter({
+			...p,
+			navInstall: () => {
+				throw new Error("navInstall threw");
+			},
+		});
+		const answer = adapter.open({ label: "docs", url: "http://127.0.0.1:4321/", bounds });
+		expect(answer).toMatchObject({ ok: false, code: "handler-error" });
+		expect((answer as { message: string }).message).toContain("navInstall threw");
+		expect(native.calls).toContain("detach:100");
+		expect(native.calls).toContain("view-release:100");
+		expect(native.calls).toContain("unweb:400");
+	});
+
+	test("a throw before any allocation does not tear down a surface that never existed", () => {
+		const native = new FakeNative();
+		const p = ports(native);
+		const adapter = darwinBrowserAdapter({
+			...p,
+			newWebview: () => {
+				throw new Error("newWebview threw");
+			},
+		});
+		expect(
+			adapter.open({ label: "docs", url: "http://127.0.0.1:4321/", bounds }),
+		).toMatchObject({
+			ok: false,
+			code: "handler-error",
+		});
+		expect(native.calls).not.toContain("detach:100");
+		expect(native.calls).not.toContain("view-release:100");
+	});
+
 	test("a duplicate label is refused before another webview is built", () => {
 		const native = new FakeNative();
 		const adapter = darwinBrowserAdapter(ports(native));

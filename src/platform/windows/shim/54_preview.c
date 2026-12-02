@@ -43,7 +43,7 @@ static int g_preview_hresult;
 // live in `55_…`, which follows, so they are declared here — one translation unit, one file order.
 static int preview_initialize(void *handler);
 static int preview_attach(void *handler, shim_h host, int w, int h);
-static void preview_set_rect(void *handler, int *rect);
+static int preview_set_rect(void *handler, int *rect);
 static void preview_unload(void *handler);
 static void preview_release(void *obj);
 
@@ -115,8 +115,7 @@ int shim_preview_size(int x, int y, int w, int h) {
 	rect[1] = 0;
 	rect[2] = w;
 	rect[3] = h;
-	preview_set_rect(g_preview_handler, rect);
-	return 1;
+	return preview_set_rect(g_preview_handler, rect) >= 0;
 }
 
 // 1 after every call: "nothing was showing" is not a failure, and a page that hid twice has not erred.

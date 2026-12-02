@@ -35,6 +35,11 @@ export interface UpdaterOptions {
 	endpoint?: string;
 	/** The only key this app accepts; a signature is verified with this key and no other. */
 	pubkey?: string;
+	/**
+	 * Explicit opt-in to digest-only updates: without a `pubkey`, `check` and `download` refuse
+	 * until the app says `updater.allowUnsigned: true`. A digest proves bytes, not a publisher.
+	 */
+	allowUnsigned?: boolean;
 	/** Whether the app wants a check at startup; reported by `updater.config`. */
 	autoCheck?: boolean;
 	/** Whether `download` may fetch a `file:` URL. Off unless the app says so. */

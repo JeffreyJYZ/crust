@@ -5,10 +5,26 @@
  * another without a cycle, and so a refusal shape is declared once rather than three times.
  */
 
+import type { PtyTerminal } from "./pty-backend";
+
+/** One open handle, shared by the command registry and the I/O helpers. */
+export interface Live {
+	id: string;
+	term: PtyTerminal;
+	/** The page called `close`. */
+	closed: boolean;
+	/** Set before `term.close()` so the exit handler can tell a page close from a natural exit. */
+	closing: boolean;
+	/** The child ended on its own; the master fd is released and `list` no longer reports the handle. */
+	dead: boolean;
+}
+
 /** What the host's `pty` section decides: the one program a terminal may run. */
 export interface PtyOptions {
 	/** Absolute path or PATH name of the program; absent is the user's login shell. */
 	shell?: string;
+	/** Extra runtime variables copied into the terminal's explicit environment. */
+	envPassthrough?: readonly string[];
 }
 
 export type PtyFailureCode =

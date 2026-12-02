@@ -11,7 +11,8 @@ import { definePlugin } from "./define";
 import { badRequest, locked, readKey, type Session } from "./stronghold-helpers.ts";
 import { noteLegacyVault } from "./stronghold-legacy.ts";
 import { withFileLock } from "./store-file.ts";
-import { createStore, entryId, openStore, seal, unseal } from "./stronghold-crypto.ts";
+import { bindStore, namesOf, openEntry, sealEntry } from "./stronghold-binding.ts";
+import { createStore, entryId, openStore } from "./stronghold-crypto.ts";
 import {
 	defaultStoreRoot,
 	readStore,
@@ -77,7 +78,11 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 						}
 						const opened = await openStore(read.file, password);
 						if (!opened.ok) return opened;
-						session = opened.store;
+						// A pre-binding vault keeps opening: re-seal its entries under their ids while
+						// this lock is held, then use the upgraded snapshot for this session.
+						const bound = await bindStore(path, opened.store);
+						if ("ok" in bound) return bound;
+						session = bound;
 						generation++;
 						return { ok: true, opened: true };
 					});
@@ -106,10 +111,13 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 						const current = await reloadFile(path, active.file);
 						if ("ok" in current) return current;
 						const id = await entryId(active.keys.mac, key);
-						const entry = {
-							name: await seal(active.keys.aes, key),
-							value: await seal(active.keys.aes, args.value),
-						};
+						const entry = await sealEntry(
+							active.keys.aes,
+							active.keys.mac,
+							id,
+							key,
+							args.value,
+						);
 						// Build from the file just read, not the snapshot captured at open: a second
 						// instance may have committed an entry while this command waited for the lock.
 						const file: StrongholdFile = {
@@ -134,13 +142,10 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 				const key = readKey(args);
 				if (key === undefined) return badRequest("stronghold.get needs a non-empty key");
 				try {
-					const entry = active.file.entries[await entryId(active.keys.mac, key)];
-					if (entry === undefined) return failure("not-found", `no entry for ${key}`);
-					const value = await unseal(active.keys.aes, entry.value);
-					if (value === undefined) {
-						return failure("corrupt", `the value for ${key} does not decrypt`);
-					}
-					return { ok: true, key, value };
+					const found = await openEntry(active, key);
+					if (found === undefined) return failure("not-found", `no entry for ${key}`);
+					if (!found.ok) return found;
+					return { ok: true, key, value: found.value };
 				} catch (error) {
 					return failure("io-error", reasonOf(error));
 				}
@@ -178,15 +183,7 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 				const active = session;
 				if (active === undefined) return locked("keys");
 				try {
-					const keys: string[] = [];
-					for (const entry of Object.values(active.file.entries)) {
-						const name = await unseal(active.keys.aes, entry.name);
-						if (name === undefined) {
-							return failure("corrupt", "a stored key name does not decrypt");
-						}
-						keys.push(name);
-					}
-					return { ok: true, keys: keys.sort() };
+					return await namesOf(active);
 				} catch (error) {
 					return failure("io-error", reasonOf(error));
 				}

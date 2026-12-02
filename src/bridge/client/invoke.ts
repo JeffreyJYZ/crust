@@ -48,6 +48,14 @@ export function installInvoke(
 	const realmCall = scope.crustInvoke;
 	const hasRealm = typeof realmCall === "function";
 	const doc = scope.document as DocumentLike | undefined;
+	// The content-world relay forwards JSON strings, so bytes ride as tagged base64 there; fetch uses the binary route.
+	const BINARY_ARG = "__crustInvokeBinary";
+	const binaryText = (bytes: Uint8Array): string => {
+		const chunks: string[] = [];
+		for (let at = 0; at < bytes.length; at += 0x8000)
+			chunks.push(String.fromCharCode(...bytes.subarray(at, at + 0x8000)));
+		return btoa(chunks.join(""));
+	};
 	const asked: Record<string, boolean> = Object.create(null);
 	let stream: any = null;
 	let relayed = false;
@@ -85,8 +93,14 @@ export function installInvoke(
 	};
 
 	const half = (async (plugin: string, command: string, args?: unknown) => {
+		const binary = args instanceof Uint8Array;
 		if (hasRealm) {
-			const reply = await realmCall(plugin, command, args === undefined ? null : args);
+			const forwarded = binary
+				? { [BINARY_ARG]: binaryText(args as Uint8Array) }
+				: args === undefined
+					? null
+					: args;
+			const reply = await realmCall(plugin, command, forwarded);
 			if (reply?.ok === true) {
 				onAnswer(200);
 				return revive(reply.result, 0);
@@ -103,15 +117,25 @@ export function installInvoke(
 		if (typeof fetchImpl !== "function") {
 			throw new InvokeFailure("no-fetch", "this page has no fetch()", 0);
 		}
-		const response = await fetchImpl.call(scope, `${base}/_crust/invoke`, {
+		// Only a Uint8Array argument takes the binary route; every other call keeps the JSON
+		// body byte-for-byte. The command and routing hint move to the query, as the route expects.
+		const target = binary
+			? `${base}/_crust/invoke?plugin=${encodeURIComponent(plugin)}&command=${encodeURIComponent(command)}${label ? `&window=${encodeURIComponent(label)}` : ""}`
+			: `${base}/_crust/invoke`;
+		const response = await fetchImpl.call(scope, target, {
 			method: "POST",
-			headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-			body: JSON.stringify({
-				plugin,
-				command,
-				args: args === undefined ? null : args,
-				window: label ?? null,
-			}),
+			headers: {
+				authorization: `Bearer ${token}`,
+				"content-type": binary ? "application/octet-stream" : "application/json",
+			},
+			body: binary
+				? args
+				: JSON.stringify({
+						plugin,
+						command,
+						args: args === undefined ? null : args,
+						window: label ?? null,
+					}),
 		});
 		const status = response.status;
 		const text = await response.text();

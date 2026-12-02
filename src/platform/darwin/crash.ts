@@ -135,7 +135,7 @@ export function armCrashHandlers(recordPath: string): CrashArm {
 	};
 }
 
-/** Restore the default disposition and close the record descriptor. */
+/** Restore the dispositions saved at arm time and close the record descriptor. */
 export function disarmCrashHandlers(): CrashArm {
 	let compiled: CrashUnit;
 	try {

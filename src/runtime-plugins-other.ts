@@ -7,7 +7,7 @@
  * `darwinWindowAdapter`; Windows now wires its own; a platform with neither keeps the bare plugins,
  * which answer `not-implemented` by name instead of throwing at the first command.
  */
-import type { FsConfig, ShellConfig, UpdaterConfig } from "@/config";
+import type { FsConfig, ShellConfig, SidecarConfig, UpdaterConfig } from "@/config";
 import type { FeatureSections } from "@/runtime-feature-plugins.ts";
 import {
 	createPositionerPlugin,
@@ -21,6 +21,7 @@ import { nonDarwinPlugins, nonDarwinScreenPlugin } from "@/runtime-non-darwin";
 /** The config sections that change which plugin an app gets. */
 export interface NativePluginOptions extends FeatureSections {
 	shell?: ShellConfig;
+	sidecar?: SidecarConfig;
 	updater?: UpdaterConfig;
 	/** Filesystem scope: when set, every `fs` command must resolve inside it. */
 	fs?: FsConfig;
@@ -30,7 +31,12 @@ export interface NativePluginOptions extends FeatureSections {
 
 /** A bare `ShellConfig` is the third argument `nativePlugins` took before `updater` existed. */
 export function optionsOf(options: NativePluginOptions | ShellConfig): NativePluginOptions {
-	const named = "shell" in options || "updater" in options || "app" in options;
+	const named =
+		"shell" in options ||
+		"sidecar" in options ||
+		"updater" in options ||
+		"pty" in options ||
+		"app" in options;
 	return named ? (options as NativePluginOptions) : { shell: options as ShellConfig };
 }
 

@@ -4,7 +4,12 @@
  * lazily, so merely importing the plugin costs nothing.
  */
 import type { BrowserBounds, BrowserState } from "@/plugins/browser";
-import { browserOwner, browserWindowOpen, type BrowserOwner } from "./browser-platform";
+import {
+	browserOwner,
+	browserWindowInstanceOpen,
+	browserWindowOpen,
+	type BrowserOwner,
+} from "./browser-platform";
 import { type BrowserNative, darwinBrowserNative } from "./browser-unit";
 import { shim } from "./index";
 import { navigationUnit, webviewText, type NavigationNative } from "./navigation-unit";
@@ -16,6 +21,7 @@ export interface BrowserPorts {
 	native: BrowserNative;
 	owner(label?: string): BrowserOwner | undefined;
 	windowOpen(label: string): boolean;
+	instanceOpen?(win: number): boolean;
 	contentView(win: number): number;
 	newWebview(): number;
 	/** Put the webview inside the host view; the one AppKit send the adapter makes itself. */
@@ -41,6 +47,7 @@ export function realPorts(): BrowserPorts {
 		native,
 		owner: (label) => browserOwner(label),
 		windowOpen: (label) => browserWindowOpen(label),
+		instanceOpen: (win) => browserWindowInstanceOpen(win),
 		contentView: (win) => ptrValue(S.p0(win, "contentView"), "-[NSWindow contentView]"),
 		newWebview() {
 			// A fresh configuration per surface: none of the app's user scripts or scheme handlers.

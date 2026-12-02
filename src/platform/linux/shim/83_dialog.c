@@ -30,6 +30,8 @@
 static void *g_dlg_dialog;
 static int g_dlg_state;
 static int g_dlg_count;
+// A selected path longer than SHIM_DIALOG_PATH cannot be returned truthfully; the answer is refused.
+static int g_dlg_truncated;
 static char g_dlg_paths[SHIM_DIALOG_MAX][SHIM_DIALOG_PATH];
 static char g_dlg_missing[128];
 
@@ -100,17 +102,19 @@ const char *shim_dialog_missing(void) {
 }
 
 // Bounded copy of one GLib string into the static answer table, so no GLib pointer crosses bun:ffi.
-static void shim_dlg_copy(const char *src, char *dst) {
+// 1 when the source did not fit: a cut path is a different file and must never be reported as picked.
+static int shim_dlg_copy(const char *src, char *dst) {
 	int i = 0;
 	if (!src) {
 		dst[0] = 0;
-		return;
+		return 0;
 	}
 	while (src[i] && i < SHIM_DIALOG_PATH - 1) {
 		dst[i] = src[i];
 		i++;
 	}
 	dst[i] = 0;
+	return src[i] != 0;
 }
 
 // One picked path per node of the GSList, in the order GTK answered them. Every string and the list
@@ -119,14 +123,19 @@ static void shim_dlg_collect(void *dialog) {
 	void *head;
 	void *node;
 	g_dlg_count = 0;
+	g_dlg_truncated = 0;
 	if (!shim_dlg_filenames) return;
 	head = shim_dlg_filenames(dialog);
 	node = head;
-	while (node && g_dlg_count < SHIM_DIALOG_MAX) {
+	while (node) {
 		char *name = ((char **)node)[0];
 		if (name) {
-			shim_dlg_copy(name, g_dlg_paths[g_dlg_count]);
-			if (g_dlg_paths[g_dlg_count][0]) g_dlg_count++;
+			// Copy only the first 16, but free every name: stopping the walk at the cap would leave
+			// one GLib string per extra file behind when g_slist_free releases the nodes alone.
+			if (g_dlg_count < SHIM_DIALOG_MAX) {
+				if (shim_dlg_copy(name, g_dlg_paths[g_dlg_count])) g_dlg_truncated = 1;
+				if (g_dlg_paths[g_dlg_count][0]) g_dlg_count++;
+			}
 			if (shim_dlg_free) shim_dlg_free(name);
 		}
 		node = ((void **)node)[1];

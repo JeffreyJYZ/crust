@@ -8,6 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { createRunner } from "@/bridge/server/invoke.ts";
 import type { CommandHandler } from "@/plugins/define.ts";
+import { invalidateNavigationInstance } from "@/plugins/navigation-listeners.ts";
 import { collector, fakeNavigation, READY_STATE } from "@/plugins/navigation-fake.ts";
 import { createNavigationPlugin } from "@/plugins/navigation.ts";
 
@@ -115,7 +116,10 @@ describe("navigation plugin events", () => {
 		expect(plugin.commands.stop(undefined, second)).toMatchObject({ ok: true, stopped: true });
 	});
 
-	test("the runner forwards the document token as the per-page identity", async () => {
+	// A new document in one webview replaces the old listener. The earlier assertion that two tokens
+	// produced two deliveries encoded the now-rejected behaviour: one delegate cannot serve two
+	// documents, and the stale document kept receiving events after it navigated away.
+	test("a new document in one webview replaces the old listener", async () => {
 		const { adapter, fire } = fakeNavigation();
 		const plugin = createNavigationPlugin(adapter);
 		const handlers = new Map<string, CommandHandler>([
@@ -129,10 +133,46 @@ describe("navigation plugin events", () => {
 		await run("navigation", "start", undefined, "main", "main", 0, "doc-A");
 		await run("navigation", "start", undefined, "main", "main", 0, "doc-B");
 		fire("did-finish");
-		expect(frames).toHaveLength(2);
+		expect(frames).toHaveLength(1);
 		await run("navigation", "stop", undefined, "main", "main", 0, "doc-A");
 		fire("did-finish");
-		expect(frames).toHaveLength(3);
+		expect(frames).toHaveLength(2);
+	});
+
+	test("a recreated window under the same label installs a fresh delegate", () => {
+		const { adapter, calls } = fakeNavigation();
+		let view = 41;
+		const withIdentity = Object.assign(adapter, { identity: () => view });
+		const plugin = createNavigationPlugin(withIdentity);
+		const ctx = { emit: () => {}, pageId: "doc-A" };
+		expect(plugin.commands.start(undefined, ctx)).toMatchObject({ ok: true });
+		expect(calls.filter((call) => call === "start")).toHaveLength(1);
+		view = 42; // close + recreate: same label, different webview
+		expect(plugin.commands.start(undefined, ctx)).toMatchObject({ ok: true });
+		expect(calls.filter((call) => call === "start")).toHaveLength(2);
+	});
+
+	test("a spoofed label cannot stop another window's listener", () => {
+		const { adapter, fire } = fakeNavigation();
+		const plugin = createNavigationPlugin(adapter);
+		const heard: string[] = [];
+		const worker = { emit: () => void heard.push("worker"), owner: "worker" };
+		const admin = { emit: () => void heard.push("admin"), owner: "admin" };
+		expect(plugin.commands.start({ label: "admin" }, worker)).toMatchObject({ ok: true });
+		expect(plugin.commands.start({ label: "admin" }, admin)).toMatchObject({ ok: true });
+		expect(plugin.commands.stop({ label: "admin" }, worker)).toMatchObject({ ok: true });
+		fire("did-finish");
+		expect(heard).toEqual(["admin"]);
+	});
+
+	test("close invalidates the install so the next document reinstalls", () => {
+		const { adapter, calls } = fakeNavigation();
+		const withIdentity = Object.assign(adapter, { identity: () => 41 });
+		const plugin = createNavigationPlugin(withIdentity);
+		expect(plugin.commands.start(undefined, { emit: () => {} })).toMatchObject({ ok: true });
+		invalidateNavigationInstance(41);
+		expect(plugin.commands.start(undefined, { emit: () => {} })).toMatchObject({ ok: true });
+		expect(calls.filter((call) => call === "start")).toHaveLength(2);
 	});
 
 	test("a callback before start emits nothing and does not throw", () => {

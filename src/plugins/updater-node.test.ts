@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rename, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { DownloadResult, UpdaterFailure } from "@/plugins/updater";
@@ -112,6 +112,44 @@ describe("the tree digest names a file's path, not its basename", () => {
 			);
 			const installed = await commands.install({ path: file.path, appPath });
 			expect(installed).toMatchObject({ ok: false, code: "hash-mismatch" });
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	test("finding 20: permission bits are part of the tree digest", async () => {
+		const dir = await scratch();
+		try {
+			const root = await tree(join(dir, "Notes.app"), {
+				"Contents/marker.txt": "same",
+			});
+			const before = await adapter.sha256(root);
+			await chmod(join(root, "Contents", "marker.txt"), 0o755);
+			expect(await adapter.sha256(root)).not.toBe(before);
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	test("finding 20: a symlink is hashed as a link, by type, mode and target", async () => {
+		const dir = await scratch();
+		try {
+			const root = join(dir, "Notes.app");
+			const contents = join(root, "Contents");
+			await mkdir(contents, { recursive: true });
+			await writeFile(join(contents, "a.txt"), "same");
+			await writeFile(join(contents, "b.txt"), "same");
+			const link = join(contents, "link");
+			await symlink("a.txt", link);
+			const before = await adapter.sha256(root);
+			await unlink(link);
+			await symlink("b.txt", link);
+			expect(await adapter.sha256(root)).not.toBe(before);
+			// lstat, not stat: a dangling link is still a hashed entry and never a read error.
+			await unlink(link);
+			await symlink("missing.txt", link);
+			expect(await adapter.sha256(root)).not.toBe(before);
+			expect(await adapter.sha256(root)).toBe(await adapter.sha256(root));
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}

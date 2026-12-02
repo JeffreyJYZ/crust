@@ -13,8 +13,8 @@ import {
 	type ShellCommands,
 	type SpawnOutcome,
 	createShellPlugin,
+	type ShellOptions,
 } from "./shell";
-import type { ShellRuleOptions } from "./shell-resolve";
 import type { ShellLine } from "./shell-stream";
 
 /** Programs every suite may run; `cat` is the one that reads a pipe and writes both streams. */
@@ -49,7 +49,7 @@ export interface ShellHarness {
 	stop(): Promise<void>;
 }
 
-export async function shellHarness(options: ShellRuleOptions = {}): Promise<ShellHarness> {
+export async function shellHarness(options: ShellOptions = {}): Promise<ShellHarness> {
 	const root = await mkdtemp(join(tmpdir(), "crust-shell-"));
 	const plugin = createShellPlugin({ allow: ALLOW, cwdRoot: root, ...options });
 	const started: string[] = [];

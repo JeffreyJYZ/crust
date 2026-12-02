@@ -51,13 +51,17 @@ static void dl_start_done(void *block, obj_t download) {
 	long slot;
 	if (!download || token <= 0) return;
 	dl_start_block_done(token);
-	if (dl_started_count > 0) dl_started_count--;
-	slot = dl_free_slot();
-	if (slot < 0) return;
+	// The slot was reserved by dl_start; never allocate a second one here. A cancelled start has
+	// already given it back, in which case the object WebKit created must be cancelled instead.
+	slot = dl_slot(token);
+	if (slot < 0) {
+		((void (*)(void *, void *, void *))objc_msgSend)(download, sel_registerName("cancel:"),
+		                                                 &dl_cancel_block);
+		return;
+	}
 	((void (*)(void *, void *, obj_t))objc_msgSend)(download, sel_registerName("setDelegate:"),
 	                                                dl_delegate);
 	dl_downloads[slot] = download;
-	dl_tokens[slot] = token;
 }
 
 static void dl_cancel_done(void *block, obj_t resume) {

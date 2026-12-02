@@ -40,6 +40,12 @@ long long shim_cstr_len(const char *p) {
 	return n;
 }
 
+// +URLWithString: copies the text, so the +1 NSString is dropped once, right after that send.
+static void web_release(obj_t object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // Loads a URL in a webview without ever handing an object across bun:ffi.
 // Returns 1 on success, 0 if any step returned null. Encoding 4 is
 // NSUTF8StringEncoding.
@@ -54,6 +60,7 @@ int shim_webview_load(obj_t web, const char *url) {
 	if (!nsstr) return 0;
 	obj_t nsurl = ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(
 	    objc_getClass("NSURL"), sel_registerName("URLWithString:"), nsstr);
+	web_release(nsstr);
 	if (!nsurl) return 0;
 	obj_t req = ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(
 	    objc_getClass("NSURLRequest"), sel_registerName("requestWithURL:"), nsurl);

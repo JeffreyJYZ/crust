@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { type ShellHarness, shellHarness } from "@/plugins/shell-fixture";
 import type { CloseOutcome, ListOutcome, SpawnOutcome, WriteOutcome } from "@/plugins/shell";
-import { createQuiet } from "./shell-stream";
 
 let h: ShellHarness;
 
@@ -163,31 +162,5 @@ describe("the allowlist still refuses first", () => {
 			code: "program-not-allowed",
 		});
 		expect(await h.call<ListOutcome>("list", {})).toEqual({ ok: true, ids: [] });
-	});
-});
-
-describe("the quiet bound", () => {
-	test("arriving chunks restart the window; no chunk before the window elapses does not settle", async () => {
-		const quiet = createQuiet(60);
-		let settled = false;
-		const waiting = quiet.wait().then(() => {
-			settled = true;
-		});
-		for (let i = 0; i < 5; i++) {
-			await Bun.sleep(20);
-			quiet.progress();
-		}
-		expect(settled).toBe(false);
-		await waiting;
-		expect(settled).toBe(true);
-	});
-
-	test("EOF releases a waiter immediately, without waiting for the window", async () => {
-		const quiet = createQuiet(5000);
-		const started = Date.now();
-		const waiting = quiet.wait();
-		quiet.done();
-		await waiting;
-		expect(Date.now() - started).toBeLessThan(500);
 	});
 });

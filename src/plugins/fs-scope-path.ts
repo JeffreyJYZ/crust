@@ -42,6 +42,17 @@ export async function canonical(path: string, seen: Set<string> = new Set()): Pr
 	return join(await canonical(parent, seen), basename(absolute));
 }
 
+/**
+ * The directory entry a caller named, with symlinked **ancestors** resolved but its final component
+ * left alone. Reads and writes want the resolved target; `remove` and `rename` want the entry, because
+ * acting on a resolved link deletes or moves the file it points at. Ancestors are canonicalised so a
+ * flipped parent symlink cannot redirect the mutation after the scope check.
+ */
+export async function entryPath(path: string): Promise<string> {
+	const absolute = isAbsolute(path) ? path : `${process.cwd()}${sep}${path}`;
+	return join(await canonical(dirname(absolute)), basename(absolute));
+}
+
 /** A prefix allows itself and everything under it, never a sibling whose name merely starts the same. */
 export function contains(prefix: string, target: string): boolean {
 	if (target === prefix) return true;

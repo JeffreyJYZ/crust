@@ -24,31 +24,21 @@ import type {
 	BrowserState,
 } from "@/plugins/browser";
 import { asFailure } from "@/plugins/browser-failures";
-import { type Surface, SurfaceStore } from "@/plugins/browser-surfaces";
 import { type NotImplemented, notImplemented } from "@/plugins/define";
-import {
-	firstLoadAware,
-	NavigationDecisions,
-	navigationAllowed,
-	navigationChannel,
-} from "./browser-navigation.ts";
+import { NavigationDecisions, navigationAllowed, navigationChannel } from "./browser-navigation.ts";
+import { openLinuxSurface } from "./browser-open.ts";
 import { type LinuxBrowserPorts, realPorts } from "./browser-ports";
+import { linuxBrowserStore } from "./browser-store.ts";
 
 export type { LinuxBrowserPorts } from "./browser-ports";
-
-/**
- * The embedded-surfaces lane adds `onNavigate` to `BrowserOpenInput`. Declared as an intersection so
- * this adapter compiles whether that lane has merged or not; it touches no plugin file.
- */
-type NavigateInput = BrowserOpenInput & { onNavigate?: (url: string) => boolean };
 
 export function linuxBrowserAdapter(ports?: LinuxBrowserPorts): BrowserAdapter {
 	/** One callback for this adapter: C keeps a single function pointer. */
 	let sink: JSCallback | undefined;
-	const store = new SurfaceStore<bigint>();
 	const decisions = new NavigationDecisions();
 	let live: LinuxBrowserPorts | undefined = ports;
 	const port = (): LinuxBrowserPorts => (live ??= realPorts());
+	const { store, release } = linuxBrowserStore(port, decisions);
 
 	/** Install the one sink for refused windows (kind 0) and decide-policy (kind 1). */
 	const channel = (): void => {
@@ -67,14 +57,6 @@ export function linuxBrowserAdapter(ports?: LinuxBrowserPorts): BrowserAdapter {
 		});
 	};
 
-	const release = {
-		windowOpen: (label: string) => port().windowOpen(label),
-		release: (surface: Surface<bigint>) => {
-			decisions.delete(surface.label);
-			port().close(surface.web);
-		},
-	};
-
 	return {
 		open(input: BrowserOpenInput): { ok: true; label: string } | BrowserFailure {
 			if (store.has(input.label)) {
@@ -84,49 +66,7 @@ export function linuxBrowserAdapter(ports?: LinuxBrowserPorts): BrowserAdapter {
 					message: `browser.open: a surface called ${JSON.stringify(input.label)} is already open`,
 				};
 			}
-			try {
-				const p = port();
-				const owner = p.owner(input.owner);
-				if (owner === undefined)
-					return asFailure(new Error("browser.open: no open window to host the surface"));
-				const web = p.newView();
-				if (web === 0n)
-					return asFailure(new Error("browser.open: WebKit refused a new view"));
-				if (!p.place(owner.box, web, input.bounds)) {
-					p.close(web);
-					return asFailure(
-						new Error("browser.open: the container refused the rectangle"),
-					);
-				}
-				// Register before any signal can fire: the sink finds a surface through the store, and
-				// the first document can ask for a popup or capture before `load` even returns.
-				store.set({ label: input.label, web, owner: owner.label, onPopup: input.onPopup });
-				const decide = (input as NavigateInput).onNavigate;
-				if (decide !== undefined)
-					decisions.set(input.label, firstLoadAware(input.url, decide));
-				channel();
-				// Three policies, installed before the first load: popups are refused, capture is
-				// denied, and `decide-policy` gates every committed navigation.
-				if (!p.watch(web) || !p.denyCapture(web) || !p.watchNav(web)) {
-					store.delete(input.label);
-					decisions.delete(input.label);
-					p.close(web);
-					return asFailure(
-						new Error("browser.open: GTK refused the surface's signal handlers"),
-					);
-				}
-				if (!p.load(web, input.url)) {
-					store.delete(input.label);
-					decisions.delete(input.label);
-					p.close(web);
-					return asFailure(
-						new Error(`browser.open: the surface could not load ${input.url}`),
-					);
-				}
-				return { ok: true, label: input.label };
-			} catch (error) {
-				return asFailure(error);
-			}
+			return openLinuxSurface(input, { port, store, decisions, channel });
 		},
 		navigate(label: string, url: string): { ok: true; loaded: boolean } | BrowserFailure {
 			const surface = store.mine(label, release);

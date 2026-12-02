@@ -4,34 +4,25 @@
  * The allow list is a set of real paths, not names, and a page-supplied `env` is refused unless the host opts in — either one alone would make the list decorative.
  */
 
-import { installReapOnExit, trackChild } from "../child-reap.ts";
-import { childEnv } from "./child-env";
+import { installReapOnExit } from "../child-reap.ts";
 import { definePlugin, type PluginContext, type PluginDefinition } from "./define";
-import { type SpawnArgs, parseSpawn, requireId, unknownProcess } from "./shell-args";
+import { type SpawnArgs, requireId, unknownProcess } from "./shell-args";
 import { type ShellFailure, shellFailure } from "./shell-failure";
-import { clearKillTimer, terminate } from "./shell-kill";
+import { terminate } from "./shell-kill";
 import { type ShellRuleOptions, shellRules } from "./shell-resolve";
-import { type Live, prune } from "./shell-state";
+import { spawnShell, type SpawnOutcome } from "./shell-spawn";
+import { type Live } from "./shell-state";
 import { type WriteArgs, noStdin, readWrite } from "./shell-stdin";
-import {
-	type Child,
-	createLineRing,
-	createQuiet,
-	drain,
-	type Emit,
-	finished,
-	lineSink,
-	signalName,
-} from "./shell-stream";
+import { finished, signalName } from "./shell-stream";
 
 export { createLineRing, SHELL_OUTPUT_LINES } from "./shell-stream";
+export type { SpawnOutcome } from "./shell-spawn";
 
 /** A thrown value as the one line a refusal message can carry. */
 function text(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
-export type SpawnOutcome = { ok: true; id: string } | ShellFailure;
 export type WriteOutcome = { ok: true; bytes: number } | ShellFailure;
 export type CloseOutcome = { ok: true; closed: boolean; id: string } | ShellFailure;
 export type KillOutcome = { ok: true; killed: boolean; id: string } | ShellFailure;
@@ -53,7 +44,10 @@ export type ShellCommands = {
  * The host's rules: what a page may run, where, and whether it may configure the environment.
  * One definition, in `shell-resolve.ts`, because that is what reads them.
  */
-export type ShellOptions = ShellRuleOptions;
+export type ShellOptions = ShellRuleOptions & {
+	/** Hard bound on the post-exit drain, so a continuously writing descendant cannot wait forever. */
+	drainCeilingMs?: number;
+};
 
 export function createShellPlugin(
 	options: ShellOptions = {},
@@ -68,49 +62,13 @@ export function createShellPlugin(
 	return definePlugin({
 		name: "shell",
 		commands: {
-			spawn: async (args: SpawnArgs, ctx?: PluginContext): Promise<SpawnOutcome> => {
-				const plan = parseSpawn(args, rules);
-				if (!plan.ok) return plan;
-				let child: Child;
-				try {
-					child = Bun.spawn({
-						cmd: plan.cmd,
-						cwd: plan.cwd,
-						env: childEnv(plan.env),
-						stdin: plan.pipe ? "pipe" : "ignore",
-						stdout: "pipe",
-						stderr: "pipe",
-					});
-				} catch (error) {
-					return shellFailure(
-						"spawn-failed",
-						`shell.spawn: ${JSON.stringify(plan.cmd[0])} could not start: ${text(error)}`,
-					);
-				}
-				const id = `shell-${++next}`;
-				const emit: Emit | undefined = ctx?.emit;
-				const stdout = createLineRing();
-				const stderr = createLineRing();
-				// One idle signal for both drains: a chunk on either stream restarts the quiet window,
-				// so a large buffer still arriving keeps `output()` open. EOF on both releases it now.
-				const quiet = createQuiet();
-				void Promise.all([
-					drain(child.stdout, stdout, lineSink(emit, id, "stdout"), quiet),
-					drain(child.stderr, stderr, lineSink(emit, id, "stderr"), quiet),
-				]).then(
-					() => quiet.done(),
-					() => quiet.done(),
-				);
-				const record: Live = { id, child, stdout, stderr, quiet, stdinClosed: false };
-				processes.set(id, record);
-				trackChild(child);
-				void child.exited.then(
-					() => clearKillTimer(record),
-					() => clearKillTimer(record),
-				);
-				prune(processes);
-				return { ok: true, id };
-			},
+			spawn: async (args: SpawnArgs, ctx?: PluginContext): Promise<SpawnOutcome> =>
+				spawnShell(args, ctx, {
+					rules,
+					options,
+					processes,
+					nextId: () => `shell-${++next}`,
+				}),
 			output: async (args: { id: string }): Promise<OutputOutcome> => {
 				const asked = requireId(args, "output");
 				if (!asked.ok) return asked;

@@ -44,6 +44,26 @@ describe("browser.open", () => {
 		expect(fake.opened[0]?.bounds).toEqual(BOUNDS);
 	});
 
+	test("a spoofed window hint cannot place the surface in another window", () => {
+		const fake = new FakeBrowser();
+		const plugin = createBrowserPlugin({ origins: [ALLOWED] }, fake);
+		plugin.commands.open(
+			{ label: "docs", url: `${ALLOWED}/page`, bounds: BOUNDS },
+			{ ...collector().ctx, window: "admin", owner: "worker" },
+		);
+		expect(fake.opened[0]?.owner).toBe("worker");
+	});
+
+	test("a host call with no credential keeps the old hint as owner", () => {
+		const fake = new FakeBrowser();
+		const plugin = createBrowserPlugin({ origins: [ALLOWED] }, fake);
+		plugin.commands.open(
+			{ label: "docs", url: `${ALLOWED}/page`, bounds: BOUNDS },
+			{ ...collector().ctx, window: "main", owner: undefined },
+		);
+		expect(fake.opened[0]?.owner).toBe("main");
+	});
+
 	test("absolutely no section still registers and refuses every origin", () => {
 		const fake = new FakeBrowser();
 		const plugin = createBrowserPlugin(undefined, fake);

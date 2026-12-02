@@ -20,6 +20,7 @@ import {
 	otherPlatformPlugins,
 } from "@/runtime-plugins-other.ts";
 import { darwinWebviews, installTestingAdapter } from "@/runtime-testing.ts";
+import { shellPluginOptions, sidecarPluginOptions } from "@/runtime-plugin-options.ts";
 
 export type { NativePluginOptions } from "@/runtime-plugins-other.ts";
 /**
@@ -43,12 +44,13 @@ export async function nativePlugins(
 	options: NativePluginOptions | ShellConfig = {},
 	os: string = process.platform,
 ): Promise<PluginDefinition[]> {
-	const { shell, updater, fs, app: appId, pty, preview, browser } = optionsOf(options);
+	const { shell, sidecar, updater, fs, app: appId, pty, preview, browser } = optionsOf(options);
 	const features = await featurePlugins({ pty, preview, browser });
 	// One data directory per app id; a static import, because the store is built before any platform.
 	const appRoot = defaultStateRoot(appId ?? "crust");
-	// `fs` and `i18n.load` share the configured boundary; with none, both behave as before.
-	const { scope: fsScope, i18n, scoped } = scopedPlugins(fs);
+	// `fs` and `i18n.load` share the configured boundary and the app's own state root; with no
+	// scope both behave as before. The root keeps persisted grants per app (finding 10).
+	const { scope: fsScope, i18n, scoped } = scopedPlugins(fs, { root: appRoot, app: appId });
 	const {
 		createDialogPlugin,
 		createNotificationPlugin,
@@ -57,14 +59,11 @@ export async function nativePlugins(
 		createUpdaterPlugin,
 		powerPlugin,
 	} = await import("@/plugins");
-	const shellPlugin = createShellPlugin({
-		allow: shell?.allow,
-		cwdRoot: shell?.cwdRoot,
-	});
+	const shellPlugin = createShellPlugin(shellPluginOptions(shell));
 	// The sidecar plugin reads its declared names from the manifest `crust build` copied
 	// beside the binary. It is always registered: with no manifest it declares no names and
 	// refuses every spawn, which is the same deny-by-default shape as shell with no allowlist.
-	const sidecarPlugin = createSidecarPlugin();
+	const sidecarPlugin = createSidecarPlugin(sidecarPluginOptions(sidecar));
 	const updaterPlugins = updater === undefined ? [] : [createUpdaterPlugin(undefined, updater)];
 	// `store`, `database` and `stronghold` all own a file; dataPlugins gives them one per-app root
 	// rather than the machine-wide `crust/` path the bare registrations used.

@@ -52,27 +52,33 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 	nf_center = 1;
 
 	// Authorization is requested explicitly, before anything is queued.
-	// Options 6 is alert | sound.
-	nf_auth_done = 0;
-	nf_auth_granted = 0;
+	// Options 6 is alert | sound. This post's block and answer live in their own entry: a callback
+	// arriving after this wait gives up cannot write the next post's result.
+	nf_entry_t *auth = 0;
+	void *auth_block = nf_auth_block_new(&auth);
+	if (!auth_block) {
+		nf_set(nf_skip, NF_SKIP_BYTES, "the authorization completion block could not be allocated");
+		return -1;
+	}
+	nf_park(auth);
 	((void (*)(void *, void *, unsigned long long, void *))objc_msgSend)(
 	    center, nf_sel("requestAuthorizationWithOptions:completionHandler:"),
-	    (unsigned long long)6, (void *)&nf_auth_block);
+	    (unsigned long long)6, auth_block);
 	// The caller owns this wait: a first post triggers the system permission prompt, and
 	// 1500 ms — what this used to allow — is shorter than a person takes to read a dialog.
 	// Clamped, because a negative or absurd value would stall an invoke for no reason.
-	nf_wait(&nf_auth_done, auth_wait_ms < 0 ? 0 : auth_wait_ms > 120000 ? 120000 : auth_wait_ms);
-	if (!nf_auth_done) {
+	nf_wait(&auth->done, auth_wait_ms < 0 ? 0 : auth_wait_ms > 120000 ? 120000 : auth_wait_ms);
+	if (!auth->done) {
 		nf_cat(nf_reason, NF_REASON_BYTES,
 		       "UNUserNotificationCenter: authorization was requested and the OS has not answered "
 		       "yet, so nothing is confirmed as delivered");
 		return NF_AUTH;
 	}
-	if (!nf_auth_granted) {
+	if (!auth->granted) {
 		char line[NF_REASON_BYTES];
 		line[0] = 0;
 		nf_cat(line, NF_REASON_BYTES, "UNUserNotificationCenter: authorization was denied");
-		if (nf_error_code != 0 || nf_error_text[0]) {
+		if (auth->error_code != 0 || auth->error_text[0]) {
 			// The OS's own words, not ours: `UNErrorDomain` says the system refused the app,
 			// `com.apple.usernotifications` says the user did, and the two need opposite
 			// responses — register or sign, versus ask again later.
@@ -80,7 +86,7 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 			detail[0] = 0;
 			nf_cat(detail, sizeof detail, " (code ");
 			char digits[16];
-			int value = nf_error_code;
+			int value = auth->error_code;
 			int at = 0;
 			if (value == 0) {
 				digits[at++] = '0';
@@ -99,15 +105,15 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 			}
 			digits[at] = 0;
 			nf_cat(detail, sizeof detail, digits);
-			if (nf_error_text[0]) {
+			if (auth->error_text[0]) {
 				nf_cat(detail, sizeof detail, ": ");
-				nf_cat(detail, sizeof detail, nf_error_text);
+				nf_cat(detail, sizeof detail, auth->error_text);
 			}
 			nf_cat(detail, sizeof detail, ")");
 			nf_cat(line, NF_REASON_BYTES, detail);
 			// Measured on 2026-11-14, and the signature is not a cause. Two things refuse this, each isolated with a fresh identifier and ad-hoc signing: a bundle run from the system temp directory (the identical bundle in `/var/folders/…T` answered code 1 while the `~/dev` copy delivered, twice each way), and an identifier macOS already recorded as denied, which is never re-asked whatever signs it — the probe id answered code 1 ad-hoc, under an Apple Development certificate, via LaunchServices and from ~/Applications.
 			// A recorded denial is *not* permanent: re-enabling that app in System Settings → Notifications made the same probe id deliver with no rebuild.
-			if (nf_error_code == 1 && nf_same(nf_error_domain, "UNErrorDomain")) {
+			if (auth->error_code == 1 && nf_same(auth->error_domain, "UNErrorDomain")) {
 				nf_cat(line, NF_REASON_BYTES,
 				       ". macOS refuses this authorization in two measured cases: the .app runs "
 				       "from the system temp directory, or this bundle identifier was recorded as "
@@ -128,43 +134,54 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 	}
 	obj_t title_text = nf_nsstring(title);
 	if (!title_text) {
+		nf_release(content);
 		nf_cat(nf_reason, NF_REASON_BYTES, "UNUserNotificationCenter: the title NSString could not be built");
 		return NF_ERROR;
 	}
 	if (nf_has_instance("UNMutableNotificationContent", "setTitle:"))
 		((void (*)(void *, void *, obj_t))objc_msgSend)(content, nf_sel("setTitle:"), title_text);
+	nf_release(title_text);
 	if (nf_strlen(body) > 0 && nf_has_instance("UNMutableNotificationContent", "setBody:")) {
 		obj_t body_text = nf_nsstring(body);
-		if (body_text)
+		if (body_text) {
 			((void (*)(void *, void *, obj_t))objc_msgSend)(content, nf_sel("setBody:"), body_text);
+			nf_release(body_text);
+		}
 	}
 
 	obj_t identifier = nf_identifier();
 	if (!identifier) {
+		nf_release(content);
 		nf_cat(nf_reason, NF_REASON_BYTES, "UNUserNotificationCenter: the request identifier could not be built");
 		return NF_ERROR;
 	}
-	// A nil trigger delivers immediately.
+	// A nil trigger delivers immediately. The request retains the content and the identifier.
 	obj_t request = ((obj_t (*)(void *, void *, obj_t, obj_t, obj_t))objc_msgSend)(
 	    request_cls, nf_sel("requestWithIdentifier:content:trigger:"), identifier, content, (obj_t)0);
+	nf_release(identifier);
+	nf_release(content);
 	if (!request) {
 		nf_cat(nf_reason, NF_REASON_BYTES, "UNUserNotificationCenter: +requestWithIdentifier:content:trigger: returned nil");
 		return NF_ERROR;
 	}
 
-	nf_job_done = 0;
-	nf_job_failed = 0;
+	nf_entry_t *job = 0;
+	void *job_block = nf_job_block_new(&job);
+	if (!job_block) {
+		nf_set(nf_skip, NF_SKIP_BYTES, "the delivery completion block could not be allocated");
+		return -1;
+	}
+	nf_park(job);
 	((void (*)(void *, void *, obj_t, void *))objc_msgSend)(
-	    center, nf_sel("addNotificationRequest:withCompletionHandler:"), request,
-	    (void *)&nf_job_block);
-	nf_wait(&nf_job_done, NF_DELIVER_WAIT_MS);
-	if (!nf_job_done) {
+	    center, nf_sel("addNotificationRequest:withCompletionHandler:"), request, job_block);
+	nf_wait(&job->done, NF_DELIVER_WAIT_MS);
+	if (!job->done) {
 		nf_cat(nf_reason, NF_REASON_BYTES,
 		       "UNUserNotificationCenter: the request was handed over and the OS has not answered "
 		       "yet, so delivery is unconfirmed");
 		return NF_AUTH;
 	}
-	if (nf_job_failed) {
+	if (job->failed) {
 		nf_cat(nf_reason, NF_REASON_BYTES,
 		       "UNUserNotificationCenter: -addNotificationRequest:withCompletionHandler: reported an error");
 		return NF_ERROR;

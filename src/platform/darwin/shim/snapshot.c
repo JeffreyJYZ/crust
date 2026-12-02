@@ -4,8 +4,8 @@
 // 70_sheet_block.c do: plain memory { isa, flags, reserved, invoke, descriptor }, isa from
 // objc_getClass("__NSGlobalBlock__"), bit 28 set and bit 30 (BLOCK_HAS_SIGNATURE) deliberately
 // clear, because setting it without a real signature makes the runtime read past the struct.
-// One block per in-flight capture id lives in 125_snapshot_ids.c, so a completion can say which
-// render it finished — see that unit for why a single block cross-talks.
+// An immutable block per capture lives in 125_snapshot_ids.c, so a completion says which render it
+// finished even when five supersessions have happened — see that unit for why a shared slot cross-talks.
 //
 // The picture never leaves C either. The handler encodes it to PNG at once, keeps that NSData,
 // and reports the byte length, so the caller can ask again with an exact-size buffer exactly as
@@ -30,6 +30,9 @@ enum { SHOT_STARTED = 0, SHOT_UNAVAILABLE = 1, SHOT_NO_CONFIG = 2, SHOT_NO_BLOCK
 
 /** The block a capture's id owns, chosen in 125_snapshot_ids.c before the send. */
 static void *shot_block_for(int id);
+
+/** A block whose send never started is released here, because WebKit will never call it. */
+static void crust_shot_block_release(void *block);
 
 /** Flatness measured in 127_snapshot_flat.c from the bitmap rep this file encodes. */
 static int shot_bitmap_flat(shot_t rep);
@@ -173,7 +176,10 @@ int crust_shot_take(void *web, int id) {
 	if (!block) return SHOT_NO_BLOCK;
 	config = ((shot_t (*)(void *, void *))objc_msgSend)(
 	    objc_getClass("WKSnapshotConfiguration"), sel_registerName("new"));
-	if (!config) return SHOT_NO_CONFIG;
+	if (!config) {
+		crust_shot_block_release(block);
+		return SHOT_NO_CONFIG;
+	}
 	shot_clear();
 	shot_frame_w = shot_width_points(web);
 	((void (*)(void *, void *, shot_t, void *))objc_msgSend)(
