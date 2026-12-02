@@ -14,7 +14,9 @@ import { fakeWindow } from "./window-persist-fake.ts";
 test("an explicit restore refuses a frame whose monitor is no longer present", async () => {
 	const root = await mkdtemp(join(tmpdir(), "crust-window-state-monitor-"));
 	try {
-		const adapter = fakeWindow({ main: { x: 3000, y: 100, width: 900, height: 640 } });
+		const adapter = fakeWindow({
+			main: { x: 3000, y: 100, width: 900, height: 640 },
+		});
 		const plugin = createWindowStatePlugin({
 			native: adapter,
 			root,

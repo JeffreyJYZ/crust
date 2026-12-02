@@ -62,6 +62,8 @@ await window.crust.invoke("network", "setRules", {
 
 Each rule needs a non-empty `pattern` and an `action` of `"allow"` or `"block"`. **The first match wins**, and no match allows — with an empty body and the default type `text/plain; charset=utf-8`, which is an answered `200`, not a pass-through. A rule set replaces the previous one whole.
 
+A set is capped at **256 rules** and **1 MiB of pattern, body and type text together**. A submission over either cap answers `bad-request` naming the limit and leaves the previously stored rules intact; the count is checked before the array is walked, so the per-request match never scans more than 256.
+
 `body` and `type` are for `allow` rules only. A `block` rule that carries either is refused, because nothing would ever serve it. Both are bounded by the native buffers: `body` at 262144 bytes and `type` at 127, and a body over the buffer is **refused rather than truncated**, so a page never reads a silently cut response.
 
 A pattern has one wildcard, `*`, standing for any run of characters — not a regular expression. That is deliberate: the handler asks once per task and cannot wait, so a page must not be able to hand the main thread a pattern that backtracks catastrophically.

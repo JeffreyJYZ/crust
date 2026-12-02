@@ -17,7 +17,10 @@ export function fake(overrides: Partial<DockAdapter> = {}): RecordedDock {
 	const adapter: DockAdapter = {
 		setBadge: (label) => {
 			calls.push(`setBadge:${label}`);
-			return { ok: true, reason: label.length === 0 ? "badge cleared" : "badge set" };
+			return {
+				ok: true,
+				reason: label.length === 0 ? "badge cleared" : "badge set",
+			};
 		},
 		badgeLabel: () => {
 			calls.push("badgeLabel");

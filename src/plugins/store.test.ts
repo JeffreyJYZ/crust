@@ -35,9 +35,17 @@ describe("store round trip", () => {
 		const root = await scratch();
 		try {
 			const plugin = createStorePlugin({ root });
-			const settings = { theme: "dark", width: 1200, tags: ["a", "b"], nested: { on: true } };
+			const settings = {
+				theme: "dark",
+				width: 1200,
+				tags: ["a", "b"],
+				nested: { on: true },
+			};
 			expect(
-				await call<StoreSetResult>(plugin, "set", { key: "ui", value: settings }),
+				await call<StoreSetResult>(plugin, "set", {
+					key: "ui",
+					value: settings,
+				}),
 			).toEqual({
 				ok: true,
 				key: "ui",
@@ -65,11 +73,16 @@ describe("store round trip", () => {
 			expect(await call<StoreGetResult>(plugin, "get", { key: "missing" })).toMatchObject({
 				value: null,
 			});
-			await call<StoreSetResult>(plugin, "set", { key: "empty", value: null });
+			await call<StoreSetResult>(plugin, "set", {
+				key: "empty",
+				value: null,
+			});
 			expect(await call<StoreGetResult>(plugin, "get", { key: "empty" })).toMatchObject({
 				value: null,
 			});
-			expect(await call<StoreKeysResult>(plugin, "keys")).toMatchObject({ keys: ["empty"] });
+			expect(await call<StoreKeysResult>(plugin, "keys")).toMatchObject({
+				keys: ["empty"],
+			});
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}
@@ -82,20 +95,31 @@ describe("store keys", () => {
 		try {
 			const plugin = createStorePlugin({ root });
 			for (const key of ["zeta", "alpha", "mike"]) {
-				await call<StoreSetResult>(plugin, "set", { key, value: key.length });
+				await call<StoreSetResult>(plugin, "set", {
+					key,
+					value: key.length,
+				});
 			}
 			expect(await call<StoreKeysResult>(plugin, "keys")).toMatchObject({
 				keys: ["alpha", "mike", "zeta"],
 			});
 			const deleteKey = async (key: string): Promise<StoreDeleteResult> =>
 				await call<StoreDeleteResult>(plugin, "delete", { key });
-			expect(await deleteKey("mike")).toMatchObject({ key: "mike", existed: true });
-			expect(await deleteKey("mike")).toMatchObject({ key: "mike", existed: false });
+			expect(await deleteKey("mike")).toMatchObject({
+				key: "mike",
+				existed: true,
+			});
+			expect(await deleteKey("mike")).toMatchObject({
+				key: "mike",
+				existed: false,
+			});
 			expect(await call<StoreKeysResult>(plugin, "keys")).toMatchObject({
 				keys: ["alpha", "zeta"],
 			});
 			expect(await call<StoreClearResult>(plugin, "clear")).toMatchObject({ cleared: 2 });
-			expect(await call<StoreKeysResult>(plugin, "keys")).toMatchObject({ keys: [] });
+			expect(await call<StoreKeysResult>(plugin, "keys")).toMatchObject({
+				keys: [],
+			});
 			// The empty store is still a readable file, so a reload sees nothing rather than "corrupt".
 			expect(JSON.parse(await readFile(join(root, STORE_FILE), "utf8"))).toEqual({});
 		} finally {

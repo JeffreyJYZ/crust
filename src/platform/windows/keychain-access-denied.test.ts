@@ -11,7 +11,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 
-const source = readFileSync(join(import.meta.dir, "shim", "48_keychain.c"), "utf8");
+// The target helpers are declared in 48 and defined in 49; keychain-ffi.ts compiles both as one C unit.
+const source = ["48_keychain.c", "49_keychain_target.c"]
+	.map((name) => readFileSync(join(import.meta.dir, "shim", name), "utf8"))
+	.join("\n");
 
 /** kernel32 resolvers that answer nothing — the mapping helper needs no real DLL. */
 const HARNESS = `

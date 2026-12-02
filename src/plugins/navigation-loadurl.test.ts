@@ -3,10 +3,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-
-import { collector, fakeNavigation } from "./navigation-fake.ts";
-import { createNavigationPlugin, type NavigationAdapter } from "./navigation.ts";
 import { isNotImplemented } from "./define";
+import { createNavigationPlugin, type NavigationAdapter } from "./navigation.ts";
+import { collector, fakeNavigation } from "./navigation-fake.ts";
 
 const base = (): NavigationAdapter => ({
 	start: () => ({ ok: true, status: 0, reason: "installed" }),
@@ -80,6 +79,10 @@ describe("navigation.loadUrl", () => {
 				{ url: "https://crust.dev" },
 				collector().ctx,
 			),
-		).toMatchObject({ ok: false, code: "handler-error", message: "unit was not compiled" });
+		).toMatchObject({
+			ok: false,
+			code: "handler-error",
+			message: "unit was not compiled",
+		});
 	});
 });

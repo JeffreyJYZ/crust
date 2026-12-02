@@ -23,6 +23,7 @@ import {
 } from "./runtime-host.ts";
 import { runCrashGuardIfMarked } from "./runtime-crash-guard.ts";
 import { createAppNamespacePlugin, nativePlugins } from "./runtime-plugins.ts";
+import { nativePluginOptions } from "./runtime-native-options.ts";
 import { runRuntimeCli } from "./runtime-cli.ts";
 import { registerShutdownSignals } from "./runtime-process.ts";
 import { claimForLaunch, quitSecondInstance } from "./runtime-single.ts";
@@ -80,15 +81,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 	const platform: Platform | undefined =
 		darwinPlatform ?? (attachPlatform ? await loadPlatform(config) : undefined);
 	const plugins = [
-		...(await nativePlugins(core, darwinPlatform, {
-			shell: config.shell,
-			updater: config.updater,
-			fs: config.fs,
-			app: config.app.id,
-			pty: config.pty,
-			preview: config.preview,
-			browser: config.browser,
-		})),
+		...(await nativePlugins(core, darwinPlatform, nativePluginOptions(config))),
 		single.plugin,
 	];
 

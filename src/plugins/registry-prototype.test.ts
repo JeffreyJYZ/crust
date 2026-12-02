@@ -33,7 +33,10 @@ describe("registry command-name lookup", () => {
 
 	test("an own command under a dangerous name still runs", async () => {
 		const registry = new PluginRegistry().register(
-			definePlugin({ name: "own", commands: { ["__proto__"]: () => "own-key" } }),
+			definePlugin({
+				name: "own",
+				commands: { ["__proto__"]: () => "own-key" },
+			}),
 		);
 		expect(await registry.invoke("own", "__proto__", {}, ctx)).toBe("own-key");
 	});

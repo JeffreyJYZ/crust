@@ -50,9 +50,7 @@ describe("dialog.openPanel on Windows", () => {
 	test("a missing comdlg32 entry point is named", async () => {
 		const fake = fakeDialogShim({ status: DIALOG_STATUS.missing, missing: "comdlg32.dll" });
 		const { adapter: native } = adapter(fake);
-		await expect(native.pickOpen({})).rejects.toThrow(
-			/comdlg32\.dll did not resolve/,
-		);
+		await expect(native.pickOpen({})).rejects.toThrow(/comdlg32\.dll did not resolve/);
 	});
 
 	/** A real comdlg32 refusal carries its code, which is what separates it from a cancel. */

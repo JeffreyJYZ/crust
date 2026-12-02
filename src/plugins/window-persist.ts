@@ -7,10 +7,11 @@
 
 import { join } from "node:path";
 
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 import { failure, invalidLabel, knownWindow, readLabel } from "./window-args.ts";
 import { restorableFrame } from "./window-frame.ts";
 import { createFrameMemory, setFrameMemory } from "./window-frame-memory.ts";
+import { framesOf } from "./window-persist-frames.ts";
 import { type WindowStateAllCommands, windowStateAllCommands } from "./window-persist-all.ts";
 import type {
 	WindowFrameNative,
@@ -22,20 +23,12 @@ import type {
 import {
 	defaultStateRoot,
 	devWindowStateRoot,
-	readFrame,
 	readState,
 	STATE_FILE,
-	type WindowFrame,
 	withStateLock,
 	writeState,
 } from "./window-persist-store.ts";
-import {
-	WindowAdapterError,
-	type WindowFailure,
-	type WindowLabelArgs,
-	type WindowPoint,
-	type WindowSize,
-} from "./window-types.ts";
+import type { WindowFailure, WindowLabelArgs } from "./window-types.ts";
 
 export * from "./window-persist-all.ts";
 export * from "./window-persist-options.ts";
@@ -90,45 +83,22 @@ export function createWindowStatePlugin(
 		}
 	};
 
-	// The platform's frame members are optional, so a partial adapter is refused
-	// by name instead of dying as a TypeError. `.call` keeps `this` on a class.
-	const frames = (native: WindowFrameNative) => {
-		const { getSize, getPosition, setSize, setPosition } = native;
-		if (!getSize || !getPosition || !setSize || !setPosition) {
-			throw new WindowAdapterError(
-				"unknown-adapter",
-				"crust: window-state needs getSize, getPosition, setSize and setPosition",
-			);
-		}
-		return {
-			read: (label: string): WindowFrame => {
-				const point = getPosition.call(native, label);
-				const size = getSize.call(native, label);
-				const frame = readFrame({ ...point, ...size });
-				if (frame === undefined) {
-					throw new WindowAdapterError(
-						"handler-error",
-						`crust: window ${JSON.stringify(label)} answered a frame that is not four numbers`,
-					);
-				}
-				return frame;
-			},
-			apply: (label: string, frame: WindowFrame): void => {
-				setSize.call(native, label, {
-					width: frame.width,
-					height: frame.height,
-				});
-				setPosition.call(native, label, { x: frame.x, y: frame.y });
-			},
-		};
-	};
+	// The platform's frame members are optional, so a partial adapter is refused by name instead of
+	// dying as a TypeError; `framesOf` in `window-persist-frames.ts` owns the pair.
+	const frames = (native: WindowFrameNative) => framesOf(native);
 
 	// The automatic half, armed only where a dev runner owns a directory and the platform can read
 	// and apply a frame: restore at create and a debounced save on change both go through `frames`.
 	const quad = adapter;
 	const canFrame = quad?.getSize && quad.getPosition && quad.setSize && quad.setPosition;
 	if (devRoot !== undefined && options.workAreas !== undefined && canFrame) {
-		setFrameMemory(createFrameMemory({ native: quad, file, workAreas: options.workAreas }));
+		setFrameMemory(
+			createFrameMemory({
+				native: quad,
+				file,
+				workAreas: options.workAreas,
+			}),
+		);
 	}
 
 	return definePlugin({

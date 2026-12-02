@@ -42,12 +42,13 @@ describe("the unit's parts", () => {
 });
 
 describe("what the unit links", () => {
-	/** `cc()` links only libc, so a header or a third import is a load-time fault on a real desktop. */
-	test("no #include, and the only imports are the two that resolve", () => {
+	/** `cc()` links only libc, so a header or a non-libc import is a load-time fault on a real desktop. */
+	test("no #include, and the only imports are the libc functions the unit calls", () => {
 		// The comment lines above say "no #include" in prose, so the assertion reads code only.
 		expect(CODE).not.toContain("#include");
 		const externs = [...CODE.matchAll(/^extern .*?(\w+)\(/gm)].map((match) => match[1]);
-		expect(externs).toEqual(["dlopen", "dlsym"]);
+		// dlclose is libc too: failed loads close the handle so a later call can retry.
+		expect(externs).toEqual(["dlopen", "dlsym", "dlclose"]);
 	});
 
 	/** Bun exports its own allocator, so a GLib string handed to `free` faults (measured 2026-11-16). */

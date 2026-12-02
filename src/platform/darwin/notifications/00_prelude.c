@@ -20,6 +20,8 @@ extern obj_t objc_getClass(const char *name);
 extern obj_t sel_registerName(const char *name);
 extern void *class_getInstanceMethod(void *cls, void *sel);
 extern int usleep(unsigned int usec);
+extern void *malloc(unsigned long size);
+extern void free(void *object);
 
 // --- state -----------------------------------------------------------------
 

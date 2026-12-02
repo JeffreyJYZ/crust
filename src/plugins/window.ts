@@ -3,21 +3,22 @@
  * `create` is the one command whose native half is optional (it postdates the other five), so an old adapter still compiles and answers `unknown-adapter`; its macOS implementation is `DarwinPlatform.createWindow`, and this file never grows a second one. The adapter contract carries rules the type cannot: an untracked label throws `WindowAdapterError("unknown-window")` and one already held throws `duplicate-label` rather than replacing the entry — `DarwinPlatform` keeps a closed window addressable, so only it can tell "gone from `list`" from "still in the map". Both become values before the bridge.
  */
 
+import type { BridgePluginContext } from "@/bridge/server/event-scope.ts";
+import { logEvent } from "@/logging/logger";
+import { windowRecord } from "@/logging/records";
 import {
 	definePlugin,
 	type NotImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define";
-import { logEvent } from "@/logging/logger";
-import { windowRecord } from "@/logging/records";
 import { failure, invalidLabel, knownWindow, missingWindow, readLabel } from "./window-args.ts";
-import { invalidTitle } from "./window-title.ts";
 import { type WindowCaptureCommands, windowCaptureCommands } from "./window-capture.ts";
 import { type WindowChromeCommands, windowChromeCommands } from "./window-chrome.ts";
 import { createWindowCommand } from "./window-create.ts";
-import { type WindowLabelAnswer, labelCommand } from "./window-label.ts";
+import { labelCommand, type WindowLabelAnswer } from "./window-label.ts";
 import { type WindowStateCommands, windowStateCommands } from "./window-state.ts";
+import { invalidTitle } from "./window-title.ts";
 import type {
 	WindowCloseResult,
 	WindowCreateArgs,
@@ -32,12 +33,12 @@ import type {
 	WindowTitleResult,
 } from "./window-types.ts";
 
-export * from "./window-types.ts";
 export {
 	WINDOW_LABEL_REQUIRES,
 	type WindowLabelAnswer,
 	type WindowLabelResult,
 } from "./window-label.ts";
+export * from "./window-types.ts";
 
 export function createWindowPlugin(adapter?: WindowNative): PluginDefinition<
 	"window",
@@ -46,7 +47,10 @@ export function createWindowPlugin(adapter?: WindowNative): PluginDefinition<
 			args: WindowCreateArgs,
 			ctx?: PluginContext,
 		) => WindowCreateResult | WindowFailure | NotImplemented;
-		close: (args: WindowLabelArgs) => WindowCloseResult | WindowFailure | NotImplemented;
+		close: (
+			args: WindowLabelArgs,
+			ctx?: BridgePluginContext,
+		) => WindowCloseResult | WindowFailure | NotImplemented;
 		focus: (args: WindowLabelArgs) => WindowFocusResult | WindowFailure | NotImplemented;
 		setTitle: (args: WindowSetTitleArgs) => WindowTitleResult | WindowFailure | NotImplemented;
 		list: () => WindowListResult | WindowFailure | NotImplemented;
@@ -80,13 +84,27 @@ export function createWindowPlugin(adapter?: WindowNative): PluginDefinition<
 		commands: {
 			create: (args: WindowCreateArgs, ctx?: PluginContext) =>
 				createWindowCommand(adapter, args, ctx),
-			close: (args: WindowLabelArgs) =>
+			close: (args: WindowLabelArgs, ctx?: BridgePluginContext) =>
 				act(
 					"close",
 					(native, label) => {
 						native.close(label);
-						logEvent(windowRecord({ event: "close", label, visible: false }));
-						return { ok: true as const, label, closed: true as const };
+						// A closed window's bearer must not outlive it. The bridge owns the ledger;
+						// this is the one place that knows a real close happened. A page-initiated
+						// controller closing another window revokes that window's tokens, as intended.
+						ctx?.revokeDocumentTokens?.(label);
+						logEvent(
+							windowRecord({
+								event: "close",
+								label,
+								visible: false,
+							}),
+						);
+						return {
+							ok: true as const,
+							label,
+							closed: true as const,
+						};
 					},
 					args,
 				),
@@ -95,8 +113,18 @@ export function createWindowPlugin(adapter?: WindowNative): PluginDefinition<
 					"focus",
 					(native, label) => {
 						native.focus(label);
-						logEvent(windowRecord({ event: "focus", label, visible: true }));
-						return { ok: true as const, label, focused: true as const };
+						logEvent(
+							windowRecord({
+								event: "focus",
+								label,
+								visible: true,
+							}),
+						);
+						return {
+							ok: true as const,
+							label,
+							focused: true as const,
+						};
 					},
 					args,
 				),
@@ -127,7 +155,11 @@ export function createWindowPlugin(adapter?: WindowNative): PluginDefinition<
 			isOpen: (args: WindowLabelArgs) =>
 				act(
 					"isOpen",
-					(native, label) => ({ ok: true as const, label, open: native.isOpen(label) }),
+					(native, label) => ({
+						ok: true as const,
+						label,
+						open: native.isOpen(label),
+					}),
 					args,
 				),
 			// Which window this page is in. The request carries the label the page was opened with,

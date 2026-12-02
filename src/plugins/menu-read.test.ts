@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { isNotImplemented } from "@/plugins/define.ts";
-import { createMenuPlugin, menuTree, type MenuAdapter, type MenuReadRow } from "@/plugins/menu.ts";
+import { createMenuPlugin, type MenuAdapter, type MenuReadRow, menuTree } from "@/plugins/menu.ts";
 
 /** A row with every field defaulted, so a case names only what it asserts. */
 function row(over: Partial<MenuReadRow> = {}): MenuReadRow {

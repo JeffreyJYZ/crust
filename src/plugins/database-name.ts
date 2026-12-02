@@ -7,7 +7,7 @@
  * `fs` and `database` and neither can drift from the other.
  */
 
-import { mkdir } from "node:fs/promises";
+import { chmod, mkdir, open } from "node:fs/promises";
 import { dirname, isAbsolute, join, sep } from "node:path";
 
 import { CrustError } from "../bridge/errors";
@@ -64,18 +64,41 @@ export function databaseFile(name: unknown, options: DatabasePathOptions = {}): 
 	);
 }
 
+/** The main file plus the journal siblings, in the order SQLite writes them. */
+const SIBLING_SUFFIXES = ["-wal", "-shm", "-journal"] as const;
+
 /**
- * The file, created with its directory, after the canonical path is proved inside the root. The
- * canonical check runs on the resolved form, so a symlink already sitting in the data directory
- * cannot carry the open outside it.
+ * Set the main file and any journal sibling already on disk to `0600`.
+ *
+ * A SQLite database is not one file: WAL mode adds `-wal` and `-shm` beside it, and a rollback
+ * journal adds `-journal`. A database that was written by an earlier build (or by any other tool)
+ * leaves those siblings at the umask default, so tightening only the main file leaves a checkpoint
+ * readable by every local user — the exact read the 0600 fix exists to stop. SQLite copies the main
+ * file's mode onto siblings it creates, so a fresh set already inherits `0600`; this covers the set
+ * that was already there.
+ */
+export async function tightenDatabaseFiles(target: string): Promise<void> {
+	await chmod(target, 0o600);
+	for (const suffix of SIBLING_SUFFIXES) {
+		// A missing sibling is the normal case for a database SQLite has not written yet.
+		await chmod(`${target}${suffix}`, 0o600).catch(() => undefined);
+	}
+}
+
+/**
+ * The canonical file, created with its directory, after that same path is proved inside the root.
+ * The checked path is the path returned to SQLite: keeping the caller's name would reintroduce the
+ * symlink the check just resolved, and a link swapped after the check could carry the open outside.
+ * A symlink already sitting in the data directory is therefore resolved before it is opened too.
  */
 export async function ensureDatabaseFile(
 	name: unknown,
 	options: DatabasePathOptions = {},
+	/** A readonly open must not create or chmod a file it only reads. */
+	readonly = false,
 ): Promise<string> {
 	const file = databaseFile(name, options);
 	const root = await canonical(databaseRoot(options));
-	await mkdir(dirname(file), { recursive: true });
 	const target = await canonical(file);
 	if (!contains(root, target)) {
 		throw new CrustError(
@@ -83,5 +106,13 @@ export async function ensureDatabaseFile(
 			`database.open: ${file} resolves outside the app's data directory`,
 		);
 	}
-	return file;
+	await mkdir(dirname(target), { recursive: true });
+	if (!readonly) {
+		// Creation mode is only a hint on an existing file, so tighten both paths: a newly
+		// created database and one that was already sitting there with a looser mode.
+		const created = await open(target, "a", 0o600);
+		await created.close();
+		await tightenDatabaseFiles(target);
+	}
+	return target;
 }

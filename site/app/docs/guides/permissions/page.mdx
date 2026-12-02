@@ -17,7 +17,7 @@ security: {
 },
 ```
 
-No `security.capabilities` means **every command is allowed**, which is what every app written before this existed sees. That is the one compatibility guarantee, and nothing here changes what an app that does not opt in gets.
+No `security.capabilities` means **every command is allowed**, which is what every app written before this existed sees. That is the one compatibility guarantee, and nothing here changes what an app that does not opt in gets. The runtime logs one startup warning (`security.capabilities-open`) when the table is absent or empty, so the open default is visible at launch; it refuses nothing.
 
 ## What the model guarantees
 
@@ -30,6 +30,26 @@ Three rules, all checked at the bridge rather than inside a plugin:
 The check lives in the invoke path, ahead of the handler, so both payload kinds (JSON and a binary body) and every plugin — built-in, mounted, or a third-party extension — take the same gate. A plugin cannot forget to add it.
 
 **The token is the authority, not the body's `window` field.** The document route mints a fresh token per document and records the `?window=` it served, so the bridge authorises on that bound label. A process token for a dev-server page is bound to `main`, and a request that names no window in its body still uses its token's label. The label in a request is a routing hint: a page that writes `"window":"admin"` can address the admin window but cannot hold the admin window's grants, which belong only to the token minted for that document.
+
+## Two keys, or the pair is half-safe
+
+The capability table and the updater gate are independent, and each is safe alone while the pair is not. An app can be authorised down to `["app:greet"]` and still hand its page every `updater:*` command, because an absent `capabilities` allows all of them — and the capability table cannot narrow an argument, only which commands a page may call. So:
+
+- **Narrow grants without a pinned updater key** leaves the update path open to any page that can call it, its only guard the config's own key.
+- **A pinned `updater.pubkey` beside an allow-all capability table** is the same hole with a signature on it: the page may call `updater:*`, and while a signature prevents a substituted artifact, refusing to call at all is stronger.
+- **A template app that adds `updater: {}`** now needs *two* edits, because its `["app:greet"]` grant refuses `updater:*` and the refusal names only the missing `updater.pubkey`. Add the capability action first; the updater refusal is the second, separate error.
+
+The safe shape names both halves:
+
+```ts
+security: {
+	capabilities: [{ name: "update", actions: ["updater:check", "updater:download"] }],
+	grants: { main: ["app", "update"] },
+},
+updater: { endpoint: "…", pubkey: "…" },
+```
+
+`security.capabilities: []` is **not** a deny-all spelling — an empty list takes the same open path as an absent one, so a table written empty intending "deny everything" allows everything. The runtime logs `security.capabilities-open` at startup in that case as well. Write at least one capability, or omit the section and rely on the updater and `fs`/`shell` keys instead.
 
 ## Dev is not a boundary
 
@@ -48,6 +68,11 @@ An action is `plugin:command`. `*` is the only metacharacter and matches any run
 | `pty:open`     | exactly `pty.open`                   |
 | `preview:show` | exactly `preview.show`               |
 | `browser:open` | exactly `browser.open`               |
+| `window:manage` | targeting a `window` label that is not the caller's — [Window](/docs/guides/window#targeting-another-window-needs-windowmanage) |
+
+`window:manage` is new. Before it, any window holding `window:close` could close the
+admin window; now a command naming another label needs this action, and a `window:*` grant still
+covers it. Apps with no capability table are unaffected.
 
 `pty:open` is the terminal ([Pty](/docs/guides/pty)) and is never implied by a `shell` grant: `shell:spawn` runs an allowlisted program, and a pty is an interactive shell. `preview:show` shows the embedded panel and `browser:open` loads an origin the [browser](/docs/guides/browser) allow list names — each is its own surface, granted per label.
 

@@ -20,8 +20,10 @@ describe("updater.install, this app's bundle only", () => {
 			const foreign = await bundle(dir, "Other.app", "other");
 			const source = await bundle(dir, "Notes-new.app", "new");
 			const { commands, file } = await verifiedDownload(source, executableOf(own));
-			const refused = (await commands.install({ path: file.path, appPath: foreign })) as
-				UpdaterFailure | { ok: true };
+			const refused = (await commands.install({
+				path: file.path,
+				appPath: foreign,
+			})) as UpdaterFailure | { ok: true };
 			expect(refused).toMatchObject({
 				ok: false,
 				code: "not-an-app-bundle",
@@ -34,7 +36,9 @@ describe("updater.install, this app's bundle only", () => {
 			expect(await readFile(join(foreign, MARKER), "utf8")).toBe("other");
 			expect(await readFile(join(own, MARKER), "utf8")).toBe("old");
 			await expect(stat(file.path)).resolves.toBeDefined();
-			await expect(stat(`${foreign}.old`)).rejects.toMatchObject({ code: "ENOENT" });
+			await expect(stat(`${foreign}.old`)).rejects.toMatchObject({
+				code: "ENOENT",
+			});
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}
@@ -47,9 +51,15 @@ describe("updater.install, this app's bundle only", () => {
 			const source = await bundle(dir, "Notes-new.app", "new");
 			// The default `execPath` is the interpreter running this test, which is no bundle at all.
 			const { commands, file } = await verifiedDownload(source, process.execPath);
-			const refused = (await commands.install({ path: file.path, appPath: own })) as
-				UpdaterFailure | { ok: true };
-			expect(refused).toMatchObject({ ok: false, code: "not-an-app-bundle", path: own });
+			const refused = (await commands.install({
+				path: file.path,
+				appPath: own,
+			})) as UpdaterFailure | { ok: true };
+			expect(refused).toMatchObject({
+				ok: false,
+				code: "not-an-app-bundle",
+				path: own,
+			});
 			expect((refused as UpdaterFailure).message).toContain(
 				"cannot tell which bundle is its own",
 			);
@@ -91,7 +101,9 @@ describe("updater.install, this app's bundle only", () => {
 				path: file.path,
 				appPath: foreign,
 			})) as UpdaterFailure;
-			const relaunch = (await commands.relaunch({ appPath: foreign })) as UpdaterFailure;
+			const relaunch = (await commands.relaunch({
+				appPath: foreign,
+			})) as UpdaterFailure;
 			expect(install.code).toBe(relaunch.code);
 			expect(install.message).toContain(await realpath(own));
 			expect(relaunch.message).toContain(await realpath(own));

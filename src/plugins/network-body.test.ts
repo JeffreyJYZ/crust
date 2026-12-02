@@ -5,14 +5,13 @@
  */
 
 import { describe, expect, test } from "bun:test";
-
-import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 import {
 	createNetworkPlugin,
 	NETWORK_BODY_LIMIT,
 	NETWORK_DEFAULT_TYPE,
 	NETWORK_URL_LIMIT,
 } from "@/plugins/network.ts";
+import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 
 describe("network served bytes", () => {
 	test("an allow rule carries its body and type, and a bare allow answers an empty 200", async () => {
@@ -58,7 +57,11 @@ describe("network served bytes", () => {
 				{
 					rules: [
 						{ pattern: "https://ads.example/*", action: "block" },
-						{ pattern: "https://crust.dev/*", action: "allow", body: "four" },
+						{
+							pattern: "https://crust.dev/*",
+							action: "allow",
+							body: "four",
+						},
 					],
 				},
 				ctx,
@@ -70,16 +73,34 @@ describe("network served bytes", () => {
 		expect(events).toEqual([
 			{
 				event: "network:request",
-				data: { url: "https://ads.example/x", action: "block", status: "blocked" },
+				data: {
+					url: "https://ads.example/x",
+					action: "block",
+					status: "blocked",
+				},
 			},
 			{
 				event: "network:request",
-				data: { url: "https://crust.dev/y", action: "allow", status: "served", bytes: 4 },
+				data: {
+					url: "https://crust.dev/y",
+					action: "allow",
+					status: "served",
+					bytes: 4,
+				},
 			},
 		]);
 		expect(ok(await plugin.commands.log({}, ctx)).entries).toEqual([
-			{ url: "https://ads.example/x", action: "block", status: "blocked" },
-			{ url: "https://crust.dev/y", action: "allow", status: "served", bytes: 4 },
+			{
+				url: "https://ads.example/x",
+				action: "block",
+				status: "blocked",
+			},
+			{
+				url: "https://crust.dev/y",
+				action: "allow",
+				status: "served",
+				bytes: 4,
+			},
 		]);
 	});
 
@@ -92,7 +113,9 @@ describe("network served bytes", () => {
 		for (const tooBig of ["x".repeat(NETWORK_BODY_LIMIT), "x".repeat(NETWORK_BODY_LIMIT + 1)]) {
 			await expect(
 				plugin.commands.setRules(
-					{ rules: [{ pattern: "*", action: "allow", body: tooBig }] },
+					{
+						rules: [{ pattern: "*", action: "allow", body: tooBig }],
+					},
 					ctx,
 				),
 			).rejects.toMatchObject({ code: "bad-request" });

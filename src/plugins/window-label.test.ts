@@ -6,9 +6,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { isNotImplemented, type PluginContext } from "@/plugins/define.ts";
+import { createWindowPlugin } from "@/plugins/window.ts";
 import { fakeAdapter } from "@/plugins/window-fake.ts";
 import { WINDOW_LABEL_REQUIRES } from "@/plugins/window-label.ts";
-import { createWindowPlugin } from "@/plugins/window.ts";
 
 /** The context the bridge builds for one request: the label it carried, if any. */
 const ctx = (window?: string): PluginContext => ({ emit: () => {}, window });
@@ -50,7 +50,12 @@ describe("window.label", () => {
 		const plugin = createWindowPlugin(fakeAdapter(["main"]));
 		expect(isNotImplemented(plugin.commands.label({}, ctx("   ")))).toBe(true);
 		expect(
-			isNotImplemented(plugin.commands.label({}, { emit: () => {}, window: 7 } as never)),
+			isNotImplemented(
+				plugin.commands.label({}, {
+					emit: () => {},
+					window: 7,
+				} as never),
+			),
 		).toBe(true);
 	});
 });

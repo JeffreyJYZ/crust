@@ -26,11 +26,21 @@ describe("compareVersions", () => {
 describe("parseManifest", () => {
 	test("reads a full manifest and refuses one without version, url or a good sha256", () => {
 		const digest = "AB".repeat(32);
-		const source = { version: "1.4.0", notes: "x", url: "u", sha256: digest };
+		const source = {
+			version: "1.4.0",
+			notes: "x",
+			url: "u",
+			sha256: digest,
+		};
 		const parsed = parseManifest(source);
-		expect(parsed).toEqual({ ok: true, manifest: { ...source, sha256: digest.toLowerCase() } });
+		expect(parsed).toEqual({
+			ok: true,
+			manifest: { ...source, sha256: digest.toLowerCase() },
+		});
 		expect(parseManifest({ url: "u.app" })).toMatchObject({ ok: false });
-		expect(parseManifest({ version: "1.0.0" })).toMatchObject({ ok: false });
+		expect(parseManifest({ version: "1.0.0" })).toMatchObject({
+			ok: false,
+		});
 		expect(parseManifest(null)).toMatchObject({ ok: false });
 		expect(parseManifest({ version: "1", url: "u", sha256: "nope" })).toMatchObject({
 			ok: false,
@@ -39,7 +49,12 @@ describe("parseManifest", () => {
 	});
 
 	test("takes signature and pubkey only as a pair, and only when both decode", () => {
-		const signed = parseManifest({ version: "1", url: "u", signature, pubkey });
+		const signed = parseManifest({
+			version: "1",
+			url: "u",
+			signature,
+			pubkey,
+		});
 		expect(signed).toEqual({
 			ok: true,
 			manifest: { version: "1", url: "u", signature, pubkey },
@@ -49,8 +64,13 @@ describe("parseManifest", () => {
 			reason: '"pubkey" must be base64 of 32 bytes',
 		});
 		expect(parseManifest({ version: "1", url: "u", pubkey })).toMatchObject({ ok: false });
-		expect(parseManifest({ version: "1", url: "u", signature, pubkey: "short" })).toMatchObject(
-			{ ok: false },
-		);
+		expect(
+			parseManifest({
+				version: "1",
+				url: "u",
+				signature,
+				pubkey: "short",
+			}),
+		).toMatchObject({ ok: false });
 	});
 });

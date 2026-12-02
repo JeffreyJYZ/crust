@@ -97,6 +97,63 @@ export function assertNoSymlinkParents(entries: readonly ArchiveEntry[]): void {
 	}
 }
 
+/**
+ * A cycle can span several links: `A/l -> ../B` and `B/l -> ../A` each point inside the root and
+ * neither points at its own parent, so a one-link check passes. Follow the resolved graph as a
+ * whole — an edge exists when a link's target lands at or below another link — and refuse before
+ * extraction, where branching cycles otherwise multiply the work until the OS hits ELOOP.
+ */
+export function assertNoLinkCycles(entries: readonly ArchiveEntry[]): void {
+	const resolved = new Map<string, string>();
+	for (const entry of entries) {
+		if (entry.kind !== "symlink") continue;
+		const name = posix.normalize(entry.name);
+		const target = posix.normalize(posix.join(posix.dirname(name), entry.target ?? ""));
+		resolved.set(name, target);
+	}
+	// Index every link under each of its own path prefixes, so a target that names a directory
+	// reaches the links inside it. That is the edge the old one-link check could not see.
+	const under = new Map<string, string[]>();
+	for (const name of resolved.keys()) {
+		const parts = name.split("/");
+		for (let end = parts.length; end > 0; end -= 1) {
+			const prefix = parts.slice(0, end).join("/");
+			const list = under.get(prefix) ?? [];
+			list.push(name);
+			under.set(prefix, list);
+		}
+	}
+	const edges = new Map<string, string[]>();
+	for (const [name, target] of resolved) {
+		edges.set(name, under.get(target) ?? []);
+	}
+	const state = new Map<string, "visiting" | "done">();
+	for (const start of resolved.keys()) {
+		if (state.get(start) === "done") continue;
+		state.set(start, "visiting");
+		const stack: Array<{ name: string; next: number }> = [{ name: start, next: 0 }];
+		while (stack.length > 0) {
+			const frame = stack[stack.length - 1];
+			if (frame === undefined) break;
+			const next = edges.get(frame.name) ?? [];
+			if (frame.next >= next.length) {
+				state.set(frame.name, "done");
+				stack.pop();
+				continue;
+			}
+			const child = next[frame.next];
+			frame.next += 1;
+			if (child === undefined) continue;
+			if (state.get(child) === "visiting") {
+				throw new ArchiveError(`has a symlink cycle through "${child}"`, start);
+			}
+			if (state.get(child) === "done") continue;
+			state.set(child, "visiting");
+			stack.push({ name: child, next: 0 });
+		}
+	}
+}
+
 /** An update is one `.app` directory, so every entry must sit under one top-level name. */
 export function archiveRoot(entries: readonly ArchiveEntry[]): string {
 	const tops = new Set(entries.map((entry) => entry.name.split("/")[0] ?? ""));

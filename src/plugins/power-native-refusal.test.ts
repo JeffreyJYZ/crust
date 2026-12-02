@@ -15,7 +15,11 @@ function base(overrides: Partial<PowerAdapter> = {}): PowerAdapter {
 		state: () => ({ onAc: true, batteryPercent: 80, lowPowerMode: false }),
 		idleSeconds: () => 12,
 		preventSleep: () => ({ ok: true, id: 1, reason: "assertion held" }),
-		allowSleep: () => ({ ok: true, released: true, reason: "assertion released" }),
+		allowSleep: () => ({
+			ok: true,
+			released: true,
+			reason: "assertion released",
+		}),
 		...overrides,
 	};
 }
@@ -59,7 +63,12 @@ describe("power native refusals", () => {
 
 	test("a refused idle read is a typed failure, not a fabricated zero", async () => {
 		const plugin = createPowerPlugin(
-			base({ idleSeconds: () => ({ available: false, reason: COMPILE_FAILURE }) }),
+			base({
+				idleSeconds: () => ({
+					available: false,
+					reason: COMPILE_FAILURE,
+				}),
+			}),
 		);
 		expect(await plugin.commands.idleSeconds()).toEqual({
 			ok: false,

@@ -13,6 +13,7 @@ import { installA11yHelpers } from "@/bridge/client/a11y-helpers.ts";
 import { installHandshake } from "@/bridge/client/handshake.ts";
 import { installInvoke } from "@/bridge/client/invoke.ts";
 import { installReviver } from "@/bridge/client/reviver.ts";
+import { subscribeBatch } from "@/bridge/client/subscribe-batch.ts";
 import { startBridge, type BridgeHandle } from "@/bridge/server";
 import {
 	CONTENT_WORLD_SOURCE,
@@ -128,6 +129,7 @@ function installBoth(bridge: BridgeHandle, options: { scrub?: boolean } = {}): I
 		installReviver,
 		installHandshake,
 		installA11yHelpers,
+		subscribeBatch,
 	);
 	return { api, page, pageSearch: visible, rewritten };
 }

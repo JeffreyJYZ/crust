@@ -5,7 +5,7 @@
  */
 
 import { expect, test } from "bun:test";
-import { createScreenPlugin, type ScreenRecord, SCREEN_COMMANDS } from "./screen.ts";
+import { createScreenPlugin, SCREEN_COMMANDS, type ScreenRecord } from "./screen.ts";
 import { fakeScreens, PRIMARY, PRIMARY_WORK, SECONDARY } from "./screen-fake.ts";
 
 test("list answers every display, in the order the platform reported them", async () => {
@@ -32,7 +32,9 @@ test("bounds and work area stay distinct: a swapped pair fails here", async () =
 test("primary answers the display the platform marks, not merely the first", async () => {
 	// The secondary is listed first on purpose: a plugin taking `[0]` would pass a primary-first
 	// list and answer the wrong screen here.
-	const plugin = createScreenPlugin({ list: fakeScreens([SECONDARY, PRIMARY]).list });
+	const plugin = createScreenPlugin({
+		list: fakeScreens([SECONDARY, PRIMARY]).list,
+	});
 
 	const answer = await plugin.commands.primary();
 
@@ -44,7 +46,10 @@ test("primary falls back to the first display when none is marked", async () => 
 	const unmarked: ScreenRecord = { ...PRIMARY, primary: false };
 	const plugin = createScreenPlugin({ list: fakeScreens([unmarked]).list });
 
-	expect(await plugin.commands.primary()).toEqual({ ok: true, screen: unmarked });
+	expect(await plugin.commands.primary()).toEqual({
+		ok: true,
+		screen: unmarked,
+	});
 });
 
 test("a display with unusable bounds is dropped rather than answered as a zero rectangle", async () => {
@@ -52,7 +57,9 @@ test("a display with unusable bounds is dropped rather than answered as a zero r
 		...SECONDARY,
 		bounds: { x: 0, y: 0, width: 0, height: 0 },
 	};
-	const plugin = createScreenPlugin({ list: fakeScreens([empty, PRIMARY]).list });
+	const plugin = createScreenPlugin({
+		list: fakeScreens([empty, PRIMARY]).list,
+	});
 
 	const answer = await plugin.commands.list();
 	if (!("screens" in answer)) throw new Error("list refused");

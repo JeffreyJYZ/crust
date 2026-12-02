@@ -3,17 +3,17 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import {
+	NOTIFICATION_STATUS,
+	notificationUnitStatus,
+	postNotification,
+} from "@/platform/darwin/notifications.ts";
 import { isNotImplemented } from "@/plugins/define.ts";
 import {
 	createNotificationPlugin,
 	type NotificationAdapter,
 	notificationPlugin,
 } from "@/plugins/notification.ts";
-import {
-	NOTIFICATION_STATUS,
-	notificationUnitStatus,
-	postNotification,
-} from "@/platform/darwin/notifications.ts";
 
 const darwinOnly = process.platform !== "darwin";
 
@@ -79,7 +79,10 @@ describe("notification plugin", () => {
 		const plugin = createNotificationPlugin({
 			post: (options) => {
 				received = options as { waitMs?: number };
-				return { status: NOTIFICATION_STATUS.authorization, reason: "not answered yet" };
+				return {
+					status: NOTIFICATION_STATUS.authorization,
+					reason: "not answered yet",
+				};
 			},
 		});
 		await plugin.commands.notify({ title: "hi", waitMs: 30_000 });
@@ -91,13 +94,18 @@ describe("notification plugin", () => {
 		const adapter: NotificationAdapter = {
 			post: () => ({ status: NOTIFICATION_STATUS.authorization, reason }),
 		};
-		const result = await createNotificationPlugin(adapter).commands.notify({ title: "hi" });
+		const result = await createNotificationPlugin(adapter).commands.notify({
+			title: "hi",
+		});
 		expect(result).toEqual({ delivered: false, reason });
 	});
 
 	test("status 0 is the only delivered:true", async () => {
 		const adapter: NotificationAdapter = {
-			post: () => ({ status: NOTIFICATION_STATUS.delivered, reason: "accepted" }),
+			post: () => ({
+				status: NOTIFICATION_STATUS.delivered,
+				reason: "accepted",
+			}),
 		};
 		const plugin = createNotificationPlugin(adapter);
 		expect(await plugin.commands.notify({ title: "hi" })).toEqual({
@@ -112,13 +120,19 @@ describe("notification plugin", () => {
 				post: () => ({ status, reason: `status ${status}` }),
 			};
 			const result = await createNotificationPlugin(adapter).commands.notify({ title: "hi" });
-			expect(result).toEqual({ delivered: false, reason: `status ${status}` });
+			expect(result).toEqual({
+				delivered: false,
+				reason: `status ${status}`,
+			});
 		}
 	});
 
 	test("a post-only adapter names the unbound permission probe, not a missing API", async () => {
 		const adapter: NotificationAdapter = {
-			post: () => ({ status: NOTIFICATION_STATUS.delivered, reason: "accepted" }),
+			post: () => ({
+				status: NOTIFICATION_STATUS.delivered,
+				reason: "accepted",
+			}),
 		};
 		const permission = await createNotificationPlugin(adapter).commands.requestPermission();
 		expect(isNotImplemented(permission)).toBe(true);
@@ -133,9 +147,16 @@ describe("notification plugin", () => {
 
 	test("the plugin takes an async adapter too", async () => {
 		const adapter: NotificationAdapter = {
-			post: async () => ({ status: NOTIFICATION_STATUS.authorization, reason: "pending" }),
+			post: async () => ({
+				status: NOTIFICATION_STATUS.authorization,
+				reason: "pending",
+			}),
 		};
-		expect(await createNotificationPlugin(adapter).commands.notify({ title: "hi" })).toEqual({
+		expect(
+			await createNotificationPlugin(adapter).commands.notify({
+				title: "hi",
+			}),
+		).toEqual({
 			delivered: false,
 			reason: "pending",
 		});

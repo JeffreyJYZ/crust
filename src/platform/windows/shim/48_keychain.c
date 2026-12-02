@@ -57,10 +57,14 @@ typedef struct {
 
 static int kc_state;
 
-// 1 when advapi32 answers every symbol this part sends.
+// 1 when advapi32 answers every symbol this part sends. **Retryable**: `kc_state` latches to 1 only
+// on a full resolve, so a `LoadLibraryA` that refuses once (a sandbox still starting, a module loaded
+// a moment later) does not report "no keychain" for the life of the process. Linux's keyring already
+// re-binds on retry; this is the same answer. Darwin's twin needs no retry: its pointers are bound at
+// load from a linked framework and cannot change after the process starts.
 int shim_keychain_available(void) {
-	if (kc_state) return kc_state > 0;
-	kc_state = -1;
+	if (kc_state > 0) return 1;
+	kc_state = 0;
 	kc_h kernel = LoadLibraryA("kernel32.dll");
 	if (!kernel) return 0;
 	MultiByteToWideChar = (int (*)(kc_dword, kc_dword, const char *, int, kc_wchar *, int))
@@ -88,20 +92,12 @@ long long shim_keychain_status(kc_dword error, long long notFound, long long ref
 	return error == SHIM_KC_ERROR_NOT_FOUND ? notFound : refused;
 }
 
-// "service\account" as one target name: the two names a caller gives become the single string the
-// credential store keys on, which is why neither may carry a NUL (the plugin refuses one).
+// The target builder and the escaped-prefix/unescape helpers live in 49_keychain_target.c, joined
+// into this one translation unit by keychain-ffi.ts. A NUL in either name is still refused there.
 static int kc_target(const char *service, long long slen, const char *account, long long alen,
-                     kc_wchar *dst, int cap) {
-	if (!service || !account || slen <= 0 || alen <= 0) return -2;
-	int head = MultiByteToWideChar(SHIM_KC_UTF8, 0, service, (int)slen, dst, cap - 2);
-	if (head <= 0) return -2;
-	dst[head] = (kc_wchar)'\\';
-	int tail = MultiByteToWideChar(SHIM_KC_UTF8, 0, account, (int)alen, dst + head + 1,
-	                               cap - head - 2);
-	if (tail <= 0) return -2;
-	dst[head + 1 + tail] = 0;
-	return 0;
-}
+                     kc_wchar *dst, int cap);
+static int kc_prefix(const char *service, long long slen, kc_wchar *dst, int cap);
+static int kc_escape_wide(const kc_wchar *src, kc_wchar *dst, int cap);
 
 // 0 stored, -1 the store refused, -2 a name was unusable.
 int shim_keychain_set(const char *service, long long slen, const char *account, long long alen,
@@ -169,14 +165,12 @@ long long shim_keychain_list(const char *service, long long slen, kc_dword index
 	if (!shim_keychain_available()) return SHIM_KC_REFUSED;
 	if (!service || slen <= 0 || slen > SHIM_KC_TARGET_MAX - 2 || !dst || cap < 2) return -2;
 	static kc_wchar prefix[SHIM_KC_TARGET_MAX];
-	int head = MultiByteToWideChar(SHIM_KC_UTF8, 0, service, (int)slen, prefix, SHIM_KC_TARGET_MAX - 2);
+	int head = kc_prefix(service, slen, prefix, SHIM_KC_TARGET_MAX);
 	if (head <= 0) return -2;
-	prefix[head] = (kc_wchar)'\\';
-	prefix[head + 1] = 0;
 	kc_dword count = 0;
 	void **array = 0;
 	if (!CredEnumerateW(0, 0, &count, &array) || !array) return SHIM_KC_REFUSED;
-	const kc_wchar *name = 0;
+	const kc_wchar *found = 0;
 	for (kc_dword i = 0; i < count; i++) {
 		const shim_credential *cred = (const shim_credential *)array[i];
 		if (!cred || cred->Type != 1 || !cred->TargetName) continue;
@@ -184,9 +178,12 @@ long long shim_keychain_list(const char *service, long long slen, kc_dword index
 		int j = 0;
 		while (prefix[j] && target[j] && prefix[j] == target[j]) j++;
 		if (prefix[j]) continue;
-		if (index-- == 0) { name = target + head + 1; break; }
+		if (index-- == 0) { found = target + head; break; }
 	}
-	if (!name) { CredFree(array); return 0; }
+	if (!found) { CredFree(array); return 0; }
+	// kc_prefix returns the service length plus its separator, which is where the account starts.
+	static kc_wchar name[SHIM_KC_TARGET_MAX];
+	if (kc_escape_wide(found, name, SHIM_KC_TARGET_MAX) != 0) { CredFree(array); return -2; }
 	int chars = 0;
 	while (name[chars]) chars++;
 	long long needed = (chars + 1) * 2, copied = needed <= cap ? needed : cap;

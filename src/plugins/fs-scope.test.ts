@@ -54,10 +54,12 @@ describe("fs scope", () => {
 			path: join(root, "loose.md"),
 			contents: "x",
 		});
-		const status = await call<{ ok: true; paths: string[]; scoped: boolean; reason?: string }>(
-			plugin,
-			"scopeList",
-		);
+		const status = await call<{
+			ok: true;
+			paths: string[];
+			scoped: boolean;
+			reason?: string;
+		}>(plugin, "scopeList");
 		expect(status.paths).toEqual([]);
 		expect(status.scoped).toBe(false);
 		expect(status.reason).toContain("fs.scope");

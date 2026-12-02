@@ -7,15 +7,35 @@
 import type { ScreenAdapter, ScreenBounds, ScreenRecord } from "./screen.ts";
 
 /** A 1440×900 primary above a 25-point menu bar, the shape `-[NSScreen frame]` answers. */
-export const PRIMARY_BOUNDS: ScreenBounds = { x: 0, y: 0, width: 1440, height: 900 };
+export const PRIMARY_BOUNDS: ScreenBounds = {
+	x: 0,
+	y: 0,
+	width: 1440,
+	height: 900,
+};
 
 /** The same display's usable area: the menu bar at the top and a 60-point Dock at the bottom. */
-export const PRIMARY_WORK: ScreenBounds = { x: 0, y: 25, width: 1440, height: 815 };
+export const PRIMARY_WORK: ScreenBounds = {
+	x: 0,
+	y: 25,
+	width: 1440,
+	height: 815,
+};
 
 /** A 1920×1080 Retina display to the right of the primary, in top-left page pixels. */
-export const SECONDARY_BOUNDS: ScreenBounds = { x: 1440, y: -180, width: 1920, height: 1080 };
+export const SECONDARY_BOUNDS: ScreenBounds = {
+	x: 1440,
+	y: -180,
+	width: 1920,
+	height: 1080,
+};
 
-export const SECONDARY_WORK: ScreenBounds = { x: 1440, y: -180, width: 1920, height: 1080 };
+export const SECONDARY_WORK: ScreenBounds = {
+	x: 1440,
+	y: -180,
+	width: 1920,
+	height: 1080,
+};
 
 export const PRIMARY: ScreenRecord = {
 	id: "0",

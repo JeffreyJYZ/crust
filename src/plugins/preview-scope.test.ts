@@ -28,16 +28,22 @@ describe("the fs.scope boundary", () => {
 		const plugin = createPreviewPlugin({ surface, scope });
 		const link = join(inside, "link.txt");
 		await symlink(join(inside, "report.txt"), link);
-		expect(await plugin.commands.show({ path: link })).toMatchObject({ ok: true });
+		expect(await plugin.commands.show({ path: link })).toMatchObject({
+			ok: true,
+		});
 		expect(surface.path).toBe(await canonical(link));
 		expect(surface.path).toBe(await canonical(join(inside, "report.txt")));
 		expect(surface.path).not.toBe(link);
 	});
 
-	test("the calling window's label reaches the surface as the panel owner", async () => {
+	test("the credential's window reaches the surface as the panel owner", async () => {
 		const surface = fakeSurface();
 		const plugin = createPreviewPlugin({ surface, scope: OFFLINE });
-		await plugin.commands.show({ path: "/tmp/a.docx" }, { window: "side", emit: () => {} });
+		await plugin.commands.show(
+			{ path: "/tmp/a.docx" },
+			{ owner: "side", window: "elsewhere", emit: () => {} },
+		);
+		// The hint says `elsewhere`; the credential-bound owner must win (B5).
 		expect(surface.window).toBe("side");
 	});
 

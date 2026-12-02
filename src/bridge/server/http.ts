@@ -60,6 +60,34 @@ export function errorResponse(error: unknown, extra?: Record<string, string>): R
 	return jsonResponse({ ok: false, error: serialized }, crustError.status, extra);
 }
 
+/**
+ * The 401 a *document* request gets when its credential is gone (8.5.3).
+ *
+ * JSON is the right body for an invoke, which a program reads. It is the wrong body for a document:
+ * the browser renders it as a blank page with a fragment of text, which is what a reload of a revoked
+ * token used to look like. This answers a page instead, and says what happened and what recovers it,
+ * so a person and the app's own error handling both have something to act on.
+ */
+export function expiredDocumentResponse(extra?: Record<string, string>): Response {
+	const body = `<!doctype html><meta charset="utf-8"><title>credential expired</title>
+<body style="font:14px ui-sans-serif,system-ui;padding:2rem;line-height:1.6;background:#111;color:#eee">
+<h1 style="font-size:1rem;font-weight:600">This window's bridge credential has expired</h1>
+<p>It was revoked when its window closed, or the page reloaded after its document token was already
+revoked. Reloading this address cannot fix it: the token in the URL is no longer issued.</p>
+<p>Open a new window (<code>crust window.create</code>, or the app's own reopen) to get a fresh
+credential. A program can tell this case apart with <code>status 401</code> and
+<code>error.code === "unauthorized"</code>.</p>`;
+	return new Response(body, {
+		status: 401,
+		headers: {
+			"content-type": "text/html; charset=utf-8",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			...(extra ?? {}),
+		},
+	});
+}
+
 export function contentTypeOf(pathname: string): string {
 	const dot = pathname.lastIndexOf(".");
 	const ext = dot === -1 ? "" : pathname.slice(dot).toLowerCase();

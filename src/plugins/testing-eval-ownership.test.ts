@@ -62,7 +62,10 @@ function probe(main: string, symbol: string): number {
 	const hash = createHash("sha256").update(body).digest("hex").slice(0, 16);
 	const path = join(tmpdir(), `crust-te-ownership-${hash}.c`);
 	if (!existsSync(path)) writeFileSync(path, body);
-	const lib = cc({ source: path, symbols: { [symbol]: { args: [], returns: FFIType.i32 } } });
+	const lib = cc({
+		source: path,
+		symbols: { [symbol]: { args: [], returns: FFIType.i32 } },
+	});
 	return Number((lib.symbols as unknown as Record<string, () => number>)[symbol]?.() ?? -99999);
 }
 

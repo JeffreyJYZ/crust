@@ -13,7 +13,6 @@
  * - **Navigation state is already per webview**, so `state` reuses the navigation unit's reads
  *   rather than growing a second copy of `-URL` / `-title` / `-isLoading`.
  */
-import { FFIType, JSCallback, ptr } from "bun:ffi";
 import type {
 	BrowserAdapter,
 	BrowserBounds,
@@ -24,59 +23,29 @@ import type {
 } from "@/plugins/browser";
 import { absent, asFailure } from "@/plugins/browser-failures";
 import { type BrowserPorts, realPorts, setFrames } from "./browser-ports";
-import { type Surface, SurfaceStore, teardown } from "./browser-surface";
+import { type Surface, SurfaceStore, releaseSurfacesFor, teardown } from "./browser-surface";
+import { registerBrowserRelease } from "../browser-owner-registry.ts";
 import { BROWSER_UI_STATUS, type BrowserNative } from "./browser-unit";
+import { installPopupChannel } from "./browser-popup-channel.ts";
 import { askDecision, decideFor, installDecisionSink } from "./browser-navigation-policy.ts";
 import { readCommands } from "./browser-read-commands.ts";
-import { readText } from "./navigation-unit";
 
 export { bindBrowserWindows } from "./browser-platform";
 export type { BrowserNative } from "./browser-unit";
-
-const I32 = FFIType.i32;
-const P = FFIType.ptr;
-const V = FFIType.void;
-
-/** One callback for the process: C keeps a single function pointer. */
-let sink: JSCallback | undefined;
-
-function callbackPointer(callback: JSCallback): number {
-	const raw: unknown = callback.ptr;
-	const value = typeof raw === "number" ? raw : typeof raw === "bigint" ? Number(raw) : 0;
-	if (value === 0) throw new Error("crust: JSCallback exposed no usable pointer");
-	return value;
-}
 
 export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 	const surfaces = new SurfaceStore();
 	let live: BrowserPorts | undefined = ports;
 	const port = (): BrowserPorts => (live ??= realPorts());
+	// The window-close path tears surfaces down now, not on a later browser command.
+	registerBrowserRelease((owner) => releaseSurfacesFor(owner, surfaces, port()));
 
-	/** Report a refused new window to the surface that asked, and to nobody else. */
-	const channel = (native: BrowserNative): void => {
-		if (sink === undefined) {
-			sink = new JSCallback(
-				(_count: number, web: number) => {
-					const surface = surfaces.byWeb(Number(web));
-					if (surface === undefined) return 0;
-					const url = readText((into) =>
-						Number(native.shim_browser_popup_url(ptr(into), into.length) ?? 0),
-					);
-					try {
-						// A refused handoff is never passed to the system opener.
-						if (askDecision(Number(web), url)) surface.onPopup?.(url);
-					} catch {
-						// A page listener that throws must not unwind into AppKit's delegate call.
-					}
-					return 0;
-				},
-				{ args: [I32, P], returns: V },
-			);
-		}
-		native.shim_browser_set_sink(callbackPointer(sink));
-	};
-
-	const build = (input: BrowserOpenInput, p: BrowserPorts): Surface | BrowserFailure => {
+	const build = (
+		input: BrowserOpenInput,
+		p: BrowserPorts,
+		/** Hand the teardown to `open` before the first allocation can throw. */
+		keep: (cleanup: () => void) => void,
+	): Surface | BrowserFailure => {
 		const owner = p.owner(input.owner);
 		if (owner === undefined)
 			return asFailure("browser.open: no open window to host the surface");
@@ -90,42 +59,42 @@ export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 		// Use the same teardown path as `close`, or a refused delegate or load leaks all three.
 		const discard = () => {
 			decideFor(web, undefined);
-			teardown({ label: input.label, web, view, owner: owner.label }, p);
+			teardown(
+				{ label: input.label, web, view, owner: owner.label, ownerInstance: owner.win },
+				p,
+			);
 		};
+		keep(discard);
 		// A nil content view makes -addSubview: a no-op in C, which answers 0. An invisible surface
 		// answered ok is worse than a refusal: tear the half-built surface down and say why.
 		if (Number(native.shim_browser_attach(p.contentView(owner.win), view) ?? 0) !== 1) {
-			discard();
 			return asFailure("browser.open: the host window refused to attach the surface");
 		}
 		setFrames(native, view, web, input.bounds);
 		p.addWebview(view, web);
 		const ui = Number(native.shim_browser_ui_install(web) ?? BROWSER_UI_STATUS.missing);
-		if (ui !== BROWSER_UI_STATUS.installed && ui !== BROWSER_UI_STATUS.already) {
-			discard();
+		if (ui !== BROWSER_UI_STATUS.installed && ui !== BROWSER_UI_STATUS.already)
 			return asFailure(`browser.open: the surface's UI delegate was refused (status ${ui})`);
-		}
 		// The entry check cannot see a redirect or a scripted load. Every commit of this surface
 		// now asks the plugin's decision through the navigation delegate's policy method.
 		installDecisionSink(p.navNative());
 		decideFor(web, input.onNavigate);
 		const navigation = p.navInstall(web);
-		if (navigation !== 0) {
-			discard();
+		if (navigation !== 0)
 			return asFailure(
 				`browser.open: the navigation delegate was refused (status ${navigation})`,
 			);
-		}
-		if (!p.load(web, input.url)) {
-			discard();
+		if (!p.load(web, input.url))
 			return asFailure(`browser.open: the surface could not load ${input.url}`);
-		}
-		channel(native);
+		installPopupChannel(native, surfaces);
+		// The surface is registered by `open` now; a later failure belongs to `close`, not here.
+		keep(() => {});
 		return {
 			label: input.label,
 			web,
 			view,
 			owner: owner.label,
+			ownerInstance: owner.win,
 			onPopup: input.onPopup,
 		};
 	};
@@ -139,12 +108,30 @@ export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 					message: `browser.open: a surface called ${JSON.stringify(input.label)} is already open`,
 				};
 			}
+			let cleanup: (() => void) | undefined;
 			try {
-				const surface = build(input, port());
-				if ("ok" in surface) return surface;
+				const surface = build(input, port(), (fn) => {
+					cleanup = fn;
+				});
+				if ("ok" in surface) {
+					// Every explicit refusal is a half-built surface: the cleanup is central so a
+					// native throw on the same path cannot skip it.
+					try {
+						cleanup?.();
+					} catch {
+						// The original refusal is the answer the page can act on.
+					}
+					return surface;
+				}
+				cleanup = undefined;
 				surfaces.set(surface);
 				return { ok: true, label: input.label };
 			} catch (error) {
+				try {
+					cleanup?.();
+				} catch {
+					// Same: never replace the failure with a teardown failure.
+				}
 				return asFailure(error);
 			}
 		},

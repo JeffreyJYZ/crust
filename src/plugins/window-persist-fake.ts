@@ -29,7 +29,10 @@ export function fakeWindow(frames: Record<string, FakeFrame>, broken: readonly s
 		calls,
 		windows,
 		list: () => [...windows.keys()],
-		getSize: (label: string) => ({ width: at(label).width, height: at(label).height }),
+		getSize: (label: string) => ({
+			width: at(label).width,
+			height: at(label).height,
+		}),
 		getPosition: (label: string) => ({ x: at(label).x, y: at(label).y }),
 		setSize: (label: string, size: { width: number; height: number }) => {
 			calls.push(`setSize:${label}:${size.width}x${size.height}`);

@@ -7,8 +7,8 @@
 
 import type { DocumentLike, InvokeHalf } from "./invoke-half.ts";
 import type { Revive } from "./reviver.ts";
+import type { subscribeBatch } from "./subscribe-batch.ts";
 import type * as T from "./types";
-
 export type { DocumentLike, InvokeHalf } from "./invoke-half.ts";
 
 /**
@@ -30,6 +30,8 @@ export function installInvoke(
 	onAnswer: (status: number, reason?: string) => void,
 	onEvent: (event: string, payload: unknown) => void,
 	reviveFactory: (scope: Record<string, any>) => Revive,
+	/** Injected like `reviveFactory`: this function is serialised, so it cannot name module scope. */
+	batchFactory: typeof subscribeBatch,
 ): InvokeHalf {
 	const revive = reviveFactory(scope);
 	class InvokeFailure extends Error implements T.CrustInvokeError {
@@ -48,6 +50,14 @@ export function installInvoke(
 	const realmCall = scope.crustInvoke;
 	const hasRealm = typeof realmCall === "function";
 	const doc = scope.document as DocumentLike | undefined;
+	// The content-world relay forwards JSON strings, so bytes ride as tagged base64 there; fetch uses the binary route.
+	const BINARY_ARG = "__crustInvokeBinary";
+	const binaryText = (bytes: Uint8Array): string => {
+		const chunks: string[] = [];
+		for (let at = 0; at < bytes.length; at += 0x8000)
+			chunks.push(String.fromCharCode(...bytes.subarray(at, at + 0x8000)));
+		return btoa(chunks.join(""));
+	};
 	const asked: Record<string, boolean> = Object.create(null);
 	let stream: any = null;
 	let relayed = false;
@@ -62,31 +72,27 @@ export function installInvoke(
 		);
 
 	// The content world owns the stream and the token, so this world only names the events it
-	// wants; the frames come back as DOM events and go to the same handler either way. The listener
-	// is installed once, on first ask, because two relays would double every frame.
-	const askWorld = () => {
-		const emit = doc?.dispatchEvent;
-		if (typeof emit !== "function" || typeof scope.CustomEvent !== "function") return;
-		if (!relayed) {
+	// wants, batched per tick (see `subscribe-batch.ts`: one message per startup burst, and only the
+	// names added since the last flush, so the total work is O(n) not O(n²)).
+	const batch = batchFactory(scope, doc, {
+		onAnswer,
+		onEvent,
+		markRelayed: () => {
 			relayed = true;
-			doc?.addEventListener?.("crust:evt", (message: any) => {
-				let frame: any;
-				try {
-					frame = JSON.parse(message?.detail);
-				} catch {
-					return;
-				}
-				if (typeof frame?.event !== "string") return;
-				if (frame.event === "crust:ready") onAnswer(200);
-				onEvent(frame.event, frame.data);
-			});
-		}
-		emit.call(doc, new scope.CustomEvent("crust:sub", { detail: JSON.stringify(asked) }));
-	};
+		},
+		isRelayed: () => relayed,
+	});
+	const askWorld = batch.ask;
 
 	const half = (async (plugin: string, command: string, args?: unknown) => {
+		const binary = args instanceof Uint8Array;
 		if (hasRealm) {
-			const reply = await realmCall(plugin, command, args === undefined ? null : args);
+			const forwarded = binary
+				? { [BINARY_ARG]: binaryText(args as Uint8Array) }
+				: args === undefined
+					? null
+					: args;
+			const reply = await realmCall(plugin, command, forwarded);
 			if (reply?.ok === true) {
 				onAnswer(200);
 				return revive(reply.result, 0);
@@ -103,15 +109,25 @@ export function installInvoke(
 		if (typeof fetchImpl !== "function") {
 			throw new InvokeFailure("no-fetch", "this page has no fetch()", 0);
 		}
-		const response = await fetchImpl.call(scope, `${base}/_crust/invoke`, {
+		// Only a Uint8Array argument takes the binary route; every other call keeps the JSON
+		// body byte-for-byte. The command and routing hint move to the query, as the route expects.
+		const target = binary
+			? `${base}/_crust/invoke?plugin=${encodeURIComponent(plugin)}&command=${encodeURIComponent(command)}${label ? `&window=${encodeURIComponent(label)}` : ""}`
+			: `${base}/_crust/invoke`;
+		const response = await fetchImpl.call(scope, target, {
 			method: "POST",
-			headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-			body: JSON.stringify({
-				plugin,
-				command,
-				args: args === undefined ? null : args,
-				window: label ?? null,
-			}),
+			headers: {
+				authorization: `Bearer ${token}`,
+				"content-type": binary ? "application/octet-stream" : "application/json",
+			},
+			body: binary
+				? args
+				: JSON.stringify({
+						plugin,
+						command,
+						args: args === undefined ? null : args,
+						window: label ?? null,
+					}),
 		});
 		const status = response.status;
 		const text = await response.text();
@@ -140,7 +156,7 @@ export function installInvoke(
 		if (asked[event]) return;
 		asked[event] = true;
 		if (hasRealm) {
-			askWorld();
+			askWorld(event);
 			return;
 		}
 		bound(event);
@@ -153,9 +169,10 @@ export function installInvoke(
 	};
 
 	half.connect = () => {
-		// Something must always want the handshake frame, or `ready` never settles.
+		// Something must always want the handshake frame, or `ready` never settles. `attach`
+		// already asked for it when it was new; asking again here would repeat the name.
 		half.attach("crust:ready");
-		if (hasRealm) return askWorld();
+		if (hasRealm) return;
 		const EventSourceImpl = scope.EventSource ?? (globalThis as any).EventSource;
 		if (typeof EventSourceImpl !== "function") return;
 		try {

@@ -26,8 +26,19 @@ await window.crust.invoke("database", "close", { handle });
 | `open`  | `{ name, readonly? }`    | `{ ok: true, handle, path, readonly }`         |
 | `close` | `{ handle }`             | `{ ok: true, handle }`                         |
 | `exec`  | `{ handle, sql, args? }` | `{ ok: true, changes, lastInsertRowid }`       |
-| `query` | `{ handle, sql, args? }` | `{ ok: true, rows }`                           |
-| `get`   | `{ handle, sql, args? }` | `{ ok: true, row }` — the first row, or `null` |
+| `query` | `{ handle, sql, args? }` | `{ ok: true, rows }` — read-only by statement  |
+| `get`   | `{ handle, sql, args? }` | `{ ok: true, row }` — the first row, or `null`; read-only by statement |
+
+## `query` and `get` cannot write
+
+`query` and `get` are read-only **by statement**, not by reading the SQL text. SQLite classifies
+each prepared statement itself (`sqlite3_stmt_readonly`), and a statement it marks as writing is
+refused with `sql-error` before it is stepped — so `INSERT … RETURNING` and a CTE that writes are
+refused even though they look like a `SELECT` and would answer rows. `SELECT`, `VALUES`, `EXPLAIN`
+and a reading `PRAGMA` still work. Use `exec` for anything that changes data; its message says so.
+
+This gate applies on a **writable** handle too: a `query` that writes is refused whatever `readonly`
+says. An app whose migration ran through `query` must move it to `exec`.
 
 ## A name is a name, never a path
 
@@ -61,7 +72,11 @@ therefore a real read boundary for every file this plugin opens.
 `readonly: true` opens the file through SQLite's own read-only mode, not a promise by the plugin to
 refuse writes. A statement that writes on such a handle fails in the engine and answers `sql-error`.
 The file must already exist: a read-only open of a missing database is an error, because the engine
-would have to create it.
+would have to create it. This is a different rule from the `query`/`get` gate above: `readonly` is a
+property of the handle, while `query`/`get` refuse a writing statement on **any** handle, writable or not.
+
+A writable `open` creates the file `0600` and tightens an existing loose file to `0600`; a
+`readonly: true` open does neither, because reading must not change permissions.
 
 ## Failures are values
 

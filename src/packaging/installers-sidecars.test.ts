@@ -10,6 +10,8 @@ import { buildNsis } from "./nsis";
 const roots: string[] = [];
 const ID = "land.jyz.installer";
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+/** AppImage refuses a payload that cannot exec on Linux, so the fixture binary is ELF. */
+const ELF = Buffer.concat([Buffer.from("7f454c46", "hex"), Buffer.alloc(64)]);
 
 afterEach(async () => {
 	await Promise.all(roots.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
@@ -24,7 +26,8 @@ async function fixture(binary: string): Promise<{ root: string; dist: string }> 
 	const macos = join(contents, "MacOS");
 	await mkdir(join(macos, "bin"), { recursive: true });
 	await mkdir(join(contents, "Resources"), { recursive: true });
-	await writeFile(join(dist, binary), "binary\n", "utf8");
+	// The AppImage builder reads this file, so it must look like a Linux executable.
+	await writeFile(join(dist, binary), binary.endsWith(".exe") ? "MZ\n" : ELF);
 	await writeFile(join(macos, binary), "binary\n", "utf8");
 	await writeFile(join(macos, "bin", "tool.sh"), "#!/bin/sh\necho sidecar\n", {
 		mode: 0o644,

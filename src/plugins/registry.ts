@@ -6,9 +6,9 @@ import { CrustError } from "../bridge/errors";
 import {
 	type CommandHandler,
 	type CommandMap,
+	isNotImplemented,
 	type PluginContext,
 	type PluginDefinition,
-	isNotImplemented,
 } from "./define";
 import { reportNativeGaps } from "./native-gaps";
 
@@ -88,7 +88,9 @@ export class PluginRegistry {
 		}
 		const result = await handler(args, ctx);
 		if (isNotImplemented(result)) {
-			throw new CrustError("not-implemented", result.message, { requires: result.requires });
+			throw new CrustError("not-implemented", result.message, {
+				requires: result.requires,
+			});
 		}
 		return result;
 	}

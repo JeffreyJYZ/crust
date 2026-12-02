@@ -41,6 +41,13 @@ static obj_t panel_nsstring(const char *s) {
 	    (unsigned long)shim_cstr_len(s), 4LL);
 }
 
+// An NSMutableArray retains what addObject: takes and the panel's setters copy their strings, so
+// each +1 string built here is dropped immediately after the consuming send.
+static void panel_release(obj_t object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // Guard for every selector this section sends. An uncaught ObjC exception
 // kills the process with no JS error, so nothing is sent unchecked.
 static int panel_has_instance(const char *cls, const char *selname) {
@@ -49,18 +56,18 @@ static int panel_has_instance(const char *cls, const char *selname) {
 	return class_getInstanceMethod(c, sel_registerName(selname)) != 0;
 }
 
-// The shared storage above is taken over by a request that is actually going to
-// use it, never on entry: resetting first would clear a live sheet's pointer and
-// done flag, which is exactly how a second request used to wipe the first one's
-// answer. Every call site below sits next to the send it prepares, after every
-// guard that can refuse the request has already answered.
-static void panel_reset(void) {
+// Take the shared storage over for one request, in the order that cannot lose a live answer: the
+// panel pointer and the unanswered flag go in FIRST, so a completion that runs during the send sees
+// a live sheet and refuses a second request, and only then is the path table cleared for this pick.
+// Clearing the pointer first would be the defect: a request landing in that gap wipes the answer of
+// a pick that is still on screen, which is what the old reset-then-assign order did.
+static void panel_take_over(obj_t panel, int is_save) {
+	panel_sheet_panel = panel;
+	panel_sheet_is_save = is_save;
+	panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
+	panel_sheet_done = 0;
 	panel_paths_used = 0;
 	panel_paths[0][0] = 0;
-	panel_sheet_panel = 0;
-	panel_sheet_is_save = 0;
-	panel_sheet_done = 0;
-	panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
 }
 
 // One sheet at a time, which is why a second request is refused instead of
@@ -138,9 +145,11 @@ static void panel_set_file_types(const char *clsname, obj_t panel, const char *t
 		while (*ext == '*' || *ext == '.') ext++;
 		if (!*ext) continue;
 		obj_t s = panel_nsstring(ext);
-		if (s)
+		if (s) {
 			((void (*)(void *, void *, obj_t))objc_msgSend)(
 			    array, sel_registerName("addObject:"), s);
+			panel_release(s);
+		}
 	}
 	((void (*)(void *, void *, obj_t))objc_msgSend)(
 	    panel, sel_registerName("setAllowedFileTypes:"), array);

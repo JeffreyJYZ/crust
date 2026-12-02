@@ -31,7 +31,12 @@ function size(
 	key: string,
 ): { ok: true; value: number } | PtyFailure {
 	if (value === undefined) return { ok: true, value: fallback };
-	if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value) || value < 1) {
+	if (
+		typeof value !== "number" ||
+		!Number.isFinite(value) ||
+		!Number.isInteger(value) ||
+		value < 1
+	) {
 		return ptyFailure(
 			"invalid-args",
 			`pty: ${JSON.stringify(key)} must be a positive integer, got ${JSON.stringify(value)}`,

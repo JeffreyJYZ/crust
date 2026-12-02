@@ -28,9 +28,15 @@ export function installLifecycleWatches(
 		? watchLifecycle(listeners, lifecycle, undefined, onBeforeQuit)
 		: undefined;
 	let windowCheck: ReturnType<typeof setInterval> | undefined;
-	if (listeners.get("window-all-closed")?.size) {
-		windowCheck = watchAllClosed(listeners, config, platform, () =>
-			quitter.begin("window-all-closed"),
+	// Installed for every app with a bridge, not only one with a `window-all-closed` listener: a
+	// closed window's token must be revoked on the title-bar path too (8.5.1).
+	if (listeners.get("window-all-closed")?.size || bridge?.revokeWindow !== undefined) {
+		windowCheck = watchAllClosed(
+			listeners,
+			config,
+			platform,
+			() => quitter.begin("window-all-closed"),
+			bridge,
 		);
 	}
 	quitter.timers(windowCheck, lifecycleCheck);

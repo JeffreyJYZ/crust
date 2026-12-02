@@ -4,7 +4,7 @@
  */
 
 import { isAbsolute, resolve } from "node:path";
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 
 /** `bad-request` and `not-found` are the bridge's own codes; `handler-error` is a refused send. */
 export type OpenerErrorCode = "bad-request" | "not-found" | "handler-error";

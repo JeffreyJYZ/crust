@@ -3,7 +3,7 @@
  * Without an adapter the command returns a typed `NotImplemented` naming the selector and the registry makes that a `not-implemented` error. It never resolves an empty list for a missing implementation — an empty list means the user cancelled, and nothing else.
  */
 
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 
 export interface OpenPanelFilter {
 	name: string;

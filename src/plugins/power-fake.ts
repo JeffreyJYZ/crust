@@ -79,5 +79,8 @@ export function collector(): {
 	ctx: PluginContext;
 } {
 	const events: Array<{ event: string; data: unknown }> = [];
-	return { events, ctx: { emit: (event, data) => events.push({ event, data }) } };
+	return {
+		events,
+		ctx: { emit: (event, data) => events.push({ event, data }) },
+	};
 }

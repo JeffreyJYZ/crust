@@ -10,9 +10,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-
-import * as pluginEntry from "./index";
 import { Collector } from "@/perf/collector";
+import * as pluginEntry from "./index";
 import { createPerfCommands, createPerfPlugin, PERF_REQUIRES } from "./perf";
 
 describe("the published plugin entry", () => {

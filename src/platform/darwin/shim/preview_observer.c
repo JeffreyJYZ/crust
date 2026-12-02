@@ -13,6 +13,8 @@
 
 static pv_t preview_observer_class;
 static pv_t preview_observer;
+/** The notification name, built once: a fresh one per watch leaked an NSString per show (U2). */
+static pv_t preview_close_name;
 // Defined with the panel, because it reads the shared panel; declared here so the handler can call
 // it without a second translation unit. The same for the forget below, which the handler uses.
 static void preview_order_out(void);
@@ -70,12 +72,13 @@ static int preview_observer_watch(pv_t window) {
 	}
 	// The name is built from its bytes rather than read off the AppKit symbol: NSNotificationCenter
 	// filters by name equality, and a data symbol from a second framework is one more link-time
-	// promise for a string that never changes.
-	pv_t name = pv_nsstring("NSWindowWillCloseNotification");
-	if (!name) return 0;
+	// promise for a string that never changes. **Built once and kept**, not once per show: it was
+	// leaked per watch, which is one NSString per `preview.show` for the life of the process (U2).
+	if (!preview_close_name) preview_close_name = pv_nsstring("NSWindowWillCloseNotification");
+	if (!preview_close_name) return 0;
 	((void (*)(void *, void *, pv_t, pv_t, pv_t, pv_t))objc_msgSend)(
 	    center, sel_registerName("addObserver:selector:name:object:"), preview_observer,
-	    sel_registerName("windowWillClose:"), name, window);
+	    sel_registerName("windowWillClose:"), preview_close_name, window);
 	return 1;
 }
 

@@ -12,11 +12,10 @@
  */
 
 import { Database } from "bun:sqlite";
-
-import { definePlugin, type PluginDefinition } from "./define";
 import { isFailure, readSql, sqlFailure, unknownHandle } from "./database-args.ts";
-import { guardSql } from "./database-sql.ts";
-import { ensureDatabaseFile, type DatabasePathOptions } from "./database-name.ts";
+import { type DatabasePathOptions, databaseFile, ensureDatabaseFile } from "./database-name.ts";
+import { prepareRead } from "./database-readonly.ts";
+import { fileEffect, guardSql } from "./database-sql.ts";
 import type {
 	CloseResult,
 	ExecResult,
@@ -28,13 +27,15 @@ import type {
 	SqlFailure,
 	SqlRow,
 } from "./database-types.ts";
+import { definePlugin, type PluginDefinition } from "./define";
 
+export { isFailure, readSql, sqlFailure, unknownHandle } from "./database-args.ts";
 export type { DatabasePathOptions } from "./database-name.ts";
 export {
+	DATABASE_SUFFIX,
 	databaseFile,
 	databaseRoot,
 	ensureDatabaseFile,
-	DATABASE_SUFFIX,
 } from "./database-name.ts";
 export type {
 	CloseResult,
@@ -48,8 +49,6 @@ export type {
 	SqlOutcome,
 	SqlRow,
 } from "./database-types.ts";
-
-export { isFailure, readSql, sqlFailure, unknownHandle } from "./database-args.ts";
 
 export type DatabaseCommands = {
 	open: (args: OpenArgs) => Promise<OpenResult | SqlFailure>;
@@ -90,11 +89,13 @@ export function createDatabasePlugin(
 		name: "database",
 		commands: {
 			open: async ({ name, readonly }: OpenArgs): Promise<OpenResult | SqlFailure> => {
-				const file = await ensureDatabaseFile(name, options);
+				// SQLite opens the canonical path the scope checked, not the name's path with its
+				// symlinks. The answer still names the path the caller asked for, as before.
+				const opened = await ensureDatabaseFile(name, options, readonly === true);
 				try {
 					// A real read-only open: SQLite refuses a write on the file handle itself.
 					const db = new Database(
-						file,
+						opened,
 						readonly === true ? { readonly: true } : { create: true },
 					);
 					const handle = handleOf(db);
@@ -102,7 +103,7 @@ export function createDatabasePlugin(
 					return {
 						ok: true,
 						handle,
-						path: file,
+						path: databaseFile(name, options),
 						readonly: readonly === true,
 					};
 				} catch (error) {
@@ -146,9 +147,13 @@ export function createDatabasePlugin(
 				const checked = await guardSql(read, options, readonlyHandles.has(args.handle));
 				if (isFailure(checked)) return checked;
 				try {
-					const rows = db
-						.prepare(checked.sql)
-						.all(...(checked.bound as never[])) as SqlRow[];
+					// The engine's readonly bit covers rows; a statement that reports readonly yet
+					// rewrites the file passes it, so the file-level check runs first.
+					const effect = fileEffect(checked.sql);
+					if (effect !== undefined) return effect;
+					const statement = prepareRead(db, checked.sql, "query");
+					if (isFailure(statement)) return statement;
+					const rows = statement.all(...(checked.bound as never[])) as SqlRow[];
 					return { ok: true, rows };
 				} catch (error) {
 					return sqlFailure(error);
@@ -163,9 +168,13 @@ export function createDatabasePlugin(
 				const checked = await guardSql(read, options, readonlyHandles.has(args.handle));
 				if (isFailure(checked)) return checked;
 				try {
-					const row = db
-						.prepare(checked.sql)
-						.get(...(checked.bound as never[])) as SqlRow | null;
+					// The engine's readonly bit covers rows; a statement that reports readonly yet
+					// rewrites the file passes it, so the file-level check runs first.
+					const effect = fileEffect(checked.sql);
+					if (effect !== undefined) return effect;
+					const statement = prepareRead(db, checked.sql, "get");
+					if (isFailure(statement)) return statement;
+					const row = statement.get(...(checked.bound as never[])) as SqlRow | null;
 					return { ok: true, row: row ?? null };
 				} catch (error) {
 					return sqlFailure(error);

@@ -46,10 +46,15 @@ function pointerOf(callback: JSCallback): number {
 
 /**
  * Paths this process already answered, so two downloads that start before either file exists cannot
- * both be told the same name. Never pruned: once WebKit writes one it is on disk anyway, and the set
- * holds a few dozen short strings at worst.
+ * both be told the same name. A settled or cancelled download releases its reservation so a long
+ * session cannot grow this set without bound.
  */
 const reserved = new Set<string>();
+
+/** Give a path back after its download settles or is cancelled, so a later one may reuse the name. */
+export function releaseUniquePath(path: string): void {
+	reserved.delete(path);
+}
 
 /**
  * A name WebKit may suggest, made unique in `directory`: the suggested stem with ` (n)` before its
@@ -85,6 +90,8 @@ export interface DarwinDownloadsOptions {
 	 * after the plugin; no label is the app's first open window.
 	 */
 	webview: WebviewFor;
+	/** Injectable for tests: wrap the sink without constructing a real `JSCallback`. */
+	callback?: (invoke: (token: number | bigint, kind: number) => void) => JSCallback;
 }
 
 /**
@@ -107,30 +114,37 @@ export function darwinDownloadsAdapter(
 	const ensure = (): JSCallback => {
 		if (channel !== undefined) return channel;
 		const compiled = unit();
-		channel = new JSCallback(
-			(rawToken: number | bigint, kind: number) => {
-				const token = Number(rawToken);
-				const text = String(compiled.symbols.dl_text_copy() ?? "");
-				if (kind === ASK) {
-					// The delegate is waiting on this answer: an empty one cancels the download.
-					const chosen = uniquePath(directory, text);
-					const asked = ids.get(token);
-					if (asked !== undefined) partials.set(asked, chosen);
-					const { address, length } = bytesOf(chosen);
-					compiled.symbols.dl_answer(address, length);
-					return;
-				}
-				const id = ids.get(token);
-				ids.delete(token);
-				compiled.symbols.dl_forget(token);
-				if (id === undefined) return;
-				tokens.delete(id);
-				if (kind === FINISHED) partials.delete(id);
-				sink?.({ kind: kind === FINISHED ? "finished" : "failed", id, text });
-				if (kind !== FINISHED) partials.delete(id);
-			},
-			{ args: [FFIType.i64, FFIType.i32], returns: FFIType.void },
-		);
+		const invoke = (rawToken: number | bigint, kind: number): void => {
+			const token = Number(rawToken);
+			const text = String(compiled.symbols.dl_text_copy() ?? "");
+			if (kind === ASK) {
+				// The delegate is waiting on this answer: an empty one cancels the download.
+				const chosen = uniquePath(directory, text);
+				const asked = ids.get(token);
+				if (asked !== undefined) partials.set(asked, chosen);
+				const { address, length } = bytesOf(chosen);
+				compiled.symbols.dl_answer(address, length);
+				return;
+			}
+			const id = ids.get(token);
+			ids.delete(token);
+			compiled.symbols.dl_forget(token);
+			if (id === undefined) return;
+			tokens.delete(id);
+			// The reservation kept two concurrent names apart; once the download settles the path
+			// is on disk (or the partial file is removed), so a later one may use the same name.
+			const path = partials.get(id);
+			if (path !== undefined) releaseUniquePath(path);
+			if (kind === FINISHED) partials.delete(id);
+			sink?.({ kind: kind === FINISHED ? "finished" : "failed", id, text });
+			if (kind !== FINISHED) partials.delete(id);
+		};
+		channel = options.callback
+			? options.callback(invoke)
+			: new JSCallback(invoke, {
+					args: [FFIType.i64, FFIType.i32],
+					returns: FFIType.void,
+				});
 		return channel;
 	};
 
@@ -159,6 +173,9 @@ export function darwinDownloadsAdapter(
 			if (token === undefined) return false;
 			tokens.delete(id);
 			ids.delete(token);
+			// Keep the partial path for the plugin's cleanup, but give the reserved name back now.
+			const path = partials.get(id);
+			if (path !== undefined) releaseUniquePath(path);
 			return Number(unit().symbols.dl_cancel(token) ?? 0) === 1;
 		},
 		progress(id) {

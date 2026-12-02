@@ -6,7 +6,7 @@
  */
 
 import { perfNative } from "../cli/perf/perf-native.ts";
-import { occlusionOwner, type OcclusionSender } from "../platform/darwin/occlusion.ts";
+import { type OcclusionSender, occlusionOwner } from "../platform/darwin/occlusion.ts";
 
 const holder = Symbol("testing-live holder");
 

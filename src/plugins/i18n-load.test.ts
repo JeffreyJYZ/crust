@@ -9,9 +9,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CrustError } from "@/bridge/errors";
+import { createI18nPlugin } from "@/plugins/i18n";
 import { adapter, call } from "@/plugins/i18n-fixture";
 import { loadCatalogue } from "@/plugins/i18n-load";
-import { createI18nPlugin } from "@/plugins/i18n";
 
 const dirs: string[] = [];
 function localeDir(files: Record<string, string>): string {
@@ -67,13 +67,19 @@ describe("i18n.load command", () => {
 			ok: true,
 			available: ["en"],
 		});
-		expect(call(plugin, "messages")).toMatchObject({ ok: true, locale: "en" });
-		expect(call(plugin, "translate", { key: "greeting", vars: { name: "Ada" } })).toMatchObject(
-			{
-				locale: "en",
-				text: "Hello Ada",
-			},
-		);
+		expect(call(plugin, "messages")).toMatchObject({
+			ok: true,
+			locale: "en",
+		});
+		expect(
+			call(plugin, "translate", {
+				key: "greeting",
+				vars: { name: "Ada" },
+			}),
+		).toMatchObject({
+			locale: "en",
+			text: "Hello Ada",
+		});
 	});
 
 	test("a sync fake loader still merges without dropping locales already supplied", async () => {
@@ -81,13 +87,19 @@ describe("i18n.load command", () => {
 			messages: { en: { title: "Crust" } },
 			loader: () => ({ fr: { greeting: "Bonjour" } }),
 		});
-		const result = (await call(plugin, "load", { directory: "locales" })) as {
+		const result = (await call(plugin, "load", {
+			directory: "locales",
+		})) as {
 			available: string[];
 		};
 		expect(result.available.sort()).toEqual(["en", "fr"]);
-		expect(call(plugin, "translate", { key: "title" })).toMatchObject({ text: "Crust" });
+		expect(call(plugin, "translate", { key: "title" })).toMatchObject({
+			text: "Crust",
+		});
 		call(plugin, "setLocale", { locale: "fr" });
-		expect(call(plugin, "translate", { key: "greeting" })).toMatchObject({ text: "Bonjour" });
+		expect(call(plugin, "translate", { key: "greeting" })).toMatchObject({
+			text: "Bonjour",
+		});
 	});
 
 	test("a loaded locale adds its keys instead of replacing a table supplied in code", async () => {
@@ -101,7 +113,9 @@ describe("i18n.load command", () => {
 			locale: "en",
 			messages: { title: "Crust", greeting: "New hello" },
 		});
-		expect(call(plugin, "translate", { key: "title" })).toMatchObject({ text: "Crust" });
+		expect(call(plugin, "translate", { key: "title" })).toMatchObject({
+			text: "Crust",
+		});
 	});
 
 	test("a __proto__ locale key is ignored instead of replacing the catalogue prototype", async () => {
@@ -115,11 +129,15 @@ describe("i18n.load command", () => {
 			locale: "en",
 			loader: () => loaded as never,
 		});
-		const result = (await call(plugin, "load", { directory: "locales" })) as {
+		const result = (await call(plugin, "load", {
+			directory: "locales",
+		})) as {
 			available: string[];
 		};
 		expect(result.available).toEqual(["en"]);
-		expect(call(plugin, "translate", { key: "title" })).toMatchObject({ text: "Crust" });
+		expect(call(plugin, "translate", { key: "title" })).toMatchObject({
+			text: "Crust",
+		});
 	});
 
 	test("an async loader is awaited before the command answers", async () => {
@@ -129,7 +147,9 @@ describe("i18n.load command", () => {
 				return { es: { greeting: `Hola ${directory}` } };
 			},
 		});
-		const result = (await call(plugin, "load", { directory: "locales" })) as {
+		const result = (await call(plugin, "load", {
+			directory: "locales",
+		})) as {
 			available: string[];
 		};
 		expect(result.available).toEqual(["es"]);

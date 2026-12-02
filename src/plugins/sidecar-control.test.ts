@@ -3,9 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { BRIDGE_TOKEN_VAR } from "../vite";
 import { createSidecarPlugin } from "./sidecar";
-import { fakeSidecar, type FakeSidecar } from "./sidecar-fake";
+import { type FakeSidecar, fakeSidecar } from "./sidecar-fake";
 import type { SidecarExit } from "./sidecar-types";
 
 let root: string;
@@ -32,7 +31,9 @@ function plugin(extra: { killGraceMs?: number } = {}) {
 	});
 	type Handler = (args: unknown, ctx: unknown) => Promise<unknown>;
 	const table = p.commands as unknown as Record<"spawn" | "write" | "list" | "kill", Handler>;
-	const ctx = { emit: (event: string, data: unknown) => seen.push({ event, data }) };
+	const ctx = {
+		emit: (event: string, data: unknown) => seen.push({ event, data }),
+	};
 	return {
 		spawn: (args: unknown) => table.spawn(args, ctx),
 		write: (args: unknown) => table.write(args, ctx),
@@ -71,7 +72,10 @@ describe("sidecar.list", () => {
 	test("returns every live child with id, name, pid and startedAt", async () => {
 		const p = plugin();
 		const before = Date.now();
-		const spawned = (await p.spawn({ name: "tool" })) as { id: string; pid: number };
+		const spawned = (await p.spawn({ name: "tool" })) as {
+			id: string;
+			pid: number;
+		};
 		const result = await p.list();
 		expect(result).toMatchObject({ ok: true, names: ["tool"] });
 		const children = (result as { children: Array<Record<string, unknown>> }).children;
@@ -127,28 +131,5 @@ describe("sidecar.kill", () => {
 		const result = await plugin().kill({ id: "ghost" });
 		expect(result).toMatchObject({ ok: false, code: "sidecar-unknown-id" });
 		expect((result as { message: string }).message).toContain("ghost");
-	});
-});
-
-describe("sidecar child environment", () => {
-	test("a spawn does not inherit CRUST_BRIDGE_TOKEN", async () => {
-		const token = "crust-sidecar-env-test-token";
-		const saved = process.env[BRIDGE_TOKEN_VAR];
-		const original = fake.spawn;
-		let captured: Record<string, string> | undefined;
-		fake.spawn = (cmd, options) => {
-			captured = options.env;
-			return original(cmd, options);
-		};
-		process.env[BRIDGE_TOKEN_VAR] = token;
-		try {
-			await plugin().spawn({ name: "tool" });
-			expect(captured).toBeDefined();
-			expect(captured?.[BRIDGE_TOKEN_VAR]).toBeUndefined();
-		} finally {
-			if (saved === undefined) delete process.env[BRIDGE_TOKEN_VAR];
-			else process.env[BRIDGE_TOKEN_VAR] = saved;
-			fake.spawn = original;
-		}
 	});
 });

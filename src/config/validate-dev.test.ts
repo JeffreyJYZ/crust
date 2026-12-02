@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { ConfigError, validateConfig, type CrustConfig } from "@/config";
+import { ConfigError, type CrustConfig, validateConfig } from "@/config";
 
 const base = {
 	app: { id: "dev.crust.devurl", name: "Dev URL", version: "0.0.0" },
@@ -24,9 +24,15 @@ function issue(dev: unknown): { path: string; expected: string } | undefined {
 
 describe("dev.url validation", () => {
 	test("accepts an absolute http(s) URL with a host", () => {
-		const http = validateConfig({ ...base, dev: { url: "http://localhost:5173" } });
+		const http = validateConfig({
+			...base,
+			dev: { url: "http://localhost:5173" },
+		});
 		expect((http as CrustConfig).dev?.url).toBe("http://localhost:5173");
-		const https = validateConfig({ ...base, dev: { url: "https://example.com/app/" } });
+		const https = validateConfig({
+			...base,
+			dev: { url: "https://example.com/app/" },
+		});
 		expect((https as CrustConfig).dev?.url).toBe("https://example.com/app/");
 	});
 

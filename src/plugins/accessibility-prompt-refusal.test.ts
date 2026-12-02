@@ -7,8 +7,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	AX_STATUS,
 	type AccessibilityAdapter,
+	AX_STATUS,
 	createAccessibilityPlugin,
 } from "@/plugins/accessibility";
 
@@ -18,7 +18,11 @@ function fake(prompt: () => boolean): AccessibilityAdapter {
 	return {
 		trusted: () => true,
 		prompt,
-		elementCount: () => ({ count: 0, status: AX_STATUS.counted, reason: "no children" }),
+		elementCount: () => ({
+			count: 0,
+			status: AX_STATUS.counted,
+			reason: "no children",
+		}),
 	};
 }
 

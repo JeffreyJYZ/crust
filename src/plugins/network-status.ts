@@ -11,7 +11,7 @@
  * subscription that could never fire.
  */
 
-import { notImplemented, type NotImplemented, type PluginContext } from "./define.ts";
+import { type NotImplemented, notImplemented, type PluginContext } from "./define.ts";
 
 /** What a platform says about the machine's path to the network. */
 export interface NetworkStatus {

@@ -7,10 +7,10 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
+import { openerUnitStatus } from "@/platform/darwin/opener.ts";
+import { darwinOsAdapter } from "@/platform/darwin/os-info.ts";
 import { isNotImplemented } from "@/plugins/define.ts";
 import { createOsPlugin, exeExtension, type OsAdapter, osFamily, osPlugin } from "@/plugins/os.ts";
-import { darwinOsAdapter } from "@/platform/darwin/os-info.ts";
-import { openerUnitStatus } from "@/platform/darwin/opener.ts";
 
 const notDarwin = process.platform !== "darwin";
 
@@ -132,7 +132,10 @@ describe("os plugin", () => {
 describe("darwin system information", () => {
 	/** `cc()` refusing a symbol it cannot find is what makes a successful compile the proof. */
 	test.skipIf(notDarwin)("the C unit compiles and exports its eight symbols", () => {
-		expect(openerUnitStatus()).toEqual({ available: true, reason: "compiled" });
+		expect(openerUnitStatus()).toEqual({
+			available: true,
+			reason: "compiled",
+		});
 	});
 
 	test.skipIf(notDarwin)("the version matches what sw_vers reports", () => {

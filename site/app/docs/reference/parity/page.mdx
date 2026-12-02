@@ -61,7 +61,7 @@ Windows and Linux have a `Platform` each, and both are proven: Linux on real GTK
 | Process | `process` in the backend | via Bun | — |
 | HTTP client | `fetch` in the backend | via Bun | — |
 | WebSocket | `WebSocket` in the backend | via Bun | — |
-| SQL | `database.open/close/exec/query/get` — `bun:sqlite` under a name that resolves inside the app's data directory, bound parameters only, `readonly` is a real read-only open | same | `database.query` |
+| SQL | `database.open/close/exec/query/get` — `bun:sqlite` under a name that resolves inside the app's data directory, bound parameters only, `readonly` is a real read-only open, `query`/`get` refuse a writing statement | same | `database.query` |
 | Store | `store.get/set/delete/keys/clear/save`, each with optional `{ name }` → one `store.<name>.json` per store, atomic 0600 JSON, corrupt file quarantined | same | `store.save` |
 | Upload | `FormData` with `fetch` | via Bun | — |
 | Command line (CLI) | `process.argv` in the backend | via Bun | — |

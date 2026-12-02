@@ -8,8 +8,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateConfig } from "@/config";
-import { claimSingleInstance, lockIdFor } from "../runtime-single.ts";
 import type { SingleInstanceAdapter } from "@/plugins/single-instance.ts";
+import { claimSingleInstance, lockIdFor } from "../runtime-single.ts";
 
 const config = {
 	app: { id: "land.jyz.same-app", name: "same", version: "0.0.0" },

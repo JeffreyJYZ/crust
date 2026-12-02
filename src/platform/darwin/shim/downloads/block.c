@@ -63,6 +63,30 @@ void dl_start_block_done(long long token) {
 	}
 }
 
+// Teardown: give every start block back. The completion that would normally free an entry is the one
+// that will not arrive once the app is leaving, so this is the owner. 1 when the table emptied, and
+// the token slots are cleared with it so the 32-slot bound is whole again for a process that survives
+// a window close rather than exiting.
+int dl_drain_blocks(void) {
+	int i;
+	for (i = 0; i < DL_SLOTS; i++) {
+		dl_start_blocks[i].base.invoke = 0;
+		dl_start_blocks[i].token = 0;
+		dl_downloads[i] = 0;
+		dl_tokens[i] = 0;
+	}
+	return 1;
+}
+
+// How many slots a start is holding, so a caller can see the bound rather than guess at it.
+int dl_pending(void) {
+	int i;
+	int count = 0;
+	for (i = 0; i < DL_SLOTS; i++)
+		if (dl_tokens[i] != 0) count++;
+	return count;
+}
+
 // Call a block WebKit handed over: its invoke field is the function, the block itself the first
 // argument, and the payload the second.
 static void dl_call_block(obj_t block, obj_t argument) {

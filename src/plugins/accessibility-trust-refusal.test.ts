@@ -7,8 +7,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	AX_STATUS,
 	type AccessibilityAdapter,
+	AX_STATUS,
 	createAccessibilityPlugin,
 } from "@/plugins/accessibility";
 
@@ -18,7 +18,11 @@ function adapter(trusted: () => boolean | Promise<boolean>): AccessibilityAdapte
 	return {
 		trusted,
 		prompt: () => true,
-		elementCount: () => ({ count: 0, status: AX_STATUS.counted, reason: "no children" }),
+		elementCount: () => ({
+			count: 0,
+			status: AX_STATUS.counted,
+			reason: "no children",
+		}),
 	};
 }
 
@@ -47,7 +51,9 @@ describe("accessibility trust-read refusals", () => {
 	test("a named native-unavailable refusal keeps its code", async () => {
 		const plugin = createAccessibilityPlugin(
 			adapter(() => {
-				throw Object.assign(new Error(FAILURE), { code: "native-unavailable" });
+				throw Object.assign(new Error(FAILURE), {
+					code: "native-unavailable",
+				});
 			}),
 		);
 		expect(await plugin.commands.trusted()).toEqual({
@@ -72,6 +78,9 @@ describe("accessibility trust-read refusals", () => {
 
 	test("a normal read still answers its value, not a refusal", async () => {
 		const plugin = createAccessibilityPlugin(adapter(() => true));
-		expect(await plugin.commands.trusted()).toEqual({ ok: true, trusted: true });
+		expect(await plugin.commands.trusted()).toEqual({
+			ok: true,
+			trusted: true,
+		});
 	});
 });

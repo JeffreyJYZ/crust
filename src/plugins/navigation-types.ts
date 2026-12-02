@@ -62,6 +62,13 @@ export interface NavigationLoadUrlArgs extends NavigationArgs {
  * and a caller that passes nothing keeps the single-window behaviour it had before.
  */
 export interface NavigationAdapter {
+	/**
+	 * The native instance behind a label: a `WKWebView *`, not the reusable label. A platform that
+	 * cannot name an instance leaves this out, and the listener bookkeeping keeps its label-only
+	 * behaviour; every real adapter with a webview supplies it so a window recreated under the same
+	 * label gets a fresh delegate instead of inheriting the old page's install.
+	 */
+	identity?(label?: string): number | string | undefined;
 	/** Install the delegate on one window's webview and report every callback to `listener`. */
 	start(
 		listener: (kind: NavigationEventKind, payload: NavigationEventPayload) => void,

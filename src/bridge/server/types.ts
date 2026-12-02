@@ -12,6 +12,13 @@ export type AssetTable = Record<string, string | Uint8Array | ArrayBuffer | Blob
 export interface BridgeTarget {
 	readonly url: string;
 	readonly token: string;
+	/**
+	 * Revoke every document token bound to `label` and detach the event streams opened with one.
+	 * The runtime wires this into the platform's window-close watch so *every* close path — the
+	 * command, the title-bar button, a quit, a webview crash — revokes, not only the one that goes
+	 * through `window.close`.
+	 */
+	readonly revokeWindow?: (label: string) => number;
 }
 
 export interface StartBridgeOptions {
@@ -49,6 +56,8 @@ export interface BridgeHandle {
 	documentTokenCount(): number;
 	/** Push an event to every connected page. */
 	emit(event: string, data: unknown): void;
+	/** Revoke a closed window's document tokens and end their event streams; returns how many. */
+	revokeWindow(label: string): number;
 	stop(): Promise<void>;
 	readonly server: ReturnType<typeof Bun.serve>;
 }

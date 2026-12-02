@@ -102,3 +102,36 @@ int wv2_navigate(void *web, const shim_wchar *url) {
 	if (!shim_slot_ok(vt, SHIM_SLOT_WEBVIEW_NAVIGATE)) return -2147467262;
 	return ((int (*)(void *, const shim_wchar *))vt[SHIM_SLOT_WEBVIEW_NAVIGATE])(web, url);
 }
+
+// IUnknown slots 1 and 2. A borrowed out-parameter is AddRef'd once and the owning surface drops
+// that reference on close or when a slot is reused; a borrowed object we decide not to keep is
+// released here too. The vtable guard is the same one every WebView2 call uses.
+int wv2_addref(void *obj) {
+	void **vt = shim_object_vtbl(obj);
+	if (!vt || !shim_slot_ok(vt, SHIM_SLOT_IUNKNOWN_ADDREF)) return -1;
+	return (int)((unsigned int (*)(void *))vt[SHIM_SLOT_IUNKNOWN_ADDREF])(obj);
+}
+
+int wv2_release(void *obj) {
+	void **vt = shim_object_vtbl(obj);
+	if (!vt || !shim_slot_ok(vt, SHIM_IUNKNOWN_RELEASE_SLOT)) return -1;
+	return (int)((unsigned int (*)(void *))vt[SHIM_IUNKNOWN_RELEASE_SLOT])(obj);
+}
+
+// ICoreWebView2Environment slot 3. Declared in `10_prelude.c`; the environment's own begin path in
+// `32_env.c` is the caller.
+int wv2_env_create_controller(void *env, shim_h hwnd, void *handler) {
+	void **vt = shim_object_vtbl(env);
+	if (!vt) return -2147467259; /* E_FAIL: the object itself is unreadable */
+	if (!shim_slot_ok(vt, SHIM_SLOT_ENV_CREATE_CONTROLLER)) return -2147467262; /* E_NOINTERFACE */
+	return ((int (*)(void *, shim_h, void *))vt[SHIM_SLOT_ENV_CREATE_CONTROLLER])(env, hwnd,
+	                                                                             handler);
+}
+
+// ICoreWebView2Controller slot 25: the ICoreWebView2 the page-facing calls go to.
+int wv2_controller_webview(void *ctrl, void **out) {
+	void **vt = shim_object_vtbl(ctrl);
+	if (!vt) return -2147467259; /* E_FAIL: the object itself is unreadable */
+	if (!shim_slot_ok(vt, SHIM_SLOT_CONTROLLER_WEBVIEW)) return -2147467262; /* E_NOINTERFACE */
+	return ((int (*)(void *, void **))vt[SHIM_SLOT_CONTROLLER_WEBVIEW])(ctrl, out);
+}

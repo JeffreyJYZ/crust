@@ -15,13 +15,26 @@ function withUpdater(updater: unknown): unknown {
 
 describe("updater config", () => {
 	test("accepts an endpoint, a 32-byte pubkey and autoCheck", () => {
-		const section = { endpoint: "https://example.test/latest.json", pubkey, autoCheck: true };
+		const section = {
+			endpoint: "https://example.test/latest.json",
+			pubkey,
+			autoCheck: true,
+		};
 		expect(validateConfig(withUpdater(section)).updater).toEqual(section);
 	});
 
 	test("accepts allowFileUrl, which is the only way download may fetch a file: url", () => {
 		expect(validateConfig(withUpdater({ allowFileUrl: true })).updater).toEqual({
 			allowFileUrl: true,
+		});
+	});
+
+	test("accepts allowUnsigned, the opt-in for digest-only updates with no pinned key", () => {
+		expect(validateConfig(withUpdater({ allowUnsigned: true })).updater).toEqual({
+			allowUnsigned: true,
+		});
+		expect(validateConfig(withUpdater({ allowUnsigned: false })).updater).toEqual({
+			allowUnsigned: false,
 		});
 	});
 
@@ -48,6 +61,15 @@ describe("updater config", () => {
 	test("refuses an allowFileUrl that is not a boolean", () => {
 		expect(() => validateConfig(withUpdater({ allowFileUrl: "yes" }))).toThrow(
 			/updater\.allowFileUrl/,
+		);
+	});
+
+	test("refuses an allowUnsigned that is not a boolean", () => {
+		expect(() => validateConfig(withUpdater({ allowUnsigned: "yes" }))).toThrow(
+			/updater\.allowUnsigned/,
+		);
+		expect(() => validateConfig(withUpdater({ allowUnsigned: 1 }))).toThrow(
+			/updater\.allowUnsigned/,
 		);
 	});
 

@@ -81,8 +81,9 @@ describe("snapshot unit", () => {
 		expect(Number(symbols.crust_shot_available(0) ?? -1)).toBe(0);
 		expect(Number(symbols.crust_shot_take(0, 1) ?? -1)).toBe(SNAPSHOT_STATUS.unavailable);
 		// Nothing was taken, so the reads say so rather than answering stale bytes.
-		expect(Number(symbols.crust_shot_length() ?? 0)).toBe(-1);
-		expect(Number(symbols.crust_shot_read(0, 0) ?? 0)).toBe(-1);
+		expect(Number(symbols.crust_shot_length(1) ?? 0)).toBe(-1);
+		expect(Number(symbols.crust_shot_read(1, 0, 0) ?? 0)).toBe(-1);
+		expect(Number(symbols.crust_shot_width(1) ?? 9)).toBe(0);
 	});
 });
 

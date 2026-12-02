@@ -20,6 +20,7 @@ import windowClass from "./shim/20_class.c" with { type: "text" };
 import com from "./shim/30_com.c" with { type: "text" };
 import environment from "./shim/32_env.c" with { type: "text" };
 import slots from "./shim/34_slots.c" with { type: "text" };
+import handlerPool from "./shim/35_handler_pool.c" with { type: "text" };
 import probe from "./shim/36_probe.c" with { type: "text" };
 import window from "./shim/40_window.c" with { type: "text" };
 import surfaces from "./shim/41_surfaces.c" with { type: "text" };
@@ -41,6 +42,7 @@ import preview from "./shim/54_preview.c" with { type: "text" };
 import previewInit from "./shim/55_preview_init.c" with { type: "text" };
 import browser from "./shim/57_browser.c" with { type: "text" };
 import browserEvents from "./shim/58_browser_events.c" with { type: "text" };
+import browserUrls from "./shim/59_browser_urls.c" with { type: "text" };
 
 /**
  * LF, always. A Windows checkout can hand back CRLF, and the source-scanning assertions in this
@@ -84,6 +86,8 @@ export const SHIM_PARTS = [
 	lf(com),
 	lf(environment),
 	lf(slots),
+	// The handler pool those slot wrappers allocate from: same unit, split for the line cap.
+	lf(handlerPool),
 	lf(probe),
 	lf(window),
 	// The handle table the webview stops being a singleton on, then the two halves of that surface —
@@ -115,6 +119,9 @@ export const SHIM_PARTS = [
 	// nothing here is called by a launch that never opens a surface.
 	lf(browser),
 	lf(browserEvents),
+	// The same unit's second half: the event registration and the URL readbacks, which name the
+	// slots above. Split for the line cap, not for a second compilation unit.
+	lf(browserUrls),
 	// The pointer: no hwnd, so no place in `40_window.c`'s table — but `20_class.c`'s WM_SETCURSOR
 	// re-applies it, and the prelude's forward declaration is what keeps its position free.
 	lf(cursorMembers),
@@ -140,6 +147,7 @@ export const SHIM_PART_PATHS = [
 	"src/platform/windows/shim/30_com.c",
 	"src/platform/windows/shim/32_env.c",
 	"src/platform/windows/shim/34_slots.c",
+	"src/platform/windows/shim/35_handler_pool.c",
 	"src/platform/windows/shim/36_probe.c",
 	"src/platform/windows/shim/40_window.c",
 	"src/platform/windows/shim/41_surfaces.c",
@@ -160,6 +168,7 @@ export const SHIM_PART_PATHS = [
 	"src/platform/windows/shim/55_preview_init.c",
 	"src/platform/windows/shim/57_browser.c",
 	"src/platform/windows/shim/58_browser_events.c",
+	"src/platform/windows/shim/59_browser_urls.c",
 	"src/platform/windows/shim/49_cursor.c",
 ] as const;
 

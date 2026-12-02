@@ -12,7 +12,7 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { parseLine, type LogRecord } from "@/logging";
+import { type LogRecord, parseLine } from "@/logging";
 import { createLoggingPlugin, logDirs, type WriteResult } from "@/plugins/logging";
 
 const AT = Date.parse("2026-11-15T00:00:00.000Z");
@@ -22,7 +22,13 @@ async function scratch(): Promise<string> {
 }
 
 function pluginAt(root: string, extra: Record<string, unknown> = {}) {
-	return createLoggingPlugin({ root, now: () => AT, level: "debug", maxBytes: 1, ...extra });
+	return createLoggingPlugin({
+		root,
+		now: () => AT,
+		level: "debug",
+		maxBytes: 1,
+		...extra,
+	});
 }
 
 function call<T>(plugin: ReturnType<typeof createLoggingPlugin>, name: string, args?: unknown): T {
@@ -78,7 +84,10 @@ describe("rotation across generations", () => {
 		try {
 			const plugin = pluginAt(root, { generations: 3 });
 			for (let index = 0; index < 6; index += 1) {
-				await call(plugin, "write", { level: "info", message: `line ${index}` });
+				await call(plugin, "write", {
+					level: "info",
+					message: `line ${index}`,
+				});
 			}
 			const logs = join(root, "logs");
 			expect(await exists(join(logs, "app.jsonl"))).toBe(true);
@@ -103,8 +112,14 @@ describe("rotation across generations", () => {
 		try {
 			const plugin = pluginAt(root);
 			await call(plugin, "write", { level: "info", message: "quiet" });
-			await call(plugin, "write", { level: "warn", message: "first warning" });
-			await call(plugin, "write", { level: "warn", message: "second warning" });
+			await call(plugin, "write", {
+				level: "warn",
+				message: "first warning",
+			});
+			await call(plugin, "write", {
+				level: "warn",
+				message: "second warning",
+			});
 			const logs = join(root, "logs");
 			const errors = await readFile(join(logs, "errors.jsonl"), "utf8");
 			expect(errors).toContain("second warning");

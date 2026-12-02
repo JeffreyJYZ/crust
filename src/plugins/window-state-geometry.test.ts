@@ -3,8 +3,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { fakeAdapter } from "./window-fake.ts";
 import { createWindowPlugin } from "./window.ts";
+import { fakeAdapter } from "./window-fake.ts";
 
 describe("geometry", () => {
 	test("a resize keeps the origin and a move keeps the size", () => {
@@ -17,7 +17,13 @@ describe("geometry", () => {
 			width: 800,
 			height: 600,
 		});
-		expect(plugin.commands.setSize({ label: "main", width: 1024, height: 768 })).toEqual({
+		expect(
+			plugin.commands.setSize({
+				label: "main",
+				width: 1024,
+				height: 768,
+			}),
+		).toEqual({
 			ok: true,
 			label: "main",
 			width: 1024,

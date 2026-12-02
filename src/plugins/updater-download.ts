@@ -6,8 +6,6 @@
  */
 
 import { dirname } from "node:path";
-
-import { materialiseArtifact } from "./updater-artifact";
 import {
 	errorOf,
 	hashMismatch,
@@ -16,10 +14,12 @@ import {
 	readString,
 	type UpdaterFailure,
 } from "./updater-args";
+import { materialiseArtifact } from "./updater-artifact";
 import type { Receipts } from "./updater-receipt";
 import {
 	readSignatureArgs,
 	requiresPubkey,
+	requiresPublisherKey,
 	requiresSignature,
 	signatureMismatch,
 	verifyEd25519,
@@ -35,13 +35,20 @@ export async function runDownload(
 ): Promise<DownloadResult | UpdaterFailure> {
 	const url = readString(args, "url");
 	if (url === undefined) return invalidArguments("download", "needs { url }", args);
-	const refused = fetchUrlFailure(url, { allowFile: options.allowFileUrl === true });
+	const refused = fetchUrlFailure(url, {
+		allowFile: options.allowFileUrl === true,
+	});
 	if (refused !== undefined) return refused;
 	const expected = readSha256(args);
 	if (expected === undefined || expected === null) {
 		const detail = "requires sha256, because an artifact nothing verified is no artifact";
-		return { ...invalidArguments("download", detail, args), requires: "sha256" };
+		return {
+			...invalidArguments("download", detail, args),
+			requires: "sha256",
+		};
 	}
+	const trust = requiresPublisherKey(options, args);
+	if (trust !== undefined) return trust;
 	const signature = readString(args, "signature");
 	// A pinned key is a gate, not a hint: with only the digest, a server that answers both the
 	// manifest and the artifact chooses both, and an unsigned build would install unchecked.
@@ -69,7 +76,7 @@ export async function runDownload(
 		const artifact = await materialiseArtifact(adapter, file, actual);
 		const tempDirs =
 			artifact.archive === undefined ? [directory] : [directory, dirname(artifact.path)];
-		receipts.record({
+		await receipts.record({
 			path: artifact.path,
 			sha256: artifact.sha256,
 			signer,

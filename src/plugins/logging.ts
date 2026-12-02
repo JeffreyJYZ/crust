@@ -14,12 +14,12 @@
 
 import {
 	configureLogger,
+	type LogLevel,
+	type LogSource,
 	logDirs,
 	loggerLevel,
 	loggerPaths,
-	type LogLevel,
 	oneLineMessage,
-	type LogSource,
 	repointLogFile,
 	setLoggerLevel,
 	tailRecords,
@@ -29,8 +29,7 @@ import { definePlugin } from "./define";
 import { type ConfigureArgs, type ConfigureResult, resolveLogFile } from "./logging-configure";
 
 export type { LogLevel } from "@/logging";
-export { isLogLevel, RING_SIZE } from "@/logging";
-export { logDirs } from "@/logging";
+export { isLogLevel, logDirs, RING_SIZE } from "@/logging";
 
 export interface LoggingAdapter {
 	/** Data directory the `logs/` sink sits under; a test injects a temp one. */
@@ -122,11 +121,18 @@ export function createLoggingPlugin(adapter: LoggingAdapter = {}) {
 				}
 				if (level !== undefined) {
 					if (!setLoggerLevel(level)) {
-						return { ok: false, error: `logging.configure: "${level}" is not a level` };
+						return {
+							ok: false,
+							error: `logging.configure: "${level}" is not a level`,
+						};
 					}
 				}
 				if (target !== undefined) repointLogFile(rootNow(), target);
-				return { ok: true, file: loggerPaths().file, level: loggerLevel() };
+				return {
+					ok: true,
+					file: loggerPaths().file,
+					level: loggerLevel(),
+				};
 			},
 			write: async ({ level, message }: WriteArgs) =>
 				await writeRecord({

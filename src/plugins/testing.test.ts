@@ -13,8 +13,15 @@ import { testPage } from "./testing-fixture";
 describe("click", () => {
 	test("scrolls the element into view, focuses it and clicks it", async () => {
 		const fake = testPage();
-		const answer = await createTestingPlugin(fake.adapter).commands.click({ selector: "#go" });
-		expect(answer).toEqual({ ok: true, clicked: true, verified: true, fake: true });
+		const answer = await createTestingPlugin(fake.adapter).commands.click({
+			selector: "#go",
+		});
+		expect(answer).toEqual({
+			ok: true,
+			clicked: true,
+			verified: true,
+			fake: true,
+		});
 		expect(fake.button.clicks).toBe(1);
 		expect(fake.button.scrolls).toBe(1);
 		expect(fake.button.focused).toBe(true);
@@ -36,7 +43,12 @@ describe("click", () => {
 	test("clickAt clicks whatever is painted at the point", async () => {
 		const fake = testPage();
 		const answer = await createTestingPlugin(fake.adapter).commands.clickAt({ x: 20, y: 20 });
-		expect(answer).toEqual({ ok: true, clicked: true, verified: true, fake: true });
+		expect(answer).toEqual({
+			ok: true,
+			clicked: true,
+			verified: true,
+			fake: true,
+		});
 		expect(fake.button.clicks).toBe(1);
 	});
 
@@ -83,8 +95,15 @@ describe("query", () => {
 	test("a display:none element exists but is not visible", async () => {
 		const fake = testPage();
 		fake.box.style.display = "none";
-		const answer = await createTestingPlugin(fake.adapter).commands.query({ selector: "#box" });
-		expect(answer).toMatchObject({ ok: true, exists: true, visible: false, text: "boxed" });
+		const answer = await createTestingPlugin(fake.adapter).commands.query({
+			selector: "#box",
+		});
+		expect(answer).toMatchObject({
+			ok: true,
+			exists: true,
+			visible: false,
+			text: "boxed",
+		});
 	});
 });
 
@@ -114,7 +133,9 @@ describe("waitFor", () => {
 
 describe("refusals", () => {
 	test("no adapter answers `not-implemented` naming the WebKit call", async () => {
-		const answer = await createTestingPlugin().commands.click({ selector: "#go" });
+		const answer = await createTestingPlugin().commands.click({
+			selector: "#go",
+		});
 		expect("code" in answer && answer.code).toBe("not-implemented");
 		expect("requires" in answer && answer.requires).toContain("evaluateJavaScript");
 	});

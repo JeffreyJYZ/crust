@@ -12,7 +12,11 @@ const SHELL = "/bin/sh";
 
 function fixture() {
 	const frames: string[] = [];
-	const exits: Array<{ id: string; exitCode: number | null; signal: string | null }> = [];
+	const exits: Array<{
+		id: string;
+		exitCode: number | null;
+		signal: string | null;
+	}> = [];
 	const plugin = createPtyPlugin({ shell: SHELL }, "darwin");
 	const ctx = {
 		emit: (event: string, data: unknown): void => {
@@ -102,7 +106,10 @@ describe("crust:pty", () => {
 		const { id, pid } = answer as { id: string; pid: number };
 		pty.plugin.commands.write({ id, data: "echo up\n" });
 		expect(await pty.waitFor("up")).toBe(true);
-		expect(pty.plugin.commands.close({ id })).toMatchObject({ ok: true, closed: true });
+		expect(pty.plugin.commands.close({ id })).toMatchObject({
+			ok: true,
+			closed: true,
+		});
 		expect(await gone(pid)).toBe(true);
 		expect(liveChildren()).toBe(0);
 	});

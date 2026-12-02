@@ -127,10 +127,12 @@ export async function installLaunchDeepLink(): Promise<void> {
 }
 
 export { RESERVED_PLUGIN_NAMES, mountable } from "./plugins/mountable.ts";
-export { LIFECYCLE_CHECK_INTERVAL_MS, watchLifecycle, watchWindows } from "./app-watch.ts";
+export { LIFECYCLE_CHECK_INTERVAL_MS, watchLifecycle } from "./app-watch.ts";
+export { watchWindows } from "./app-window-poll.ts";
 /**
  * `windowUrl` and `openWindows` moved to `app-windows.ts` when the frame restore pushed this file
- * past the line cap; `watchWindows` and `watchLifecycle` moved to `app-watch.ts` when lifecycle
- * events did. Both are re-exported so every caller and test keeps importing them from here.
+ * past the line cap; `watchLifecycle` moved to `app-watch.ts` when lifecycle events did, and
+ * `watchWindows` to `app-window-poll.ts` when the close-time revocation hook did. All are re-exported
+ * so every caller and test keeps importing them from here.
  */
 export { openWindows, windowUrl } from "./app-windows.ts";

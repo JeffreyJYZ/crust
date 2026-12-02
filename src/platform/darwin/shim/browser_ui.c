@@ -12,6 +12,7 @@
 
 extern br_t objc_allocateClassPair(void *superclass, const char *name, unsigned long extra);
 extern void objc_registerClassPair(void *cls);
+extern void objc_disposeClassPair(void *cls);
 extern int class_addMethod(void *cls, void *sel, void *imp, const char *types);
 extern void objc_setAssociatedObject(void *object, const void *key, void *value,
                                      unsigned long policy);
@@ -87,13 +88,17 @@ static br_t br_delegate_class(void) {
 	if (!class_addMethod(cls,
 	                     sel_registerName("webView:requestMediaCapturePermissionForOrigin:"
 	                                      "initiatedByFrame:type:decisionHandler:"),
-	                     (void *)br_decide, "v@:@@@q@"))
+	                     (void *)br_decide, "v@:@@@q@")) {
+		objc_disposeClassPair(cls);
 		return 0;
+	}
 	if (!class_addMethod(cls,
 	                     sel_registerName("webView:createWebViewWithConfiguration:"
 	                                      "forNavigationAction:windowFeatures:"),
-	                     (void *)br_new_window, "@@:@@@@"))
+	                     (void *)br_new_window, "@@:@@@@")) {
+		objc_disposeClassPair(cls);
 		return 0;
+	}
 	objc_registerClassPair(cls);
 	return cls;
 }

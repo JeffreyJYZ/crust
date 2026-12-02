@@ -147,7 +147,9 @@ describe("arguments", () => {
 
 describe("activate", () => {
 	test("with no adapter it answers NotImplemented instead of throwing", async () => {
-		const result = await pluginIn(tempDir()).commands.activate({ pid: 4242 });
+		const result = await pluginIn(tempDir()).commands.activate({
+			pid: 4242,
+		});
 		expect(isNotImplemented(result)).toBe(true);
 	});
 
@@ -161,7 +163,10 @@ describe("activate", () => {
 		expect(taken.reason).toBe("raised 4242");
 
 		const refused = pluginIn(tempDir(), {
-			activate: () => ({ status: 3, reason: "the system refused the activation" }),
+			activate: () => ({
+				status: 3,
+				reason: "the system refused the activation",
+			}),
 		});
 		const answer = await refused.commands.activate({ pid: 4242 });
 		if (isNotImplemented(answer)) throw new Error("expected an adapter answer");

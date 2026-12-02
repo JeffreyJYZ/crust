@@ -145,29 +145,42 @@ Absent, `fs` has no scope and reaches any path the process can. A non-absolute e
 
 ## `shell`
 
-| key       | type         | default             | what it does                                                                                                              |
-| --------- | ------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `allow`   | string array | unset — deny all    | programs a page may spawn: bare names or absolute paths; a relative path or an interpreter is respectively refused/warned |
-| `cwdRoot` | string       | unset — process cwd | absolute directory every `cwd` and relative program path must stay inside; name it absolutely                             |
+| key              | type         | default             | what it does                                                                                                              |
+| ---------------- | ------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `allow`          | string array | unset — deny all    | programs a page may spawn: bare names or absolute paths; a relative path or an interpreter is respectively refused/warned |
+| `cwdRoot`        | string       | unset — process cwd | absolute directory every `cwd` and relative program path must stay inside; name it absolutely                             |
+| `envPassthrough` | string array | unset — base only   | extra runtime variable names copied into a spawned child's environment                                                   |
 
 `allow` is deny-by-default: with no section every `spawn` is refused. `cwdRoot` must be absolute, because the consumer resolves it against the process cwd — the project under `crust dev`, but `/` in a built app. Allowing an interpreter (`sh`, `node`, `python*`, …) only warns; it stops the allow list bounding what runs. See [Shell](/docs/guides/shell).
 
+A child gets an **explicit** environment, not a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, `USERPROFILE` and `SystemRoot`, plus whatever `envPassthrough` names. Everything else — `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*`, `npm_config_*` — is dropped, and so are the bridge token, the dev handshake path and the crash-guard token whatever the list says; naming one of those three is a config error. Name the variables an allowlisted tool needs here.
+
+## `sidecar`
+
+| key              | type         | default          | what it does                                                                    |
+| ---------------- | ------------ | ---------------- | ------------------------------------------------------------------------------- |
+| `envPassthrough` | string array | unset — base only | extra runtime variable names copied into a spawned sidecar's environment        |
+
+The binaries themselves come from `build.sidecars`; this section only widens inheritance, under the same rule and secret-name refusal as [`shell.envPassthrough`](#shell).
+
 ## `updater`
 
-| key            | type    | default | what it does                                                                        |
-| -------------- | ------- | ------- | ----------------------------------------------------------------------------------- |
-| `endpoint`     | string  | unset   | manifest URL `check` falls back to when the page passes none                        |
-| `pubkey`       | string  | unset   | base64 of 32 raw bytes: the only signing key this app accepts                       |
-| `autoCheck`    | boolean | unset   | whether the app wants a startup check; `updater.config` reports it                  |
-| `allowFileUrl` | boolean | unset   | permit a `file:` artifact URL in `updater.download` — for a test, not a shipped app |
+| key             | type    | default | what it does                                                                        |
+| --------------- | ------- | ------- | ----------------------------------------------------------------------------------- |
+| `endpoint`      | string  | unset   | manifest URL `check` falls back to when the page passes none                        |
+| `pubkey`        | string  | unset   | base64 of 32 raw bytes: the only signing key this app accepts                       |
+| `allowUnsigned` | boolean | unset — refuse | permit a digest-only download with no `pubkey` pinned; the named opt-in for an unsigned app |
+| `autoCheck`     | boolean | unset   | whether the app wants a startup check; `updater.config` reports it                  |
+| `allowFileUrl`  | boolean | unset   | permit a `file:` artifact URL in `updater.download` — for a test, not a shipped app |
 
-The section existing is what registers `crust:updater`; with no `updater` section the runtime carries no download-and-replace surface. `pubkey` is checked by shape at startup, so a wrong-size key fails a launch rather than every signature. See [Updater](/docs/guides/updater).
+The section existing is what registers `crust:updater`; with no section the runtime carries no download-and-replace surface, and `pubkey` is checked by shape at startup so a wrong-size key fails a launch rather than every signature. **A key is required unless the app opts out:** `check` and `download` refuse with `invalid-arguments` / `requires: "updater.pubkey"` when no `pubkey` is pinned and `allowUnsigned` is not `true`, naming both keys. An app that relied on a digest alone must set `allowUnsigned: true`; one that pins a key still refuses a download with no `signature`. See [Updater](/docs/guides/updater).
 
 ## `pty`
 
-| key     | type   | default             | what it does                                                                                    |
-| ------- | ------ | ------------------- | ----------------------------------------------------------------------------------------------- |
-| `shell` | string | unset — login shell | the section existing is the opt-in; program the terminal runs, and the only one `open` may name — [Pty](/docs/guides/pty) |
+| key              | type         | default             | what it does                                                                                    |
+| ---------------- | ------------ | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `shell`          | string       | unset — login shell | the section existing is the opt-in; program the terminal runs, and the only one `open` may name — [Pty](/docs/guides/pty) |
+| `envPassthrough` | string array | unset — base only   | extra runtime variable names copied into the terminal's environment, same rule as `shell.envPassthrough` |
 
 ## `preview`
 

@@ -9,12 +9,12 @@ import { join } from "node:path";
 
 import type { PluginContext, PluginDefinition } from "./define";
 import {
+	createShellPlugin,
 	type OutputOutcome,
 	type ShellCommands,
+	type ShellOptions,
 	type SpawnOutcome,
-	createShellPlugin,
 } from "./shell";
-import type { ShellRuleOptions } from "./shell-resolve";
 import type { ShellLine } from "./shell-stream";
 
 /** Programs every suite may run; `cat` is the one that reads a pipe and writes both streams. */
@@ -26,7 +26,10 @@ export type Seen = Array<{ event: string; data: ShellLine }>;
  * The code and message of a refusal; fails the test if the payload was accepted.
  * Shared by the suites so neither re-implements the narrowing of `SpawnOutcome`.
  */
-export function refusal(outcome: SpawnOutcome): { code: string; message: string } {
+export function refusal(outcome: SpawnOutcome): {
+	code: string;
+	message: string;
+} {
 	if (outcome.ok) throw new Error(`expected a refusal, got process ${outcome.id}`);
 	return { code: outcome.code, message: outcome.message };
 }
@@ -49,9 +52,13 @@ export interface ShellHarness {
 	stop(): Promise<void>;
 }
 
-export async function shellHarness(options: ShellRuleOptions = {}): Promise<ShellHarness> {
+export async function shellHarness(options: ShellOptions = {}): Promise<ShellHarness> {
 	const root = await mkdtemp(join(tmpdir(), "crust-shell-"));
-	const plugin = createShellPlugin({ allow: ALLOW, cwdRoot: root, ...options });
+	const plugin = createShellPlugin({
+		allow: ALLOW,
+		cwdRoot: root,
+		...options,
+	});
 	const started: string[] = [];
 	const table = plugin.commands as unknown as Record<
 		string,
@@ -99,7 +106,9 @@ export async function shellHarness(options: ShellRuleOptions = {}): Promise<Shel
 		recorder: () => {
 			const seen: Seen = [];
 			return {
-				ctx: { emit: (event, data) => void seen.push({ event, data: data as ShellLine }) },
+				ctx: {
+					emit: (event, data) => void seen.push({ event, data: data as ShellLine }),
+				},
 				seen,
 			};
 		},

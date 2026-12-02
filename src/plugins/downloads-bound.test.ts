@@ -10,13 +10,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { isNotImplemented, type NotImplemented } from "@/plugins/define.ts";
+import { createDownloadsPlugin, MAX_FINISHED_DOWNLOADS } from "@/plugins/downloads.ts";
 import {
 	DOWNLOADS_DIRECTORY,
 	DOWNLOADS_ROOT,
 	fakeDownloads,
 	recorder,
 } from "@/plugins/downloads-fake.ts";
-import { createDownloadsPlugin, MAX_FINISHED_DOWNLOADS } from "@/plugins/downloads.ts";
 
 function ok<T>(value: T | NotImplemented): T {
 	if (isNotImplemented(value)) throw new Error(`not-implemented: ${value.message}`);
@@ -31,7 +31,11 @@ describe("download retention", () => {
 		const total = MAX_FINISHED_DOWNLOADS + 3;
 		for (let n = 1; n <= total; n++) {
 			ok(await plugin.commands.start({ url: `https://crust.dev/${n}.zip` }, ctx));
-			emit({ kind: "finished", id: `dl-${n}`, text: join(DOWNLOADS_DIRECTORY, `${n}.zip`) });
+			emit({
+				kind: "finished",
+				id: `dl-${n}`,
+				text: join(DOWNLOADS_DIRECTORY, `${n}.zip`),
+			});
 		}
 		const ids = ok(await plugin.commands.list({}, ctx)).downloads.map((entry) => entry.id);
 		expect(ids).toEqual(
@@ -54,7 +58,10 @@ describe("download retention", () => {
 		}
 		const downloads = ok(await plugin.commands.list({}, ctx)).downloads;
 		expect(downloads).toHaveLength(MAX_FINISHED_DOWNLOADS + 1);
-		expect(downloads[0]).toMatchObject({ id: "dl-1", status: "downloading" });
+		expect(downloads[0]).toMatchObject({
+			id: "dl-1",
+			status: "downloading",
+		});
 		expect(downloads.at(-1)?.id).toBe(`dl-${total}`);
 	});
 
@@ -71,7 +78,9 @@ describe("download retention", () => {
 					return path;
 				},
 			};
-			const plugin = createDownloadsPlugin(adapter, { root: DOWNLOADS_ROOT });
+			const plugin = createDownloadsPlugin(adapter, {
+				root: DOWNLOADS_ROOT,
+			});
 			const { ctx } = recorder();
 
 			const finishedFile = join(dir, "a.zip");

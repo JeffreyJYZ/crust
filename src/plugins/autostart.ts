@@ -183,7 +183,11 @@ export function createAutostartPlugin(adapter: AutostartAdapter = { home: homedi
 				const unusable = invalidId("isEnabled", bundleId);
 				if (unusable !== undefined) return unusable;
 				const entry = mechanismFor(bundleId);
-				return { ok: true, enabled: await entry.enabled(), path: entry.path };
+				return {
+					ok: true,
+					enabled: await entry.enabled(),
+					path: entry.path,
+				};
 			},
 		},
 	});

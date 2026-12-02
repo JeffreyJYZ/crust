@@ -6,12 +6,18 @@ Check, download, install — the updater minus the installer binary. The runtime
 // crust.config.ts
 updater: {
 	endpoint: "https://updates.jyz.land/notes.json",
-	pubkey: "…",          // Ed25519 public key, base64; needed for any signature
+	pubkey: "…",          // Ed25519 public key, base64: required unless allowUnsigned
 	allowFileUrl: false,  // true permits a file: artifact — for a test, not for a shipped app
 },
 ```
 
-A test or a private transport passes its own adapter: `createUpdaterPlugin(adapter, options)`. `updater.config` answers what the app pinned — `{ endpoint, pubkey, autoCheck, allowFileUrl }` — so a page can tell which of the three refusals below would apply before it calls anything.
+**A key is required unless the app opts out.** With no `pubkey` and no `allowUnsigned: true`, `check` and `download` refuse before any fetch — `invalid-arguments` with `requires: "updater.pubkey"`, naming both keys — and a startup warning logs the same thing. An app that really wants a digest alone sets `updater.allowUnsigned: true`; there is no third state where neither is set and updates still work.
+
+```ts
+updater: { endpoint: "…", allowUnsigned: true }, // digest-only, the named opt-in
+```
+
+A test or a private transport passes its own adapter: `createUpdaterPlugin(adapter, options)`. `updater.config` answers what the app pinned — `{ endpoint, pubkey, autoCheck, allowFileUrl }` — so a page can tell which of the refusals below would apply before it calls anything.
 
 ## check
 

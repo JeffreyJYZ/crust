@@ -12,8 +12,8 @@
  * the check: the lexer hides both and splits on real statement boundaries.
  */
 
-import { isFailure, sqlFailure, type Sql } from "./database-args.ts";
-import { ensureDatabaseFile, type DatabasePathOptions } from "./database-name.ts";
+import { isFailure, type Sql, sqlFailure } from "./database-args.ts";
+import { type DatabasePathOptions, ensureDatabaseFile } from "./database-name.ts";
 import type { SqlFailure } from "./database-types.ts";
 
 interface Token {
@@ -133,6 +133,31 @@ async function safeAttach(
 }
 
 /**
+ * A statement SQLite reports as read-only that still rewrites the database file. `REINDEX` carries
+ * `sqlite3_stmt_readonly` = 1 and executes from `query`/`get`, so the engine's bit is not the whole
+ * boundary: it is the *row* boundary, and a file-level effect passes it. Refused here so the read
+ * commands cannot change a byte of the file, which is what "read-only" promises a page.
+ */
+export function fileEffect(sql: string): SqlFailure | undefined {
+	for (const statement of splitStatements(sql)) {
+		if (keyword(leading(statement), "REINDEX")) {
+			return refuse("REINDEX");
+		}
+	}
+	return undefined;
+}
+
+/** One statement per `;`, past comments and quoted text: the unit every check here works on. */
+function splitStatements(sql: string): Token[][] {
+	const statements: Token[][] = [[]];
+	for (const token of lex(sql)) {
+		if (token.kind === "punct" && token.text === ";") statements.push([]);
+		else statements[statements.length - 1]!.push(token);
+	}
+	return statements;
+}
+
+/**
  * Check and, for a legitimate attach, rewrite one statement batch. Returns the statement and its
  * bound values, or the typed refusal a page branches on.
  */
@@ -141,11 +166,7 @@ export async function guardSql(
 	options: DatabasePathOptions,
 	readonly: boolean,
 ): Promise<Sql | SqlFailure> {
-	const statements: Token[][] = [[]];
-	for (const token of lex(read.sql)) {
-		if (token.kind === "punct" && token.text === ";") statements.push([]);
-		else statements[statements.length - 1]!.push(token);
-	}
+	const statements = splitStatements(read.sql);
 	for (const statement of statements) {
 		const first = leading(statement);
 		if (keyword(first, "ATTACH")) {

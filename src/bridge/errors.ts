@@ -12,6 +12,7 @@ export type CrustErrorCode =
 	| "bad-request"
 	| "handler-error"
 	| "too-large"
+	| "too-many-requests"
 	| "outside-scope"
 	| "forbidden"
 	| "not-implemented";
@@ -26,6 +27,7 @@ const STATUS: Record<CrustErrorCode, number> = {
 	"bad-request": 400,
 	"handler-error": 500,
 	"too-large": 413,
+	"too-many-requests": 429,
 	"outside-scope": 403,
 	forbidden: 403,
 	"not-implemented": 501,

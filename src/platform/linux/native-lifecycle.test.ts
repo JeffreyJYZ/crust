@@ -8,7 +8,27 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SHIM_PARTS } from "./shim-source.ts";
 
-const [prelude, webview, , viewState, windowPart, , host, , , , , , , , , , , snapshot] = SHIM_PARTS;
+const [
+	prelude,
+	webview,
+	,
+	viewState,
+	windowPart,
+	,
+	host,
+	,
+	,
+	,
+	,
+	,
+	,
+	,
+	,
+	,
+	,
+	snapshot,
+	snapshotRead,
+] = SHIM_PARTS;
 void prelude;
 
 describe("a late snapshot cannot answer a later capture", () => {
@@ -17,8 +37,9 @@ describe("a late snapshot cannot answer a later capture", () => {
 			"shim_snapshot_start(web, 0, 0, 0, shim_snapshot_done, (void *)shot_current)",
 		);
 		expect(snapshot).toContain("if (gen != shot_current) return;");
-		expect(snapshot).toContain("unsigned long shim_snapshot_generation(void)");
-		expect(snapshot).toContain("unsigned long shim_snapshot_result_generation(void)");
+		// The generation reads are the same unit's second part, split for the line cap.
+		expect(snapshotRead).toContain("unsigned long shim_snapshot_generation(void)");
+		expect(snapshotRead).toContain("unsigned long shim_snapshot_result_generation(void)");
 		const ffi = readFileSync(join(import.meta.dir, "shim-symbols.ts"), "utf8");
 		expect(ffi).toContain("shim_snapshot_generation: { args: [], returns: I64 }");
 		expect(ffi).toContain("shim_snapshot_result_generation: { args: [], returns: I64 }");

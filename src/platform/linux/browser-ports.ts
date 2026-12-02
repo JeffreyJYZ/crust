@@ -24,6 +24,8 @@ export interface LinuxBrowserPorts {
 	shim(): LinuxShim;
 	owner(label?: string): BrowserOwner | undefined;
 	windowOpen(label: string): boolean;
+	/** Whether that exact `GtkWindow *` instance is still live. */
+	instanceOpen?(win: bigint): boolean;
 	newView(): bigint;
 	place(box: bigint, web: bigint, bounds: BrowserBounds): boolean;
 	load(web: bigint, url: string): boolean;
@@ -96,6 +98,13 @@ export function realPorts(): LinuxBrowserPorts {
 		},
 		windowOpen: (label) =>
 			activeLinuxPlatform()?.platform.windowLabels().includes(label) ?? false,
+		instanceOpen: (win) => {
+			const platform = activeLinuxPlatform()?.platform;
+			if (platform === undefined) return false;
+			return platform
+				.windowLabels()
+				.some((label) => platform.nativeWindow(label)?.win === win);
+		},
 		newView: () => BigInt(Number(symbols().shim_webview_new() ?? 0)),
 		place: (box, web, bounds) => {
 			const [x, y, width, height] = points(bounds);

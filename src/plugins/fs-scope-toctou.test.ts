@@ -87,7 +87,9 @@ describe("fs operates on the path the scope approved", () => {
 			await original.writeFile(join(base, "kept.txt"), "kept", "utf8");
 			const plugin = createFsPlugin({ allow: [base], root: base });
 			expect(
-				await call<string>(plugin, "readTextFile", { path: join(base, "kept.txt") }),
+				await call<string>(plugin, "readTextFile", {
+					path: join(base, "kept.txt"),
+				}),
 			).toBe("kept");
 		} finally {
 			await original.rm(base, { recursive: true, force: true });

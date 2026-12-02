@@ -17,7 +17,10 @@ import {
 } from "@/plugins/network.ts";
 
 /** An adapter that keeps the handler, so a test can ask it what WebKit would. */
-function fakeNetwork(): { adapter: NetworkAdapter; decide: (url: string) => NetworkDecision } {
+function fakeNetwork(): {
+	adapter: NetworkAdapter;
+	decide: (url: string) => NetworkDecision;
+} {
 	let decide: ((url: string) => NetworkDecision) | undefined;
 	const adapter: NetworkAdapter = {
 		install(scheme: string, handler: (url: string) => NetworkDecision): NetworkInstall {
@@ -45,16 +48,30 @@ describe("network case folding", () => {
 	});
 
 	test("/ETC/HOSTS matches a /etc/hosts rule on darwin and not on linux", () => {
-		expect(patternMatches("/etc/hosts", "/ETC/HOSTS", { caseInsensitive: true })).toBe(true);
-		expect(patternMatches("/etc/hosts", "/ETC/HOSTS", { caseInsensitive: false })).toBe(false);
-		expect(patternMatches("/etc/hosts", "/etc/hosts", { caseInsensitive: false })).toBe(true);
+		expect(
+			patternMatches("/etc/hosts", "/ETC/HOSTS", {
+				caseInsensitive: true,
+			}),
+		).toBe(true);
+		expect(
+			patternMatches("/etc/hosts", "/ETC/HOSTS", {
+				caseInsensitive: false,
+			}),
+		).toBe(false);
+		expect(
+			patternMatches("/etc/hosts", "/etc/hosts", {
+				caseInsensitive: false,
+			}),
+		).toBe(true);
 	});
 
 	test("an upper-cased host cannot slip a block rule through the plugin", async () => {
 		const { adapter, decide } = fakeNetwork();
 		const plugin = createNetworkPlugin(adapter, { caseInsensitive: true });
 		await plugin.commands.setRules(
-			{ rules: [{ pattern: "crust-net://app/etc/hosts", action: "block" }] },
+			{
+				rules: [{ pattern: "crust-net://app/etc/hosts", action: "block" }],
+			},
 			ctx,
 		);
 		expect(decide("crust-net://app/ETC/HOSTS").action).toBe("block");
@@ -62,9 +79,13 @@ describe("network case folding", () => {
 		expect(decide("crust-net://app/other").action).toBe("allow");
 
 		const strict = fakeNetwork();
-		const exact = createNetworkPlugin(strict.adapter, { caseInsensitive: false });
+		const exact = createNetworkPlugin(strict.adapter, {
+			caseInsensitive: false,
+		});
 		await exact.commands.setRules(
-			{ rules: [{ pattern: "crust-net://app/etc/hosts", action: "block" }] },
+			{
+				rules: [{ pattern: "crust-net://app/etc/hosts", action: "block" }],
+			},
 			ctx,
 		);
 		expect(strict.decide("crust-net://app/etc/hosts").action).toBe("block");

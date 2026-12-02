@@ -5,8 +5,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { Collector } from "@/perf/collector";
-import { createPerfCommands, createPerfPlugin, PERF_REQUIRES } from "./perf.ts";
 import { isNotImplemented } from "./define";
+import { createPerfCommands, createPerfPlugin, PERF_REQUIRES } from "./perf.ts";
 
 type Commands = ReturnType<typeof createPerfCommands>;
 
@@ -43,7 +43,9 @@ describe("perf commands", () => {
 				stdout: false,
 			});
 			expect(collector.enabled).toBe(true);
-			expect(call(commands, "overlay", { enabled: false })).toEqual({ enabled: false });
+			expect(call(commands, "overlay", { enabled: false })).toEqual({
+				enabled: false,
+			});
 			expect(collector.enabled).toBe(false);
 			const sample = call(commands, "sample") as {
 				at: number;
@@ -53,7 +55,14 @@ describe("perf commands", () => {
 			expect(sample.at).toBe(1000);
 			expect(sample.invoke).toEqual({});
 			expect(sample.frame).toBeNull();
-			const frame = { framesDrawn: 56, fps: 56, p50: 17, p95: 26, worst: 40, longTasks: 0 };
+			const frame = {
+				framesDrawn: 56,
+				fps: 56,
+				p50: 17,
+				p95: 26,
+				worst: 40,
+				longTasks: 0,
+			};
 			expect(call(commands, "frameReport", frame)).toEqual({ ok: true });
 			expect((call(commands, "sample") as { frame: unknown }).frame).toEqual(frame);
 			expect(call(commands, "reset")).toEqual({ ok: true });

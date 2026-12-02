@@ -6,12 +6,12 @@
  * from the bridge's per-call authority — never the process seed, which could mint any label.
  */
 import { expect, test } from "bun:test";
+import { start, stopAll, testPlugin } from "@/bridge/server/fixtures.ts";
 import type { WindowCreateAuthority } from "@/bridge/server/window-create-policy.ts";
 import { setBridgeToken } from "@/bridge/window-identity.ts";
-import { start, stopAll, testPlugin } from "@/bridge/server/fixtures.ts";
 import type { PluginContext } from "./define.ts";
-import { fakeAdapter } from "./window-fake.ts";
 import { createWindowPlugin } from "./window.ts";
+import { fakeAdapter } from "./window-fake.ts";
 
 const ORIGIN = "http://127.0.0.1:4123";
 
@@ -19,7 +19,11 @@ const ORIGIN = "http://127.0.0.1:4123";
 function ctx(token = "tok-1"): PluginContext & { windowCreate: WindowCreateAuthority } {
 	return {
 		emit: () => {},
-		windowCreate: { authority: "main", refusal: () => undefined, mint: () => token },
+		windowCreate: {
+			authority: "main",
+			refusal: () => undefined,
+			mint: () => token,
+		},
 	};
 }
 
@@ -180,6 +184,9 @@ test("an encoded stale token cannot shadow the issued token on a bridge-owned UR
 test("with no authority context the URL carries the label but no credential", () => {
 	setBridgeToken(undefined);
 	const adapter = fakeAdapter([]);
-	createWindowPlugin(adapter).commands.create({ label: "w", url: "/settings" });
+	createWindowPlugin(adapter).commands.create({
+		label: "w",
+		url: "/settings",
+	});
 	expect(adapter.calls).toEqual(["create:w:-x-:-:/settings?window=w"]);
 });

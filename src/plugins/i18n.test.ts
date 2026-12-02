@@ -6,13 +6,17 @@
 
 import { describe, expect, test } from "bun:test";
 import { CrustError } from "@/bridge/errors";
-import { adapter, call, CATALOGUE } from "@/plugins/i18n-fixture";
 import { createI18nPlugin } from "@/plugins/i18n";
+import { adapter, CATALOGUE, call } from "@/plugins/i18n-fixture";
 
 describe("i18n.locale", () => {
 	test("reports the language the adapter read", () => {
 		const plugin = createI18nPlugin({ messages: CATALOGUE, adapter });
-		expect(call(plugin, "locale")).toEqual({ ok: true, locale: "en-GB", dir: "ltr" });
+		expect(call(plugin, "locale")).toEqual({
+			ok: true,
+			locale: "en-GB",
+			dir: "ltr",
+		});
 	});
 
 	test("a setLocale choice outranks the system's language", () => {
@@ -22,12 +26,20 @@ describe("i18n.locale", () => {
 			locale: "fr",
 			dir: "ltr",
 		});
-		expect(call(plugin, "locale")).toEqual({ ok: true, locale: "fr", dir: "ltr" });
+		expect(call(plugin, "locale")).toEqual({
+			ok: true,
+			locale: "fr",
+			dir: "ltr",
+		});
 	});
 
 	test("a plugin with neither an adapter nor a catalogue is not-implemented, naming NSLocale", () => {
 		const result = call(createI18nPlugin(), "locale");
-		expect(result).toMatchObject({ ok: false, code: "not-implemented", requires: "NSLocale" });
+		expect(result).toMatchObject({
+			ok: false,
+			code: "not-implemented",
+			requires: "NSLocale",
+		});
 	});
 
 	test("an empty locale is bad-request", () => {

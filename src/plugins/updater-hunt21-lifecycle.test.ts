@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import type { DownloadResult, InstallFailure, UpdaterFailure } from "@/plugins/updater";
+import { UpdaterAdapterError } from "@/plugins/updater-args";
 import {
 	bundle,
 	delivering,
@@ -16,7 +17,7 @@ import {
 	scratch,
 	UPDATE_URL,
 } from "@/plugins/updater-fake";
-import { UpdaterAdapterError } from "@/plugins/updater-args";
+import { cleanupAllReceipts, MAX_OUTSTANDING_DOWNLOADS } from "@/plugins/updater-receipt";
 
 const MARKER = join("Contents", "marker.txt");
 
@@ -77,7 +78,10 @@ describe("install reports the launch and the rollback honestly", () => {
 				url: UPDATE_URL,
 				sha256: await digestOf(source),
 			})) as DownloadResult;
-			const result = (await commands.install({ path: file.path, appPath })) as InstallFailure;
+			const result = (await commands.install({
+				path: file.path,
+				appPath,
+			})) as InstallFailure;
 			expect(result.code).toBe("rollback-failed");
 			expect(result.parkedAt).toBe(`${appPath}.old`);
 		} finally {
@@ -124,7 +128,68 @@ describe("updater temp directories do not outlive their use", () => {
 			expect(await commands.install({ path: file.path, appPath })).toMatchObject({
 				ok: true,
 			});
-			await expect(stat(downloadDir)).rejects.toMatchObject({ code: "ENOENT" });
+			await expect(stat(downloadDir)).rejects.toMatchObject({
+				code: "ENOENT",
+			});
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	test("finding 23: the oldest unconsumed download is evicted when the cap is passed", async () => {
+		const dir = await scratch();
+		try {
+			const source = await bundle(dir, "Notes-new.app", "new");
+			const made: string[] = [];
+			const adapter = delivering(source, {
+				makeTempDir: async () => {
+					const path = await mkdtemp(join(tmpdir(), "crust-cap-"));
+					made.push(path);
+					return path;
+				},
+			});
+			const commands = plugin(adapter, {});
+			const sha256 = await digestOf(source);
+			for (let at = 0; at <= MAX_OUTSTANDING_DOWNLOADS; at += 1) {
+				expect(
+					(await commands.download({
+						url: UPDATE_URL,
+						sha256,
+					})) as DownloadResult,
+				).toMatchObject({
+					ok: true,
+				});
+			}
+			expect(made.length).toBe(MAX_OUTSTANDING_DOWNLOADS + 1);
+			await expect(stat(made[0] ?? "")).rejects.toMatchObject({
+				code: "ENOENT",
+			});
+			expect(await stat(made[made.length - 1] ?? "")).toBeDefined();
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	test("finding 23: shutdown cleanup discards an abandoned download's directory", async () => {
+		const dir = await scratch();
+		try {
+			const source = await bundle(dir, "Notes-new.app", "new");
+			let made = "";
+			const adapter = delivering(source, {
+				makeTempDir: async () => {
+					made = await mkdtemp(join(tmpdir(), "crust-shutdown-"));
+					return made;
+				},
+			});
+			const commands = plugin(adapter, {});
+			await commands.download({
+				url: UPDATE_URL,
+				sha256: await digestOf(source),
+			});
+			expect(await stat(made)).toBeDefined();
+			// This is the same function the process's beforeExit hook calls for every instance.
+			await cleanupAllReceipts();
+			await expect(stat(made)).rejects.toMatchObject({ code: "ENOENT" });
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}

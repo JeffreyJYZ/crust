@@ -39,6 +39,10 @@ export interface DownloadsUnit {
 		dl_answer: (bytes: number, length: number) => void;
 		dl_text_copy: () => string | null;
 		dl_last_token_get: () => number | bigint;
+		/** Teardown: return every reserved slot and start block. */
+		dl_drain_blocks: () => number;
+		/** How many slots a start is holding. */
+		dl_pending: () => number;
 	};
 }
 
@@ -64,6 +68,8 @@ function compile(): DownloadsUnit {
 			dl_answer: { args: [P, I64], returns: V },
 			dl_text_copy: { args: [], returns: CS },
 			dl_last_token_get: { args: [], returns: I64 },
+			dl_drain_blocks: { args: [], returns: I32 },
+			dl_pending: { args: [], returns: I32 },
 		},
 	}) as unknown as DownloadsUnit;
 }
@@ -73,4 +79,14 @@ let unitOnce: DownloadsUnit | undefined;
 /** Compile at most once per process; `cc()` costs 3–30 ms. */
 export function downloadsUnit(): DownloadsUnit {
 	return (unitOnce ??= compile());
+}
+
+/**
+ * Return every reserved download slot and start block, for a quit or a window close that stopped the
+ * pump before the completion could arrive. 1 when the unit was never loaded, which is also "nothing
+ * outstanding".
+ */
+export function drainDownloadBlocks(): boolean {
+	if (unitOnce === undefined) return true;
+	return Number(unitOnce.symbols.dl_drain_blocks() ?? 1) === 1;
 }

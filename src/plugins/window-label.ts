@@ -18,7 +18,7 @@
  * that names the window, which is why the page's own search string is the honest route.
  */
 
-import { notImplemented, type NotImplemented } from "./define";
+import { type NotImplemented, notImplemented } from "./define";
 
 /** What a request has to carry for this command to answer. */
 export const WINDOW_LABEL_REQUIRES = "the calling page's window identity on the invoke request";

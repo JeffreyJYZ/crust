@@ -25,7 +25,9 @@ describe("fs.readBinary", () => {
 		try {
 			const file = join(dir, "pic.bin");
 			await writeFile(file, BYTES);
-			const got = await call<Uint8Array>(createFsPlugin(), "readBinary", { path: file });
+			const got = await call<Uint8Array>(createFsPlugin(), "readBinary", {
+				path: file,
+			});
 			expect(got).toBeInstanceOf(Uint8Array);
 			expect(Array.from(got)).toEqual(Array.from(BYTES));
 		} finally {
@@ -37,7 +39,9 @@ describe("fs.readBinary", () => {
 		const dir = await scratch();
 		try {
 			await expect(
-				call(createFsPlugin(), "readBinary", { path: join(dir, "gone.bin") }),
+				call(createFsPlugin(), "readBinary", {
+					path: join(dir, "gone.bin"),
+				}),
 			).rejects.toMatchObject({ code: "not-found" });
 		} finally {
 			await rm(dir, { recursive: true, force: true });
@@ -71,8 +75,13 @@ describe("fs.writeBinary", () => {
 		const dir = await scratch();
 		try {
 			const file = join(dir, "tagged.bin");
-			const tagged = { __crustBytes: Buffer.from(BYTES).toString("base64") };
-			await call(createFsPlugin(), "writeBinary", { path: file, bytes: tagged });
+			const tagged = {
+				__crustBytes: Buffer.from(BYTES).toString("base64"),
+			};
+			await call(createFsPlugin(), "writeBinary", {
+				path: file,
+				bytes: tagged,
+			});
 			expect(
 				Array.from(
 					await Bun.file(file)
@@ -91,7 +100,10 @@ describe("fs.writeBinary", () => {
 			const file = join(dir, "no.bin");
 			const plugin = createFsPlugin();
 			await expect(
-				call(plugin, "writeBinary", { path: file, bytes: { __crustBytes: "!!!!" } }),
+				call(plugin, "writeBinary", {
+					path: file,
+					bytes: { __crustBytes: "!!!!" },
+				}),
 			).rejects.toMatchObject({ code: "bad-request" });
 			await expect(
 				call(plugin, "writeBinary", { path: file, bytes: "not bytes" }),
@@ -138,10 +150,15 @@ describe("fs binary + mkdir share the one scope rule", () => {
 			const plugin = createFsPlugin({ allow: [inside], root });
 
 			await expect(
-				call(plugin, "readBinary", { path: join(outside, "secret.bin") }),
+				call(plugin, "readBinary", {
+					path: join(outside, "secret.bin"),
+				}),
 			).rejects.toMatchObject({ code: "outside-scope" });
 			await expect(
-				call(plugin, "writeBinary", { path: join(outside, "new.bin"), bytes: BYTES }),
+				call(plugin, "writeBinary", {
+					path: join(outside, "new.bin"),
+					bytes: BYTES,
+				}),
 			).rejects.toMatchObject({ code: "outside-scope" });
 			await expect(
 				call(plugin, "mkdir", { path: join(outside, "newdir") }),

@@ -50,18 +50,49 @@ int shim_webview_put_bounds(shim_h hwnd, double w, double h) {
 int shim_webview_bind(shim_h hwnd) {
 	void *ctrl = shim_controller_handle();
 	void *web = 0;
+	void *oldCtrl;
+	void *oldWeb;
 	int handle;
 	int hr;
+	int reserved;
 	if (!hwnd || !ctrl) return 0;
 	handle = shim_surface_index(hwnd);
+	reserved = 0;
 	if (handle < 0) {
 		handle = shim_surface_reserve(hwnd);
 		if (handle < 0) return 0;
+		reserved = 1;
 	}
-	if (!shim_surface_set_ctrl(handle, ctrl)) return 0;
+	// The surface owns one reference to each object it stores. Both fields are cleared BEFORE either
+	// old object is released, so no window exists in which the slot names an object whose reference
+	// already went: that gap was the use-after-free N1 and C1 both describe, and clearing only `ctrl`
+	// left `web` dangling. The handler's own reference is released separately.
+	oldCtrl = shim_surface_ctrl(handle);
+	oldWeb = shim_surface_web(handle);
+	shim_surface_set_ctrl(handle, 0);
+	shim_surface_set_web(handle, 0);
+	if (oldCtrl) wv2_release(oldCtrl);
+	if (oldWeb) wv2_release(oldWeb);
+	// Take the surface's reference before the store, so a refused store has something to give back.
+	wv2_addref(ctrl);
+	if (!shim_surface_set_ctrl(handle, ctrl)) {
+		wv2_release(ctrl);
+		if (reserved) shim_surface_release(handle);
+		return 0;
+	}
 	hr = wv2_controller_webview(ctrl, &web);
 	shim_surface_set_hr(handle, SHIM_SURFACE_WEBVIEW, hr);
-	if (hr < 0 || !web) return 0;
+	if (hr < 0 || !web) {
+		// The slot was cleared before the store, so dropping this reference is the only thing left to
+		// do: a later close or a reused slot finds nothing and cannot release it a second time. A slot
+		// this attempt reserved is given back — `shim_surface_live()` counts `used`, and eight failed
+		// creates would otherwise leave eight live-looking surfaces holding nothing (H2/H6).
+		shim_surface_set_ctrl(handle, 0);
+		wv2_release(ctrl);
+		if (reserved) shim_surface_release(handle);
+		return 0;
+	}
+	wv2_addref(web);
 	shim_surface_set_web(handle, web);
 	// `get_IsVisible` starts FALSE and a controller that is never made visible renders nothing, so this
 	// is on the *product* path — every sample calls it between creating the controller and `put_Bounds`.
@@ -123,8 +154,14 @@ int shim_webview_new(shim_h hwnd, const char *url, const char *userData) {
 void shim_webview_close(shim_h hwnd) {
 	int handle = shim_surface_index(hwnd);
 	void *ctrl;
+	void *web;
 	if (handle < 0) return;
 	ctrl = shim_surface_ctrl(handle);
-	if (ctrl) wv2_controller_close(ctrl);
+	web = shim_surface_web(handle);
+	if (ctrl) {
+		wv2_controller_close(ctrl);
+		wv2_release(ctrl);
+	}
+	if (web) wv2_release(web);
 	shim_surface_release(handle);
 }

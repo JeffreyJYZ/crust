@@ -69,6 +69,9 @@ static shim_wchar g_dlg_title[SHIM_DIALOG_TITLE_MAX];
 // UTF-8 answers, so no UTF-16 pointer ever crosses bun:ffi.
 static char g_dlg_paths[SHIM_DIALOG_MAX][SHIM_DIALOG_PATH];
 static int g_dlg_count;
+// Set when a member of a multi-select could not be returned whole: a partial answer must never be
+// reported as a complete pick, so `shim_dialog_count` answers -1 instead of a survivor count.
+static int g_dlg_truncated;
 static unsigned int g_dlg_error;
 
 static int (*GetOpenFileNameW)(shim_openfilename *);
@@ -119,6 +122,7 @@ void shim_dialog_reset(void) {
 	int i;
 	g_dlg_count = 0;
 	g_dlg_error = 0;
+	g_dlg_truncated = 0;
 	// Zero the whole name buffer, not just its first unit. `shim_dialog_split` decides single vs
 	// multi-select by the double NUL after the returned path; comdlg32 writes the new path and its
 	// NUL but leaves the tail of a longer previous pick intact, which used to make a short second

@@ -4,9 +4,9 @@
  * real adapter can never enter.
  */
 import { describe, expect, test } from "bun:test";
-import { notImplemented } from "@/plugins/define.ts";
-import { pageCommands, type PageGuards } from "@/plugins/accessibility-page.ts";
+import { type PageGuards, pageCommands } from "@/plugins/accessibility-page.ts";
 import type { AccessibilityAdapter } from "@/plugins/accessibility-types.ts";
+import { notImplemented } from "@/plugins/define.ts";
 
 const guards: PageGuards = {
 	missing: (command) => notImplemented(`no adapter for ${command}`, "AX"),
@@ -33,7 +33,10 @@ describe("accessibility.focus refusals", () => {
 
 	test("a native fault is handler-error, not a caller mistake", async () => {
 		const commands = pageCommands(adapter("the AX unit could not be compiled"), guards);
-		expect(await commands.focus(undefined)).toMatchObject({ ok: false, code: "handler-error" });
+		expect(await commands.focus(undefined)).toMatchObject({
+			ok: false,
+			code: "handler-error",
+		});
 	});
 
 	test("a moved focus still answers ok with the native reason", async () => {

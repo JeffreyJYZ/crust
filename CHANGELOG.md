@@ -4,6 +4,83 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.33] — 2026-12-02
+
+The wave-4 security batch: the verified findings from four rounds of external review across the bridge, the native shims, process spawning, storage and the platform adapters. Several change observable behaviour — each is marked **Breaking** — because a fix that closes a hole is a fix that refuses something that used to work.
+
+### Fixed
+
+- **A page can no longer aim another window's commands at a label it does not hold.** `window.close`, `setSize`, `focus` and every other targeted command checked only the capability, not the target, so a window holding `window:close` closed the admin window. The bridge now refuses a label that is not the caller's own with `forbidden` unless the caller holds `window:manage`; every command that names a window is covered, including `navigation.*`, `positioner.*` and `findinpage.*`. `create`, `list` and `label` are exempt, and an app with no `security.capabilities` table is unchanged.
+
+- **`shell-output`, `sidecar-stdout`, `sidecar-exit` and `download:*` reach only the window that caused them.** They were process-wide broadcasts — and downloads reported through whatever `ctx` the last command had cached — so a second window mirrored another window's output and received another window's download events. Each download now carries the context that started it.
+
+- **`database.query` and `database.get` can no longer write.** They were ordinary read commands, so `INSERT … RETURNING` and a writing CTE applied the change and answered rows. Both now check SQLite's own read-only bit on the prepared statement and refuse a writing one with `sql-error`; `REINDEX` is refused too, because SQLite reports it read-only while it rewrites the file. `exec` is unchanged.
+
+- **A database file is private and its path is the one that was checked.** A writable open created the file `0644`; it is now created `0600` and an existing loose file is tightened on open — including the `-wal`, `-shm` and `-journal` siblings a WAL database leaves beside it, which stayed readable at `0644` from an earlier build. A `readonly: true` open does not create or chmod. `ensureDatabaseFile` also returns the canonicalised path and SQLite opens that, so a symlink swapped between the containment check and the open can no longer redirect it; `ATTACH` gets the same path.
+
+- **`fs.remove` and `fs.rename` act on the entry, not the target it links to.** A symlink in scope was followed, so removing it deleted the file it pointed at — even with `recursive: true` — and a symlinked rename destination was written through instead of replaced. Both now `lstat` the final component, refuse a link whose target resolves outside the scope with `outside-scope`, and never use the link as a handle on that target. Removing or stat-ing a path that *is* a granted scope root still works, which the link rule had briefly refused.
+
+- **`updater.check` and `updater.download` cannot run unsigned by accident.** An app with an `updater` section and no `pubkey` accepted a URL plus a matching digest, so a compromised manifest server chose both halves. Both commands now refuse with `invalid-arguments` / `requires: "updater.pubkey"` unless `updater.allowUnsigned: true` is set, and a startup warning names the config when neither is present. **Breaking:** every digest-only updater must add that key.
+
+- **The update digest covers entry type, mode and link target.** It hashed file bytes only, so an artifact whose executable bit was cleared passed the check and failed to run. Directory digests now hash an `f`/`d`/`l` type tag, `mode & 0o7777`, the name and — for a link — its target; links are never followed. **Breaking:** a published directory digest is a different value than before.
+
+- **Update archives are bounded while they inflate, and link cycles are refused as a graph.** A small declared size let a deflate stream allocate past the cap; decoding is now bounded by the remaining budget. Symlink cycles were checked one link deep, so a mutual or branched loop reached extraction; the whole link graph is walked before extraction and before the digest.
+
+- **An abandoned update download is capped and cleaned up.** Receipts grew for the life of the process. At most 8 outstanding receipts are kept, the oldest is evicted with its temp dirs, a process-exit hook disposes the rest, and a crash-killed run's leftovers are swept at the next startup — only this plugin's own `crust-update-`/`crust-extract-` directories under the temp root, and only ones older than a day.
+
+- **Network rule sets are capped.** `network.setRules` accepted unbounded rules and bodies; more than 256 rules or 1 MiB of pattern/body/type text is now `bad-request` naming the limit, checked before the array is walked.
+
+- **Child processes no longer inherit the runtime's environment.** Shell, sidecar and PTY spawns passed a copy of `process.env`, so a child could print the bridge token or the dev handshake path for the page to read. All three now build an explicit environment — `PATH HOME TMPDIR TMP TEMP LANG LC_ALL SHELL USER SystemRoot` plus `envPassthrough` — and scrub the bridge token, dev handshake path and crash-guard token whatever the list says. **Breaking:** `SSH_AUTH_SOCK`, `GIT_*`, `DISPLAY`, `XDG_*`, proxy variables and `JAVA_HOME` no longer cross; name them in `shell.envPassthrough`, `pty.envPassthrough` or `sidecar.envPassthrough`.
+
+- **A spawn that a descendant outlives can no longer wedge the runtime.** `shell.kill` sent one `SIGTERM`, so a child ignoring it held its registry slot; kills now escalate to `SIGKILL`, POSIX children run in their own process group so the whole tree is signalled, and a process-exit listener reaps every live group. `shell.output()` and the sidecar readers now settle on a 750 ms quiet window once the direct child has exited, and the shell record carries `truncated` when an optional ceiling cut the stream short — there is no default ceiling, because a fixed one truncated an honest slow writer.
+
+- **A cancelled or settle-less download no longer leaks its destination name.** The macOS reservation was never released, so a later download could not reuse the suggested name; it is released on settle, failure and cancel. A failed delegate install no longer wedges the plugin, a native start is refused when all 32 slots are reserved instead of overwriting one, and settled rows are capped at 64 with cancelled partials deleted.
+
+- **A sidecar that symlinks out of the project is refused at validation and at build.** The resolved target is folded through `realpath` and checked against the real project root.
+
+- **A page-supplied env can no longer smuggle a Git launch variable.** `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR` and the `GIT_CONFIG_*` family are refused even when the host opted in with `env: true`.
+
+- **Dev asset requests cannot read through a symlink out of the root.** Both the configured root and the requested file are canonicalised before the containment check, so a symlinked leaf or ancestor answers `400` instead of serving the outside file.
+
+- **A stronghold entry is bound to its own id.** Entries were sealed without AAD, so two ciphertexts could be swapped and `get` returned another entry's secret. Each field is sealed with its entry id as AAD, `keys` verifies each name against its id, and an old vault is re-sealed in place on first `open` — the file version stays `1`, so an older build still reads the result. A swapped or copied ciphertext now answers `corrupt`.
+
+- **A relative `window.create` no longer uses a foreign window as its base.** The first tracked `http(s)` window was used regardless of origin, so a foreign page could receive the token the plugin appended. A base is accepted only on the bridge origin — or, with no token recorded, on loopback.
+
+- **A programmatic `window.close` revokes that window's document token.** A copied token stayed valid until the 256-mint eviction or bridge stop; the `window.close` command now answers `401` on it immediately, and the process seed survives. A human closing the window from its title bar does not yet revoke it — that path has no command to hook.
+
+- **A navigation or browser surface cannot be hijacked by a label a page claims.** `navigation.reload`, `loadUrl`, `state` and the `positioner.*`/`findinpage.*` commands took a `label` with no check, and `navigation` reattaches the target window's document credential and reads it back through the native URL rather than the scrubbed DOM one — so a page could obtain another window's invoke authority and event stream. Every command that names a window now goes through one table, `browser.*` and `preview.show` take their owner from the credential only (never the page-supplied hint or a fallback), a foreign label answers `not-found`, a new document in one webview replaces the old listener instead of both delivering, and surfaces are released on window close rather than on the next `browser.*` command.
+
+- **An ordinary invoke with a binary argument takes the binary route.** A `Uint8Array` argument was serialised to numeric keys, so `clipboard.writeImage` answering `bad-request`. It now POSTs the bytes directly, and nested `Uint8Array` results — including SQLite BLOBs in `rows[n]` — arrive as bytes rather than numeric-key objects. Cyclic results become `null`, with walks bounded at depth 32 and 20 000 values.
+
+- **A native arm that fails part-way no longer leaves crust's handlers installed.** Crash dispositions are saved at arm time, restored on disarm and rolled back when a later `sigaction` is refused, so a third-party handler present before arm survives.
+
+- **A stalled request body no longer holds an admission slot forever.** `readCappedBody` awaited each chunk with no deadline, and the SSE route sets no idle timeout, so a client that sent headers and stopped kept one of the 32 per-token slots for the life of the process; 32 such requests denied a token and 48 denied the bridge. Each chunk read now races a 10 s idle deadline and the reader is cancelled on a stall, so the slot is released and the call answers `bad-request` rather than hanging. A genuinely slow chunked upload is unaffected.
+
+- **An ownerless private event is dropped rather than broadcast.** `scopedEmit` passed an undefined authority straight through, and an undefined label means "no filter" — so a `shell-output` or `download:*` with no owning window reached every window. There is no correct recipient for a private payload with no owner, so the event now goes to nobody; app-wide events are untouched.
+
+- **Superseded capture and find renders can no longer answer a later request.** Four operations shared a ring buffer of ids, so a fifth supersession overwrote an older block's id and a late WebKit completion settled the wrong promise. Each operation now owns its block with the id captured inside it.
+
+- **Owner and reference leaks across the native shims.** Cocoa strings in opener, clipboard, dock, panels, preview, browser load and navigation are released; each notification post gets its own completion entry so a late callback cannot change a later status; a failed browser UI delegate class is disposed; WebView2 completion handlers are isolated per attempt with COM references released on close; a refused Windows preview `SetRect` is reported instead of claiming success; and a dialog path over 1024 UTF-16 units / 1023 bytes is refused rather than returned truncated.
+
+- **macOS window and surface creation are exception-safe.** A window whose raise, content-world install or load threw was left retained and untracked; it is now closed and released with the original error rethrown. A failed surface build tears down whatever it allocated instead of leaking it, and a window whose capture delegate could not be installed now fails to open rather than opening with no deny delegate.
+
+- **Two Linux picks no longer replace each other.** A second chooser destroyed the first and reset the shared status; the native start now refuses with a named error, adapter callers queue with a 120 s bound, each released chooser is unreferenced, and a `keychain:set` of 64 KiB or more is refused instead of stored unreadably. A failed libnotify/GTK symbol load no longer latches permanently.
+
+- **The Windows keychain target no longer collides when a name holds a backslash.** Components are escaped before joining; an existing credential whose name has none keeps its exact old target.
+
+### Changed
+
+- **`crust package --format` accepts only the host's own format.** `--format appimage` on macOS is a usage error naming what the host can build, instead of producing an artefact whose payload cannot exec. No flag means the host's format: `dmg`, `appimage` or `nsis`. The flag is no longer meaningfully repeatable. **Breaking** for anyone cross-building, and the formats guide said it worked.
+- **Persisted `fs` scope grants live in the app's own state root.** `scope.json` moved from the shared `…/crust/` to `…/<app.id>/`, and i18n and preview read the same instance. The old shared file is **not** copied across: it is a list of paths with no app attribution, so carrying it would give every app every other app's grants. Instead the first read writes one warning, `fs.scope-legacy-abandoned`, naming both paths and the count, and a grant that is still needed must be re-granted through `fs.scope`. **Breaking** for an app that relied on a grant a user had accepted before the move.
+- **Admission control is new.** An invoke over 32 in flight on one token, or 48 bridge-wide, waits 40 ms for a slot and then answers `429 too-many-requests`, before the body is buffered. A burst of 20 is unaffected; a 50-file batch must serialise or retry. There is no `Retry-After`.
+- **`sidecar-stdout` gains `stream`, and sidecar output is line-bounded.** The event name and `text` are unchanged; output arrives as whole lines through the same 500-line ring `shell` uses, and `spawn` now runs in the declared binary's directory.
+- **`ctx.owner` is the credential-bound window label**, alongside the unchanged page-supplied `ctx.window` hint. Plugins that make ownership decisions should read `owner`.
+- **New config keys:** `updater.allowUnsigned`, `shell.envPassthrough`, `pty.envPassthrough` and `sidecar.envPassthrough`, each validated and reported by the config reference.
+- **The updater refusal carries the line to add.** `check` and `download` now return a `fix` field alongside `requires` — for a keyless app, `updater: { allowUnsigned: true }` — and `check` still answers it in `error` rather than throwing. An app that cannot edit its own config at least shows its author the exact edit.
+- **A failed ad-hoc sign leaves no bundle behind.** `codesign` runs after the staged tree is renamed into place, so a refusal used to leave an unsigned or partly signed `.app` that looked built and that `crust package` would pack. The half-signed tree is now removed, so "a build that reports failure left nothing shippable" holds for signing as well as assembly.
+- **A launch warning names the open capability table.** An app with no `security.capabilities` allows every command to every window, so a page reaches `updater:*` whatever the updater section says. One warning (`security.capabilities-open`) is logged at startup naming the two edits; nothing is refused, so an app that predates capabilities keeps working.
+- **Docs:** the sidecar, shell, pty, downloads, network, files, database, updater, window and permissions guides, the config, config-rules, errors, CLI, parity and api-updater references, and `SKILL.md` now describe the behaviour above rather than the one it replaced.
+
 ## [0.2.32] — 2026-12-01
 
 ### Fixed

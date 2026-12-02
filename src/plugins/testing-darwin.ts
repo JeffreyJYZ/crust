@@ -17,14 +17,14 @@ import { materialiseNativeSource } from "@/native-source.ts";
 import { pumpProgressMs } from "@/platform/darwin/pump.ts";
 import type { WebviewFor } from "@/platform/darwin/webview-target";
 import { CrustError } from "../bridge/errors";
+import { createHoldMethods, defaultHoldSupport } from "./testing.ts";
+import source from "./testing-eval.c" with { type: "text" };
 import {
 	createEvalQueue,
 	createLabeledQueue,
 	EVAL_TIMEOUT_MS,
 	type EvalQueue,
 } from "./testing-eval-queue.ts";
-import source from "./testing-eval.c" with { type: "text" };
-import { createHoldMethods, defaultHoldSupport } from "./testing.ts";
 import type { TestingAdapter } from "./testing-types";
 
 const P = FFIType.ptr;
@@ -173,7 +173,9 @@ export function darwinTestingAdapter(
 				view = web(label);
 			} catch (error) {
 				if (error instanceof CrustError && error.code === "bad-request") {
-					throw Object.assign(new Error(error.message), { code: "unknown-window" });
+					throw Object.assign(new Error(error.message), {
+						code: "unknown-window",
+					});
 				}
 				throw error;
 			}

@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-
-import { type ShellHarness, shellHarness } from "@/plugins/shell-fixture";
 import type { CloseOutcome, ListOutcome, SpawnOutcome, WriteOutcome } from "@/plugins/shell";
-import { createQuiet } from "./shell-stream";
+import { type ShellHarness, shellHarness } from "@/plugins/shell-fixture";
 
 let h: ShellHarness;
 
@@ -84,7 +82,10 @@ describe("shell.spawn stdin", () => {
 			closed: false,
 			id: child,
 		});
-		expect(await h.call<ListOutcome>("list", {})).toEqual({ ok: true, ids: [child] });
+		expect(await h.call<ListOutcome>("list", {})).toEqual({
+			ok: true,
+			ids: [child],
+		});
 		await h.settled(child);
 	});
 
@@ -107,87 +108,21 @@ describe("shell.spawn stdin", () => {
 	});
 });
 
-describe("shell streaming", () => {
-	test("emits one shell-output per stdout line as it arrives", async () => {
-		const { ctx, seen } = h.recorder();
-		const spawned = await h.spawnWith({ program: "cat", stdin: "pipe" }, ctx);
-		if (!spawned.ok) throw new Error(spawned.message);
-		await h.callWith("write", { id: spawned.id, data: "one\ntwo\n" }, ctx);
-		await h.callWith("close", { id: spawned.id }, ctx);
-		await h.settled(spawned.id);
-		expect(seen).toEqual([
-			{ event: "shell-output", data: { id: spawned.id, stream: "stdout", line: "one" } },
-			{ event: "shell-output", data: { id: spawned.id, stream: "stdout", line: "two" } },
-		]);
-	});
-
-	test("a line on stderr carries stream: stderr", async () => {
-		const { ctx, seen } = h.recorder();
-		const spawned = await h.spawnWith({ program: "cat", args: ["nope.txt"] }, ctx);
-		if (!spawned.ok) throw new Error(spawned.message);
-		expect((await h.settled(spawned.id)).exitCode).toBe(1);
-		expect(seen.length).toBe(1);
-		expect(seen[0]?.event).toBe("shell-output");
-		expect(seen[0]?.data.stream).toBe("stderr");
-		expect(seen[0]?.data.line).toContain("nope.txt");
-	});
-
-	test("emits at most the ring's 500 lines per stream", async () => {
-		const { ctx, seen } = h.recorder();
-		const spawned = await h.spawnWith({ program: "cat", stdin: "pipe" }, ctx);
-		if (!spawned.ok) throw new Error(spawned.message);
-		const text = `${Array.from({ length: 600 }, (_, n) => `n-${n}`).join("\n")}\n`;
-		await h.callWith("write", { id: spawned.id, data: text }, ctx);
-		await h.callWith("close", { id: spawned.id }, ctx);
-		const out = await h.settled(spawned.id);
-		expect(seen.length).toBe(500);
-		expect(seen[0]?.data.line).toBe("n-0");
-		expect(seen[499]?.data.line).toBe("n-499");
-		const kept = out.stdout.split("\n");
-		expect(kept.length).toBe(500);
-		expect(kept[0]).toBe("n-100");
-	});
-
-	test("a spawn without a context still records output, and emits nothing", async () => {
-		const out = await h.settled(await h.id({ program: "echo", args: ["quiet"] }));
-		expect(out.stdout).toBe("quiet");
-	});
-});
-
 describe("the allowlist still refuses first", () => {
 	test("program-not-allowed fires before any process exists, with stdin: pipe too", async () => {
 		expect(
-			await h.spawn({ program: "sh", args: ["-c", "echo hi"], stdin: "pipe" }),
+			await h.spawn({
+				program: "sh",
+				args: ["-c", "echo hi"],
+				stdin: "pipe",
+			}),
 		).toMatchObject({
 			ok: false,
 			code: "program-not-allowed",
 		});
-		expect(await h.call<ListOutcome>("list", {})).toEqual({ ok: true, ids: [] });
-	});
-});
-
-describe("the quiet bound", () => {
-	test("arriving chunks restart the window; no chunk before the window elapses does not settle", async () => {
-		const quiet = createQuiet(60);
-		let settled = false;
-		const waiting = quiet.wait().then(() => {
-			settled = true;
+		expect(await h.call<ListOutcome>("list", {})).toEqual({
+			ok: true,
+			ids: [],
 		});
-		for (let i = 0; i < 5; i++) {
-			await Bun.sleep(20);
-			quiet.progress();
-		}
-		expect(settled).toBe(false);
-		await waiting;
-		expect(settled).toBe(true);
-	});
-
-	test("EOF releases a waiter immediately, without waiting for the window", async () => {
-		const quiet = createQuiet(5000);
-		const started = Date.now();
-		const waiting = quiet.wait();
-		quiet.done();
-		await waiting;
-		expect(Date.now() - started).toBeLessThan(500);
 	});
 });

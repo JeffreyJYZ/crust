@@ -2,7 +2,7 @@
  * The `crust:clipboard` contract: what a command answers, what the native half must provide, and the small pure builders both command modules return. Kept apart from the commands so a platform half imports the types without dragging the plugin's behaviour in.
  */
 
-import { notImplemented, type NotImplemented } from "./define";
+import { type NotImplemented, notImplemented } from "./define";
 
 /** What the native half reports about a write. Only `written` means it landed. */
 export type ClipboardWriteVerdict = "written" | "refused" | "missing";

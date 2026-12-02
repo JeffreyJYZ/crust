@@ -31,7 +31,10 @@ describe("dock commands with an adapter", () => {
 		const adapter: DockAdapter = {
 			setBadge: (label) => {
 				shown = label;
-				return { ok: true, reason: label.length === 0 ? "badge cleared" : "badge set" };
+				return {
+					ok: true,
+					reason: label.length === 0 ? "badge cleared" : "badge set",
+				};
 			},
 			badgeLabel: () => shown,
 			bounce: () => ({ ok: true, request: 1, reason: "bounced" }),
@@ -43,12 +46,18 @@ describe("dock commands with an adapter", () => {
 			label: "",
 			cleared: true,
 		});
-		expect(await plugin.commands.badgeLabel()).toEqual({ ok: true, label: "" });
+		expect(await plugin.commands.badgeLabel()).toEqual({
+			ok: true,
+			label: "",
+		});
 	});
 
 	test("badgeLabel relays what the tile shows", async () => {
 		const plugin = createDockPlugin(fake().adapter);
-		expect(await plugin.commands.badgeLabel()).toEqual({ ok: true, label: "3" });
+		expect(await plugin.commands.badgeLabel()).toEqual({
+			ok: true,
+			label: "3",
+		});
 	});
 
 	test("bounce maps critical to the request it asked for", async () => {
@@ -70,7 +79,10 @@ describe("dock commands with an adapter", () => {
 	test("progress relays a fraction and refuses one outside 0..1", async () => {
 		const { adapter, calls } = fake();
 		const plugin = createDockPlugin(adapter);
-		expect(await plugin.commands.progress({ value: 0.5 })).toEqual({ ok: true, value: 0.5 });
+		expect(await plugin.commands.progress({ value: 0.5 })).toEqual({
+			ok: true,
+			value: 0.5,
+		});
 		expect(calls).toEqual(["setProgress:0.5"]);
 		const error = await thrown(() => plugin.commands.progress({ value: 2 }));
 		expect(error).toBeInstanceOf(Error);
@@ -93,9 +105,14 @@ describe("dock refusals", () => {
 
 	test("a refused badge is a typed failure carrying the C reason", async () => {
 		const { adapter } = fake({
-			setBadge: () => ({ ok: false, reason: "NSApplication has no dock tile" }),
+			setBadge: () => ({
+				ok: false,
+				reason: "NSApplication has no dock tile",
+			}),
 		});
-		const answer = await createDockPlugin(adapter).commands.badge({ label: "3" });
+		const answer = await createDockPlugin(adapter).commands.badge({
+			label: "3",
+		});
 		expect(answer).toEqual({
 			ok: false,
 			code: "handler-error",
@@ -105,7 +122,10 @@ describe("dock refusals", () => {
 
 	test("a badgeLabel the native unit never read refuses instead of reporting no badge", async () => {
 		const adapter: DockAdapter = {
-			setBadge: () => ({ ok: false, reason: "the dock C unit did not compile" }),
+			setBadge: () => ({
+				ok: false,
+				reason: "the dock C unit did not compile",
+			}),
 			// What darwinDockAdapter returns when compiled() fails: an empty label that is
 			// indistinguishable from a cleared tile unless the plugin proves the tile is reachable.
 			badgeLabel: () => "",
@@ -122,11 +142,18 @@ describe("dock refusals", () => {
 
 	test("a progress bar that could not be installed names the selector it needed", async () => {
 		const { adapter } = fake({
-			setProgress: () => ({ ok: false, reason: "NSProgressIndicator is not reachable" }),
+			setProgress: () => ({
+				ok: false,
+				reason: "NSProgressIndicator is not reachable",
+			}),
 		});
-		const answer = await createDockPlugin(adapter).commands.progress({ value: 0.4 });
+		const answer = await createDockPlugin(adapter).commands.progress({
+			value: 0.4,
+		});
 		expect(isNotImplemented(answer)).toBe(true);
-		expect(answer).toMatchObject({ requires: "-[NSDockTile setContentView:]" });
+		expect(answer).toMatchObject({
+			requires: "-[NSDockTile setContentView:]",
+		});
 		expect((answer as { message: string }).message).toContain("NSProgressIndicator");
 	});
 });

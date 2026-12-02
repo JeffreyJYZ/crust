@@ -10,8 +10,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { URL_CHUNK } from "@/platform/darwin/network";
-import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 import { createNetworkPlugin, NETWORK_URL_LIMIT } from "@/plugins/network.ts";
+import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 
 /**
  * What `net_copy` does to a URL before `decide` sees it: the whole string when it fits

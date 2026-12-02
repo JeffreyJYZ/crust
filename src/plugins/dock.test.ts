@@ -15,7 +15,10 @@ describe("dock.c", () => {
 	test("compiles through cc(), links AppKit and exports exactly the declared symbols", () => {
 		const compiled = dockUnit();
 		expect(Number(compiled.symbols.crust_dock_abi())).toBe(1);
-		expect(dockUnitStatus()).toEqual({ available: true, reason: "compiled" });
+		expect(dockUnitStatus()).toEqual({
+			available: true,
+			reason: "compiled",
+		});
 		for (const name of DOCK_SYMBOL_NAMES) {
 			expect(typeof (compiled.symbols as unknown as Record<string, unknown>)[name]).toBe(
 				"function",

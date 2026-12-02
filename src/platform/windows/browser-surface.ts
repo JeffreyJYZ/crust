@@ -16,10 +16,11 @@ export function registerWindowsSurface<T>(
 	web: T,
 	owner: string,
 	release: () => void,
+	ownerInstance?: number,
 ): () => void {
 	if (input.onNavigate !== undefined)
 		decisions.set(input.label, firstLoadAware(input.url, input.onNavigate));
-	store.set({ label: input.label, web, owner, onPopup: input.onPopup });
+	store.set({ label: input.label, web, owner, ownerInstance, onPopup: input.onPopup });
 	return () => {
 		store.delete(input.label);
 		decisions.delete(input.label);

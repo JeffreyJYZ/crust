@@ -7,9 +7,10 @@
  * back out of its own `location.search`.
  */
 
-import { resolve, sep } from "node:path";
+import { resolve } from "node:path";
 import { bootstrapSource, type CrustConfig } from "../client";
 import { CrustError } from "../errors";
+import { canonical, contains } from "../../plugins/fs-scope-path.ts";
 import { RELOAD_ENV } from "./events.ts";
 import { defaultCsp, nonceSource, stampInlineScripts } from "./csp.ts";
 import { headersFor } from "./http.ts";
@@ -52,12 +53,13 @@ export async function assetBody(
 		}
 	}
 	if (options.root !== undefined && relative.length > 0) {
-		// Defence in depth: even with the separator fix, a candidate that resolves outside the
-		// root is refused rather than served. `resolve` normalises both sides and the trailing
-		// separator keeps `/root-evil` from matching a `/root` prefix.
-		const root = resolve(options.root);
-		const file = resolve(root, relative);
-		if (file !== root && !file.startsWith(`${root}${sep}`)) {
+		// Both sides are canonicalised: `Bun.file` follows symlinks, so a lexical prefix test
+		// passes for `public/link -> /outside/secret` and then serves the outside file. A link
+		// ancestor is resolved by `canonical` too, and a dangling link resolves through its target
+		// even when the leaf does not exist.
+		const root = await canonical(resolve(options.root));
+		const file = await canonical(resolve(root, relative));
+		if (!contains(root, file)) {
 			throw new CrustError("bad-request", `asset path escapes the root: ${pathname}`);
 		}
 		const candidate = Bun.file(file);

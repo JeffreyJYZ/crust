@@ -2,7 +2,7 @@
 
 Two more artefacts beside the disk image: an AppImage for Linux and an NSIS installer for Windows. Both are builders in `src/packaging/`, and both are honest about the one thing a person can install.
 
-**Run it:** `crust package --format appimage` or `--format nsis`, after `crust build`. `--format` is repeatable, defaults to `dmg`, and a machine without the packer prints the `requires` line and exits 1 rather than throwing, so the remaining formats still build. The macOS artefact is also [`crust build --dmg`](/docs/guides/package).
+**Run it:** `crust package` with no `--format`, after `crust build`. The default is the **host's own** format — `dmg` on macOS, `appimage` on Linux, `nsis` on Windows — and `--format` may name only that same format. `crust package --format appimage` on a macOS host is a **usage error**: the payload would be the local platform's binary and would fail to exec on the target, so the builder refuses it instead of shipping an artefact that only looks successful. Build each platform's installer on that platform. The macOS artefact is also [`crust build --dmg`](/docs/guides/package).
 
 An AppImage cannot be built without the icon, so its absence is a line rather than a crash:
 
@@ -10,7 +10,7 @@ An AppImage cannot be built without the icon, so its absence is a line rather th
 appimage  unavailable  app.icon is not set — it needs a 512×512 PNG
 ```
 
-That is exit 1, and the other formats asked for in the same call still build.
+That is exit 1, with the `requires` line naming what is missing rather than a throw.
 
 ## AppImage
 

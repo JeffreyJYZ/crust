@@ -4,8 +4,8 @@
 // 70_sheet_block.c do: plain memory { isa, flags, reserved, invoke, descriptor }, isa from
 // objc_getClass("__NSGlobalBlock__"), bit 28 set and bit 30 (BLOCK_HAS_SIGNATURE) deliberately
 // clear, because setting it without a real signature makes the runtime read past the struct.
-// One block per in-flight capture id lives in 125_snapshot_ids.c, so a completion can say which
-// render it finished — see that unit for why a single block cross-talks.
+// An immutable block per capture lives in 125_snapshot_ids.c, so a completion says which render it
+// finished even when five supersessions have happened — see that unit for why a shared slot cross-talks.
 //
 // The picture never leaves C either. The handler encodes it to PNG at once, keeps that NSData,
 // and reports the byte length, so the caller can ask again with an exact-size buffer exactly as
@@ -31,21 +31,43 @@ enum { SHOT_STARTED = 0, SHOT_UNAVAILABLE = 1, SHOT_NO_CONFIG = 2, SHOT_NO_BLOCK
 /** The block a capture's id owns, chosen in 125_snapshot_ids.c before the send. */
 static void *shot_block_for(int id);
 
+/** A block whose send never started is released here, because WebKit will never call it. */
+static void crust_shot_block_release(void *block);
+
 /** Flatness measured in 127_snapshot_flat.c from the bitmap rep this file encodes. */
 static int shot_bitmap_flat(shot_t rep);
 
 /** The JSCallback bun:ffi hands out: (id, 1) for a picture, (id, 0) for a refusal. */
 static int (*shot_sink)(int id, int ok) = 0;
 
-/** The last picture: a retained PNG NSData, its pixel size, and the scale measured from it. */
-static shot_t shot_png = 0;
-static long long shot_px_w = 0;
-static long long shot_px_h = 0;
-static double shot_scale = 1.0;
-/** 1 when the finished bitmap has one distinct colour. A platform fact, never a PNG decode. */
-static int shot_flat = 0;
-/** The webview's width in points when the snapshot was asked for, so scale is measured, not assumed. */
-static double shot_frame_w = 0;
+/**
+ * The per-capture picture slots and frame widths live in `snapshot_pictures.c`, joined after this
+ * part: one static picture let a late finish for A release capture B's unread bytes (O1). The struct
+ * is defined here because the reads that name its fields compile after the helper part.
+ */
+#define SHOT_PICTURES 8
+#define SHOT_FRAMES 8
+
+typedef struct shot_picture {
+	int id; /* 0 while the slot is free; the generation once a capture has written it */
+	shot_t png;
+	long long px_w;
+	long long px_h;
+	double scale;
+	int flat;
+} shot_picture;
+
+static shot_picture shot_pictures[SHOT_PICTURES];
+static struct {
+	int id;
+	double width;
+} shot_frames[SHOT_FRAMES];
+
+static shot_picture *shot_picture_for(int id);
+static shot_picture *shot_picture_take(int id);
+static void shot_picture_release(shot_picture *picture);
+static double shot_frame_get(int id);
+static void shot_frame_set(int id, double width);
 
 static int shot_has(shot_t obj, const char *name) {
 	if (!obj) return 0;
@@ -56,19 +78,6 @@ static int shot_has(shot_t obj, const char *name) {
 static long long shot_integer(shot_t obj, const char *name) {
 	if (!obj) return 0;
 	return ((long long (*)(void *, void *))objc_msgSend)(obj, sel_registerName(name));
-}
-
-// Drop the previous picture and its numbers, so a failed snapshot can never leave stale bytes
-// behind for a caller that reads after it.
-static void shot_clear(void) {
-	if (shot_png) {
-		((void (*)(void *, void *))objc_msgSend)(shot_png, sel_registerName("release"));
-		shot_png = 0;
-	}
-	shot_px_w = 0;
-	shot_px_h = 0;
-	shot_scale = 1.0;
-	shot_flat = 0;
 }
 
 // The webview's width in points, through `valueForKey:` so no struct crosses bun:ffi: NSView
@@ -88,7 +97,8 @@ static double shot_width_points(shot_t view) {
 
 // PNG bytes of one snapshot image, retained. Pixels come from the bitmap rep itself, so what the
 // caller reports as width and height is what the picture holds, never what the window should be.
-static shot_t shot_encode(shot_t image, long long *w, long long *h, int *flat) {
+// Not static: `snapshot_pictures.c`'s `shot_finish` is the caller, and it lives in the next part.
+shot_t shot_encode(shot_t image, long long *w, long long *h, int *flat) {
 	shot_t tiff;
 	shot_t rep_class;
 	shot_t rep;
@@ -114,29 +124,8 @@ static shot_t shot_encode(shot_t image, long long *w, long long *h, int *flat) {
 	return ((shot_t (*)(void *, void *))objc_msgSend)(png, sel_registerName("retain"));
 }
 
-// Runs on the main thread once WebKit has rendered one known id. The encode happens here, before
-// the caller is told, so a caller that wakes reads one complete picture rather than a half-written
-// one. The sink carries the id, so a render superseded in JS cannot settle the newer promise.
-static void shot_finish(void *image, void *error, int id) {
-	long long w = 0;
-	long long h = 0;
-	int flat = 0;
-	shot_t png;
-	int ok = 0;
-	shot_clear();
-	if (image && !error) {
-		png = shot_encode(image, &w, &h, &flat);
-		if (png) {
-			shot_png = png;
-			shot_px_w = w;
-			shot_px_h = h;
-			shot_flat = flat;
-			shot_scale = shot_frame_w > 0 ? (double)w / shot_frame_w : 1.0;
-			ok = 1;
-		}
-	}
-	if (shot_sink) shot_sink(id, ok);
-}
+/** The slot a capture may write; `snapshot_pictures.c` owns the pool and `shot_finish` that fills it. */
+void shot_finish(void *image, void *error, int id);
 
 void crust_shot_set_sink(void *sink) { shot_sink = (int (*)(int, int))sink; }
 
@@ -173,9 +162,13 @@ int crust_shot_take(void *web, int id) {
 	if (!block) return SHOT_NO_BLOCK;
 	config = ((shot_t (*)(void *, void *))objc_msgSend)(
 	    objc_getClass("WKSnapshotConfiguration"), sel_registerName("new"));
-	if (!config) return SHOT_NO_CONFIG;
-	shot_clear();
-	shot_frame_w = shot_width_points(web);
+	if (!config) {
+		crust_shot_block_release(block);
+		return SHOT_NO_CONFIG;
+	}
+	// Only this generation's frame width. Clearing "the previous picture" here is what released a
+	// still-unread capture another window had just written, so nothing is cleared on start.
+	shot_frame_set(id, shot_width_points(web));
 	((void (*)(void *, void *, shot_t, void *))objc_msgSend)(
 	    web, sel_registerName("takeSnapshotWithConfiguration:completionHandler:"), config, block);
 	((void (*)(void *, void *))objc_msgSend)(config, sel_registerName("release"));

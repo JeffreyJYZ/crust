@@ -33,8 +33,20 @@ export class WindowRegistry {
 	}
 
 	/** Whether this label is tracked at all, open or closed. */
+	/**
+	 * Whether a label is live. **Prunes like `handle()` and `labels()` do**, because a closed window
+	 * stays in the map on purpose: `has()` reading the raw map made it answer "already exists" for a
+	 * window `labels()` had just reported gone, so a reopen threw instead of creating (L1). One source
+	 * of truth: every reader prunes, and the answer is the same one the list gives.
+	 */
 	has(label: string): boolean {
-		return this.#windows.has(label);
+		const entry = this.#windows.get(label);
+		if (!entry) return false;
+		if (!this.#isOpen(entry.win)) {
+			this.#windows.delete(label);
+			return false;
+		}
+		return true;
 	}
 
 	/** Start tracking a freshly created window. */
@@ -79,9 +91,20 @@ export class WindowRegistry {
 			.map(([label]) => label);
 	}
 
-	/** The native `NSWindow *` behind a tracked label; undefined when never created. */
+	/**
+	 * The native `NSWindow *` behind a tracked label; undefined when never created **or already
+	 * closed**. `native()` used to hand back the stored pointer with no liveness check, so a caller
+	 * holding a number from `nativeWindow()` across a close kept acting on an off-screen window whose
+	 * entry every other reader had pruned (K7, same source of truth as `has()`).
+	 */
 	native(label: string): number | undefined {
-		return this.#windows.get(label)?.win;
+		const entry = this.#windows.get(label);
+		if (!entry) return undefined;
+		if (!this.#isOpen(entry.win)) {
+			this.#windows.delete(label);
+			return undefined;
+		}
+		return entry.win;
 	}
 
 	/**

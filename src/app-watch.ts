@@ -71,40 +71,6 @@ export function publishPageEvent(event: AppEvent, at: number = Date.now()): void
 }
 
 /**
- * Watch for the moment every window is closed.
- *
- * `platform.windowLabels()` is the live set, not the configured one: a page that opens a second
- * window with `window.create` keeps the app alive after the configured window closes. A platform
- * without that call falls back to the config list, which is the old behaviour rather than none.
- *
- * `notified` is what makes this fire once: the check runs on a timer, so a closed window would
- * otherwise emit `window-all-closed` every tick until the process ended.
- */
-export function watchWindows(
-	config: CrustConfig,
-	platform: Platform,
-	onClosed: () => void,
-	intervalMs: number = 250,
-): ReturnType<typeof setInterval> | undefined {
-	const labels = platform.windowLabels?.bind(platform);
-	if (labels === undefined && config.windows.length === 0) return undefined;
-	let notified = false;
-	const handle = setInterval(() => {
-		const open =
-			labels !== undefined
-				? labels()
-				: config.windows
-						.filter((window: WindowConfig) => platform.window(window.label))
-						.map((window: WindowConfig) => window.label);
-		if (open.length > 0 || notified) return;
-		notified = true;
-		onClosed();
-	}, intervalMs);
-	handle.unref?.();
-	return handle;
-}
-
-/**
  * Fan an event out to backend listeners without letting one throwing listener block the caller.
  * `emit` awaits each listener, so a rejection would otherwise skip the quit (or the rest of a
  * startup) and leave a half-run process behind.

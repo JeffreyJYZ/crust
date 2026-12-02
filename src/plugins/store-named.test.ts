@@ -50,12 +50,18 @@ describe("named stores", () => {
 
 			// Same key, different values: no cross-feature prefixing was needed.
 			expect(
-				await call<StoreGetResult>(plugin, "get", { name: "alpha", key: "theme" }),
+				await call<StoreGetResult>(plugin, "get", {
+					name: "alpha",
+					key: "theme",
+				}),
 			).toMatchObject({
 				value: "dark",
 			});
 			expect(
-				await call<StoreGetResult>(plugin, "get", { name: "beta", key: "theme" }),
+				await call<StoreGetResult>(plugin, "get", {
+					name: "beta",
+					key: "theme",
+				}),
 			).toMatchObject({
 				value: "light",
 			});
@@ -86,7 +92,10 @@ describe("named stores", () => {
 			});
 			const reopened = createStorePlugin({ root });
 			expect(
-				await call<StoreGetResult>(reopened, "get", { name: "feature", key: "n" }),
+				await call<StoreGetResult>(reopened, "get", {
+					name: "feature",
+					key: "n",
+				}),
 			).toMatchObject({
 				value: 7,
 			});

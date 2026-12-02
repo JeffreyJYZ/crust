@@ -34,6 +34,8 @@ function recorder(): { native: FindNative; searches: Search[] } {
 		},
 		crust_find_repeat: () => FIND_STATUS.unavailable,
 		crust_find_block_ready: () => 1,
+		crust_find_blocks_drain: () => 1,
+		crust_find_blocks_pending: () => 0,
 	};
 	return { native, searches };
 }

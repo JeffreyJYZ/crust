@@ -81,11 +81,15 @@ describe("fs scope grants", () => {
 		const { inside } = await tree(root);
 		const plugin = createFsPlugin({ allow: [], root, grants: "page" });
 		expect(
-			await call<{ ok: true; paths: string[] }>(plugin, "scopeAllow", { path: inside }),
+			await call<{ ok: true; paths: string[] }>(plugin, "scopeAllow", {
+				path: inside,
+			}),
 		).toEqual({ ok: true, paths: [inside] });
-		expect(await call<string>(plugin, "readTextFile", { path: join(inside, "kept.md") })).toBe(
-			"kept",
-		);
+		expect(
+			await call<string>(plugin, "readTextFile", {
+				path: join(inside, "kept.md"),
+			}),
+		).toBe("kept");
 	});
 
 	test("scopeRevoke stays reachable, because it can only take a grant away", async () => {
@@ -93,11 +97,15 @@ describe("fs scope grants", () => {
 		const { inside } = await tree(root);
 		const plugin = createFsPlugin({ allow: [inside], root });
 		expect(
-			await call<{ ok: true; paths: string[] }>(plugin, "scopeRevoke", { path: inside }),
+			await call<{ ok: true; paths: string[] }>(plugin, "scopeRevoke", {
+				path: inside,
+			}),
 		).toEqual({ ok: true, paths: [inside] });
-		expect(await call<string>(plugin, "readTextFile", { path: join(inside, "kept.md") })).toBe(
-			"kept",
-		);
+		expect(
+			await call<string>(plugin, "readTextFile", {
+				path: join(inside, "kept.md"),
+			}),
+		).toBe("kept");
 	});
 
 	test("an app with no scope still reads a file and reports scoped: false", async () => {
@@ -105,12 +113,16 @@ describe("fs scope grants", () => {
 		const { outside } = await tree(root);
 		const plugin = createFsPlugin({ root });
 		expect(
-			await call<string>(plugin, "readTextFile", { path: join(outside, "secret.md") }),
+			await call<string>(plugin, "readTextFile", {
+				path: join(outside, "secret.md"),
+			}),
 		).toBe("secret");
-		const status = await call<{ ok: true; paths: string[]; scoped: boolean; reason?: string }>(
-			plugin,
-			"scopeList",
-		);
+		const status = await call<{
+			ok: true;
+			paths: string[];
+			scoped: boolean;
+			reason?: string;
+		}>(plugin, "scopeList");
 		expect(status).toMatchObject({ ok: true, paths: [], scoped: false });
 		expect(status.reason).toContain("every file this user can");
 	});

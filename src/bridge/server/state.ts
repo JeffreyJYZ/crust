@@ -1,5 +1,6 @@
 /** The state one bridge server carries, split so the request handler stays under the line cap. */
 
+import { type RequestLimiter } from "./concurrency.ts";
 import { type DocumentTokenLedger } from "./document-tokens.ts";
 import type { Events } from "./events.ts";
 import type { Run } from "./invoke.ts";
@@ -26,6 +27,8 @@ export interface BridgeState {
 	 * token can re-serve its own page but can never choose a different label.
 	 */
 	seedTokens?: ReadonlySet<string>;
+	/** Admission limit on in-flight invokes, keyed by credential and overall. */
+	limiter: RequestLimiter;
 	/** The bound port. An ephemeral bind only knows it after `serve` returns. */
 	port(): number;
 	run: Run;

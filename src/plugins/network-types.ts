@@ -28,6 +28,15 @@ export const NETWORK_PATTERN_LIMIT = 2048;
 export const NETWORK_WILDCARD_LIMIT = 32;
 
 /**
+ * `setRules` is bounded twice. The count caps the synchronous `rules.find` every intercepted request
+ * performs; the byte budget caps the text retained and copied to each `rules()` answer. The budget
+ * counts pattern, body and type bytes, not the JSON keys around them. 256 × 2048 pattern bytes fit
+ * under 1 MiB, so any rule set admitted by the count also has a bounded match cost.
+ */
+export const NETWORK_RULE_LIMIT = 256;
+export const NETWORK_RULE_BYTES_LIMIT = 1024 * 1024;
+
+/**
  * The size of the native `net_body[NET_BODY]` buffer (`shim/network_serve.c`), NUL included.
  * The largest body a rule may serve is one less: the C side keeps a byte for the terminator, so
  * `NETWORK_BODY_LIMIT` bytes would be delivered as `NETWORK_BODY_LIMIT - 1` and the last byte lost.

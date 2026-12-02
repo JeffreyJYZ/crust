@@ -1,16 +1,13 @@
 /**
- * `crust:database` against a temp root: the round trip, bound parameters, the read-only open and the
- * typed `sql-error`. The name rule that keeps a name from being a path lives in
- * `database-scope.test.ts`. Nothing here leaves the temp directory.
+ * `crust:database` against a temp root: the round trip, bound parameters and the read-only open. The
+ * name rule that keeps a name from being a path lives in `database-scope.test.ts`; the typed
+ * `sql-error` cases live in `database-errors.test.ts`. Nothing here leaves the temp directory.
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
-	createDatabasePlugin,
 	type CloseResult,
 	type ExecResult,
 	type GetResult,
@@ -18,34 +15,7 @@ import {
 	type QueryResult,
 	type SqlFailure,
 } from "@/plugins/database";
-
-const scratch = async (): Promise<string> => await mkdtemp(join(tmpdir(), "crust-database-"));
-
-type Plugin = ReturnType<typeof createDatabasePlugin>;
-
-async function call<T>(plugin: Plugin, name: string, args?: unknown): Promise<T> {
-	const table = plugin.commands as unknown as Record<string, (input?: unknown) => unknown>;
-	const handler = table[name];
-	if (handler === undefined) throw new Error(`no command ${name}`);
-	return (await handler(args)) as T;
-}
-
-/** A plugin over a fresh scratch root, plus its cleanup. */
-async function withPlugin(run: (plugin: Plugin, root: string) => Promise<void>): Promise<void> {
-	const root = await scratch();
-	try {
-		await run(createDatabasePlugin({ root }), root);
-	} finally {
-		await rm(root, { recursive: true, force: true });
-	}
-}
-
-/** Open a handle and return it; fails the test rather than the caller if the open refused. */
-async function opened(plugin: Plugin, name = "notes"): Promise<string> {
-	const result = await call<OpenResult | SqlFailure>(plugin, "open", { name });
-	if (result.ok !== true) throw new Error(`open refused: ${result.message}`);
-	return result.handle;
-}
+import { call, opened, withPlugin } from "./database-fixture.ts";
 
 describe("database round trip", () => {
 	test("open, exec, query, get and close over a named file", async () => {
@@ -63,7 +33,11 @@ describe("database round trip", () => {
 				sql: "INSERT INTO note (body, n) VALUES (?, ?)",
 				args: ["hello", 7],
 			});
-			expect(insert).toMatchObject({ ok: true, changes: 1, lastInsertRowid: 1 });
+			expect(insert).toMatchObject({
+				ok: true,
+				changes: 1,
+				lastInsertRowid: 1,
+			});
 
 			expect(
 				await call<QueryResult>(plugin, "query", {
@@ -103,14 +77,20 @@ describe("database round trip", () => {
 			const handle = await opened(plugin);
 			await call<CloseResult>(plugin, "close", { handle });
 			expect(
-				await call<SqlFailure>(plugin, "query", { handle, sql: "SELECT 1" }),
+				await call<SqlFailure>(plugin, "query", {
+					handle,
+					sql: "SELECT 1",
+				}),
 			).toMatchObject({ ok: false, code: "unknown-handle" });
 			expect(await call<SqlFailure>(plugin, "close", { handle })).toMatchObject({
 				ok: false,
 				code: "unknown-handle",
 			});
 			expect(
-				await call<SqlFailure>(plugin, "exec", { handle: "db-999", sql: "SELECT 1" }),
+				await call<SqlFailure>(plugin, "exec", {
+					handle: "db-999",
+					sql: "SELECT 1",
+				}),
 			).toMatchObject({ ok: false, code: "unknown-handle" });
 		});
 	});
@@ -120,7 +100,10 @@ describe("bound parameters", () => {
 	test("a value is bound, never interpolated, so a quote is data", async () => {
 		await withPlugin(async (plugin) => {
 			const handle = await opened(plugin);
-			await call<ExecResult>(plugin, "exec", { handle, sql: "CREATE TABLE t (v TEXT)" });
+			await call<ExecResult>(plugin, "exec", {
+				handle,
+				sql: "CREATE TABLE t (v TEXT)",
+			});
 			const payload = "'); DROP TABLE t; --";
 			expect(
 				await call<ExecResult>(plugin, "exec", {
@@ -130,38 +113,11 @@ describe("bound parameters", () => {
 				}),
 			).toMatchObject({ ok: true });
 			expect(
-				await call<QueryResult>(plugin, "query", { handle, sql: "SELECT v FROM t" }),
-			).toEqual({ ok: true, rows: [{ v: payload }] });
-		});
-	});
-});
-
-describe("sql errors", () => {
-	test("a broken statement answers a typed sql-error carrying SQLite's message", async () => {
-		await withPlugin(async (plugin) => {
-			const handle = await opened(plugin);
-			for (const command of ["exec", "query", "get"] as const) {
-				const result = await call<SqlFailure>(plugin, command, {
+				await call<QueryResult>(plugin, "query", {
 					handle,
-					sql: "SELECT * FROM no_such_table",
-				});
-				expect(result.ok).toBe(false);
-				expect(result.code).toBe("sql-error");
-				expect(result.message).toContain("no_such_table");
-			}
-		});
-	});
-
-	test("a malformed payload answers sql-error rather than throwing", async () => {
-		await withPlugin(async (plugin) => {
-			const handle = await opened(plugin);
-			expect(await call<SqlFailure>(plugin, "query", { handle, sql: "  " })).toMatchObject({
-				ok: false,
-				code: "sql-error",
-			});
-			expect(
-				await call<SqlFailure>(plugin, "query", { handle, sql: "SELECT 1", args: "nope" }),
-			).toMatchObject({ ok: false, code: "sql-error" });
+					sql: "SELECT v FROM t",
+				}),
+			).toEqual({ ok: true, rows: [{ v: payload }] });
 		});
 	});
 });

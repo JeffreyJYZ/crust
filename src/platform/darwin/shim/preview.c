@@ -81,13 +81,24 @@ static pv_t pv_nsstring(const char *s) {
 	    allocd, sel_registerName("initWithBytes:length:encoding:"), s, (unsigned long)len, 4LL);
 }
 
+// -fileURLWithPath: copies the path, so the +1 NSString is dropped at the one place it is built.
+static void pv_release(pv_t object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // `+[NSURL fileURLWithPath:]`: the URL is built here and read by QuickLook, so it never crosses.
 static pv_t pv_file_url(const char *path) {
 	pv_t text = pv_nsstring(path);
 	if (!text) return 0;
 	pv_t cls = objc_getClass("NSURL");
-	if (!cls) return 0;
-	return pv_msg1(cls, "fileURLWithPath:", text);
+	if (!cls) {
+		pv_release(text);
+		return 0;
+	}
+	pv_t url = pv_msg1(cls, "fileURLWithPath:", text);
+	pv_release(text);
+	return url;
 }
 
 static int pv_class_responds(pv_t cls, const char *sel) {

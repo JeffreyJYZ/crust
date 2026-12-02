@@ -7,10 +7,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { isNotImplemented } from "@/plugins/define.ts";
-import { collector } from "@/plugins/navigation-fake.ts";
-import { createNavigationPlugin, type NavigationAdapter } from "@/plugins/navigation.ts";
 import { webviewResolver } from "@/platform/darwin/webview-target.ts";
+import { isNotImplemented } from "@/plugins/define.ts";
+import { createNavigationPlugin, type NavigationAdapter } from "@/plugins/navigation.ts";
+import { collector } from "@/plugins/navigation-fake.ts";
 
 /** Two open windows, two webviews: the resolver the app uses, over fake pointers. */
 const VIEWS: Record<string, number> = { main: 11, inspector: 22 };
@@ -113,7 +113,10 @@ describe("navigation label", () => {
 		const { adapter, seen } = twoWindows();
 		const plugin = createNavigationPlugin(adapter);
 		const answer = plugin.commands.state(undefined, collector().ctx);
-		expect(answer).toMatchObject({ ok: true, url: "https://crust.dev/window-11" });
+		expect(answer).toMatchObject({
+			ok: true,
+			url: "https://crust.dev/window-11",
+		});
 		// `{}` is the same request as no argument: the page sent no label.
 		expect(plugin.commands.state({}, collector().ctx)).toMatchObject({
 			ok: true,

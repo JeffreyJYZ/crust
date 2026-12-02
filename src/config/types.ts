@@ -6,11 +6,25 @@
  */
 export type WindowMaterial = "vibrancy" | "mica" | "acrylic" | "tabbed" | "none";
 
+import type {
+	BrowserConfig,
+	FsConfig,
+	LoggingConfig,
+	PreviewConfig,
+	SidecarConfig,
+	SingleInstanceConfig,
+} from "./types-extra.ts";
 import type { TestingConfig } from "./types-testing.ts";
-import type { BrowserConfig, SingleInstanceConfig } from "./types-extra.ts";
 
+export type {
+	BrowserConfig,
+	FsConfig,
+	LoggingConfig,
+	PreviewConfig,
+	SidecarConfig,
+	SingleInstanceConfig,
+} from "./types-extra.ts";
 export * from "./types-testing.ts";
-export type { BrowserConfig, SingleInstanceConfig } from "./types-extra.ts";
 
 /** One window the app opens at startup. `label` is the key `app.window(label)` uses. */
 export interface WindowConfig {
@@ -110,30 +124,8 @@ export interface ShellConfig {
 	allow?: string[];
 	/** Directory every `cwd` and every path-form program must stay inside. */
 	cwdRoot?: string;
-}
-
-/** What `crust:fs` may touch. Absent means no restriction, which is every app that never configures it. */
-export interface FsConfig {
-	/** Absolute path prefixes every `fs` command must resolve inside. */
-	scope?: string[];
-}
-
-/**
- * The framework's own structured log. Absent means the defaults: `info`, files only, `logs/`, three
- * generations of 5 MiB. `crust dev` streams every written record to the terminal but no longer
- * raises the level; `--log-level` then `CRUST_LOG` beat this key, which beats the default.
- */
-export interface LoggingConfig {
-	/** Minimum level written: `trace | debug | info | warn | error`. */
-	level?: "trace" | "debug" | "info" | "warn" | "error";
-	/** Mirror warn and above to stderr. In `crust dev`, every written record does. */
-	console?: boolean;
-	/** Directory under the app data root, relative. Defaults to `logs`. */
-	dir?: string;
-	/** `app.jsonl` archives kept. Defaults to 3. */
-	generations?: number;
-	/** Live-file size that starts a rotation. Defaults to 5 MiB. */
-	maxBytes?: number;
+	/** Extra runtime variable names copied into a spawned shell's explicit environment. */
+	envPassthrough?: string[];
 }
 
 /**
@@ -152,6 +144,11 @@ export interface UpdaterConfig {
 	autoCheck?: boolean;
 	/** Allow a `file:` url in `updater.download`; https is the only scheme otherwise. */
 	allowFileUrl?: boolean;
+	/**
+	 * Opt in to digest-only updates when no `pubkey` is pinned. Without this and a `pubkey`,
+	 * `check` and `download` refuse: a digest proves bytes, not who published them.
+	 */
+	allowUnsigned?: boolean;
 }
 
 /**
@@ -161,12 +158,8 @@ export interface UpdaterConfig {
 export interface PtyConfig {
 	/** Program the terminal runs; absent is the user's login shell. */
 	shell?: string;
-}
-
-/** `crust:preview` — the embedded panel's default size in points. Absent still registers it. */
-export interface PreviewConfig {
-	width?: number;
-	height?: number;
+	/** Extra runtime variable names copied into the terminal's explicit environment. */
+	envPassthrough?: string[];
 }
 
 export interface CrustConfig {
@@ -186,6 +179,7 @@ export interface CrustConfig {
 	security?: SecurityConfig;
 	fs?: FsConfig;
 	shell?: ShellConfig;
+	sidecar?: SidecarConfig;
 	updater?: UpdaterConfig;
 	logging?: LoggingConfig;
 	pty?: PtyConfig;

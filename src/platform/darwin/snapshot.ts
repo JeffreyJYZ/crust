@@ -118,8 +118,8 @@ export interface SnapshotShim {
 	available(view: number): boolean;
 	/** `SNAPSHOT_STATUS`: only `started` means a picture is on its way. */
 	take(view: number, id: number): number;
-	/** The finished picture; throws when there is none or the copy came back short. */
-	read(): SnapshotBytes;
+	/** One capture's finished picture, named by its generation; throws when it has none. */
+	read(id: number): SnapshotBytes;
 	/** Where the completion handler reports: the render's id and 1 for a picture, 0 for a refusal. */
 	setChannel(onAnswer: (id: number, ok: boolean) => void): void;
 	/** Unsupported WebKit SPI: 1 when the selector existed, else 0. `false` restores the default. */
@@ -150,7 +150,7 @@ export function darwinSnapshotShim(): SnapshotShim {
 		available: (view) => Number(symbols().crust_shot_available(view) ?? 0) === 1,
 		take: (view, id) =>
 			Number(symbols().crust_shot_take(view, id) ?? SNAPSHOT_STATUS.unavailable),
-		read: () => readShot(symbols()),
+		read: (id) => readShot(symbols(), id),
 		occlusion: (view, enabled) =>
 			Number(symbols().crust_shot_occlusion(view, enabled ? 1 : 0) ?? 0) === 1,
 		primeAvailable: (view) => Number(symbols().crust_shot_prime_available(view) ?? 0) === 1,

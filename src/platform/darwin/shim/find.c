@@ -4,7 +4,7 @@
 // way `70_sheet_block.c` does: plain memory { isa, flags, reserved, invoke, descriptor },
 // isa from objc_getClass("__NSGlobalBlock__"), bit 28 set and bit 30 (BLOCK_HAS_SIGNATURE)
 // deliberately clear, because setting it without a real signature makes the runtime read
-// past the struct. 109_find_ids.c holds one block per in-flight request id, so an older
+// past the struct. 109_find_ids.c holds an immutable block per request id, so an older
 // completion cannot answer a newer search, exactly as in the snapshot unit.
 // The answer is one BOOL: WKFindResult carries -matchFound and no count, so a count needs
 // a private selector and is reported as 0 or 1 rather than invented.
@@ -25,6 +25,9 @@ static int (*find_sink)(int id, int found) = 0;
 static void find_finish(int id, void *result);
 /** The block a request id owns, chosen in 109_find_ids.c before the send. */
 static void *find_block_for(int id);
+
+/** A block whose send never started is released here, because WebKit will never call it. */
+static void crust_find_block_release(void *block);
 
 static int find_has(void *obj, const char *name) {
 	if (!obj) return 0;
@@ -98,10 +101,14 @@ int crust_find_search(void *web, const char *bytes, long long length, int backwa
 	block = find_block_for(id);
 	if (!block) return 3;
 	text = find_nsstring(bytes, length);
-	if (!text) return 2;
+	if (!text) {
+		crust_find_block_release(block);
+		return 2;
+	}
 	config = find_config(backwards, case_sensitive);
 	if (!config) {
 		crust_release(text);
+		crust_find_block_release(block);
 		return 2;
 	}
 	((void (*)(void *, void *, find_t, find_t, void *))objc_msgSend)(

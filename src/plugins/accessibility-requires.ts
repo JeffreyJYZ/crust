@@ -30,7 +30,10 @@ const NEEDS: Record<string, Record<AccessibilityCommand, AccessibilityNeed>> = {
 			requires: "libatk",
 			reason: "Linux has no process-level accessibility trust concept",
 		},
-		prompt: { requires: "libatk", reason: "Linux has no accessibility trust dialog" },
+		prompt: {
+			requires: "libatk",
+			reason: "Linux has no accessibility trust dialog",
+		},
 		elementCount: {
 			requires: "libatk",
 			reason: "crust's Linux shim carries no ATK tree walk",
@@ -53,7 +56,10 @@ const NEEDS: Record<string, Record<AccessibilityCommand, AccessibilityNeed>> = {
 			requires: "IUIAutomation",
 			reason: "crust's Windows shim carries no UIA client",
 		},
-		prompt: { requires: "IUIAutomation", reason: "Windows has no accessibility trust dialog" },
+		prompt: {
+			requires: "IUIAutomation",
+			reason: "Windows has no accessibility trust dialog",
+		},
 		elementCount: {
 			requires: "IUIAutomation::ElementFromHandle",
 			reason: "no UIA element walk is wired on Windows",
@@ -72,7 +78,10 @@ const NEEDS: Record<string, Record<AccessibilityCommand, AccessibilityNeed>> = {
 		},
 	},
 	darwin: {
-		trusted: { requires: "AXIsProcessTrusted", reason: "reads whether AX is granted" },
+		trusted: {
+			requires: "AXIsProcessTrusted",
+			reason: "reads whether AX is granted",
+		},
 		prompt: {
 			requires: "AXIsProcessTrustedWithOptions",
 			reason: "raises the one system dialog",

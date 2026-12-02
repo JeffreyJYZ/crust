@@ -1,6 +1,7 @@
+import { validateEnvPassthrough } from "./validate-env-passthrough.ts";
 import type { Validator } from "./validator.ts";
 
-export const PTY_KEYS = ["shell"] as const;
+export const PTY_KEYS = ["shell", "envPassthrough"] as const;
 export const PREVIEW_KEYS = ["width", "height"] as const;
 export const BROWSER_KEYS = ["origins"] as const;
 
@@ -15,6 +16,7 @@ export function validatePty(v: Validator, value: unknown): void {
 	if (!pty) return;
 	v.only(pty, "pty", PTY_KEYS);
 	v.string(pty, "shell", "pty", false);
+	validateEnvPassthrough(v, pty, "pty");
 }
 
 /** Absent is valid: the panel opens at its default size, so only the two dimensions are checked. */

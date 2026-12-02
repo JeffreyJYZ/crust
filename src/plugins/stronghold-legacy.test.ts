@@ -10,8 +10,8 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { configureLogger, flushLogger, parseLine, resetLogger } from "@/logging";
-import { noteLegacyVault } from "@/plugins/stronghold-legacy.ts";
 import { STORE_FILE } from "@/plugins/stronghold.ts";
+import { noteLegacyVault } from "@/plugins/stronghold-legacy.ts";
 
 let root: string | undefined;
 let savedDir: string | undefined;

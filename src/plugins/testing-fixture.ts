@@ -3,7 +3,7 @@
  * them. A fixture rather than a copy in each suite, so a selector or a rectangle only moves once.
  */
 
-import { FakeDocument, FakeElement, FakeInput, fakeAdapter, type FakePage } from "./testing-fake";
+import { FakeDocument, FakeElement, FakeInput, type FakePage, fakeAdapter } from "./testing-fake";
 
 export interface TestPage extends FakePage {
 	button: FakeElement;

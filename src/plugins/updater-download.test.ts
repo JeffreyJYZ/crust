@@ -15,7 +15,11 @@ describe("updater.download", () => {
 			url: UPDATE_URL,
 			sha256: digest,
 		})) as DownloadResult;
-		expect(result).toMatchObject({ ok: true, bytes: payload.length, sha256: digest });
+		expect(result).toMatchObject({
+			ok: true,
+			bytes: payload.length,
+			sha256: digest,
+		});
 		expect(result.path.startsWith(tmpdir())).toBe(true);
 		expect(await readFile(result.path, "utf8")).toBe(payload);
 
@@ -52,7 +56,9 @@ describe("updater.download", () => {
 		expect(refused.requires).toBe("updater.allowFileUrl");
 		expect(refused.message).toContain("updater.allowFileUrl");
 
-		const allowed = (await plugin(writing(payload), { allowFileUrl: true }).download({
+		const allowed = (await plugin(writing(payload), {
+			allowFileUrl: true,
+		}).download({
 			url: local,
 			sha256: digest,
 		})) as DownloadResult;
@@ -94,7 +100,10 @@ describe("updater.download", () => {
 			signature,
 			pubkey: attacker.pubkey,
 		})) as UpdaterFailure;
-		expect(selfSigned).toMatchObject({ ok: false, code: "invalid-arguments" });
+		expect(selfSigned).toMatchObject({
+			ok: false,
+			code: "invalid-arguments",
+		});
 		expect(selfSigned.requires).toBe("updater.pubkey");
 		expect(selfSigned.message).toContain("requires updater.pubkey");
 	});
@@ -119,7 +128,10 @@ describe("updater.download", () => {
 		const signature = await key.sign(payload);
 		const signed = { url: UPDATE_URL, sha256: digest, signature };
 		const pinned = plugin(writing(payload), { pubkey: key.pubkey });
-		expect(await pinned.download(signed)).toMatchObject({ ok: true, signer: key.pubkey });
+		expect(await pinned.download(signed)).toMatchObject({
+			ok: true,
+			signer: key.pubkey,
+		});
 
 		const tampered = (await plugin(writing("swapped-bytes"), {
 			pubkey: key.pubkey,
@@ -127,7 +139,10 @@ describe("updater.download", () => {
 			...signed,
 			sha256: createHash("sha256").update("swapped-bytes").digest("hex"),
 		})) as UpdaterFailure;
-		expect(tampered).toMatchObject({ ok: false, code: "signature-mismatch" });
+		expect(tampered).toMatchObject({
+			ok: false,
+			code: "signature-mismatch",
+		});
 		expect(tampered.path?.endsWith("Notes.app.zip")).toBe(true);
 	});
 });

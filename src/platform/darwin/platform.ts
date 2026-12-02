@@ -5,16 +5,18 @@
 import type { LifecycleSource, Platform, WindowHandle, WindowOptions } from "@/app.ts";
 import { type Activation, activateAppOnce } from "./activation.ts";
 import { startAppKit } from "./appkit.ts";
-import { bindBrowserWindows } from "./browser-platform.ts";
-import { darwinLifecycleSource } from "./lifecycle.ts";
-import { shim } from "./index.ts";
 import { applyDockIcon } from "./dock-icon.ts";
+import { shim } from "./index.ts";
+import { darwinLifecycleSource } from "./lifecycle.ts";
 import { ptrValue, S } from "./objc.ts";
+import { bindPlatformWindows } from "./platform-bindings.ts";
 import type { DarwinOptions } from "./platform-options.ts";
-import { createPump } from "./pump.ts";
 import { previewOwnerCheck, setPreviewOwnerResolver } from "./preview.ts";
+import { createPump } from "./pump.ts";
+import { runQuit } from "./quit.ts";
+import { CLOSE_DRAINS, QUIT_DRAINS } from "./quit-drains.ts";
 import { createNativeWindow } from "./window-create.ts";
-import { type DarwinWindowStore, createWindowStore } from "./window-store.ts";
+import { createWindowStore, type DarwinWindowStore } from "./window-store.ts";
 
 /** The macOS `Platform`: the pump and its timer are testable without a window. */
 export class DarwinPlatform implements Platform {
@@ -36,10 +38,10 @@ export class DarwinPlatform implements Platform {
 		this.#activateMode = options.activate ?? "always";
 		this.#icon = options.icon;
 		this.#microphone = options.microphone === true;
-		this.#windows = windows ?? createWindowStore(() => this.#app);
+		this.#windows = windows ?? createWindowStore(() => this.#app, CLOSE_DRAINS);
 		// `featurePlugins` builds the browser plugin before the darwin arm of `runtime-plugins.ts`
-		// is reached, so the surface looks its host windows up through this one registration.
-		bindBrowserWindows(this);
+		// is reached, so surfaces and native navigation look their host up through this binding.
+		bindPlatformWindows(this);
 		// The native owner of a QuickLook panel comes from the same registry a `window` command
 		// uses, so a closed label cannot own a panel: show refuses before one is installed.
 		setPreviewOwnerResolver((label) => {
@@ -165,24 +167,15 @@ export class DarwinPlatform implements Platform {
 
 	/** Stop the pump, close every window through `destroy`, mark the quit deliberate, then leave. */
 	quit(): void {
-		this.stopPump();
-		for (const label of this.#windows.labels()) this.destroy(label);
-		// `-terminate:` runs `applicationShouldTerminate:`, which defers with NSTerminateLater when a
-		// before-quit watcher exists — right for a user's ⌘Q, wrong here: this path IS the decision, and
-		// deferring spins a nested run loop for a reply nothing sends (a windowless process alive 40 s).
-		try {
-			this.lifecycle().immediate?.();
-		} catch {
-			// A platform without the C unit has nothing to tell.
-		}
-		if (this.#app) {
-			try {
-				S.v1(this.#app, "terminate:", 0);
-			} catch {
-				// terminate: can close windows re-entrantly; process.exit is still next.
-			}
-		}
-		process.exit(0);
+		runQuit({
+			stop: () => this.stopPump(),
+			labels: () => this.#windows.labels(),
+			destroy: (label) => this.destroy(label),
+			drains: QUIT_DRAINS,
+			immediate: () => this.lifecycle().immediate?.(),
+			app: this.#app,
+			leave: (code) => process.exit(code),
+		});
 	}
 
 	/** The verified `kCFRunLoopDefaultMode` CFString, resolved once. */

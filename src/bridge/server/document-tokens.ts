@@ -13,6 +13,10 @@ export const MAX_DOCUMENT_TOKENS = 256;
 export interface DocumentTokenLedger {
 	/** Bind a token to a label and revoke the oldest document token when the cap is exceeded. */
 	remember(token: string, label: string | undefined): void;
+	/** Revoke one token now, ahead of eviction. False when it was never issued or already gone. */
+	forget(token: string): boolean;
+	/** Revoke every document token bound to `label`, for the window-close path. */
+	forgetLabel(label: string): string[];
 	/** How many document tokens have been issued, for proving a refusal minted nothing. */
 	count(): number;
 }
@@ -22,6 +26,13 @@ export function createDocumentTokenLedger(
 	cap: number = MAX_DOCUMENT_TOKENS,
 ): DocumentTokenLedger {
 	const issued: string[] = [];
+	const forget = (token: string): boolean => {
+		const index = issued.indexOf(token);
+		if (index === -1) return false;
+		issued.splice(index, 1);
+		labels.delete(token);
+		return true;
+	};
 	return {
 		remember(token, label) {
 			labels.set(token, label);
@@ -30,6 +41,14 @@ export function createDocumentTokenLedger(
 				const oldest = issued.shift();
 				if (oldest !== undefined) labels.delete(oldest);
 			}
+		},
+		forget,
+		forgetLabel(label) {
+			const forgotten: string[] = [];
+			for (const token of [...issued]) {
+				if (labels.get(token) === label && forget(token)) forgotten.push(token);
+			}
+			return forgotten;
 		},
 		count() {
 			return issued.length;

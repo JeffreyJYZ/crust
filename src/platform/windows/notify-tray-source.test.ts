@@ -6,6 +6,7 @@
  * pump, a `NOTIFYICONDATAW` that crosses `bun:ffi`, or a bound entry point nobody classified.
  */
 import { describe, expect, test } from "bun:test";
+import { NOTIFY_TRAY_PREFLIGHT } from "./notify-tray-ffi.ts";
 import {
 	NOTIFY_TRAY_PART_NAMES,
 	NOTIFY_TRAY_PART_PATHS,
@@ -13,22 +14,27 @@ import {
 	notifyTraySource,
 	readNotifyTrayPart,
 } from "./notify-tray-source.ts";
-import { NOTIFY_TRAY_PREFLIGHT } from "./notify-tray-ffi.ts";
 
 const SHARED = readNotifyTrayPart("60_notify_tray.c");
+const LOAD = readNotifyTrayPart("60b_notify_load.c");
 const NOTIFY = readNotifyTrayPart("61_notify.c");
 const TRAY = readNotifyTrayPart("62_tray.c");
-const ALL = `${SHARED}\n${NOTIFY}\n${TRAY}`;
+const ALL = `${SHARED}\n${LOAD}\n${NOTIFY}\n${TRAY}`;
 /** The same text with its `//` comment lines dropped, for the assertions about what the code calls. */
 const CODE = ALL.split("\n")
 	.filter((line) => !line.trim().startsWith("//"))
 	.join("\n");
 
 describe("the unit's parts", () => {
-	test("three parts, in the order the statics need", () => {
-		expect(NOTIFY_TRAY_PART_NAMES).toEqual(["60_notify_tray.c", "61_notify.c", "62_tray.c"]);
-		expect(NOTIFY_TRAY_PART_PATHS).toHaveLength(3);
-		expect(NOTIFY_TRAY_PARTS).toHaveLength(3);
+	test("four parts, in the order the statics need", () => {
+		expect(NOTIFY_TRAY_PART_NAMES).toEqual([
+			"60_notify_tray.c",
+			"60b_notify_load.c",
+			"61_notify.c",
+			"62_tray.c",
+		]);
+		expect(NOTIFY_TRAY_PART_PATHS).toHaveLength(4);
+		expect(NOTIFY_TRAY_PARTS).toHaveLength(4);
 	});
 
 	test("the embedded source is the parts, joined and LF-only", () => {
@@ -89,7 +95,10 @@ describe("the entry points the C binds", () => {
 	 * cannot leave a stale row claiming a remedy for something nobody calls.
 	 */
 	test("are exactly the preflight table, module for module", () => {
-		const modules: Record<string, string> = { user32: "user32.dll", shell32: "shell32.dll" };
+		const modules: Record<string, string> = {
+			user32: "user32.dll",
+			shell32: "shell32.dll",
+		};
 		// Anchored at the indented call site, so the `#define SHIM_BIND(module, name)` header itself is
 		// not read as a binding.
 		const bound = [...CODE.matchAll(/^\tSHIM_BIND\((\w+), (\w+)\)/gm)].map(

@@ -3,8 +3,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { fakeAdapter } from "./window-fake.ts";
 import { createWindowPlugin } from "./window.ts";
+import { fakeAdapter } from "./window-fake.ts";
 
 describe("flags", () => {
 	test("always-on-top reads back what was set", () => {

@@ -38,14 +38,37 @@ typedef struct {
 	int flags;
 } cr_action_t;
 
+// The disposition we replace at arm time belongs to whoever installed it, not to crust. Keep the
+// whole struct — handler, mask and flags — so disarm restores the disposition rather than SIG_DFL.
+#define CR_SIGNALS 5
+static const int cr_signal_numbers[CR_SIGNALS] = {
+    CR_SIGSEGV, CR_SIGBUS, CR_SIGILL, CR_SIGFPE, CR_SIGABRT};
+static cr_handler_t cr_new_handlers[CR_SIGNALS] = {
+    cr_on_segv, cr_on_bus, cr_on_ill, cr_on_fpe, cr_on_abrt};
+static cr_action_t cr_saved_actions[CR_SIGNALS];
+static int cr_saved_count;
+
 // NODEFER so a fault inside the handler re-enters instead of hanging, and the flag in 111_crash.c is
-// what makes that second entry leave immediately.
-static int cr_install(int sig, cr_handler_t fn) {
+// what makes that second entry leave immediately. `old` receives the previous struct sigaction when
+// it is not null; passing it to sigaction is the only way to learn what we displaced.
+static int cr_install(int sig, cr_handler_t fn, cr_action_t *old) {
 	cr_action_t action;
 	action.handler = fn;
 	action.mask = 0;
 	action.flags = CR_SA_SIGINFO | CR_SA_NODEFER;
-	return sigaction(sig, &action, 0);
+	return sigaction(sig, &action, old);
+}
+
+// Reverse order so a partial install unwinds the way it was built. Returns the number of signals
+// sigaction refused, so disarm can say which ones it could not restore.
+static int cr_restore_saved(int count) {
+	int failed = 0;
+	int i = count;
+	while (i > 0) {
+		i--;
+		if (sigaction(cr_signal_numbers[i], &cr_saved_actions[i], 0) != 0) failed++;
+	}
+	return failed;
 }
 
 // 0 armed, 1 already armed, 2 the record path was refused, 3 sigaction was refused.
@@ -70,27 +93,35 @@ int crust_crash_arm(const char *bytes, long len) {
 		cr_reason_set("open(2) refused the record path");
 		return 2;
 	}
-	if (cr_install(CR_SIGSEGV, cr_on_segv) != 0 || cr_install(CR_SIGBUS, cr_on_bus) != 0 ||
-	    cr_install(CR_SIGILL, cr_on_ill) != 0 || cr_install(CR_SIGFPE, cr_on_fpe) != 0 ||
-	    cr_install(CR_SIGABRT, cr_on_abrt) != 0) {
-		close(fd);
-		cr_reason_set("sigaction refused a handler");
-		return 3;
+	cr_saved_count = 0;
+	i = 0;
+	while (i < CR_SIGNALS) {
+		if (cr_install(cr_signal_numbers[i], cr_new_handlers[i], &cr_saved_actions[i]) != 0) {
+			cr_restore_saved(i);
+			close(fd);
+			cr_reason_set("sigaction refused a handler");
+			return 3;
+		}
+		i++;
 	}
+	cr_saved_count = CR_SIGNALS;
 	cr_fd = fd;
 	cr_reason_set("armed");
 	return 0;
 }
 
+// Restore before closing the record: once the dispositions are back, no later fault can reach this
+// unit's handler with a descriptor that is about to be closed.
 int crust_crash_disarm(void) {
-	cr_install(CR_SIGSEGV, (cr_handler_t)0);
-	cr_install(CR_SIGBUS, (cr_handler_t)0);
-	cr_install(CR_SIGILL, (cr_handler_t)0);
-	cr_install(CR_SIGFPE, (cr_handler_t)0);
-	cr_install(CR_SIGABRT, (cr_handler_t)0);
+	int failed = cr_restore_saved(cr_saved_count);
+	cr_saved_count = 0;
 	int fd = cr_fd;
 	cr_fd = -1;
 	if (fd >= 0) close(fd);
+	if (failed != 0) {
+		cr_reason_set("sigaction refused a saved disposition");
+		return failed;
+	}
 	cr_reason_set("disarmed");
 	return 0;
 }

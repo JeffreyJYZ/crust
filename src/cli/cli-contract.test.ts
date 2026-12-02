@@ -15,6 +15,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROWS } from "./cli-contract-rows.ts";
+import { hostFormat } from "./package/format.ts";
 
 const ENTRY = join(import.meta.dir, "index.ts");
 
@@ -38,6 +39,30 @@ async function runCli(args: string[], env?: Record<string, string>): Promise<Run
 	]);
 	return { out, err, code };
 }
+
+/**
+ * A format the host cannot build must be refused through the real entry point, naming the format,
+ * the host and what it can build. This is the end-to-end half of `package/format.test.ts`: the
+ * parser proves the message, this proves `validate` returns it instead of the command silently
+ * defaulting. No project is needed, because the refusal precedes config loading.
+ */
+describe("--format is refused through the CLI entry point", () => {
+	for (const format of ["dmg", "appimage", "nsis"] as const) {
+		test(`${format} on this host`, async () => {
+			const host = hostFormat();
+			if (host === format) {
+				// The host's own format is accepted; it then stops at the missing project, which is a
+				// different failure and not this row's subject.
+				return;
+			}
+			const run = await runCli(["package", "--format", format]);
+			expect(run.code).toBe(1);
+			expect(run.out).toBe("");
+			expect(run.err).toContain(`format "${format}" cannot be built on ${process.platform}`);
+			expect(run.err).toContain(`this host can build ${host}`);
+		});
+	}
+});
 
 describe("CLI contract (baseline the cac refactor must keep)", () => {
 	for (const row of ROWS) {

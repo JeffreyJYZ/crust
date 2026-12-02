@@ -23,7 +23,10 @@ describe("updater platform gate", () => {
 				path: "/tmp/update.app",
 				appPath: "/tmp/App.app",
 			});
-			expect(result).toMatchObject({ ok: false, code: "unsupported-platform" });
+			expect(result).toMatchObject({
+				ok: false,
+				code: "unsupported-platform",
+			});
 			if (!result.ok) expect(result.message).toContain(platform);
 		});
 
@@ -35,7 +38,10 @@ describe("updater platform gate", () => {
 				platform,
 			).commands;
 			const result = await commands.relaunch({ appPath: "/tmp/App.app" });
-			expect(result).toMatchObject({ ok: false, code: "unsupported-platform" });
+			expect(result).toMatchObject({
+				ok: false,
+				code: "unsupported-platform",
+			});
 			if (!result.ok) expect(result.message).toContain(platform);
 		});
 	}

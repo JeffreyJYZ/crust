@@ -30,15 +30,29 @@ static int g_browser_vtbl_bound;
 // function pointer, so the Win32 pointer scan does not read a JavaScript callback as a DLL entry point
 // it must bind; the one call site casts it once.
 static void *g_popup_sink;
-static char g_popup[SHIM_POPUP_CAP];
+// **Per surface, and per decision.** The URL used to be one buffer per process, written before the
+// sink call and read after the page's decision: a second surface's event in that window made the
+// origin check run against the wrong URL, and a cut URL could compare a truncated prefix against a
+// different host. Each surface's event now copies into its own slot, the sink answers which slot it
+// is deciding, and the readback names that slot, so the value is the one the decision saw.
+#define SHIM_POPUP_SLOTS SHIM_MAX_SURFACES
+static char g_popup[SHIM_POPUP_SLOTS][SHIM_POPUP_CAP];
 static int g_popups;
-// Kind 0 of the sink is a refused window, kind 1 a commit asking to be allowed.
-static char g_nav_url[SHIM_POPUP_CAP];
+static char g_nav_url[SHIM_POPUP_SLOTS][SHIM_POPUP_CAP];
 static int g_navs;
+/** The slot the last sink call carried, so a readback that names no surface still answers that one. */
+static int g_popup_slot;
+// Per slot, like the URL itself: one surface's over-long URL must not refuse another surface's read.
+static int g_popup_overlong[SHIM_POPUP_SLOTS];
+static int g_nav_overlong[SHIM_POPUP_SLOTS];
 
 static shim_browser_handler g_nav_start[SHIM_MAX_SURFACES];
 static shim_browser_handler g_nav_done[SHIM_MAX_SURFACES];
 static shim_browser_handler g_popup_handlers[SHIM_MAX_SURFACES];
+
+// Defined beside the URL readbacks at the end of this part: a URL that does not fit is refused rather
+// than cut, so the event recorder asks before it stores anything.
+static int shim_utf8_fits(const shim_wchar *src, int srclen, char *dst, int cap);
 
 static shim_i64 browser_qi(void *self, const void *iid, void **out) {
 	if (!out) return -2147467261LL; /* E_POINTER */
@@ -54,40 +68,56 @@ static shim_u64 browser_release(void *self) {
 	return (shim_u64)--((shim_browser_handler *)self)->refs;
 }
 
-// `action.get_Uri()` into `g_popup`, then `put_Handled(TRUE)`. An argument object whose vtable is not
-// what this layer expects is a refusal, not a jump: every slot is checked before it is called.
-static void shim_record_popup(void *args, void *web) {
+// `action.get_Uri()` into this surface's slot, then `put_Handled(TRUE)`. An argument object whose
+// vtable is not what this layer expects is a refusal, not a jump: every slot is checked first.
+static void shim_record_popup(void *args, void *web, int handle) {
 	void **vt = shim_object_vtbl(args);
 	shim_wchar *text = 0;
-	g_popup[0] = 0;
+	int slot = handle >= 0 && handle < SHIM_POPUP_SLOTS ? handle : 0;
+	g_popup[slot][0] = 0;
+	g_popup_overlong[slot] = 0;
 	if (vt && shim_slot_ok(vt, SHIM_SLOT_NEWWINDOW_GET_URI) &&
 	    ((int (*)(void *, shim_wchar **))vt[SHIM_SLOT_NEWWINDOW_GET_URI])(args, &text) >= 0 &&
 	    text) {
 		int length = 0;
 		while (text[length]) length++;
-		shim_utf8(text, length, g_popup, SHIM_POPUP_CAP);
+		// A URL that does not fit is recorded as over-long and left empty: a cut prefix can name a
+		// different host, so the page must refuse rather than compare a truncation.
+		if (shim_utf8_fits(text, length, g_popup[slot], SHIM_POPUP_CAP)) {
+			shim_utf8(text, length, g_popup[slot], SHIM_POPUP_CAP);
+		} else {
+			g_popup_overlong[slot] = 1;
+		}
 		shim_browser_free(text);
 	}
 	if (vt && shim_slot_ok(vt, SHIM_SLOT_NEWWINDOW_PUT_HANDLED))
 		((int (*)(void *, int))vt[SHIM_SLOT_NEWWINDOW_PUT_HANDLED])(args, 1);
 	g_popups++;
+	g_popup_slot = slot;
 	if (g_popup_sink) ((int (*)(int, int, void *))g_popup_sink)(0, g_popups, web);
 }
 
 // Record a NavigationStarting target and ask the page; a throwing listener refuses the commit.
-static int shim_nav_commit(void *args, void *sender) {
+static int shim_nav_commit(void *args, void *sender, int handle) {
 	void **vt = shim_object_vtbl(args);
 	shim_wchar *text = 0;
-	g_nav_url[0] = 0;
+	int slot = handle >= 0 && handle < SHIM_POPUP_SLOTS ? handle : 0;
+	g_nav_url[slot][0] = 0;
+	g_nav_overlong[slot] = 0;
 	if (vt && shim_slot_ok(vt, SHIM_SLOT_NAV_ARGS_GET_URI) &&
 	    ((int (*)(void *, shim_wchar **))vt[SHIM_SLOT_NAV_ARGS_GET_URI])(args, &text) >= 0 &&
 	    text) {
 		int length = 0;
 		while (text[length]) length++;
-		shim_utf8(text, length, g_nav_url, SHIM_POPUP_CAP);
+		if (shim_utf8_fits(text, length, g_nav_url[slot], SHIM_POPUP_CAP)) {
+			shim_utf8(text, length, g_nav_url[slot], SHIM_POPUP_CAP);
+		} else {
+			g_nav_overlong[slot] = 1;
+		}
 		shim_browser_free(text);
 	}
 	g_navs++;
+	g_popup_slot = slot;
 	if (!g_popup_sink) return 1;
 	return ((int (*)(int, int, void *))g_popup_sink)(1, g_navs, sender) == 0 ? 0 : 1;
 }
@@ -97,10 +127,10 @@ static int shim_nav_commit(void *args, void *sender) {
 static shim_i64 browser_invoke(void *self, void *sender, void *args) {
 	shim_browser_handler *handler = (shim_browser_handler *)self;
 	if (handler->popup) {
-		shim_record_popup(args, sender);
+		shim_record_popup(args, sender, handler->handle);
 		return 0;
 	}
-	if (handler->loading == 1 && !shim_nav_commit(args, sender)) {
+	if (handler->loading == 1 && !shim_nav_commit(args, sender, handler->handle)) {
 		void **vt = shim_object_vtbl(args);
 		// Cancel leaves the previous URL and never sets loading.
 		if (vt && shim_slot_ok(vt, SHIM_SLOT_NAV_ARGS_PUT_CANCEL))
@@ -137,58 +167,6 @@ static void browser_handler_init(shim_browser_handler *handler, int handle, int 
 	handler->popup = popup;
 }
 
-static int shim_add_event(void *web, int slot, void *handler, shim_i64 *token) {
-	void **vt = shim_object_vtbl(web);
-	if (!vt || !shim_slot_ok(vt, slot)) return -1;
-	return ((int (*)(void *, void *, shim_i64 *))vt[slot])(web, handler, token);
-}
+// The event registration, the URL readbacks and `shim_utf8_fits` are the rest of this unit in
+// `59_browser_urls.c`: same statics, same compilation unit, split only for the line cap.
 
-// The two navigation events, registered once per surface after its controller exists. They outlive the
-// surface only in the sense that WebView2 drops them with the controller; `shim_surface_release` calls
-// this again for the next surface that lands on the same slot.
-int shim_webview_watch(int handle) {
-	void *web = shim_surface_web(handle);
-	shim_i64 token = 0;
-	if (!web || handle < 0 || handle >= SHIM_MAX_SURFACES) return 0;
-	if (shim_surface_flag(handle, 0)) return 1;
-	browser_handler_init(&g_nav_start[handle], handle, 1, 0);
-	browser_handler_init(&g_nav_done[handle], handle, 0, 0);
-	if (shim_add_event(web, SHIM_SLOT_WEBVIEW_ADD_NAV_STARTING, &g_nav_start[handle], &token) < 0)
-		return 0;
-	if (shim_add_event(web, SHIM_SLOT_WEBVIEW_ADD_NAV_COMPLETED, &g_nav_done[handle], &token) < 0)
-		return 0;
-	shim_surface_set_flag(handle, 0, 1);
-	return 1;
-}
-
-// Refuse every new window this surface asks for, reporting its URL instead.
-int shim_webview_refuse_popups(int handle) {
-	void *web = shim_surface_web(handle);
-	shim_i64 token = 0;
-	if (!web || handle < 0 || handle >= SHIM_MAX_SURFACES) return 0;
-	if (shim_surface_flag(handle, 1)) return 1;
-	browser_handler_init(&g_popup_handlers[handle], handle, 0, 1);
-	if (shim_add_event(web, SHIM_SLOT_WEBVIEW_ADD_NEW_WINDOW, &g_popup_handlers[handle], &token) < 0)
-		return 0;
-	shim_surface_set_flag(handle, 1, 1);
-	return 1;
-}
-
-void shim_browser_set_sink(void *sink) { g_popup_sink = sink; }
-
-int shim_browser_popups(void) { return g_popups; }
-
-// Both URL readbacks copy a static buffer into the caller, answering the full length.
-static int shim_url_copy(char *dst, int cap, const char *src) {
-	int length = 0;
-	int take;
-	if (!dst || cap <= 0) return 0;
-	while (src[length]) length++;
-	take = length < cap - 1 ? length : cap - 1;
-	for (int i = 0; i < take; i++) dst[i] = src[i];
-	dst[take] = 0;
-	return length;
-}
-
-int shim_browser_popup_url(char *dst, int cap) { return shim_url_copy(dst, cap, g_popup); }
-int shim_browser_nav_url(char *dst, int cap) { return shim_url_copy(dst, cap, g_nav_url); }

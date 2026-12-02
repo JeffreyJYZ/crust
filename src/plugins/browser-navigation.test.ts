@@ -7,11 +7,11 @@
  */
 import { describe, expect, test } from "bun:test";
 import { createBrowserPlugin } from "@/plugins/browser";
+import { ALLOWED, BOUNDS, collector, FakeBrowser } from "@/plugins/browser-fake";
 import {
 	assertNavigationDecision,
 	checkNavigationDecision,
 } from "@/plugins/browser-navigation-contract";
-import { ALLOWED, BOUNDS, collector, FakeBrowser } from "@/plugins/browser-fake";
 import type { BrowserOpenInput } from "@/plugins/browser-types";
 
 const TRUSTED = "https://trusted.example";
@@ -20,7 +20,11 @@ const FOREIGN = "http://169.254.169.254/latest/meta-data/";
 /** The exact gap: an adapter that receives `onNavigate` and never consults it on a commit. */
 class IgnoringBrowser extends FakeBrowser {
 	override open(input: BrowserOpenInput) {
-		return super.open({ label: input.label, url: input.url, bounds: input.bounds });
+		return super.open({
+			label: input.label,
+			url: input.url,
+			bounds: input.bounds,
+		});
 	}
 
 	override navigate(label: string, url: string) {

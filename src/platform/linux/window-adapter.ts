@@ -11,7 +11,10 @@
  * UNPROVEN ON REAL GTK, like the rest of this layer: there is no GTK on the machine this was
  * written on, so the tests drive it through a fake shim and prove the shape, not the display.
  */
+import { invalidateNavigation } from "@/plugins/navigation-listeners";
 import { WindowAdapterError, type WindowNative } from "@/plugins/window";
+import { releaseBrowserOwner } from "../browser-owner-registry.ts";
+import { bridgeDocumentBase, resolveBridgeDocument } from "../document-base.ts";
 import type { LinuxPlatform } from "./platform.ts";
 import { type LinuxShim, shim } from "./shim-ffi.ts";
 import { linuxSnapshotShim, takeLinuxSnapshot } from "./snapshot.ts";
@@ -51,30 +54,18 @@ export function linuxWindowAdapter(
 	};
 
 	/**
-	 * The app's own document, as an absolute base URL. Neither `CRUST_BRIDGE_URL` nor the temp
-	 * handshake at `devHandshakePath()` is usable — the runtime publishes them only when a dev server exists, and a built app runs from
-	 * `/` with no handshake — so the base is the first tracked window whose URL is a real web URL,
-	 * skipping one loaded as `about:blank` because resolving against it yields nothing loadable.
+	 * The app's own document, as an absolute base URL. Linux sorts labels, so an alphabetically first
+	 * foreign window used to become the base without any check; the shared rule tests the URL's
+	 * origin instead of trusting label order.
 	 */
-	const documentBase = (): URL => {
-		for (const label of platform.windowLabels()) {
-			const url = platform.nativeWindow(label)?.url;
-			if (url === undefined || !/^https?:/i.test(url)) continue;
-			try {
-				return new URL(url);
-			} catch {}
-		}
-		throw new WindowAdapterError(
-			"handler-error",
-			"crust: window.create needs an absolute url — no open window has loaded one to resolve against",
+	const documentBase = (): URL =>
+		bridgeDocumentBase(
+			platform.windowLabels().map((label) => platform.nativeWindow(label)?.url),
 		);
-	};
 
-	/** Absolute URLs load as given; a relative one joins the app's own document. */
-	const resolveDocument = (url: string | undefined): string => {
-		if (url !== undefined && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) return url;
-		return new URL(url ?? "/", documentBase()).toString();
-	};
+	/** Absolute URLs load as given; a relative one joins the app's bridge document. */
+	const resolveDocument = (url: string | undefined): string =>
+		resolveBridgeDocument(url, documentBase);
 
 	return {
 		// Geometry and the flags, then the title bar and the opacity, both on the same `require`.
@@ -98,7 +89,9 @@ export function linuxWindowAdapter(
 			return { label: handle.label };
 		},
 		close(label: string): void {
-			require(label);
+			const win = require(label);
+			invalidateNavigation(label);
+			releaseBrowserOwner(win);
 			platform.destroy(label);
 		},
 		/** The page as WebKitGTK rendered it — a view snapshot, never a display grab. */

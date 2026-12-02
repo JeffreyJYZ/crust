@@ -39,7 +39,10 @@ int shim_open_panel(const char *title, const char *types, int allowDirectories, 
 
 	if (title && title[0] && panel_has_instance("NSOpenPanel", "setTitle:")) {
 		obj_t t = panel_nsstring(title);
-		if (t) ((void (*)(void *, void *, obj_t))objc_msgSend)(panel, sel_registerName("setTitle:"), t);
+		if (t) {
+			((void (*)(void *, void *, obj_t))objc_msgSend)(panel, sel_registerName("setTitle:"), t);
+			panel_release(t);
+		}
 	}
 
 	// File-type filters, comma-separated because a JS array cannot cross the
@@ -52,10 +55,7 @@ int shim_open_panel(const char *title, const char *types, int allowDirectories, 
 		// Take over the shared storage only now: the live panel has to be set
 		// before the send, because the handler reads it to collect -URLs and a
 		// sheet that ends immediately must still find it.
-		panel_reset();
-		panel_sheet_panel = panel;
-		panel_sheet_done = 0;
-		panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
+		panel_take_over(panel, 0);
 		((void (*)(void *, void *, obj_t, obj_t))objc_msgSend)(
 		    panel, sel_registerName("beginSheetModalForWindow:completionHandler:"), sheet_window,
 		    (obj_t)&panel_sheet_block);
@@ -71,11 +71,7 @@ int shim_open_panel(const char *title, const char *types, int allowDirectories, 
 	// poll and the cancel below work here unchanged (measured 2026-11-14).
 	if (!panel_has_instance("NSOpenPanel", "beginWithCompletionHandler:"))
 		return SHIM_PANEL_UNSUPPORTED;
-	panel_reset();
-	panel_sheet_panel = panel;
-	panel_sheet_is_save = 0;
-	panel_sheet_done = 0;
-	panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
+	panel_take_over(panel, 0);
 	((void (*)(void *, void *, obj_t))objc_msgSend)(
 	    panel, sel_registerName("beginWithCompletionHandler:"), (obj_t)&panel_sheet_block);
 	return SHIM_PANEL_SHEET_STARTED;

@@ -29,6 +29,8 @@ export interface ShellRuleOptions {
 	cwdRoot?: string;
 	/** The host's opt-in for a page-supplied `env`; the loader and shell names stay refused. */
 	env?: boolean;
+	/** Extra variable names copied from the runtime into a child's explicit environment. */
+	envPassthrough?: readonly string[];
 }
 
 /** A path's real path, or `undefined` when it does not exist. */
@@ -73,7 +75,12 @@ export function shellRules(options: ShellRuleOptions = {}): ShellRules {
 		advertised.push(entry);
 	}
 	const named = resolve(options.cwdRoot ?? process.cwd());
-	return { allowed, advertised, root: real(named) ?? named, env: options.env === true };
+	return {
+		allowed,
+		advertised,
+		root: real(named) ?? named,
+		env: options.env === true,
+	};
 }
 
 /** The `cwd` a spawn runs in, or the refusal to answer with. */

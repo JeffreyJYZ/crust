@@ -1,8 +1,9 @@
 import { isAbsolute } from "node:path";
 
+import { validateEnvPassthrough } from "./validate-env-passthrough.ts";
 import type { Validator } from "./validator.ts";
 
-export const SHELL_KEYS = ["allow", "cwdRoot"] as const;
+export const SHELL_KEYS = ["allow", "cwdRoot", "envPassthrough"] as const;
 
 /**
  * Programs that carry their own execution primitive. A language (`sh -c`, `node -e`, `python -c`)
@@ -84,6 +85,7 @@ export function validateShell(v: Validator, value: unknown): void {
 	const shell = v.object("shell", value);
 	if (!shell) return;
 	v.only(shell, "shell", SHELL_KEYS);
+	validateEnvPassthrough(v, shell, "shell");
 	const cwdRoot = v.string(shell, "cwdRoot", "shell", false);
 	// The consumer resolves cwdRoot against process.cwd(), which is the project under `crust dev` but `/` in a
 	// built app — so a relative root draws a different boundary in each. Refuse it here, as fs.scope does.

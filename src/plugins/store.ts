@@ -12,15 +12,15 @@ import {
 	STORE_FILE,
 	type StoreEntries,
 } from "./store-file";
-import { StoreScope, storeFileFor, type StoreAnswer } from "./store-scope";
+import { type StoreAnswer, StoreScope, storeFileFor } from "./store-scope";
 
-export { CORRUPT_SUFFIX, defaultStoreRoot, STORE_FILE, type StoreEntries };
 export {
 	NAMED_STORE_PREFIX,
 	NAMED_STORE_SUFFIX,
-	storeFileFor,
 	type StoreAnswer,
+	storeFileFor,
 } from "./store-scope";
+export { CORRUPT_SUFFIX, defaultStoreRoot, STORE_FILE, type StoreEntries };
 
 /** Where the store files go; a test injects a temp root, an app names its own id. */
 export interface StoreAdapter {
@@ -129,7 +129,10 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				// Store the JSON round trip, so what a later `get` answers is what is on disk and a
 				// caller mutating its own object cannot drift the in-memory copy.
 				const stored = JSON.parse(JSON.stringify(args.value)) as unknown;
-				await store.mutate((current) => ({ ...current, [name]: stored }));
+				await store.mutate((current) => ({
+					...current,
+					[name]: stored,
+				}));
 				return { ...store.answer(), key: name };
 			},
 			delete: async (args: StoreKeyArgs): Promise<StoreDeleteResult> => {

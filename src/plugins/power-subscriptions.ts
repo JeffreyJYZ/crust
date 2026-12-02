@@ -6,6 +6,7 @@
  */
 
 import type { NotImplemented, PluginContext } from "./define";
+import { subscribe } from "./power-subscribe.ts";
 import type {
 	PowerAdapter,
 	PowerEventKind,
@@ -13,7 +14,6 @@ import type {
 	PowerSubscribeCommand,
 	PowerSubscribeResult,
 } from "./power-types";
-import { subscribe } from "./power-subscribe.ts";
 
 export interface PowerSubscription {
 	command: PowerSubscribeCommand;
@@ -23,9 +23,17 @@ export interface PowerSubscription {
 }
 
 export const POWER_SUBSCRIPTIONS = [
-	{ command: "onSleep", kind: "sleep", requires: "NSWorkspaceWillSleepNotification" },
+	{
+		command: "onSleep",
+		kind: "sleep",
+		requires: "NSWorkspaceWillSleepNotification",
+	},
 	{ command: "onLock", kind: "lock", requires: "com.apple.screenIsLocked" },
-	{ command: "onWake", kind: "wake", requires: "NSWorkspaceDidWakeNotification" },
+	{
+		command: "onWake",
+		kind: "wake",
+		requires: "NSWorkspaceDidWakeNotification",
+	},
 	{
 		command: "onScreenSleep",
 		kind: "screensleep",
@@ -36,7 +44,11 @@ export const POWER_SUBSCRIPTIONS = [
 		kind: "screenwake",
 		requires: "NSWorkspaceScreensDidWakeNotification",
 	},
-	{ command: "onUnlock", kind: "unlock", requires: "com.apple.screenIsUnlocked" },
+	{
+		command: "onUnlock",
+		kind: "unlock",
+		requires: "com.apple.screenIsUnlocked",
+	},
 ] as const satisfies ReadonlyArray<PowerSubscription>;
 
 export type PowerSubscribeHandler = (

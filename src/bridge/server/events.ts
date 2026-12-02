@@ -5,13 +5,20 @@
  * order at a 20.38 ms median gap in the measurement (research/bridge.md).
  */
 
-import { readFileSync, watch } from "node:fs";
+import { watch } from "node:fs";
 import { basename, dirname } from "node:path";
+import { sseFrame, tokenOf } from "./event-frame.ts";
+
+export { sseFrame } from "./event-frame.ts";
 
 interface Subscriber {
 	enqueue(frame: string): void;
 	/** The stream's remaining queue capacity. A full one drops new frames rather than growing forever. */
 	readonly desiredSize?: number;
+	/** The window label bound to the presenting token. Absent means unscoped. */
+	readonly label?: string;
+	/** The presenting token, so a revoked credential can detach its stream. */
+	readonly token?: string;
 }
 
 /**
@@ -28,30 +35,6 @@ export const RELOAD_ENV = "CRUST_DEV_RELOAD_FILE";
 export const RELOAD_FILE = ".crust/dev-reload";
 /** Debounce for the signal file, so a multi-file write is one reload. */
 const RELOAD_DEBOUNCE_MS = 80;
-
-function tokenOf(file: string): string {
-	try {
-		return readFileSync(file, "utf8").trim();
-	} catch {
-		return "";
-	}
-}
-
-/**
- * One SSE frame. `data` is JSON, so it can never carry a line break; `event` is a name the
- * emitter chose, and a raw `\n` in it would end the frame and let the rest forge `data:`/`event:`
- * lines for every other subscriber — so a name is forced onto one line here rather than trusted.
- */
-export function sseFrame(event: string, data: unknown): string {
-	let payload: string;
-	try {
-		payload = data === undefined ? "null" : JSON.stringify(data);
-	} catch {
-		payload = JSON.stringify(String(data));
-	}
-	const name = String(event).replace(/[\r\n]/g, " ");
-	return `event: ${name}\ndata: ${payload}\n\n`;
-}
 
 export class Events {
 	private readonly subscribers = new Set<Subscriber>();
@@ -96,9 +79,15 @@ export class Events {
 		});
 	}
 
-	emit(event: string, data: unknown): void {
+	/**
+	 * With no `label` this stays the app-wide broadcast it has always been. With one, only streams
+	 * opened by a token bound to that label receive the frame: a window-private payload cannot be
+	 * read by a page holding an unrelated credential. An unlabelled stream sees unscoped frames.
+	 */
+	emit(event: string, data: unknown, label?: string): void {
 		const frame = sseFrame(event, data);
 		for (const subscriber of this.subscribers) {
+			if (label !== undefined && subscriber.label !== label) continue;
 			// A consumer that is not reading has already filled its queue. Dropping here bounds the
 			// memory a flood can use; frames that are kept still go out in the original call order.
 			if (subscriber.desiredSize !== undefined && subscriber.desiredSize <= 0) continue;
@@ -115,7 +104,7 @@ export class Events {
 	}
 
 	/** The SSE response for one connected page, ready frame included. */
-	stream(port: number, cors?: Record<string, string>): Response {
+	stream(port: number, cors?: Record<string, string>, label?: string, token?: string): Response {
 		let detached: () => void = () => {};
 		const stream = new ReadableStream<Uint8Array>(
 			{
@@ -128,6 +117,8 @@ export class Events {
 						get desiredSize() {
 							return controller.desiredSize ?? 0;
 						},
+						label,
+						token,
 					};
 					this.subscribers.add(subscriber);
 					subscriber.enqueue(sseFrame("crust:ready", { port, protocol: 1 }));
@@ -161,6 +152,15 @@ export class Events {
 				...(cors ?? {}),
 			},
 		});
+	}
+
+	/** Detach streams opened with a token that has been revoked. */
+	revokeToken(token: string): void {
+		for (const subscriber of [...this.subscribers]) {
+			if (subscriber.token !== token) continue;
+			this.cleanupsBySubscriber.get(subscriber)?.();
+			this.subscribers.delete(subscriber);
+		}
 	}
 
 	/** Close every open stream; a stopped bridge holds nothing back. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ConfigError, validateConfig, type CrustConfig } from "@/config";
+import { ConfigError, type CrustConfig, validateConfig } from "@/config";
 
 const base = {
 	app: { id: "dev.crust.fs", name: "FS", version: "0.0.0" },
@@ -18,7 +18,10 @@ function issue(fs: unknown): { path: string; expected: string } | undefined {
 
 describe("fs.scope validation", () => {
 	test("absolute directory prefixes are carried through unchanged", () => {
-		const config = validateConfig({ ...base, fs: { scope: ["/tmp/project", "/Users/shared"] } });
+		const config = validateConfig({
+			...base,
+			fs: { scope: ["/tmp/project", "/Users/shared"] },
+		});
 		expect((config as CrustConfig & { fs: { scope: string[] } }).fs.scope).toEqual([
 			"/tmp/project",
 			"/Users/shared",

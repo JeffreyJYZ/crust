@@ -15,13 +15,20 @@ export interface Surface<T> {
 	label: string;
 	/** The platform's own handle: an `ICoreWebView2`'s index, or a `WebKitWebView *`. */
 	web: T;
-	/** The window label the surface was opened in; its close prunes the surface. */
+	/** The window label the surface was opened in; retained for messages and compatibility. */
 	owner: string;
+	/**
+	 * The native window INSTANCE that owned it, not the reusable label. Absent only on a fake port
+	 * written before instance identity existed; a real adapter always supplies it.
+	 */
+	ownerInstance?: string | number | bigint;
 	onPopup?: (url: string) => void;
 }
 
 export interface SurfacePorts<T> {
 	windowOpen(label: string): boolean;
+	/** Instance check; when present, a recreated label does not inherit the old surface. */
+	instanceOpen?(instance: string | number | bigint): boolean;
 	/** Remove one surface's webview; each platform's own call, tolerant of a window already gone. */
 	release(surface: Surface<T>): void;
 }
@@ -57,10 +64,26 @@ export class SurfaceStore<T> {
 	mine(label: string, ports: SurfacePorts<T>): Surface<T> | BrowserFailure {
 		const surface = this.#surfaces.get(label);
 		if (surface === undefined) return absent(label);
-		if (ports.windowOpen(surface.owner)) return surface;
+		// A real adapter owns by instance, and still requires the host label to be open; a fake
+		// without an instance keeps the old label-only check.
+		if (
+			ports.windowOpen(surface.owner) &&
+			(ports.instanceOpen === undefined ||
+				(surface.ownerInstance !== undefined && ports.instanceOpen(surface.ownerInstance)))
+		)
+			return surface;
 		ports.release(surface);
 		this.#surfaces.delete(label);
 		return absent(label);
+	}
+
+	/** Close every surface owned by one native window instance, from the window-close path. */
+	releaseOwner(instance: string | number | bigint, ports: SurfacePorts<T>): void {
+		for (const surface of this.values()) {
+			if (String(surface.ownerInstance ?? surface.owner) !== String(instance)) continue;
+			ports.release(surface);
+			this.#surfaces.delete(surface.label);
+		}
 	}
 
 	/** Close one surface by label; `not-found` for a label nothing names. */

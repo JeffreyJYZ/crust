@@ -36,6 +36,13 @@ static void *clip_nsstring(const char *bytes, long long length) {
 	    4LL);
 }
 
+// The pasteboard copies the string in -setString:forType:, so the +1 built here is dropped once,
+// immediately after the send. One rule for the only path that builds a string.
+static void clip_release(void *object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // The general pasteboard, or 0 when AppKit is not linked or the class method is
 // gone. Guarded, because an uncaught ObjC exception terminates the process.
 static void *clip_general(void) {
@@ -86,6 +93,8 @@ int shim_clipboard_write(const char *bytes, long long length) {
 	void *text = clip_nsstring(bytes, length);
 	if (!text) return 0;
 	((long long (*)(void *, void *))objc_msgSend)(board, sel_registerName("clearContents"));
-	return (int)(char)((char (*)(void *, void *, void *, void *))objc_msgSend)(
+	int written = (int)(char)((char (*)(void *, void *, void *, void *))objc_msgSend)(
 	    board, sel_registerName("setString:forType:"), text, NSPasteboardTypeString);
+	clip_release(text);
+	return written;
 }

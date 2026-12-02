@@ -11,21 +11,22 @@
  */
 
 import { CrustError } from "../bridge/errors";
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
-import {
-	type IdleResult,
-	type PowerAdapter,
-	type PowerFailure,
-	type PowerStateResult,
-	type SleepAllowResult,
-	type SleepPreventArgs,
-	type SleepPreventResult,
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
+import { powerRequires } from "./power-refusal.ts";
+import { type PowerSubscribeHandlers, powerSubscribeHandlers } from "./power-subscriptions.ts";
+import type {
+	IdleResult,
+	PowerAdapter,
+	PowerFailure,
+	PowerStateResult,
+	SleepAllowResult,
+	SleepPreventArgs,
+	SleepPreventResult,
 } from "./power-types";
-import { powerSubscribeHandlers, type PowerSubscribeHandlers } from "./power-subscriptions.ts";
 
 export {
-	POWER_EVENTS,
 	type IdleResult,
+	POWER_EVENTS,
 	type PowerAdapter,
 	type PowerEventKind,
 	type PowerEventName,
@@ -58,18 +59,8 @@ export const POWER_COMMANDS = [
 
 /**
  * What a refusal names, per platform: each OS reads power from its own API, and only darwin has an
- * adapter in-tree. Sources for the names: `IOPSCopyPowerSourcesInfo` is bound in
- * `src/platform/darwin/shim/power.c`; `RegisterPowerSettingNotification` is a User32.dll export
- * on Microsoft Learn's winuser.h page (Powrprof.dll exports the distinct
- * `PowerSettingRegisterNotification`); `org.freedesktop.UPower` is UPower's D-Bus service per
- * upower.freedesktop.org/docs/UPower.html.
+ * adapter in-tree. The table and its sources live in `power-refusal.ts`.
  */
-const REQUIRES: Record<string, string> = {
-	darwin: "IOPSCopyPowerSourcesInfo",
-	win32: "RegisterPowerSettingNotification in User32.dll",
-	linux: "UPower on D-Bus (org.freedesktop.UPower)",
-};
-
 /**
  * Build the plugin. `adapter` may be absent (the default export) or lack the notification methods
  * (a platform without them); either way the affected commands refuse instead of faking an answer.
@@ -89,7 +80,7 @@ export function createPowerPlugin(
 		sleepAllow: () => Promise<SleepAllowResult | PowerFailure | NotImplemented>;
 	} & PowerSubscribeHandlers
 > {
-	const requires = REQUIRES[platform] ?? "a platform power source";
+	const requires = powerRequires(platform);
 	/**
 	 * One assertion per process. The native shim overwrites its single IOKit id on every prevent, so
 	 * a second `sleepPrevent` would leak the first id and `sleepAllow` could only release the last.
@@ -132,9 +123,16 @@ export function createPowerPlugin(
 				if (!adapter) return missing("idleSeconds");
 				const seconds = await adapter.idleSeconds();
 				if (typeof seconds !== "number") {
-					return { ok: false, code: "handler-error", message: seconds.reason };
+					return {
+						ok: false,
+						code: "handler-error",
+						message: seconds.reason,
+					};
 				}
-				return { ok: true, seconds: Number.isFinite(seconds) ? seconds : 0 };
+				return {
+					ok: true,
+					seconds: Number.isFinite(seconds) ? seconds : 0,
+				};
 			},
 
 			/** Hold off idle sleep until `sleepAllow`, or until the process exits. */
@@ -156,7 +154,11 @@ export function createPowerPlugin(
 				const work = (async (): Promise<SleepPreventResult | PowerFailure> => {
 					const answer = await adapter.preventSleep(reason);
 					if (!answer.ok)
-						return { ok: false, code: "handler-error", message: answer.reason };
+						return {
+							ok: false,
+							code: "handler-error",
+							message: answer.reason,
+						};
 					held = answer.id;
 					return { ok: true, id: answer.id };
 				})();
@@ -171,7 +173,12 @@ export function createPowerPlugin(
 			sleepAllow: async (): Promise<SleepAllowResult | PowerFailure | NotImplemented> => {
 				if (!adapter) return missing("sleepAllow");
 				const answer = await adapter.allowSleep();
-				if (!answer.ok) return { ok: false, code: "handler-error", message: answer.reason };
+				if (!answer.ok)
+					return {
+						ok: false,
+						code: "handler-error",
+						message: answer.reason,
+					};
 				held = undefined;
 				return { ok: true, released: answer.released };
 			},

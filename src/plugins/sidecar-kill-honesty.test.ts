@@ -50,9 +50,15 @@ describe("sidecar.kill on a departed child", () => {
 			spawn: () => stuck(0, null, kills),
 		});
 		const ctx = { emit: () => {} };
-		const spawned = (await p.commands.spawn({ name: "tool" }, ctx)) as { id: string };
+		const spawned = (await p.commands.spawn({ name: "tool" }, ctx)) as {
+			id: string;
+		};
 		const answer = await p.commands.kill({ id: spawned.id }, ctx);
-		expect(answer).toMatchObject({ ok: true, killed: false, id: spawned.id });
+		expect(answer).toMatchObject({
+			ok: true,
+			killed: false,
+			id: spawned.id,
+		});
 		expect(kills).toEqual([]);
 		expect(await p.commands.list({}, ctx)).toMatchObject({ children: [] });
 	});
@@ -67,12 +73,19 @@ describe("sidecar.kill on a departed child", () => {
 			killGraceMs: 10,
 		});
 		const ctx = { emit: () => {} };
-		const spawned = (await p.commands.spawn({ name: "tool" }, ctx)) as { id: string };
+		const spawned = (await p.commands.spawn({ name: "tool" }, ctx)) as {
+			id: string;
+		};
 		// A signal was sent; the child then exits but its `exited` promise has not settled, so the
 		// record is still live when the grace timer fires.
-		const signaled = (await p.commands.kill({ id: spawned.id }, ctx)) as { killed: boolean };
+		const signaled = (await p.commands.kill({ id: spawned.id }, ctx)) as {
+			killed: boolean;
+		};
 		expect(signaled.killed).toBe(true);
-		Object.defineProperty(child, "signalCode", { value: "SIGTERM", configurable: true });
+		Object.defineProperty(child, "signalCode", {
+			value: "SIGTERM",
+			configurable: true,
+		});
 		await Bun.sleep(40);
 		expect(kills).toEqual(["SIGTERM"]);
 		expect(await p.commands.list({}, ctx)).toMatchObject({ children: [] });

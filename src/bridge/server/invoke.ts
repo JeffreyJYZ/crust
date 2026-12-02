@@ -5,8 +5,9 @@
  * this call" and takes its answer from the same call.
  */
 
-import type { PluginContext } from "../../plugins/define";
-import { type CommandHandler, isNotImplemented } from "../../plugins/define";
+import { type CommandHandler, isNotImplemented, type PluginContext } from "../../plugins/define";
+import { type BridgePluginContext, scopedEmit } from "./event-scope.ts";
+import { refuseForeignTarget } from "./window-target.ts";
 import {
 	type WindowCreateAuthority,
 	windowCreateAuthority,
@@ -54,7 +55,7 @@ export type Run = (
  */
 export function createRunner(
 	handlers: Map<string, CommandHandler>,
-	ctx: PluginContext,
+	ctx: BridgePluginContext,
 	capabilities: CompiledCapabilities = compileCapabilities(undefined),
 	windowPolicy?: WindowCreatePolicy,
 ): Run {
@@ -94,12 +95,19 @@ export function createRunner(
 					forbiddenMessage(action, authority, capabilities),
 				);
 			}
+			// A label in the body is a target, never an authority. The policy lives in one module so
+			// every window command, including those in other modules, is covered.
+			refuseForeignTarget(plugin, command, args, authority, capabilities, window);
 			// The calling window rides on the request, never in the handler's own arguments: it is a
 			// routing hint `window.label` answers, so no command can mistake it for a label it was given.
-			const base: PluginContext = {
+			const base: BridgePluginContext = {
 				...ctx,
 				...(routing === undefined ? {} : { window: routing }),
+				// `window` stays the page-supplied hint for compatibility. `owner` is the label bound
+				// to the credential, so ownership checks cannot be redirected by the body.
+				owner: authority,
 				pageId: credential,
+				emit: (event, data) => scopedEmit(ctx, event, data, authority),
 			};
 			// Only `window.create` sees the authority to create another window. Giving every plugin the
 			// mint would turn a third-party handler into a document-token factory.

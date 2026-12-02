@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { ConfigError, type WindowMaterial, validateConfig } from "@/config";
+import { ConfigError, validateConfig, type WindowMaterial } from "@/config";
 import { allowedWindowMaterials } from "@/config/validate-windows.ts";
 
 const base = {
@@ -9,7 +9,10 @@ const base = {
 
 const real = process.platform;
 function asPlatform(name: NodeJS.Platform): void {
-	Object.defineProperty(process, "platform", { value: name, configurable: true });
+	Object.defineProperty(process, "platform", {
+		value: name,
+		configurable: true,
+	});
 }
 afterEach(() => asPlatform(real));
 
@@ -22,7 +25,10 @@ function accept(material: WindowMaterial, platform: NodeJS.Platform): void {
 function refuseTabbed(platform: NodeJS.Platform): void {
 	asPlatform(platform);
 	try {
-		validateConfig({ ...base, windows: [{ label: "main", material: "tabbed" }] });
+		validateConfig({
+			...base,
+			windows: [{ label: "main", material: "tabbed" }],
+		});
 		throw new Error("expected a ConfigError");
 	} catch (error) {
 		expect(error).toBeInstanceOf(ConfigError);

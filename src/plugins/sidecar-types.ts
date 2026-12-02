@@ -20,7 +20,7 @@ export interface SidecarChild {
 
 export type SidecarSpawner = (
 	cmd: readonly string[],
-	options: { cwd?: string; env: Record<string, string> },
+	options: { cwd?: string; env: Record<string, string>; detached?: boolean },
 ) => SidecarChild;
 
 export type SidecarFailureCode =
@@ -95,6 +95,8 @@ export interface SidecarKilled {
 export interface SidecarStdout {
 	id: string;
 	name: string;
+	/** The old event name stays; this field is what distinguishes the two streams. */
+	stream: "stdout" | "stderr";
 	text: string;
 }
 
@@ -121,4 +123,9 @@ export interface SidecarOptions {
 	spawn?: SidecarSpawner;
 	/** Grace before SIGKILL when a child ignores the first signal. Defaults to 2000 ms. */
 	killGraceMs?: number;
+	/** Extra runtime variables copied into the child's explicit environment. */
+	envPassthrough?: readonly string[];
+	/** Quiet window and hard ceiling for readers after the child exits. Injectable in tests. */
+	drainQuietMs?: number;
+	drainCeilingMs?: number;
 }

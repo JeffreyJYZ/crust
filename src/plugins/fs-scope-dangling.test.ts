@@ -15,7 +15,11 @@ type Plugin = ReturnType<typeof createFsPlugin>;
 
 const roots: string[] = [];
 
-async function scratch(): Promise<{ root: string; inside: string; outside: string }> {
+async function scratch(): Promise<{
+	root: string;
+	inside: string;
+	outside: string;
+}> {
 	const root = await realpath(await mkdtemp(join(tmpdir(), "crust-dangling-")));
 	roots.push(root);
 	const inside = join(root, "scope");
@@ -80,10 +84,20 @@ describe("a symlink and the size fs.list reports", () => {
 		await symlink(secret, join(inside, "leak.dat"));
 		const plugin = createFsPlugin({ allow: [inside], root });
 		const { entries } = await call<{
-			entries: Array<{ name: string; path: string; directory: boolean; size: number }>;
+			entries: Array<{
+				name: string;
+				path: string;
+				directory: boolean;
+				size: number;
+			}>;
 		}>(plugin, "list", { path: inside });
 		expect(entries).toEqual([
-			{ name: "leak.dat", path: join(inside, "leak.dat"), directory: false, size: 0 },
+			{
+				name: "leak.dat",
+				path: join(inside, "leak.dat"),
+				directory: false,
+				size: 0,
+			},
 		]);
 		await expect(call(plugin, "stat", { path: secret })).rejects.toMatchObject({
 			code: "outside-scope",
@@ -96,11 +110,9 @@ describe("a symlink and the size fs.list reports", () => {
 		await writeFile(kept, "1234", "utf8");
 		await symlink(kept, join(inside, "alias.dat"));
 		const plugin = createFsPlugin({ allow: [inside], root });
-		const { entries } = await call<{ entries: Array<{ name: string; size: number }> }>(
-			plugin,
-			"list",
-			{ path: inside },
-		);
+		const { entries } = await call<{
+			entries: Array<{ name: string; size: number }>;
+		}>(plugin, "list", { path: inside });
 		expect(entries.map((entry) => [entry.name, entry.size])).toEqual([
 			["alias.dat", 4],
 			["kept.dat", 4],
@@ -112,11 +124,9 @@ describe("a symlink and the size fs.list reports", () => {
 		const secret = join(outside, "secret.dat");
 		await writeFile(secret, "abc", "utf8");
 		await symlink(secret, join(inside, "leak.dat"));
-		const { entries } = await call<{ entries: Array<{ name: string; size: number }> }>(
-			createFsPlugin({ root }),
-			"list",
-			{ path: inside },
-		);
+		const { entries } = await call<{
+			entries: Array<{ name: string; size: number }>;
+		}>(createFsPlugin({ root }), "list", { path: inside });
 		expect(entries.map((entry) => entry.size)).toEqual([3]);
 	});
 });

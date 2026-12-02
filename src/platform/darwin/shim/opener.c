@@ -25,6 +25,13 @@ static op_t op_nsstring(const char *bytes, long len) {
 	    allocd, sel_registerName("initWithBytes:length:encoding:"), bytes, (unsigned long)len, 4LL);
 }
 
+// Every +1 string this unit builds is dropped through one helper. The factories the string is
+// handed to copy or retain it, so releasing right after the send is safe on every exit path.
+static void op_release(op_t object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // The last answer, for a caller that wants a reason. Static storage: valid until the next call.
 static char op_reason[256];
 
@@ -52,9 +59,14 @@ static op_t op_file_url(const char *bytes, long len) {
 	op_t path = op_nsstring(bytes, len);
 	if (!path) return 0;
 	op_t cls = objc_getClass("NSURL");
-	if (!cls) return 0;
-	return ((op_t (*)(void *, void *, op_t))objc_msgSend)(cls, sel_registerName("fileURLWithPath:"),
-	                                                     path);
+	if (!cls) {
+		op_release(path);
+		return 0;
+	}
+	op_t url = ((op_t (*)(void *, void *, op_t))objc_msgSend)(
+	    cls, sel_registerName("fileURLWithPath:"), path);
+	op_release(path);
+	return url;
 }
 
 // -[NSWorkspace openURL:] answers a BOOL, read as char because it arrives in w0 as one byte.
@@ -98,11 +110,13 @@ int crust_opener_open_url(const char *bytes, long len) {
 	}
 	op_t cls = objc_getClass("NSURL");
 	if (!cls) {
+		op_release(text);
 		op_reason_set("NSURL is not reachable");
 		return 0;
 	}
 	op_t url = ((op_t (*)(void *, void *, op_t))objc_msgSend)(cls, sel_registerName("URLWithString:"),
 	                                                         text);
+	op_release(text);
 	if (!url) {
 		op_reason_set("NSURL -URLWithString: answered nil");
 		return 0;

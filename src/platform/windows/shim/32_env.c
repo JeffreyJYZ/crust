@@ -16,6 +16,10 @@
 typedef int (*shim_create_env_fn)(const shim_wchar *browserDir, const shim_wchar *userDataDir,
                                   void *options, void *handler);
 
+// Defined with the other slot wrappers in `34_slots.c`, later in this unit: the controller is built
+// through this part, so the prototype has to be here rather than after it.
+int wv2_env_create_controller(void *env, shim_h hwnd, void *handler);
+
 static shim_create_env_fn g_create_env;
 static int g_create_env_done;
 
@@ -70,22 +74,8 @@ void *shim_controller_handle(void) { return g_ctrl_handler.result; }
 shim_i64 shim_env_hresult(void) { return g_env_hresult; }
 shim_i64 shim_controller_hresult(void) { return g_ctrl_hresult; }
 
-// ICoreWebView2Environment slot 3.
-int wv2_env_create_controller(void *env, shim_h hwnd, void *handler) {
-	void **vt = shim_object_vtbl(env);
-	if (!vt) return -2147467259; /* E_FAIL: the object itself is unreadable */
-	if (!shim_slot_ok(vt, SHIM_SLOT_ENV_CREATE_CONTROLLER)) return -2147467262; /* E_NOINTERFACE */
-	return ((int (*)(void *, shim_h, void *))vt[SHIM_SLOT_ENV_CREATE_CONTROLLER])(env, hwnd,
-	                                                                             handler);
-}
-
-// ICoreWebView2Controller slot 25: the ICoreWebView2 the page-facing calls go to.
-int wv2_controller_webview(void *ctrl, void **out) {
-	void **vt = shim_object_vtbl(ctrl);
-	if (!vt) return -2147467259; /* E_FAIL: the object itself is unreadable */
-	if (!shim_slot_ok(vt, SHIM_SLOT_CONTROLLER_WEBVIEW)) return -2147467262; /* E_NOINTERFACE */
-	return ((int (*)(void *, void **))vt[SHIM_SLOT_CONTROLLER_WEBVIEW])(ctrl, out);
-}
+// ICoreWebView2Environment slot 3 and ICoreWebView2Controller slot 25 are named wrappers, so they
+// live with the other slot helpers in `34_slots.c`; this part only calls them.
 
 // Called from `handler_invoke` in `30_com.c`, inside the environment's completion callback. A WebView2
 // object is affine to the frame that created it: the identical call one frame later answered
@@ -136,6 +126,16 @@ shim_i64 shim_env_begin(shim_h hwnd, const char *userData) {
 	if (hasDir && shim_utf16(userData, dir, 1024) < 0) return -2147024809LL; /* E_INVALIDARG */
 	create_env = shim_load_create_env();
 	if (!create_env) return -2147467259LL; /* E_FAIL */
+	// Each attempt owns its handler objects. Recycling one after a timeout is what let a late
+	// environment callback attach a previous window's controller to this one. A full pool means 16
+	// abandoned attempts are still waiting on callbacks, so this attempt is refused rather than
+	// sharing a static with one of them.
+	handler_reap();
+	if (!handler_renew(&g_env_active, SHIM_THREAD_ENV_CALLBACK)) return -2147467259LL; /* E_FAIL */
+	if (!handler_renew(&g_ctrl_active, SHIM_THREAD_CTRL_CALLBACK)) {
+		handler_park_slot(&g_env_active);
+		return -2147467259LL;
+	}
 	// Both handlers are initialised here, before the environment call: the controller's callback fires
 	// during `shim_env_wait`, and a `handler_init` after that would reset refs/done under it.
 	handler_init(&g_env_handler, SHIM_THREAD_ENV_CALLBACK);
@@ -154,6 +154,9 @@ shim_i64 shim_env_begin(shim_h hwnd, const char *userData) {
 // Drain the queue for up to 5 s. 1 when the callback fired, 0 when it timed out.
 int shim_env_wait(void) {
 	handler_wait(&g_env_handler, 5000);
+	// Drop this attempt's result on timeout. A callback that arrives later writes only to the
+	// parked object, so the next attempt cannot inherit its environment or controller.
+	if (!g_env_handler.done) handler_park_slot(&g_env_active);
 	shim_controller_deferred(3);
 	return g_env_handler.done;
 }
@@ -168,6 +171,8 @@ shim_i64 shim_controller_begin(shim_h hwnd) {
 	if (!g_env_handler.result) return -2147467259LL; /* E_FAIL */
 	if (g_ctrl_requested && g_ctrl_hwnd == hwnd) return g_ctrl_hresult;
 	shim_note_thread(SHIM_THREAD_CTRL_CALL);
+	handler_reap();
+	if (!handler_renew(&g_ctrl_active, SHIM_THREAD_CTRL_CALLBACK)) return -2147467259LL; /* E_FAIL */
 	handler_init(&g_ctrl_handler, SHIM_THREAD_CTRL_CALLBACK);
 	g_ctrl_hwnd = hwnd;
 	g_ctrl_requested = 1;
@@ -180,6 +185,7 @@ shim_i64 shim_controller_begin(shim_h hwnd) {
 
 int shim_controller_wait(void) {
 	handler_wait(&g_ctrl_handler, 5000);
+	if (!g_ctrl_handler.done) handler_park_slot(&g_ctrl_active);
 	return g_ctrl_handler.done;
 }
 

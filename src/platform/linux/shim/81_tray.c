@@ -34,34 +34,47 @@ static unsigned long (*g_signal_connect_data)(void *instance, const char *signal
                                               void *data, void *destroy, int flags);
 static void (*gtk_object_unref)(GObject *object);
 
+// Same cleanup as libnotify's: no handle and no pointer into a closed library, and state 0 so a
+// repaired GTK is tried again on the next command instead of being refused for the process lifetime.
+static int shim_tray_fail(void) {
+	if (g_gtk) {
+		dlclose(g_gtk);
+		g_gtk = 0;
+	}
+	gtk_status_icon_new_from_icon_name = 0;
+	gtk_status_icon_set_tooltip_text = 0; gtk_status_icon_set_visible = 0;
+	gtk_menu_new = 0; gtk_menu_item_new_with_label = 0; gtk_menu_shell_append = 0;
+	gtk_widget_show_all = 0; gtk_widget_destroy = 0; gtk_menu_popup_at_pointer = 0;
+	g_signal_connect_data = 0; gtk_object_unref = 0;
+	g_gtk_state = 0;
+	return 0;
+}
+
 // 1 when GTK resolved every entry point; 0 with the gap named by `shim_notify_missing`.
 int shim_tray_load(void) {
 	if (g_gtk_state) return g_gtk_state > 0;
-	g_gtk_state = -1;
+	g_missing[0] = 0;
 	g_gtk = dlopen("libgtk-3.so.0", SHIM_RTLD_NOW | SHIM_RTLD_GLOBAL);
 	if (!g_gtk) {
 		shim_copy(g_missing, 64, "libgtk-3.so.0");
-		return 0;
+		return shim_tray_fail();
 	}
-	if (!shim_sym(g_gtk, "gtk_status_icon_new_from_icon_name",
-	              (void **)&gtk_status_icon_new_from_icon_name))
-		return 0;
-	if (!shim_sym(g_gtk, "gtk_status_icon_set_tooltip_text",
-	              (void **)&gtk_status_icon_set_tooltip_text))
-		return 0;
-	if (!shim_sym(g_gtk, "gtk_status_icon_set_visible", (void **)&gtk_status_icon_set_visible))
-		return 0;
-	if (!shim_sym(g_gtk, "gtk_menu_new", (void **)&gtk_menu_new)) return 0;
-	if (!shim_sym(g_gtk, "gtk_menu_item_new_with_label", (void **)&gtk_menu_item_new_with_label))
-		return 0;
-	if (!shim_sym(g_gtk, "gtk_menu_shell_append", (void **)&gtk_menu_shell_append)) return 0;
-	if (!shim_sym(g_gtk, "gtk_widget_show_all", (void **)&gtk_widget_show_all)) return 0;
-	if (!shim_sym(g_gtk, "gtk_widget_destroy", (void **)&gtk_widget_destroy)) return 0;
-	// GTK 3.22 (2016) is the floor for this one. An older GTK refuses `tray.setMenu` by name rather
-	// than opening a menu at 0,0 that never dismisses.
-	if (!shim_sym(g_gtk, "gtk_menu_popup_at_pointer", (void **)&gtk_menu_popup_at_pointer)) return 0;
-	if (!shim_sym(g_gtk, "g_signal_connect_data", (void **)&g_signal_connect_data)) return 0;
-	if (!shim_sym(g_gtk, "g_object_unref", (void **)&gtk_object_unref)) return 0;
+	int ok = 1;
+	ok &= shim_sym(g_gtk, "gtk_status_icon_new_from_icon_name",
+	               (void **)&gtk_status_icon_new_from_icon_name);
+	ok &= shim_sym(g_gtk, "gtk_status_icon_set_tooltip_text",
+	               (void **)&gtk_status_icon_set_tooltip_text);
+	ok &= shim_sym(g_gtk, "gtk_status_icon_set_visible", (void **)&gtk_status_icon_set_visible);
+	ok &= shim_sym(g_gtk, "gtk_menu_new", (void **)&gtk_menu_new);
+	ok &= shim_sym(g_gtk, "gtk_menu_item_new_with_label", (void **)&gtk_menu_item_new_with_label);
+	ok &= shim_sym(g_gtk, "gtk_menu_shell_append", (void **)&gtk_menu_shell_append);
+	ok &= shim_sym(g_gtk, "gtk_widget_show_all", (void **)&gtk_widget_show_all);
+	ok &= shim_sym(g_gtk, "gtk_widget_destroy", (void **)&gtk_widget_destroy);
+	// GTK 3.22 (2016) is the floor for this one. An older GTK refuses `tray.setMenu` by name.
+	ok &= shim_sym(g_gtk, "gtk_menu_popup_at_pointer", (void **)&gtk_menu_popup_at_pointer);
+	ok &= shim_sym(g_gtk, "g_signal_connect_data", (void **)&g_signal_connect_data);
+	ok &= shim_sym(g_gtk, "g_object_unref", (void **)&gtk_object_unref);
+	if (!ok) return shim_tray_fail();
 	g_gtk_state = 1;
 	return 1;
 }

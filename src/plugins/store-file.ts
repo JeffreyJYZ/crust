@@ -84,7 +84,9 @@ export async function writeStore(file: string, entries: StoreEntries): Promise<v
 	await mkdir(dirname(file), { recursive: true });
 	const temporary = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
 	try {
-		await writeFile(temporary, `${JSON.stringify(entries, null, "\t")}\n`, { mode: 0o600 });
+		await writeFile(temporary, `${JSON.stringify(entries, null, "\t")}\n`, {
+			mode: 0o600,
+		});
 		await rename(temporary, file);
 	} catch (error) {
 		await rm(temporary, { force: true });

@@ -43,5 +43,8 @@ export interface Recorder {
 
 export function recorder(): Recorder {
 	const events: { event: string; data: unknown }[] = [];
-	return { events, ctx: { emit: (event, data) => events.push({ event, data }) } };
+	return {
+		events,
+		ctx: { emit: (event, data) => events.push({ event, data }) },
+	};
 }

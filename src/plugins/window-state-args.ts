@@ -19,10 +19,16 @@ export function readSize(args: unknown, command = "setSize"): Read<WindowSize> {
 	// Refused, not clamped: a page asking for 0 or 12.5 has a bug, and a silently
 	// resized window hides it. Same rule as `window.create`.
 	if (typeof width !== "number" || !Number.isInteger(width) || width <= 0) {
-		return { ok: false, failure: invalidSize(args, "width", width, command) };
+		return {
+			ok: false,
+			failure: invalidSize(args, "width", width, command),
+		};
 	}
 	if (typeof height !== "number" || !Number.isInteger(height) || height <= 0) {
-		return { ok: false, failure: invalidSize(args, "height", height, command) };
+		return {
+			ok: false,
+			failure: invalidSize(args, "height", height, command),
+		};
 	}
 	return { ok: true, value: { width, height } };
 }

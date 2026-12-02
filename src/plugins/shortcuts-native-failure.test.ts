@@ -39,7 +39,13 @@ function fake(refuseUnregister = false) {
 			};
 		},
 	};
-	return { adapter, os, calls, fire: (a: string) => handler?.(a), detached: () => detached };
+	return {
+		adapter,
+		os,
+		calls,
+		fire: (a: string) => handler?.(a),
+		detached: () => detached,
+	};
 }
 
 describe("shortcut native failures", () => {

@@ -102,8 +102,14 @@ export async function proveUpdater(): Promise<boolean> {
 			own,
 		);
 		// A `.app` is a tree and has no bytes to sign, so the bundle half runs on an instance with
-		// no pinned key: a pinned app now refuses a digest-only artifact by design.
-		const bundleUpdater = createUpdaterPlugin(directoryAdapter(), { allowFileUrl: true }, own);
+		// no pinned key. That is digest-only, which now needs the named opt-in: without a trust root
+		// the trust gate refuses before any fetch, so the proof sets `allowUnsigned` explicitly
+		// rather than relying on the old default.
+		const bundleUpdater = createUpdaterPlugin(
+			directoryAdapter(),
+			{ allowFileUrl: true, allowUnsigned: true },
+			own,
+		);
 		const found = await updater.commands.check({
 			endpoint: pathToFileURL(manifest).href,
 			currentVersion: CURRENT,

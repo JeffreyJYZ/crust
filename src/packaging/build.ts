@@ -5,11 +5,10 @@
  * produces a byte-identical binary (examples/hello: 89,820,386 B both ways), so it is kept free.
  */
 
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { supportsAot } from "./aot";
 import { bundlesApp, type AssembleAppOptions, type AssembledApp } from "./app";
-import { runOrThrow } from "./exec";
+import { compileApp } from "./build-compile";
 import { resolveAndPlaceNative } from "./native-place.ts";
 import { copySidecars } from "./sidecar-copy.ts";
 
@@ -71,45 +70,9 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 	}
 	await mkdir(outDir, { recursive: true });
 
-	// `--trim` always; whether it bites depends on the interpreter. Stable 1.4.4 strips
-	// nothing (byte-identical, measured). Canary bought 85.27 MiB -> 53.10 MiB on
-	// examples/hello, but stable 1.4.4 accepts `--aot` with no size change at all, so the
-	// flag is kept as a free future-proofing, not claimed as a win today. AOT is not
-	// faster (215.2 ms vs 211.9 ms on a 300M loop), so that buys size alone, and
-	// `--aot-allow-code-from-disk` costs 4.14 MiB so it is added only on the retry after
-	// AOT refuses a dynamic `import()` — the one case it exists for.
-	// AOT is a `bun build --compile` flag, not a `bun compile` subcommand — the latter
-	// does not exist on stable 1.4.4 and was the whole reason the old probe failed.
-	const aot = supportsAot();
-	const args = ["bun", "build", "--compile", "--trim", ...(aot ? ["--aot"] : [])];
-	const out = ["--outfile", binaryPath, options.entry];
-
-	if (!aot) {
-		await runOrThrow([...args, ...out]);
-	} else {
-		const first = Bun.spawnSync([...args, ...out], { stdout: "inherit", stderr: "pipe" });
-		const complaint = first.stderr ? new TextDecoder().decode(first.stderr) : "";
-		if (first.exitCode === 0) {
-			// nothing further
-		} else if (/dynamic (import|path)|aot-allow-code-from-disk/.test(complaint)) {
-			console.log(
-				"  aot       the entry imports code at run time, so this build allows it from disk (+4.1 MiB)",
-			);
-			await runOrThrow([...args, "--aot-allow-code-from-disk", ...out]);
-		} else {
-			throw new Error(
-				`bun build --compile --aot failed (exit ${first.exitCode}):\n${complaint.trim()}`,
-			);
-		}
-	}
-
-	const written = await compiledBinary(binaryPath);
-	if (written === undefined) {
-		throw new Error(
-			`bun wrote no binary at ${binaryPath}${process.platform === "win32" ? ` or ${binaryPath}.exe` : ""}`,
-		);
-	}
-	const binaryBytes = (await stat(written)).size;
+	const compiled = await compileApp(options.entry, outDir, options.binaryName);
+	const written = compiled.path;
+	const binaryBytes = compiled.bytes;
 
 	// Resolve the shim after compilation and before placement. The CLI prints the
 	// outcome in the build summary so a user can tell a fetched artefact from a
@@ -128,12 +91,27 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 	// a JSON file beside the executable is nested code to codesign and breaks the ad-hoc seal.
 	// Off darwin the flat binary's own directory holds both.
 	const executablePath = assembled?.executablePath ?? written;
-	await copySidecars({
-		names: options.sidecars ?? [],
-		projectDir: options.projectDir ?? process.cwd(),
-		targetDir: dirname(executablePath),
-		manifestDir: assembled ? join(dirname(dirname(executablePath)), "Resources") : undefined,
-	});
+	try {
+		await copySidecars({
+			names: options.sidecars ?? [],
+			projectDir: options.projectDir ?? process.cwd(),
+			targetDir: dirname(executablePath),
+			manifestDir: assembled
+				? join(dirname(dirname(executablePath)), "Resources")
+				: undefined,
+		});
+	} catch (error) {
+		// A sidecar deleted between config validation and this copy is the TOCTOU case the
+		// message already names, but the `.app` was renamed into place before this point —
+		// so the failure would leave a complete-looking bundle whose declared sidecar is
+		// absent. Remove it: a build that reports failure must leave nothing shippable.
+		// Off darwin the flat binary is the shipped artefact too, so remove it either way.
+		if (assembled) {
+			await rm(assembled.appPath, { recursive: true, force: true }).catch(() => undefined);
+		}
+		await rm(written, { force: true }).catch(() => undefined);
+		throw error;
+	}
 
 	if (options.verbose !== false) {
 		console.log(
@@ -154,15 +132,4 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 		entry: options.entry,
 		nativeSummary: placement.summary,
 	};
-}
-
-/**
- * Bun appends `.exe` on Windows when the outfile carries no extension, so the path it actually wrote is read back rather than assumed — a wrong guess is an `ENOENT` on the one host where nobody can see the build.
- */
-async function compiledBinary(path: string): Promise<string | undefined> {
-	for (const candidate of [path, `${path}.exe`]) {
-		const info = await stat(candidate).catch(() => undefined);
-		if (info?.isFile() === true && info.size > 0) return candidate;
-	}
-	return undefined;
 }

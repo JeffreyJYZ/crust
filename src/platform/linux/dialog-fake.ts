@@ -40,7 +40,8 @@ export function fakeDialogShim(options: FakeDialogOptions = {}): FakeDialog {
 	const symbols: LinuxShim = {
 		...base.symbols,
 		shim_dialog_ready: () => (ready ? 1 : 0),
-		shim_dialog_missing: () => (ready ? "" : (options.missing ?? "gtk_file_chooser_native_new")),
+		shim_dialog_missing: () =>
+			ready ? "" : (options.missing ?? "gtk_file_chooser_native_new"),
 		shim_dialog_open: (title, filters, multiple, directory, parent) => {
 			calls.push(
 				`open:${uncstring(title)}:${uncstring(filters)}:${multiple}:${directory}:${parent}`,
@@ -49,7 +50,9 @@ export function fakeDialogShim(options: FakeDialogOptions = {}): FakeDialog {
 			return options.start ?? 1;
 		},
 		shim_dialog_save: (title, suggested, filters, parent) => {
-			calls.push(`save:${uncstring(title)}:${uncstring(suggested)}:${uncstring(filters)}:${parent}`);
+			calls.push(
+				`save:${uncstring(title)}:${uncstring(suggested)}:${uncstring(filters)}:${parent}`,
+			);
 			status = options.start === 1 || options.start === undefined ? 1 : 0;
 			return options.start ?? 1;
 		},

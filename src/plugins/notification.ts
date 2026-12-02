@@ -3,7 +3,7 @@
  * The rule this file enforces: **`delivered` is true only when the OS said it accepted it.** Status `0` is the only one mapping to `delivered: true`; anything else passes on as `delivered: false` with the reason intact, so a missing permission is never a silent success.
  */
 
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 
 export type NotificationPermission = "granted" | "denied" | "unknown";
 
@@ -87,7 +87,10 @@ export function createNotificationPlugin(
 
 	return definePlugin({
 		name: "notification",
-		native: { requires: "UNUserNotificationCenter", available: adapter !== undefined },
+		native: {
+			requires: "UNUserNotificationCenter",
+			available: adapter !== undefined,
+		},
 		commands: {
 			/**
 			 * There is no synchronous way to ask for the authorization state:
@@ -114,7 +117,10 @@ export function createNotificationPlugin(
 				}
 				if (isPostAdapter(adapter)) {
 					const post = await adapter.post(options);
-					return { delivered: post.status === DELIVERED_STATUS, reason: post.reason };
+					return {
+						delivered: post.status === DELIVERED_STATUS,
+						reason: post.reason,
+					};
 				}
 				// The deprecated contract has no status to interpret; pass its own
 				// answer through instead of claiming a delivery nobody reported.

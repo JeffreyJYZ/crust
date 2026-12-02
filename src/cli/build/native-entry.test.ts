@@ -166,5 +166,8 @@ describe("crust/native/<platform>", () => {
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
-	});
+		// Six `bun build` processes (three --compile, three --target=bun). Alone that is ~3.3 s,
+		// but the gate runs 617 files in parallel and the same work measured 15.3-16.7 s with
+		// twelve copies contending, so the 5 s default is what failed, not the assertion.
+	}, 30_000);
 });

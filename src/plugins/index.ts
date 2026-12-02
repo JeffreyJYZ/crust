@@ -10,8 +10,8 @@
  */
 
 export * from "./barrel-core";
-export * from "./barrel-platform";
 export * from "./barrel-data";
+export * from "./barrel-platform";
 export * from "./barrel-system";
 
 /** The adapter-free plugin set and its registry; the doc comment lives with it. */

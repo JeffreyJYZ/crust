@@ -17,7 +17,9 @@ const ctx = { emit: () => {} };
 describe("native adapters", () => {
 	test("an adapter turns the same command into real work", async () => {
 		const registry = new (await import("./registry")).PluginRegistry().register(
-			createDialogPlugin({ pickOpen: async () => ({ paths: ["/tmp/one"] }) }),
+			createDialogPlugin({
+				pickOpen: async () => ({ paths: ["/tmp/one"] }),
+			}),
 			createNotificationPlugin({
 				requestPermission: async () => "granted",
 				notify: async () => ({ id: "n1" }),
@@ -139,7 +141,9 @@ describe("startApp", () => {
 	test("mounts project plugins after the built-ins and serves them", async () => {
 		const greeting = definePlugin({
 			name: "greeting",
-			commands: { greet: ({ name }: { name: string }) => `hello ${name}, from a plugin` },
+			commands: {
+				greet: ({ name }: { name: string }) => `hello ${name}, from a plugin`,
+			},
 		});
 		const bridge = await startApp({
 			config: { ...testConfig, windows: [{ label: "main", url: "/" }] },

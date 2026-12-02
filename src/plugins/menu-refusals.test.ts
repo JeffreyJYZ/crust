@@ -49,7 +49,11 @@ describe("item specs", () => {
 
 	test("a separator cannot carry a submenu, and a blank id is refused", () => {
 		const plugin = createMenuPlugin(quiet());
-		expect(plugin.commands.setAppMenu({ items: [{ separator: true, submenu: [] }] })).toEqual({
+		expect(
+			plugin.commands.setAppMenu({
+				items: [{ separator: true, submenu: [] }],
+			}),
+		).toEqual({
 			ok: false,
 			code: "bad-items",
 			message: "menu: setAppMenu.items[0] is a separator and cannot carry a submenu",
@@ -75,7 +79,9 @@ describe("accelerators", () => {
 			["", "accelerator"],
 		];
 		for (const [accelerator, part] of refusals) {
-			const answer = plugin.commands.setAppMenu({ items: [{ label: "X", accelerator }] });
+			const answer = plugin.commands.setAppMenu({
+				items: [{ label: "X", accelerator }],
+			});
 			if (isNotImplemented(answer)) throw new Error("adapter went missing");
 			expect(answer.ok).toBe(false);
 			if (answer.ok) continue;

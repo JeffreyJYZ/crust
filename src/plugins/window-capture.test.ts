@@ -2,13 +2,13 @@
  * `window.capture` through the plugin, on the fake adapter: the shape reaches the page, and every
  * way a platform can say no is a typed answer rather than a resolved fake. The one thing this
  * suite cannot prove is a real picture — that is `snapshot-unit.test.ts` and the darwin e2e, which
- * run WebKit.
+ * run WebKit. The flat-pixel rules live in `window-capture-flat.test.ts`.
  */
 
 import { describe, expect, test } from "bun:test";
+import { createWindowPlugin, WindowAdapterError } from "./window.ts";
 import { WINDOW_CAPTURE_REQUIRES } from "./window-capture.ts";
 import { FAKE_CAPTURE_PNG, fakeAdapter } from "./window-fake.ts";
-import { WindowAdapterError, createWindowPlugin } from "./window.ts";
 
 describe("window.capture", () => {
 	test("answers the page's picture: label, pixel size, scale and base64 PNG", async () => {
@@ -52,7 +52,9 @@ describe("window.capture", () => {
 	});
 
 	test("no adapter answers not-implemented and names the API it would need", async () => {
-		const answer = await createWindowPlugin().commands.capture({ label: "main" });
+		const answer = await createWindowPlugin().commands.capture({
+			label: "main",
+		});
 
 		expect(answer).toMatchObject({ ok: false, code: "not-implemented" });
 		if (answer.ok !== false || answer.code !== "not-implemented")
@@ -102,7 +104,11 @@ describe("window.capture", () => {
 		});
 
 		expect(
-			await plugin.commands.capture({ label: "main", ignoreOcclusion: true, prime: false }),
+			await plugin.commands.capture({
+				label: "main",
+				ignoreOcclusion: true,
+				prime: false,
+			}),
 		).toMatchObject({ ok: true, label: "main" });
 		expect(seen).toEqual({ ignoreOcclusion: true, prime: false });
 	});
@@ -111,7 +117,10 @@ describe("window.capture", () => {
 		const plugin = createWindowPlugin(fakeAdapter(["main"]));
 
 		expect(
-			await plugin.commands.capture({ label: "main", prime: "true" } as never),
+			await plugin.commands.capture({
+				label: "main",
+				prime: "true",
+			} as never),
 		).toMatchObject({
 			ok: false,
 			code: "invalid-value",
@@ -129,63 +138,6 @@ describe("window.capture", () => {
 		expect(await plugin.commands.capture({ label: "main" })).toMatchObject({
 			ok: false,
 			code: "handler-error",
-			label: "main",
-		});
-	});
-
-	// The state measured in the fullscreen probe: WebKit answered, but the view had never
-	// composited, so the PNG is one flat colour. Pixels alone cannot say that — a visible page
-	// that draws one flat colour looks identical — so the platform facts travel with the picture.
-	const flatFromNeverComposited = {
-		width: 960,
-		height: 640,
-		scale: 2,
-		png: FAKE_CAPTURE_PNG,
-		flat: true,
-		composited: false,
-	};
-
-	test("a flat picture from a view that never composited is no-picture, not ok", async () => {
-		const adapter = fakeAdapter();
-		const plugin = createWindowPlugin({
-			...adapter,
-			capture: async () => flatFromNeverComposited,
-		});
-
-		const answer = await plugin.commands.capture({ label: "main" });
-		expect(answer).toMatchObject({
-			ok: false,
-			code: "no-picture",
-			label: "main",
-		});
-		if (answer.ok !== false || answer.code !== "no-picture") throw new Error("unreachable");
-		expect(answer.message).toContain("answered the snapshot with no image");
-	});
-
-	test("one flat colour from a composited page is still a picture", async () => {
-		const adapter = fakeAdapter();
-		const plugin = createWindowPlugin({
-			...adapter,
-			capture: async () => ({ ...flatFromNeverComposited, composited: true }),
-		});
-
-		expect(await plugin.commands.capture({ label: "main" })).toMatchObject({
-			ok: true,
-			label: "main",
-			png: FAKE_CAPTURE_PNG,
-		});
-	});
-
-	test("a platform that reports no composited fact is not refused on pixels alone", async () => {
-		const adapter = fakeAdapter();
-		const { composited: _unreported, ...withoutFact } = flatFromNeverComposited;
-		const plugin = createWindowPlugin({
-			...adapter,
-			capture: async () => withoutFact,
-		});
-
-		expect(await plugin.commands.capture({ label: "main" })).toMatchObject({
-			ok: true,
 			label: "main",
 		});
 	});

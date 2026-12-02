@@ -33,7 +33,9 @@ describe("store recovery", () => {
 			const file = join(root, STORE_FILE);
 			await writeFile(file, '{"ui": {"theme": "da');
 			const plugin = createStorePlugin({ root });
-			const first = await call<StoreGetResult>(plugin, "get", { key: "ui" });
+			const first = await call<StoreGetResult>(plugin, "get", {
+				key: "ui",
+			});
 			expect(first.value).toBeNull();
 			expect(first.recovered).toBe(`${file}.corrupt`);
 			// One report only: the second answer must not keep claiming a loss that already happened.
@@ -41,8 +43,13 @@ describe("store recovery", () => {
 				(await call<StoreGetResult>(plugin, "get", { key: "ui" })).recovered,
 			).toBeUndefined();
 			expect(await readFile(`${file}.corrupt`, "utf8")).toBe('{"ui": {"theme": "da');
-			await call<StoreSetResult>(plugin, "set", { key: "ui", value: "fresh" });
-			expect(JSON.parse(await readFile(file, "utf8"))).toEqual({ ui: "fresh" });
+			await call<StoreSetResult>(plugin, "set", {
+				key: "ui",
+				value: "fresh",
+			});
+			expect(JSON.parse(await readFile(file, "utf8"))).toEqual({
+				ui: "fresh",
+			});
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}
@@ -57,7 +64,9 @@ describe("store recovery", () => {
 			// bytes are still on disk. The answer must not claim they were preserved.
 			await mkdir(`${file}.corrupt`);
 			const plugin = createStorePlugin({ root });
-			const result = await call<StoreGetResult>(plugin, "get", { key: "ui" });
+			const result = await call<StoreGetResult>(plugin, "get", {
+				key: "ui",
+			});
 			expect(result.value).toBeNull();
 			expect(result.recovered).toBeUndefined();
 		} finally {

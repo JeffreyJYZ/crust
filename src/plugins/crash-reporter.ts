@@ -9,21 +9,21 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { crashRecordPath } from "../platform/darwin/crash-record";
 import { listCrashes, readLastCrash, recordPageCrash } from "../runtime-crash-store";
-import {
-	type ClearRefused,
-	type ConfigureCrashArgs,
-	type CrashReporterOptions,
-	type ConfigureCrashResult,
-	type ConfigureRefused,
-	type InstallResult,
-	type LastCrashResult,
-	type ListCrashesArgs,
-	type ListCrashesResult,
-	type ReportCrashArgs,
-	type ReportCrashResult,
-	type UninstallResult,
+import type {
+	ClearRefused,
+	ConfigureCrashArgs,
+	ConfigureCrashResult,
+	ConfigureRefused,
+	CrashReporterOptions,
+	InstallResult,
+	LastCrashResult,
+	ListCrashesArgs,
+	ListCrashesResult,
+	ReportCrashArgs,
+	ReportCrashResult,
+	UninstallResult,
 } from "./crash-reporter-types";
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 
 export type * from "./crash-reporter-types";
 
@@ -161,7 +161,11 @@ export function createCrashReporterPlugin(options: CrashReporterOptions = {}): P
 				if (!guardRunning()) return noGuard();
 				if (!options.native) return noNative("uninstall");
 				const arm = options.native.disarm();
-				return { armed: arm.armed, status: arm.status, reason: arm.reason };
+				return {
+					armed: arm.armed,
+					status: arm.status,
+					reason: arm.reason,
+				};
 			},
 		},
 	});

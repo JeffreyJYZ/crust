@@ -14,8 +14,11 @@
  * fullscreen, decorations, opacity — in `window-style-adapter.ts`, and the process-wide pointer in
  * `window-cursor-adapter.ts`, which needs the shim rather than a label.
  */
+import { invalidateNavigation } from "@/plugins/navigation-listeners";
 import { WindowAdapterError, type WindowNative } from "@/plugins/window";
+import { releaseBrowserOwner } from "../browser-owner-registry.ts";
 import { activeWindowsPlatform } from "./active-platform.ts";
+import { bridgeDocumentBase, resolveBridgeDocument } from "../document-base.ts";
 import { cstring } from "./cstring.ts";
 import type { WindowsPlatform } from "./platform.ts";
 import { windowsCursorAdapter } from "./window-cursor-adapter.ts";
@@ -58,28 +61,17 @@ export function windowsWindowAdapter(
 	};
 
 	/**
-	 * The app's own document, as an absolute base: the bridge URL a configured window was asked to
-	 * load. `about:blank` is skipped, because resolving against it yields nothing loadable.
+	 * The app's own document, as an absolute base: only a bridge-owned tracked URL qualifies. A
+	 * foreign window is never a base, because the plugin appended the document token before this
+	 * resolution. Linux sorts labels; Windows uses insertion order — both are handled by the shared
+	 * rule, which checks the URL itself rather than relying on which label came first.
 	 */
-	const documentBase = (current: WindowsPlatform): URL => {
-		for (const label of current.windowLabels()) {
-			const url = current.windowUrl(label);
-			if (url === undefined || !/^https?:/i.test(url)) continue;
-			try {
-				return new URL(url);
-			} catch {}
-		}
-		throw new WindowAdapterError(
-			"handler-error",
-			"crust: window.create needs an absolute url — no open window has loaded one to resolve against",
-		);
-	};
+	const documentBase = (current: WindowsPlatform): URL =>
+		bridgeDocumentBase(current.windowLabels().map((label) => current.windowUrl(label)));
 
-	/** Absolute URLs load as given; a relative one joins the app's own document, query included. */
-	const resolveDocument = (current: WindowsPlatform, url: string | undefined): string => {
-		if (url !== undefined && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) return url;
-		return new URL(url ?? "/", documentBase(current)).toString();
-	};
+	/** Absolute URLs load as given; a relative one joins the app's bridge document. */
+	const resolveDocument = (current: WindowsPlatform, url: string | undefined): string =>
+		resolveBridgeDocument(url, () => documentBase(current));
 
 	return {
 		/**
@@ -103,7 +95,9 @@ export function windowsWindowAdapter(
 
 		/** The controller goes first, then the window; the registry prunes the label on liveness. */
 		close(label: string): void {
-			require(label);
+			const native = require(label);
+			invalidateNavigation(label);
+			releaseBrowserOwner(native.hwnd);
 			attached().destroy(label);
 		},
 

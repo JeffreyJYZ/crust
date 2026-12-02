@@ -45,6 +45,12 @@ static dock_t dock_nsstring(const char *bytes, long len) {
 	    allocd, sel_registerName("initWithBytes:length:encoding:"), bytes, (unsigned long)len, 4LL);
 }
 
+// -setBadgeLabel: copies the label, so the +1 string is dropped at the one call site that builds it.
+static void dock_release(dock_t object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // +[NSApplication sharedApplication] — nil on a system with no AppKit.
 static dock_t dock_app(void) {
 	dock_t cls = objc_getClass("NSApplication");
@@ -80,6 +86,7 @@ int crust_dock_set_badge(const char *bytes, long len) {
 		return 0;
 	}
 	((void (*)(void *, void *, dock_t))objc_msgSend)(tile, sel_registerName("setBadgeLabel:"), label);
+	dock_release(label);
 	dock_reason_set(len == 0 ? "badge cleared" : "badge set");
 	return 1;
 }

@@ -59,6 +59,14 @@ int crust_nav_reload(void *web) {
 	return 1;
 }
 
+// The two alloc/init objects in the load path are owned here. Both factories the objects are handed
+// to copy or retain their argument, so each +1 is dropped once, at the send or at the exit that
+// follows allocation. Autoreleased NSURL/NSURLRequest factories are never released.
+static void nav_release(void *object) {
+	if (object)
+		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
+}
+
 // Start a load from a URL string. Two steps that can each fail, so each is checked: an NSURL the
 // class cannot parse is not a load, and an NSURLRequest needs `-initWithURL:`. Butter scrolls its
 // own JSON at this point; this stays in C because a string crossing bun:ffi would have to come back
@@ -78,23 +86,36 @@ int crust_nav_load_url(void *web, const char *bytes, long long len) {
 	if (!text) return 0;
 
 	void *urlCls = objc_getClass("NSURL");
-	if (!urlCls || !nav_has(urlCls, "URLWithString:")) return 0;
+	if (!urlCls || !nav_has(urlCls, "URLWithString:")) {
+		nav_release(text);
+		return 0;
+	}
 	void *url = ((void *(*)(void *, void *, void *))objc_msgSend)(urlCls,
 	                                                             sel_registerName("URLWithString:"),
 	                                                             text);
+	nav_release(text);
 	if (!url) return 0;
 
 	void *reqCls = objc_getClass("NSURLRequest");
 	if (!reqCls || !nav_has(reqCls, "alloc")) return 0;
 	void *allocReq = ((void *(*)(void *, void *))objc_msgSend)(reqCls, sel_registerName("alloc"));
 	if (!allocReq) return 0;
-	if (!nav_has(allocReq, "initWithURL:")) return 0;
+	if (!nav_has(allocReq, "initWithURL:")) {
+		nav_release(allocReq);
+		return 0;
+	}
 	void *request = ((void *(*)(void *, void *, void *))objc_msgSend)(allocReq,
 	                                                                  sel_registerName("initWithURL:"),
 	                                                                  url);
-	if (!request) return 0;
+	if (!request) {
+		// The alloc'd request is ours on this arm: initWithURL: answered nil, so the object never
+		// became the request the send would release.
+		nav_release(allocReq);
+		return 0;
+	}
 
 	((void (*)(void *, void *, void *))objc_msgSend)(web, sel_registerName("loadRequest:"), request);
+	nav_release(request);
 	return 1;
 }
 

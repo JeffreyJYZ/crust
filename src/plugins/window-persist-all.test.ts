@@ -61,7 +61,9 @@ test("a window whose frame cannot be read is named in skipped and the rest still
 		saved: ["main"],
 		skipped: ["ghost"],
 	});
-	expect(await written()).toEqual({ main: { x: 5, y: 6, width: 800, height: 600 } });
+	expect(await written()).toEqual({
+		main: { x: 5, y: 6, width: 800, height: 600 },
+	});
 });
 
 test("nothing readable saves nothing and writes no file at all", async () => {
@@ -95,8 +97,18 @@ test("restoreAll moves every saved window and names the ones with no entry", asy
 		restored: ["main", "prefs"],
 		missing: ["third"],
 	});
-	expect(adapter.windows.get("main")).toEqual({ x: 120, y: 80, width: 900, height: 640 });
-	expect(adapter.windows.get("third")).toEqual({ x: 0, y: 0, width: 200, height: 100 });
+	expect(adapter.windows.get("main")).toEqual({
+		x: 120,
+		y: 80,
+		width: 900,
+		height: 640,
+	});
+	expect(adapter.windows.get("third")).toEqual({
+		x: 0,
+		y: 0,
+		width: 200,
+		height: 100,
+	});
 	expect(adapter.calls).toEqual([
 		"setSize:main:900x640",
 		"setPosition:main:120,80",
@@ -114,9 +126,15 @@ test("forgetAll clears the file, names what it dropped, and is idempotent", asyn
 	await plugin.commands.save({ label: "main" });
 	await plugin.commands.save({ label: "prefs" });
 
-	expect(await plugin.commands.forgetAll()).toEqual({ ok: true, removed: ["main", "prefs"] });
+	expect(await plugin.commands.forgetAll()).toEqual({
+		ok: true,
+		removed: ["main", "prefs"],
+	});
 	expect(await readdir(root)).toEqual([]);
-	expect(await plugin.commands.forgetAll()).toEqual({ ok: true, removed: [] });
+	expect(await plugin.commands.forgetAll()).toEqual({
+		ok: true,
+		removed: [],
+	});
 	expect(await plugin.commands.restore({ label: "main" })).toEqual({
 		ok: true,
 		label: "main",

@@ -5,6 +5,11 @@
 // buffers, never objects; `body` may be "" and must never be null from JS.
 int crust_notification_post(const char *title, const char *body, int auth_wait_ms) {
 	int status;
+	// Reclaim only callbacks that have already fired, and retire an entry whose callback is older
+	// than NF_PARK_GENERATIONS posts. A late invoke then writes into the graveyard static, so a
+	// dismissed permission prompt cannot park a pair for the life of the process.
+	nf_reap();
+	nf_generation++;
 	nf_reason[0] = 0;
 	nf_skip[0] = 0;
 	nf_center = 0;

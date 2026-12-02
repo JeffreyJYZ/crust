@@ -95,7 +95,12 @@ describe("native evaluation correlation", () => {
 		queue.deliver(stale, 0, "from an older request");
 		expect(queue.dropped()).toBe(1);
 		expect(drops).toMatchObject([
-			{ id: stale, kind: 0, text: "from an older request", waitedIds: ids },
+			{
+				id: stale,
+				kind: 0,
+				text: "from an older request",
+				waitedIds: ids,
+			},
 		]);
 		expect(drops[0]?.elapsedMs).toBeGreaterThanOrEqual(0);
 		queue.deliver(ids[0] ?? 0, 0, "answer-first");

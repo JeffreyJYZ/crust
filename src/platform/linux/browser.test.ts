@@ -76,6 +76,39 @@ describe("linuxBrowserAdapter", () => {
 		expect(adapter.state("docs")).toMatchObject({ ok: false, code: "not-found" });
 	});
 
+	test("a throw from place closes the view the try just allocated", () => {
+		class ThrowingPlace extends FakePorts {
+			place(box: bigint, web: bigint, bounds: BrowserBounds): boolean {
+				super.place(box, web, bounds);
+				throw new Error("place threw");
+			}
+		}
+		const fake = new ThrowingPlace();
+		const adapter = linuxBrowserAdapter(fake);
+		const answer = adapter.open({ label: "docs", url: STATE.url, bounds: BOUNDS });
+		expect(answer).toMatchObject({ ok: false, code: "handler-error" });
+		expect((answer as { message: string }).message).toContain("place threw");
+		expect(fake.calls).toContain("close:400");
+		expect(adapter.state("docs")).toMatchObject({ ok: false, code: "not-found" });
+	});
+
+	test("a throw after registration closes the view and drops the surface", () => {
+		class ThrowingWatch extends FakePorts {
+			watch(web: bigint): boolean {
+				super.watch(web);
+				throw new Error("watch threw");
+			}
+		}
+		const fake = new ThrowingWatch();
+		const adapter = linuxBrowserAdapter(fake);
+		expect(adapter.open({ label: "docs", url: STATE.url, bounds: BOUNDS })).toMatchObject({
+			ok: false,
+			code: "handler-error",
+		});
+		expect(fake.calls).toContain("close:400");
+		expect(adapter.state("docs")).toMatchObject({ ok: false, code: "not-found" });
+	});
+
 	test("a refused signal handler leaves no surface registered", () => {
 		const fake = new FakePorts();
 		fake.signalsRefused = true;

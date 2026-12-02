@@ -10,6 +10,7 @@
 import { installA11yHelpers } from "./a11y-helpers.ts";
 import { installPageA11y } from "./a11y-page.ts";
 import { installHandshake } from "./handshake.ts";
+import { subscribeBatch } from "./subscribe-batch.ts";
 import { installCrust } from "./install.ts";
 import { installInvoke } from "./invoke.ts";
 import { installReviver } from "./reviver.ts";
@@ -69,7 +70,7 @@ function jsonForScript(value: unknown): string {
  */
 export function bootstrapSource(config: CrustConfig): string {
 	const served = `Object.assign({ window: ${PAGE_WINDOW}, token: ${PAGE_TOKEN} }, ${jsonForScript(config)})`;
-	return `(${installCrust.toString()})(${served}, window, ${installInvoke.toString()}, ${installPageA11y.toString()}, ${installReviver.toString()}, ${installHandshake.toString()}, ${installA11yHelpers.toString()});`;
+	return `(${installCrust.toString()})(${served}, window, ${installInvoke.toString()}, ${installPageA11y.toString()}, ${installReviver.toString()}, ${installHandshake.toString()}, ${installA11yHelpers.toString()}, ${subscribeBatch.toString()});`;
 }
 
 /**
@@ -83,5 +84,5 @@ export function bootstrapSource(config: CrustConfig): string {
  */
 export function pageClientSource(): string {
 	const dev = `Object.assign({ window: ${PAGE_WINDOW} }, window.__CRUST__)`;
-	return `(${installCrust.toString()})(${dev}, window, ${installInvoke.toString()}, ${installPageA11y.toString()}, ${installReviver.toString()}, ${installHandshake.toString()}, ${installA11yHelpers.toString()});`;
+	return `(${installCrust.toString()})(${dev}, window, ${installInvoke.toString()}, ${installPageA11y.toString()}, ${installReviver.toString()}, ${installHandshake.toString()}, ${installA11yHelpers.toString()}, ${subscribeBatch.toString()});`;
 }

@@ -22,6 +22,7 @@ typedef void GtkStatusIcon;
 
 extern void *dlopen(const char *file, int mode);
 extern void *dlsym(void *handle, const char *name);
+extern int dlclose(void *handle);
 
 #define SHIM_RTLD_NOW 2
 #define SHIM_RTLD_GLOBAL 0x100
@@ -69,12 +70,13 @@ const char *shim_notify_missing(void) { return g_missing; }
 // than "libnotify is missing".
 static int shim_sym(void *handle, const char *name, void **out) {
 	if (!handle) {
-		shim_copy(g_missing, 64, name);
+		if (!g_missing[0]) shim_copy(g_missing, 64, name);
 		return 0;
 	}
 	*out = dlsym(handle, name);
 	if (!*out) {
-		shim_copy(g_missing, 64, name);
+		// The first gap is the one named; later ones must not overwrite it during one attempt.
+		if (!g_missing[0]) shim_copy(g_missing, 64, name);
 		return 0;
 	}
 	return 1;
@@ -107,25 +109,33 @@ static void shim_reason_from_error(const char *what, GError *error) {
 	if (g_error_free) g_error_free(error);
 }
 
+// A failed load closes the handle, drops pointers into it, and leaves state 0 so the next call retries.
+static int shim_notify_fail(void) {
+	if (g_notify) { dlclose(g_notify); g_notify = 0; }
+	notify_init = 0; notify_notification_new = 0;
+	notify_notification_show = 0; notify_notification_close = 0;
+	g_object_unref = 0; g_error_free = 0;
+	g_notify_state = 0;
+	return 0;
+}
+
 // 1 when libnotify resolved every entry point; 0 with the gap named by `shim_notify_missing`.
 int shim_notify_load(void) {
 	if (g_notify_state) return g_notify_state > 0;
-	g_notify_state = -1;
 	g_missing[0] = 0;
 	g_notify = dlopen("libnotify.so.4", SHIM_RTLD_NOW | SHIM_RTLD_GLOBAL);
 	if (!g_notify) {
 		shim_copy(g_missing, 64, "libnotify.so.4");
-		return 0;
+		return shim_notify_fail();
 	}
-	if (!shim_sym(g_notify, "notify_init", (void **)&notify_init)) return 0;
-	if (!shim_sym(g_notify, "notify_notification_new", (void **)&notify_notification_new)) return 0;
-	if (!shim_sym(g_notify, "notify_notification_show", (void **)&notify_notification_show)) return 0;
-	if (!shim_sym(g_notify, "notify_notification_close", (void **)&notify_notification_close))
-		return 0;
-	// GLib and GObject are libnotify's own dependencies, so dlsym on its handle finds them — the same
-	// way the window shim resolves GLib symbols from the GTK handle.
-	if (!shim_sym(g_notify, "g_object_unref", (void **)&g_object_unref)) return 0;
-	if (!shim_sym(g_notify, "g_error_free", (void **)&g_error_free)) return 0;
+	int ok = shim_sym(g_notify, "notify_init", (void **)&notify_init);
+	ok &= shim_sym(g_notify, "notify_notification_new", (void **)&notify_notification_new);
+	ok &= shim_sym(g_notify, "notify_notification_show", (void **)&notify_notification_show);
+	ok &= shim_sym(g_notify, "notify_notification_close", (void **)&notify_notification_close);
+	// GLib and GObject are libnotify's own dependencies, so dlsym on its handle finds them.
+	ok &= shim_sym(g_notify, "g_object_unref", (void **)&g_object_unref);
+	ok &= shim_sym(g_notify, "g_error_free", (void **)&g_error_free);
+	if (!ok) return shim_notify_fail();
 	g_notify_state = 1;
 	return 1;
 }

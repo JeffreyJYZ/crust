@@ -4,18 +4,8 @@
  * calls are proved by `scripts/windows/browser.ts` on the runner.
  */
 import { describe, expect, test } from "bun:test";
-import type { BrowserBounds, BrowserState } from "@/plugins/browser";
 import { windowsBrowserAdapter } from "./browser";
-import { FakePorts } from "./browser-fake";
-
-const BOUNDS: BrowserBounds = { x: 10, y: 20, width: 640, height: 400 };
-const STATE: BrowserState = {
-	url: "http://127.0.0.1:4321/",
-	title: "Remote Title",
-	loading: false,
-	canGoBack: false,
-	canGoForward: false,
-};
+import { BOUNDS, FakePorts, STATE } from "./browser-fake";
 
 describe("windowsBrowserAdapter", () => {
 	test("open builds the child, the controller and both handlers, then loads", () => {

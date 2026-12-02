@@ -1,5 +1,5 @@
 /**
- * The `notification` + `tray` C unit, as one compilation unit assembled from three parts.
+ * The `notification` + `tray` C unit, as one compilation unit assembled from four parts.
  *
  * It is deliberately NOT in `shim-source.ts`. It shares nothing with the window shim — no slot
  * table, no COM object, no HWND of the app's — and its own `cc()` call is what lets it land without
@@ -14,6 +14,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import shared from "./shim/60_notify_tray.c" with { type: "text" };
+import load from "./shim/60b_notify_load.c" with { type: "text" };
 import notify from "./shim/61_notify.c" with { type: "text" };
 import tray from "./shim/62_tray.c" with { type: "text" };
 
@@ -23,6 +24,7 @@ export const lf = (text: string): string => text.replace(/\r\n/g, "\n");
 /** Repo-relative paths, in the only order that compiles. */
 export const NOTIFY_TRAY_PART_PATHS = [
 	"src/platform/windows/shim/60_notify_tray.c",
+	"src/platform/windows/shim/60b_notify_load.c",
 	"src/platform/windows/shim/61_notify.c",
 	"src/platform/windows/shim/62_tray.c",
 ] as const;
@@ -33,7 +35,7 @@ export const NOTIFY_TRAY_PART_NAMES = NOTIFY_TRAY_PART_PATHS.map((path) =>
 );
 
 /** The parts, in the only order that compiles. */
-export const NOTIFY_TRAY_PARTS = [lf(shared), lf(notify), lf(tray)] as const;
+export const NOTIFY_TRAY_PARTS = [lf(shared), lf(load), lf(notify), lf(tray)] as const;
 
 /** The whole unit, joined on a line boundary so two declarations are never welded together. */
 export const notifyTraySource = NOTIFY_TRAY_PARTS.join("\n");

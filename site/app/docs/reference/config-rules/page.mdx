@@ -29,4 +29,9 @@ invalid crust config in crust.config.ts:
   app.color — expected one of "id", "name", "version", "icon", "activate", got "red"
 ```
 
+Every section this wave touched — `shell`, `pty`, `sidecar`, `updater` — is **unknown-key strict**, so a misspelled `envPassthrough` or `allowUnsigned` is a launch failure naming the key and the accepted set, never a silently ignored option. Two silent cases remain, both at runtime rather than launch:
+
+- **A variable name in `envPassthrough` that is unset in the parent** contributes nothing and reports nothing; the child simply does not see it.
+- **`security.capabilities: []`** takes the same open path as an absent section, so an empty array written to mean "deny everything" allows everything instead.
+
 `loadConfig` throws plain `Error` naming the path for: no config file, an explicit path that does not exist, unreadable or unparsable JSON, a module with no default export, and an unsupported extension. Expected filenames are in `CONFIG_FILES`; `findConfig(dir)` answers the same question without loading.

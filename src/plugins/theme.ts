@@ -4,7 +4,7 @@
  */
 
 import { CrustError } from "../bridge/errors";
-import { definePlugin, notImplemented, type NotImplemented, type PluginContext } from "./define";
+import { definePlugin, type NotImplemented, notImplemented, type PluginContext } from "./define";
 import type {
 	Appearance,
 	AppearancePreference,
@@ -15,7 +15,6 @@ import type {
 } from "./theme-types";
 import { THEME_CHANGED } from "./theme-types";
 
-export { THEME_CHANGED } from "./theme-types";
 export type {
 	Appearance,
 	AppearancePreference,
@@ -25,6 +24,7 @@ export type {
 	ThemePlugin,
 	ThemeState,
 } from "./theme-types";
+export { THEME_CHANGED } from "./theme-types";
 
 function isPreference(value: unknown): value is AppearancePreference {
 	return value === "light" || value === "dark" || value === "system";
@@ -57,7 +57,10 @@ export function createThemePlugin(adapter?: ThemeAdapter): ThemePlugin {
 	});
 
 	const publish = (ctx: PluginContext | undefined, next: ThemeState): ThemeState => {
-		ctx?.emit(THEME_CHANGED, { appearance: next.appearance, source: next.source });
+		ctx?.emit(THEME_CHANGED, {
+			appearance: next.appearance,
+			source: next.source,
+		});
 		return next;
 	};
 

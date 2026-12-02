@@ -67,7 +67,9 @@ describe("stronghold KDF floor", () => {
 			if (!read.ok)
 				expect(read.message).toContain(`below the KDF floor of ${KDF_MIN_ITERATIONS}`);
 			expect(
-				await caller(createStrongholdPlugin({ root }))("open", { password: "pw" }),
+				await caller(createStrongholdPlugin({ root }))("open", {
+					password: "pw",
+				}),
 			).toMatchObject({ ok: false, code: "corrupt" });
 		} finally {
 			await rm(root, { recursive: true, force: true });
@@ -87,7 +89,9 @@ describe("stronghold KDF floor", () => {
 		const root = await scratch();
 		try {
 			expect(
-				await caller(createStrongholdPlugin({ root }))("open", { password: "pw" }),
+				await caller(createStrongholdPlugin({ root }))("open", {
+					password: "pw",
+				}),
 			).toEqual({
 				ok: true,
 				opened: true,
@@ -120,7 +124,9 @@ describe("stronghold KDF ceiling", () => {
 			}
 			// And `open` refuses it by the same name, without deriving a key.
 			expect(
-				await caller(createStrongholdPlugin({ root }))("open", { password: "pw" }),
+				await caller(createStrongholdPlugin({ root }))("open", {
+					password: "pw",
+				}),
 			).toMatchObject({ ok: false, code: "corrupt" });
 		} finally {
 			await rm(root, { recursive: true, force: true });
@@ -143,7 +149,9 @@ describe("stronghold KDF ceiling", () => {
 				"utf8",
 			);
 			expect(
-				await caller(createStrongholdPlugin({ root }))("open", { password: "pw" }),
+				await caller(createStrongholdPlugin({ root }))("open", {
+					password: "pw",
+				}),
 			).toEqual({ ok: true, opened: true });
 		} finally {
 			await rm(root, { recursive: true, force: true });

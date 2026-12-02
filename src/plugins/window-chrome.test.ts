@@ -3,8 +3,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { fakeAdapter } from "./window-fake.ts";
 import { createWindowPlugin } from "./window.ts";
+import { fakeAdapter } from "./window-fake.ts";
 
 describe("title bar and opacity", () => {
 	test("decorations round-trip per window", () => {
@@ -71,7 +71,10 @@ describe("the pointer", () => {
 		const plugin = createWindowPlugin(adapter);
 
 		for (const cursor of ["default", "pointer", "crosshair", "text", "grab"] as const) {
-			expect(plugin.commands.setCursor({ cursor })).toEqual({ ok: true, cursor });
+			expect(plugin.commands.setCursor({ cursor })).toEqual({
+				ok: true,
+				cursor,
+			});
 			expect(adapter.pointer().cursor).toBe(cursor);
 		}
 		expect(adapter.calls).toEqual([

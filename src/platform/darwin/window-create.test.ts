@@ -6,6 +6,9 @@
  * check can still see it, which a test that merely restated the constant could not.
  */
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { collectionBehavior } from "./window-create.ts";
 
 const CAN_JOIN_ALL_SPACES = 1;
@@ -34,5 +37,24 @@ describe("the window's collection behaviour", () => {
 
 	test("the control: the shipped 257 fails the auxiliary check", () => {
 		expect(257 & FULL_SCREEN_AUXILIARY).toBe(FULL_SCREEN_AUXILIARY);
+	});
+});
+
+describe("the untracked window's failure boundary", () => {
+	/**
+	 * The native calls cannot be faked without AppKit, so the ordering is checked against the source
+	 * and the sends themselves against `window-cleanup.test.ts`. A GUI failure is the only thing that
+	 * can prove AppKit honours them end to end.
+	 */
+	test("every post-creation step, including the raise, is inside the cleanup boundary", () => {
+		const source = readFileSync(join(import.meta.dir, "window-create.ts"), "utf8");
+		const boundary = source.indexOf("withWindowCleanup(win, () => {");
+		expect(boundary).toBeGreaterThan(0);
+		expect(source.indexOf("installWindowMediaCapture(web, microphone)")).toBeGreaterThan(
+			boundary,
+		);
+		expect(source.indexOf("raiseWindow(options.activate")).toBeGreaterThan(boundary);
+		expect(source.indexOf("installContentWorldBridge(web, url)")).toBeGreaterThan(boundary);
+		expect(source.indexOf("shim_webview_load(web")).toBeGreaterThan(boundary);
 	});
 });

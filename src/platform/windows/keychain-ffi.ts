@@ -14,8 +14,10 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import keychainSource from "./shim/48_keychain.c" with { type: "text" };
-
+import keychainPart from "./shim/48_keychain.c" with { type: "text" };
+import targetPart from "./shim/49_keychain_target.c" with { type: "text" };
+// One translation unit: the target helpers are declared in 48 and defined in 49.
+const keychainSource = `${keychainPart}\n${targetPart}`;
 const P = FFIType.ptr;
 const I32 = FFIType.i32;
 const I64 = FFIType.i64;

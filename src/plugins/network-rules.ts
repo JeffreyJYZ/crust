@@ -1,15 +1,17 @@
 /**
  * `crust:network`'s rule parsing. The whole set is validated before any of it is stored, so a
- * refused rule leaves the rules in force untouched. Two costs are bounded here rather than at match
- * time — a pattern's length and its wildcard count — because the match runs on the main thread for
- * every request a page makes, and a body is bounded because the native buffer that serves it is
- * fixed (`NET_BODY` in `shim/network_serve.c`).
+ * refused rule leaves the rules in force untouched. Costs are bounded here rather than at match
+ * time: a pattern's length and wildcard count, the number of rules, and their aggregate text, because
+ * the match runs on the main thread for every request a page makes. A body is also bounded because
+ * the native buffer that serves it is fixed (`NET_BODY` in `shim/network_serve.c`).
  */
 
 import { CrustError } from "../bridge/errors";
 import {
 	NETWORK_BODY_LIMIT,
 	NETWORK_PATTERN_LIMIT,
+	NETWORK_RULE_BYTES_LIMIT,
+	NETWORK_RULE_LIMIT,
 	NETWORK_TYPE_LIMIT,
 	NETWORK_WILDCARD_LIMIT,
 	type NetworkRule,
@@ -89,9 +91,21 @@ export function readRules(value: unknown): NetworkRule[] {
 	if (!Array.isArray(value)) {
 		throw new CrustError("bad-request", 'network.setRules: "rules" must be an array');
 	}
+	if (value.length > NETWORK_RULE_LIMIT) {
+		throw new CrustError(
+			"bad-request",
+			`network.setRules: ${value.length} rules submitted, and ${NETWORK_RULE_LIMIT} is the most one set may carry`,
+		);
+	}
+	let bytes = 0;
 	return value.map((rule, index) => {
 		const entry = rule as
-			| { pattern?: unknown; action?: unknown; body?: unknown; type?: unknown }
+			| {
+					pattern?: unknown;
+					action?: unknown;
+					body?: unknown;
+					type?: unknown;
+			  }
 			| null
 			| undefined;
 		const pattern = entry?.pattern;
@@ -109,6 +123,17 @@ export function readRules(value: unknown): NetworkRule[] {
 			);
 		}
 		checkCost(pattern, index);
-		return { pattern, action, ...readBody(entry ?? {}, index, action) };
+		const body = readBody(entry ?? {}, index, action);
+		bytes +=
+			Buffer.byteLength(pattern, "utf8") +
+			Buffer.byteLength(body.body ?? "", "utf8") +
+			Buffer.byteLength(body.type ?? "", "utf8");
+		if (bytes > NETWORK_RULE_BYTES_LIMIT) {
+			throw new CrustError(
+				"bad-request",
+				`network.setRules: ${bytes} bytes of rule text, and ${NETWORK_RULE_BYTES_LIMIT} is the most one set may carry`,
+			);
+		}
+		return { pattern, action, ...body };
 	});
 }

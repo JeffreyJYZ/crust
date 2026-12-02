@@ -25,14 +25,15 @@
  */
 
 import {
-	holdRegistry,
 	HOLD_PRODUCTION_UNAVAILABLE,
 	type HoldRegistry,
+	holdRegistry,
 	type OcclusionSender,
 } from "@/platform/darwin/occlusion.ts";
 import type { WebviewFor } from "@/platform/darwin/webview-target.ts";
 
 import { definePlugin, type NotImplemented, type PluginDefinition } from "./define";
+import { missingHold, requireHoldLabel, requireTtl } from "./testing-args";
 import { driveCommands } from "./testing-drive";
 import type { HoldMethods } from "./testing-hold-types.ts";
 import { observeCommands } from "./testing-observe";
@@ -44,7 +45,6 @@ import type {
 	TestingHoldArgs,
 	TestingReleaseArgs,
 } from "./testing-types";
-import { missingHold, requireHoldLabel, requireTtl } from "./testing-args";
 
 export * from "./testing-args";
 export * from "./testing-observe";

@@ -5,8 +5,8 @@
 
 import {
 	definePlugin,
-	notImplemented,
 	type NotImplemented,
+	notImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define";

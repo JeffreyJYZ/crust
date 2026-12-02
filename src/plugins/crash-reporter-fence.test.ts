@@ -59,6 +59,8 @@ describe("crash-reporter configure fence", () => {
 		const link = join(root, "alias");
 		await symlink(inner, link, "dir");
 		const plugin = createCrashReporterPlugin({ root, guard: RUNNING });
-		expect(plugin.commands.configure({ dir: link })).toMatchObject({ ok: true });
+		expect(plugin.commands.configure({ dir: link })).toMatchObject({
+			ok: true,
+		});
 	});
 });

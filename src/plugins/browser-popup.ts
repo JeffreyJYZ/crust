@@ -4,8 +4,9 @@
  * every load passes: an allowed URL goes to the system opener, anything else is refused by name and
  * never reaches it. In neither case does a second webview exist.
  */
-import type { BrowserAdapter } from "./browser-types";
+
 import type { OriginPolicy } from "./browser-origin";
+import type { BrowserAdapter } from "./browser-types";
 import type { PluginContext } from "./define";
 
 export interface BrowserPopupEvent {

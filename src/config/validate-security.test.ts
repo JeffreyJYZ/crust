@@ -35,7 +35,11 @@ describe("security capabilities config", () => {
 
 	test("refuses a capability with no actions, by name", () => {
 		expect(() =>
-			validateConfig(withSecurity({ capabilities: [{ name: "panels", actions: [] }] })),
+			validateConfig(
+				withSecurity({
+					capabilities: [{ name: "panels", actions: [] }],
+				}),
+			),
 		).toThrow(/security\.capabilities\[0\]\.actions/);
 	});
 

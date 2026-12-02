@@ -3,11 +3,10 @@
  * Each member is a seam a test replaces, which is why the plugin never reaches past it.
  */
 
-import { createHash, type Hash } from "node:crypto";
+import { createHash } from "node:crypto";
 import {
 	mkdir,
 	mkdtemp,
-	readdir,
 	readFile,
 	realpath,
 	rename,
@@ -19,33 +18,11 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { isZip, readArchive, type Archive } from "./updater-archive";
+import { type Archive, isZip, readArchive } from "./updater-archive";
 import { fileNameFor, UpdaterAdapterError } from "./updater-args";
+import { digestTreeAt } from "./updater-digest";
 import { fetchFollowing, readBounded, readJsonBounded } from "./updater-fetch";
 import type { UpdaterAdapter } from "./updater-types";
-
-/**
- * A directory artifact's digest: relative names and file bytes in sorted order, so an `.app` bundle
- * is verifiable the same way a downloaded file is. `install` re-runs this against the digest
- * `download` recorded, so a bundle swapped in afterwards is caught. A plain file keeps the plain
- * sha256 of its bytes, which is the value a manifest publishes.
- */
-async function digestTree(hash: Hash, path: string, name: string): Promise<void> {
-	const info = await stat(path);
-	if (info.isDirectory()) {
-		hash.update(`d ${name}\n`);
-		// The name is the path relative to the bundle root, never the basename: `X/a.txt` and
-		// `Y/a.txt` are different files, and hashing only `a.txt` let one tree digest stand for
-		// both, so a verified bundle could be rearranged between directories undetected.
-		for (const entry of (await readdir(path)).sort()) {
-			const relative = name === "" ? entry : `${name}/${entry}`;
-			await digestTree(hash, join(path, entry), relative);
-		}
-		return;
-	}
-	hash.update(`f ${name}\n`);
-	hash.update(await readFile(path));
-}
 
 /**
  * How many bytes one artifact may be, and the redirect policy: both live in `updater-fetch` so the
@@ -57,7 +34,9 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 		async fetchJson(url) {
 			// A feed on GitHub Releases answers 302 to the object store, so the manifest follows the
 			// same bounded https-only hops `download` does instead of failing on the normal host.
-			const response = await fetchFollowing(url, { headers: { accept: "application/json" } });
+			const response = await fetchFollowing(url, {
+				headers: { accept: "application/json" },
+			});
 			if (!response.ok) {
 				throw new UpdaterAdapterError("check-failed", `updater: ${url} ${response.status}`);
 			}
@@ -79,7 +58,7 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 		async sha256(path) {
 			const hash = createHash("sha256");
 			if ((await stat(path)).isDirectory()) {
-				await digestTree(hash, path, "");
+				await digestTreeAt(hash, path);
 			} else {
 				hash.update(await readFile(path));
 			}
@@ -117,7 +96,10 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 					if (entry.kind === "directory") {
 						// A directory the owner cannot traverse is not extractable, so the execute bits
 						// are forced on while the archive's group and other bits are kept.
-						await mkdir(path, { recursive: true, mode: (entry.mode || 0o755) | 0o700 });
+						await mkdir(path, {
+							recursive: true,
+							mode: (entry.mode || 0o755) | 0o700,
+						});
 						continue;
 					}
 					await mkdir(dirname(path), { recursive: true });
@@ -126,7 +108,9 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 						continue;
 					}
 					const mode = entry.mode || 0o644;
-					await writeFile(path, entry.bytes ?? new Uint8Array(), { mode });
+					await writeFile(path, entry.bytes ?? new Uint8Array(), {
+						mode,
+					});
 				}
 			} catch (error) {
 				// A hostile entry that collides on disk is an invalid archive, not a generic
@@ -139,7 +123,10 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 					`updater: the archive ${archive} could not be extracted: ${reason}`,
 				);
 			}
-			return { path: join(directory, parsed.root), entries: parsed.entries.length };
+			return {
+				path: join(directory, parsed.root),
+				entries: parsed.entries.length,
+			};
 		},
 		async isAppBundle(path) {
 			if (!path.endsWith(".app")) return false;
@@ -176,7 +163,10 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 		// `open -n` takes the bundle by path and asks for a new instance, so a copy still running
 		// cannot answer the launch in place of the bundle that just replaced it.
 		async relaunch(appPath) {
-			const proc = Bun.spawn(["open", "-n", appPath], { stdout: "ignore", stderr: "pipe" });
+			const proc = Bun.spawn(["open", "-n", appPath], {
+				stdout: "ignore",
+				stderr: "pipe",
+			});
 			const [stderr, code] = await Promise.all([
 				new Response(proc.stderr).text(),
 				proc.exited,

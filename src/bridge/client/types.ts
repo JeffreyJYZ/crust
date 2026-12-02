@@ -43,6 +43,12 @@ export interface CrustInvokeError extends Error {
 	readonly code: string;
 	readonly status: number;
 	readonly requires?: string;
+	/**
+	 * True when the bridge refused this document's *credential* (status 401). The page cannot
+	 * recover in place — that token is revoked or never was valid — so an app should reopen a
+	 * window rather than retry or reload. Present on the `ready` rejection; absent elsewhere.
+	 */
+	readonly auth?: boolean;
 }
 
 /** The typed form: `invoke(plugin, command, args)` is checked against the schema. */
@@ -67,7 +73,9 @@ export interface CrustApi<Schema extends CommandSchema = CommandSchema> {
 	 * invoke with a 2xx, or an `ok:true` envelope carrying a typed command failure. A typed failure
 	 * resolves as a value with a 4xx/5xx transport and does not reject `ready`. Rejects with a
 	 * `CrustInvokeError` (`code: "bridge-refused"`) only for a refusal body with a 4xx — a stale
-	 * token, a bad origin, or no bridge route. A transport failure with status 0 leaves it pending.
+	 * token, a bad origin, or no bridge route. A transport failure with status 0, and a transient
+	 * refusal (408/429/503), leave it pending so a retry can settle it. A 401 rejection carries
+	 * `auth: true`: the credential is gone for good, so the app must open a fresh window.
 	 */
 	readonly ready: Promise<void>;
 	invoke: TypedInvoke<Schema> & LooseInvoke;

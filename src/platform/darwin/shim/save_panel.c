@@ -21,7 +21,10 @@ int shim_save_panel(const char *title, const char *suggested_name, const char *t
 
 	if (title && title[0] && panel_has_instance("NSSavePanel", "setTitle:")) {
 		obj_t t = panel_nsstring(title);
-		if (t) ((void (*)(void *, void *, obj_t))objc_msgSend)(panel, sel_registerName("setTitle:"), t);
+		if (t) {
+			((void (*)(void *, void *, obj_t))objc_msgSend)(panel, sel_registerName("setTitle:"), t);
+			panel_release(t);
+		}
 	}
 
 	// The name field's starting value. It is a bare file name; the panel still
@@ -29,20 +32,18 @@ int shim_save_panel(const char *title, const char *suggested_name, const char *t
 	if (suggested_name && suggested_name[0] &&
 	    panel_has_instance("NSSavePanel", "setNameFieldStringValue:")) {
 		obj_t n = panel_nsstring(suggested_name);
-		if (n)
+		if (n) {
 			((void (*)(void *, void *, obj_t))objc_msgSend)(
 			    panel, sel_registerName("setNameFieldStringValue:"), n);
+			panel_release(n);
+		}
 	}
 
 	panel_set_file_types("NSSavePanel", panel, types);
 
 	if (!runModal) {
 		if (!panel_sheet_block_init()) return SHIM_PANEL_UNSUPPORTED;
-		panel_reset();
-		panel_sheet_panel = panel;
-		panel_sheet_is_save = 1;
-		panel_sheet_done = 0;
-		panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
+		panel_take_over(panel, 1);
 		((void (*)(void *, void *, obj_t, obj_t))objc_msgSend)(
 		    panel, sel_registerName("beginSheetModalForWindow:completionHandler:"), sheet_window,
 		    (obj_t)&panel_sheet_block);
@@ -54,11 +55,7 @@ int shim_save_panel(const char *title, const char *suggested_name, const char *t
 	// panel must not block the thread, or the app can never cancel it.
 	if (!panel_has_instance("NSSavePanel", "beginWithCompletionHandler:"))
 		return SHIM_PANEL_UNSUPPORTED;
-	panel_reset();
-	panel_sheet_panel = panel;
-	panel_sheet_is_save = 1;
-	panel_sheet_done = 0;
-	panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
+	panel_take_over(panel, 1);
 	((void (*)(void *, void *, obj_t))objc_msgSend)(
 	    panel, sel_registerName("beginWithCompletionHandler:"), (obj_t)&panel_sheet_block);
 	return SHIM_PANEL_SHEET_STARTED;

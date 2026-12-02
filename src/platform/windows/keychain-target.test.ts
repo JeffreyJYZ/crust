@@ -35,40 +35,53 @@ function fill(text: string) {
 	};
 }
 
-describe("names that would collide on one target", () => {
-	test("a backslash is refused before any call reaches advapi32", () => {
-		const calls: string[] = [];
+describe("names that used to collide on one target", () => {
+	const pairs: [string, string][] = [
+		["accounts\\work", "token"],
+		["accounts", "work\\token"],
+		["app", "token"],
+	];
+
+	test("both colliding pairs and an ordinary pair reach the native shim unchanged", () => {
+		const calls: [string, string][] = [];
 		const keychain = windowsKeychainAdapter(
 			shim({
-				set: () => {
-					calls.push("set");
+				set: (service, account) => {
+					calls.push(["set", `${service}|${account}`]);
 					return WINDOWS_KEYCHAIN_STATUS.ok;
 				},
-				get: () => {
-					calls.push("get");
+				get: (service, account) => {
+					calls.push(["get", `${service}|${account}`]);
 					return WINDOWS_KEYCHAIN_STATUS.refused;
 				},
-				delete: () => {
-					calls.push("delete");
+				delete: (service, account) => {
+					calls.push(["delete", `${service}|${account}`]);
 					return 0;
 				},
-				list: () => {
-					calls.push("list");
+				list: (service) => {
+					calls.push(["list", service]);
 					return null;
 				},
 			}),
 		);
-		const pairs: [string, string][] = [
-			["a", "b\\c"],
-			["a\\b", "c"],
-		];
 		for (const [service, account] of pairs) {
-			expect(() => keychain.set(service, account, "s")).toThrow("backslash");
-			expect(() => keychain.get(service, account)).toThrow("backslash");
-			expect(() => keychain.delete(service, account)).toThrow("backslash");
+			expect(() => keychain.set(service, account, "s")).not.toThrow();
+			expect(keychain.get(service, account)).toBeNull();
+			expect(() => keychain.delete(service, account)).not.toThrow();
 		}
-		expect(() => keychain.list?.("a\\b")).toThrow("backslash");
-		expect(calls).toEqual([]);
+		expect(keychain.list?.("accounts\\work")).toEqual([]);
+		expect(calls).toEqual([
+			["set", "accounts\\work|token"],
+			["get", "accounts\\work|token"],
+			["delete", "accounts\\work|token"],
+			["set", "accounts|work\\token"],
+			["get", "accounts|work\\token"],
+			["delete", "accounts|work\\token"],
+			["set", "app|token"],
+			["get", "app|token"],
+			["delete", "app|token"],
+			["list", "accounts\\work"],
+		]);
 	});
 });
 

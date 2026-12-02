@@ -41,12 +41,16 @@ window.crust.listen("sidecar-exit", (e) => {
 
 ## Events
 
-| event             | payload                                  |
-| ----------------- | ---------------------------------------- |
-| `sidecar-stdout`  | `{ id, name, text }` — stdout and stderr |
-| `sidecar-exit`    | `{ id, name, code, signal }`              |
+| event             | payload                                            |
+| ----------------- | -------------------------------------------------- |
+| `sidecar-stdout`  | `{ id, name, text, stream }` — `stream` is `"stdout"` or `"stderr"` |
+| `sidecar-exit`    | `{ id, name, code, signal }`                        |
 
-`stdout` and `stderr` both arrive as `sidecar-stdout`; the event has no stream field, so distinguish by content or by the order the program writes. An exit fires even if the process ends while a stream is still draining, and a signal-killed process reports `code: null` with a non-null `signal`.
+`stdout` and `stderr` both arrive as `sidecar-stdout`; `stream` says which, so a page never has to guess from the text. The event name and `text` are unchanged. Output arrives as whole lines through the same 500-line ring `shell` uses, not as raw chunks, and a line longer than 8192 characters is split. An exit fires even if the process ends while a stream is still draining, and a signal-killed process reports `code: null` with a non-null `signal`; the readers stop after 750 ms of quiet, so a descendant that keeps writing does not keep emitting forever.
+
+Both events are **window-scoped**: they reach only the window whose credential spawned the process, so a second window mirroring progress sees nothing. With one window nothing changes.
+
+`spawn` runs the binary in its own directory, not the runtime's cwd.
 
 `crust dev` has no bundle, so the plugin resolves names against the project directory (cwd). Set `CRUST_SIDECARS_DIR` to point it somewhere else. A dev process with no binaries declares no names and refuses every spawn — the same deny-by-default shape as `shell` with no allowlist.
 

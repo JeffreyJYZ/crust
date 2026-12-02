@@ -15,6 +15,7 @@ Every bridge failure carries `code` and `message`, plus `requires` on a `not-imp
 | `bad-request`     | 400  | malformed payload, bad argument, or a `definePlugin` violation                     |
 | `handler-error`   | 500  | a handler threw something that was not a `CrustError`                              |
 | `too-large`       | 413  | body over 2 MiB                                                                    |
+| `too-many-requests` | 429 | over 32 invokes in flight on one token, or 48 across the bridge, and no slot freed within 40 ms |
 | `not-implemented` | 501  | a command returned `notImplemented(...)`                                           |
 | `forbidden`       | 403  | a window label does not hold a capability covering the command                     |
 | `outside-scope`   | 403  | an `fs` path resolves outside every configured `fs.scope` prefix, or touches the scope store |
@@ -27,6 +28,7 @@ Every bridge failure carries `code` and `message`, plus `requires` on a `not-imp
 | `unauthorized`    | `missing or bad document token`                                                | the document route's `?token=` is absent or was never issued   |
 | `bad-json`        | `body is not json`                                                             | `JSON.parse` failed on the body                                |
 | `too-large`       | `payload too large`                                                            | the declared or actual body exceeded 2 MiB                     |
+| `too-many-requests` | `too many requests — per-token limit 32, bridge-wide limit 48; no slot freed within 40 ms` | a burst filled both ceilings and the FIFO wait expired |
 | `bad-request`     | `body needs { plugin, command, args }`                                         | the JSON body has no string `plugin` and `command`             |
 | `bad-request`     | `binary invoke needs ?plugin= and ?command=`                                   | a non-JSON body with the command missing from the query string |
 | `unknown-command` | the bare key, e.g. `fs.nope`                                                   | no handler is registered at that key                           |
@@ -37,6 +39,10 @@ Every bridge failure carries `code` and `message`, plus `requires` on a `not-imp
 | `outside-scope`   | `fs: <path> is outside the app's scope`                                        | the path resolves outside every prefix; the store and a page's own grant widening name the fix instead |
 
 `not-implemented` reaches the page as `{ "code": "not-implemented", "message": "…", "requires": "NSPasteboard" }`, so a caller can tell "this platform cannot do it" from "the call was wrong". A typed value's own code travels the same way: `needs-activation` from `accessibility.elementCount` is the read telling the caller the app was never activated, not a platform gap.
+
+`too-many-requests` is admission control, not a capability refusal: the bridge admits at most 32 in-flight invokes per token and 48 across the bridge, and a request over a ceiling queues for 40 ms before answering 429. A burst of 20 is fine; a burst of 50 must serialise or retry. There is no `Retry-After` and no queue depth — wait and try again.
+
+**A 429 also settles `crust.ready`, and settles it as a rejection.** `ready` follows the first exchange, and a 429 is a 4xx whose body is `ok: false`, so a window whose first invoke is refused takes the refusal branch: `ready` rejects with `code: "bridge-refused"`, `status: 429`, and the client latches that — every later `await crust.ready` throws and the window gets no events. This only happens when another window already holds the bridge-wide 48; a page firing 33 of its own invokes is fine, because its first call answered. Retry the invoke; do not read it as a stale token.
 
 A `definePlugin` violation is `bad-request` at declaration time, not at invoke time: `definePlugin: name must be a non-empty string`, `definePlugin: name "a.b" may not contain a dot`, `definePlugin: plugin "x" needs a commands object`, `definePlugin: plugin "x" has no commands`, `definePlugin: x.a.b may not contain a dot`, `definePlugin: x.y is not a function`.
 

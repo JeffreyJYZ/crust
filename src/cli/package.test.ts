@@ -6,6 +6,8 @@ import type { RunResult } from "@/packaging/exec";
 import { packageCommand } from "./package";
 
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+/** The AppImage builder refuses a payload that cannot exec on Linux, so `dist/crust-app` is ELF. */
+const ELF = Buffer.concat([Buffer.from("7f454c46", "hex"), Buffer.alloc(64)]);
 
 /** A project as `crust build` leaves it: a config, a bundle, the binary, an icon. */
 async function fixture(options: { icon?: boolean; bundle?: boolean } = {}): Promise<string> {
@@ -31,7 +33,7 @@ async function fixture(options: { icon?: boolean; bundle?: boolean } = {}): Prom
 		await writeFile(join(contents, "Info.plist"), "<plist/>");
 		await writeFile(join(contents, "MacOS", "crust-app"), "binary");
 	}
-	await writeFile(join(root, "dist", "crust-app"), "#!/bin/sh\n");
+	await writeFile(join(root, "dist", "crust-app"), ELF);
 	return root;
 }
 
@@ -63,10 +65,12 @@ describe("crust package", () => {
 		const root = await fixture();
 		try {
 			const calls: string[][] = [];
+			// `platform` is the Linux host so the AppImage builder sees `dist/crust-app`, the ELF the
+			// fixture writes. A darwin-run AppDir would come from the `.app` and pack a Mach-O.
 			const { code, out } = await capture(() =>
 				packageCommand(
 					{ dir: root, formats: ["appimage", "nsis"] },
-					{ exec: missingTools(calls) },
+					{ exec: missingTools(calls), platform: "linux" },
 				),
 			);
 			expect(code).toBe(1);
@@ -84,11 +88,29 @@ describe("crust package", () => {
 		try {
 			const calls: string[][] = [];
 			const { code, out } = await capture(() =>
-				packageCommand({ dir: root, formats: ["appimage"] }, { exec: missingTools(calls) }),
+				packageCommand(
+					{ dir: root, formats: ["appimage"] },
+					{ exec: missingTools(calls), platform: "linux" },
+				),
 			);
 			expect(code).toBe(1);
 			expect(out).toContain("app.icon is not set");
 			expect(calls).toEqual([]);
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
+	});
+
+	test("bare crust package uses the host's format, not a hardcoded dmg", async () => {
+		const root = await fixture();
+		try {
+			const calls: string[][] = [];
+			const { code, out } = await capture(() =>
+				packageCommand({ dir: root }, { exec: missingTools(calls), platform: "linux" }),
+			);
+			expect(code).toBe(1);
+			expect(out).toContain("install appimagetool");
+			expect(out).not.toContain("dmg");
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}

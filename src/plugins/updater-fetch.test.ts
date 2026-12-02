@@ -9,11 +9,11 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { UpdaterAdapterError } from "@/plugins/updater-args";
 import {
+	fetchFollowing,
 	MAX_DOWNLOAD_BYTES,
 	MAX_REDIRECT_HOPS,
-	readBounded,
-	fetchFollowing,
 	type RedirectFetch,
+	readBounded,
 } from "@/plugins/updater-fetch";
 import { nodeUpdaterAdapter } from "@/plugins/updater-node";
 
@@ -36,7 +36,9 @@ beforeAll(() => {
 				return moved("http://127.0.0.1:1/Notes.app.zip");
 			}
 			if (pathname === "/huge") {
-				return new Response("x".repeat(64), { headers: { "content-length": "64" } });
+				return new Response("x".repeat(64), {
+					headers: { "content-length": "64" },
+				});
 			}
 			if (pathname === "/json") {
 				return Response.json({ version: "2.0.0" });

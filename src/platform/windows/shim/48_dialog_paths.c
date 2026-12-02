@@ -3,15 +3,22 @@
 // types and the entry points, this one owns what a pick writes back. Everything here reads or writes
 // the statics `48_dialog.c` declares, which is why the two are adjacent in the unit.
 
-// UTF-16 in, UTF-8 out, in a caller-owned buffer. The only step here that can fail on a well-formed
-// path is this one, so an empty answer is checked by the caller rather than trusted.
-void shim_dialog_utf8(const shim_wchar *src, char *dst, int cap) {
+// UTF-16 in, UTF-8 out, in a caller-owned buffer. 1 only when the WHOLE path fits. A short result
+// can no longer be mistaken for a complete answer: WideCharToMultiByte returns 0 when cap is too
+// small, and that now records an error and refuses the entry instead of reporting a cut path.
+int shim_dialog_utf8(const shim_wchar *src, char *dst, int cap) {
 	int n;
-	if (!WideCharToMultiByte || !src || !dst || cap <= 0) return;
+	if (!dst || cap <= 0) return 0;
 	dst[0] = 0;
+	if (!WideCharToMultiByte || !src) return 0;
 	n = WideCharToMultiByte(65001u, 0u, src, -1, dst, cap, 0, 0);
-	if (n <= 0) dst[0] = 0;
-	else dst[n - 1 < cap ? n - 1 : cap - 1] = 0;
+	if (n <= 0 || n > cap) {
+		dst[0] = 0;
+		g_dlg_error = 5; // path too long for the answer buffer
+		return 0;
+	}
+	dst[n - 1] = 0;
+	return 1;
 }
 
 // The wide title, into the static buffer comdlg32 reads. An absent title stays absent so the panel
@@ -28,27 +35,45 @@ void shim_dialog_split(void) {
 	int pos;
 	int n = 0;
 	g_dlg_count = 0;
+	g_dlg_truncated = 0;
 	while (first < SHIM_DIALOG_NAME_MAX - 2 && g_dlg_names[first]) first++;
+	if (g_dlg_names[first]) g_dlg_error = 5; // the OS's own name buffer did not hold a path
 	if (g_dlg_names[first + 1] == 0) {
-		shim_dialog_utf8(g_dlg_names, g_dlg_paths[0], SHIM_DIALOG_PATH);
-		if (g_dlg_paths[0][0]) g_dlg_count = 1;
+		if (shim_dialog_utf8(g_dlg_names, g_dlg_paths[0], SHIM_DIALOG_PATH)) g_dlg_count = 1;
 		return;
 	}
 	pos = first + 1;
-	while (g_dlg_names[pos] && n < SHIM_DIALOG_MAX) {
+	while (g_dlg_names[pos]) {
 		// `SHIM_DIALOG_PATH` code units, written out because `frame.test.ts` measures every local
 		// array and a macro bound is unmeasurable: 1024 * 2 bytes is half the 4096-byte frame limit.
 		shim_wchar full[1024];
 		int w = 0;
 		int d = 0;
 		int k = 0;
+		int truncated = 0;
+		if (n >= SHIM_DIALOG_MAX) {
+			// More selected names than the answer table holds: the survivors are a partial
+			// selection, which the caller must refuse rather than present as the whole pick.
+			g_dlg_truncated = 1;
+			g_dlg_error = 5;
+			break;
+		}
 		while (d < first && w < SHIM_DIALOG_PATH - 2) full[w++] = g_dlg_names[d++];
+		if (d < first || w >= SHIM_DIALOG_PATH - 2) truncated = 1;
 		if (w > 0 && full[w - 1] != '\\' && full[w - 1] != '/') full[w++] = '\\';
 		while (g_dlg_names[pos + k] && w < SHIM_DIALOG_PATH - 1) full[w++] = g_dlg_names[pos + k++];
-		full[w] = 0;
-		shim_dialog_utf8(full, g_dlg_paths[n], SHIM_DIALOG_PATH);
-		if (g_dlg_paths[n][0]) n++;
+		if (g_dlg_names[pos + k] || w >= SHIM_DIALOG_PATH - 1) truncated = 1;
 		pos += k + 1;
+		if (truncated) {
+			// A dropped member makes the answer partial: record the error AND the sentinel, so a
+			// survivor count can never read as a complete pick.
+			g_dlg_error = 5; // never count a joined path that lost its tail
+			g_dlg_truncated = 1;
+			continue;
+		}
+		full[w] = 0;
+		if (shim_dialog_utf8(full, g_dlg_paths[n], SHIM_DIALOG_PATH)) n++;
+		else g_dlg_truncated = 1; // a member that could not be answered whole is a partial pick
 	}
 	g_dlg_count = n;
 }
@@ -75,7 +100,7 @@ int shim_dialog_folder(const char *title, shim_h owner) {
 		return -3;
 	}
 	CoTaskMemFree(pidl);
-	shim_dialog_utf8(g_dlg_names, g_dlg_paths[0], SHIM_DIALOG_PATH);
-	g_dlg_count = g_dlg_paths[0][0] ? 1 : 0;
-	return g_dlg_count > 0 ? 1 : -3;
+	if (!shim_dialog_utf8(g_dlg_names, g_dlg_paths[0], SHIM_DIALOG_PATH)) return -3;
+	g_dlg_count = 1;
+	return 1;
 }

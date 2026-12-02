@@ -21,8 +21,8 @@
  */
 
 import { autostartPlugin } from "./autostart";
-import { dialogPlugin } from "./dialog";
 import type { PluginDefinition } from "./define";
+import { dialogPlugin } from "./dialog";
 import { fsPlugin } from "./fs";
 import { loggingPlugin } from "./logging";
 import { notificationPlugin } from "./notification";

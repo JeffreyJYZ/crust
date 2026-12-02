@@ -3,9 +3,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { createWindowPlugin, WINDOW_COMMANDS, windowPlugin } from "./window.ts";
 import { fakeAdapter } from "./window-fake.ts";
 import { WindowAdapterError } from "./window-types.ts";
-import { createWindowPlugin, WINDOW_COMMANDS, windowPlugin } from "./window.ts";
 
 describe("window plugin shape", () => {
 	test("is named window and declares exactly the commands WINDOW_COMMANDS names", () => {
@@ -49,7 +49,10 @@ describe("window commands with an adapter", () => {
 		const adapter = fakeAdapter(["main", "prefs"]);
 		const plugin = createWindowPlugin(adapter);
 
-		expect(plugin.commands.list()).toEqual({ ok: true, labels: ["main", "prefs"] });
+		expect(plugin.commands.list()).toEqual({
+			ok: true,
+			labels: ["main", "prefs"],
+		});
 		expect(plugin.commands.isOpen({ label: "prefs" })).toEqual({
 			ok: true,
 			label: "prefs",
@@ -58,7 +61,10 @@ describe("window commands with an adapter", () => {
 
 		plugin.commands.close({ label: "prefs" });
 		// Still tracked, so it is a `false` answer and not an unknown label.
-		expect(plugin.commands.list()).toEqual({ ok: true, labels: ["main", "prefs"] });
+		expect(plugin.commands.list()).toEqual({
+			ok: true,
+			labels: ["main", "prefs"],
+		});
 		expect(plugin.commands.isOpen({ label: "prefs" })).toEqual({
 			ok: true,
 			label: "prefs",
@@ -68,7 +74,10 @@ describe("window commands with an adapter", () => {
 		// The list a page receives is a copy, so mutating it cannot desync state.
 		const listed = plugin.commands.list();
 		if (listed.ok) listed.labels.push("ghost");
-		expect(plugin.commands.list()).toEqual({ ok: true, labels: ["main", "prefs"] });
+		expect(plugin.commands.list()).toEqual({
+			ok: true,
+			labels: ["main", "prefs"],
+		});
 	});
 
 	/**
@@ -101,7 +110,11 @@ describe("typed failures", () => {
 
 		for (const command of ["close", "focus", "isOpen"] as const) {
 			const result = plugin.commands[command]({ label: "nope" });
-			expect(result).toMatchObject({ ok: false, code: "unknown-window", label: "nope" });
+			expect(result).toMatchObject({
+				ok: false,
+				code: "unknown-window",
+				label: "nope",
+			});
 		}
 		expect(plugin.commands.setTitle({ label: "nope", title: "x" })).toMatchObject({
 			ok: false,
@@ -116,7 +129,11 @@ describe("typed failures", () => {
 			ok: false,
 			code: "invalid-label",
 		});
-		expect(plugin.commands.isOpen({ label: 7 } as unknown as { label: string })).toMatchObject({
+		expect(
+			plugin.commands.isOpen({ label: 7 } as unknown as {
+				label: string;
+			}),
+		).toMatchObject({
 			ok: false,
 			code: "invalid-label",
 		});
@@ -127,8 +144,15 @@ describe("typed failures", () => {
 		const plugin = createWindowPlugin(adapter);
 		for (const title of [undefined, 42, null] as unknown[]) {
 			expect(
-				plugin.commands.setTitle({ label: "main", title } as { label: string; title: string }),
-			).toMatchObject({ ok: false, code: "invalid-title", label: "main" });
+				plugin.commands.setTitle({ label: "main", title } as {
+					label: string;
+					title: string;
+				}),
+			).toMatchObject({
+				ok: false,
+				code: "invalid-title",
+				label: "main",
+			});
 		}
 		expect(adapter.calls).toEqual([]);
 		expect(plugin.commands.setTitle({ label: "main", title: "good" })).toMatchObject({

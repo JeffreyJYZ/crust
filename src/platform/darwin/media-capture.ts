@@ -47,18 +47,28 @@ export function mediaCaptureInstalled(web: number): boolean {
 }
 
 /**
- * The window-creation entry point. Every window gets the delegate, so an app that never opted in
- * denies a capture request instead of letting WebKit ask TCC for a microphone it declared no
- * purpose for — that request terminates the process. A configured app throws here if the delegate
- * did not attach, because it would otherwise ship a microphone that silently never works.
+ * The install status is a gate, whatever the grant. Without a deny delegate, `getUserMedia` falls
+ * back to WebKit's prompt (or to TCC in a bundle with no purpose string), so a window must never
+ * open on a failed install just because `security.microphone` is off. The grant only decides what
+ * an *installed* delegate answers.
  */
-export function installWindowMediaCapture(web: number, microphone: boolean): void {
-	const status = installMediaCapture(web, microphone);
-	if (!microphone) return;
+export function assertCaptureInstall(status: MediaCaptureStatus, microphone: boolean): void {
 	if (status === MEDIA_CAPTURE_STATUS.installed || status === MEDIA_CAPTURE_STATUS.already)
 		return;
 	throw new Error(
 		`media capture: the WKWebView UI delegate could not be installed (status ${status}) — ` +
-			"security.microphone needs a webview whose -UIDelegate is free",
+			(microphone
+				? "security.microphone needs a webview whose -UIDelegate is free"
+				: "a window must not open without a delegate that denies capture requests"),
 	);
+}
+
+/**
+ * The window-creation entry point. Every window gets the delegate, so an app that never opted in
+ * denies a capture request instead of letting WebKit ask TCC for a microphone it declared no
+ * purpose for — that request terminates the process. A failed install throws for every window, not
+ * only for an app that granted the microphone.
+ */
+export function installWindowMediaCapture(web: number, microphone: boolean): void {
+	assertCaptureInstall(installMediaCapture(web, microphone), microphone);
 }

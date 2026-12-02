@@ -78,6 +78,18 @@ function supersede(): void {
 }
 
 /**
+ * Settle the outstanding search because the process is going away. The pump stops before a queued
+ * completion can run, so an awaiting page would otherwise wait for a promise that never settles.
+ */
+export function abandonFind(reason: string): boolean {
+	const live = pending;
+	pending = undefined;
+	if (live === undefined) return false;
+	live.fail(new Error(`crust: findinpage abandoned — ${reason}`));
+	return true;
+}
+
+/**
  * Start one search and await WebKit's completion. The pending resolver is installed before the
  * send, because a completion that arrived during `findString:` would otherwise be lost.
  */

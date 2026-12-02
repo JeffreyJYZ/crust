@@ -9,13 +9,15 @@ import { loadConfig } from "@/config";
 import { buildAppImage, describeAppImage } from "@/packaging/appimage";
 import { buildDmg, describeDmg } from "@/packaging/dmg";
 import { type Exec, buildNsis, describeNsis } from "@/packaging/nsis";
-import type { PackageFormat } from "./package/format.ts";
+import { hostFormat, type PackageFormat } from "./package/format.ts";
 import { appImageOptions, dmgOptions, nsisOptions, type PackageInputs } from "./package/options.ts";
 import { exists, fail, findBuildArtifact, line, type CliOptions } from "./util.ts";
 
 /** The tool runner, injected by a test so no builder shells out. */
 export interface PackageSeams {
 	exec?: Exec;
+	/** Host the artefact is for. Defaults to `process.platform`; injected so the default is testable. */
+	platform?: NodeJS.Platform;
 }
 
 interface Outcome {
@@ -90,7 +92,15 @@ export async function packageCommand(
 	};
 
 	let code = 0;
-	for (const format of options.formats ?? ["dmg"]) {
+	// No `--format` means the host's own artefact. A hardcoded `["dmg"]` made bare `crust package`
+	// on Linux/Windows run a builder that cannot work there and refuse with the misleading
+	// "run the build and sign steps first"; `validate` already refuses an explicit foreign format.
+	const platform = seams.platform ?? process.platform;
+	const native = hostFormat(platform);
+	if (native === undefined) {
+		return fail("package", `no package format is known for ${platform}`);
+	}
+	for (const format of options.formats ?? [native]) {
 		const outcome = await runFormat(format, inputs, seams);
 		console.log(outcome.text);
 		if (!outcome.ok) code = 1;

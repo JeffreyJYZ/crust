@@ -25,7 +25,11 @@ describe("browser popups", () => {
 		expect(events.events).toEqual([
 			{
 				event: "browser:popup",
-				data: { label: "docs", url: `${ALLOWED}/popup`, handedToOpener: true },
+				data: {
+					label: "docs",
+					url: `${ALLOWED}/popup`,
+					handedToOpener: true,
+				},
 			},
 		]);
 	});
@@ -37,7 +41,11 @@ describe("browser popups", () => {
 		expect(fake.extended).toEqual([]);
 		expect(events.events[0]).toMatchObject({
 			event: "browser:popup",
-			data: { label: "docs", url: "https://evil.test/", handedToOpener: false },
+			data: {
+				label: "docs",
+				url: "https://evil.test/",
+				handedToOpener: false,
+			},
 		});
 		expect((events.events[0]?.data as { reason: string }).reason).toContain(
 			"origin https://evil.test",
@@ -46,7 +54,10 @@ describe("browser popups", () => {
 
 	test("an opener that refuses is reported, not thrown", () => {
 		const fake = new FakeBrowser();
-		fake.externalAnswer = { opened: false, reason: "NSWorkspace refused the URL" };
+		fake.externalAnswer = {
+			opened: false,
+			reason: "NSWorkspace refused the URL",
+		};
 		const events = collector();
 		opened(fake, events).onPopup?.(`${ALLOWED}/popup`);
 		expect(events.events[0]?.data).toMatchObject({

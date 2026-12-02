@@ -6,9 +6,8 @@
  */
 
 import { expect, test } from "bun:test";
-
-import { fakeAdapter } from "./window-fake.ts";
 import { createWindowPlugin } from "./window.ts";
+import { fakeAdapter } from "./window-fake.ts";
 
 test("an authority-relative URL is handed through with no window label", () => {
 	// Each string resolves to a foreign origin under `new URL(url, base)`.
@@ -30,12 +29,18 @@ test("an authority-relative URL is handed through with no window label", () => {
 
 test("a single leading backslash is only a path and keeps its label", () => {
 	const adapter = fakeAdapter([]);
-	createWindowPlugin(adapter).commands.create({ label: "w", url: "\\settings" });
+	createWindowPlugin(adapter).commands.create({
+		label: "w",
+		url: "\\settings",
+	});
 	expect(adapter.calls).toEqual(["create:w:-x-:-:\\settings?window=w"]);
 });
 
 test("an ordinary relative URL still carries the label", () => {
 	const adapter = fakeAdapter([]);
-	createWindowPlugin(adapter).commands.create({ label: "w", url: "/settings?tab=1" });
+	createWindowPlugin(adapter).commands.create({
+		label: "w",
+		url: "/settings?tab=1",
+	});
 	expect(adapter.calls).toEqual(["create:w:-x-:-:/settings?tab=1&window=w"]);
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -56,6 +56,25 @@ describe("copySidecars", () => {
 		]);
 		// And nothing named like the manifest sits beside the executable.
 		expect(await stat(join(bundle, SIDECAR_MANIFEST)).catch(() => undefined)).toBeUndefined();
+	});
+
+	test("a symlink inside the project cannot copy a file from outside it", async () => {
+		const outside = await mkdtemp(join(tmpdir(), "crust-sidecar-outside-"));
+		try {
+			await writeFile(join(outside, "secret"), "outside bytes");
+			await symlink(join(outside, "secret"), join(project, "link"));
+			let refused = false;
+			try {
+				await copySidecars({ names: ["link"], projectDir: project, targetDir: bundle });
+			} catch (error) {
+				refused = true;
+				expect((error as Error).message).toContain("outside the project");
+			}
+			expect(refused).toBe(true);
+			expect(await stat(join(bundle, "link")).catch(() => undefined)).toBeUndefined();
+		} finally {
+			await rm(outside, { recursive: true, force: true });
+		}
 	});
 
 	test("a declared binary missing on disk fails by name", async () => {

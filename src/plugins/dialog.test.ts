@@ -3,8 +3,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { createDialogPlugin, dialogPlugin, type OpenPanelOptions } from "@/plugins/dialog.ts";
 import { isNotImplemented } from "@/plugins/define.ts";
+import { createDialogPlugin, dialogPlugin, type OpenPanelOptions } from "@/plugins/dialog.ts";
 
 /**
  * The page-level cancel. It exists because a sheet is otherwise only
@@ -23,7 +23,9 @@ describe("dialog.cancel", () => {
 
 	/** An adapter written before cancel existed is a gap, not a silent no-op. */
 	test("an adapter with no cancel reports the gap", async () => {
-		const plugin = createDialogPlugin({ pickOpen: async () => ({ paths: [] }) });
+		const plugin = createDialogPlugin({
+			pickOpen: async () => ({ paths: [] }),
+		});
 		expect(isNotImplemented(await plugin.commands.cancel())).toBe(true);
 	});
 
@@ -36,7 +38,10 @@ describe("dialog.cancel", () => {
 				return { cancelled: true, paths: [] };
 			},
 		});
-		expect(await plugin.commands.cancel()).toEqual({ cancelled: true, paths: [] });
+		expect(await plugin.commands.cancel()).toEqual({
+			cancelled: true,
+			paths: [],
+		});
 		expect(calls).toBe(1);
 	});
 
@@ -124,7 +129,9 @@ describe("dialog plugin", () => {
 
 	/** An empty list is a cancel, and a cancel is a real answer, not a gap. */
 	test("resolves the native's empty list as a cancel", async () => {
-		const plugin = createDialogPlugin({ pickOpen: async () => ({ paths: [] }) });
+		const plugin = createDialogPlugin({
+			pickOpen: async () => ({ paths: [] }),
+		});
 		const result = await plugin.commands.openPanel({});
 		expect(result).toEqual({ paths: [] });
 		expect(isNotImplemented(result)).toBe(false);

@@ -51,18 +51,23 @@ static int nf_post_deprecated(const char *title, const char *body) {
 
 	obj_t title_text = nf_nsstring(title);
 	if (!title_text) {
+		nf_release(note);
 		nf_cat(nf_reason, NF_REASON_BYTES, "NSUserNotificationCenter: the title NSString could not be built");
 		return NF_ERROR;
 	}
 	((void (*)(void *, void *, obj_t))objc_msgSend)(note, nf_sel("setTitle:"), title_text);
+	nf_release(title_text);
 	if (nf_strlen(body) > 0 && nf_has_instance("NSUserNotification", "setInformativeText:")) {
 		obj_t body_text = nf_nsstring(body);
-		if (body_text)
+		if (body_text) {
 			((void (*)(void *, void *, obj_t))objc_msgSend)(note, nf_sel("setInformativeText:"), body_text);
+			nf_release(body_text);
+		}
 	}
 
 	nf_center = 2;
 	((void (*)(void *, void *, obj_t))objc_msgSend)(center, nf_sel("deliverNotification:"), note);
+	nf_release(note);
 	nf_cat(nf_reason, NF_REASON_BYTES,
 	       "NSUserNotificationCenter accepted the notification; that API has no authorization call "
 	       "and no delivery report, so acceptance is all it can state");

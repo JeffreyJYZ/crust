@@ -37,6 +37,8 @@ export interface StrongholdFile {
 	version: number;
 	kdf: { algorithm: string; iterations: number; salt: string };
 	check: Sealed;
+	/** Absent in a vault written before entries were bound to their ids; see `ENTRY_BINDING`. */
+	binding?: string;
 	/** Keyed by {@link entryId}, never by the name itself. */
 	entries: Record<string, StrongholdEntry>;
 }

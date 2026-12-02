@@ -8,12 +8,12 @@
 
 import { describe, expect, test } from "bun:test";
 import { isNotImplemented } from "@/plugins/define.ts";
-import { collector, fakeNavigation, READY_STATE } from "@/plugins/navigation-fake.ts";
 import {
 	createNavigationPlugin,
 	type NavigationAdapter,
 	navigationPlugin,
 } from "@/plugins/navigation.ts";
+import { collector, fakeNavigation, READY_STATE } from "@/plugins/navigation-fake.ts";
 
 describe("navigation plugin commands", () => {
 	test("not-implemented without an adapter, naming WKNavigationDelegate", async () => {
@@ -47,7 +47,9 @@ describe("navigation plugin commands", () => {
 
 	test("a refused install is handler-error and keeps the adapter's reason", () => {
 		const reason = "another navigation delegate is already set";
-		const { adapter } = fakeNavigation({ install: { ok: false, status: 5, reason } });
+		const { adapter } = fakeNavigation({
+			install: { ok: false, status: 5, reason },
+		});
 		expect(createNavigationPlugin(adapter).commands.start(undefined, collector().ctx)).toEqual({
 			ok: false,
 			code: "handler-error",
@@ -83,7 +85,11 @@ describe("navigation plugin commands", () => {
 	});
 
 	test("reload, goBack and goForward report whether anything moved", () => {
-		const { adapter, calls } = fakeNavigation({ reload: true, back: true, forward: false });
+		const { adapter, calls } = fakeNavigation({
+			reload: true,
+			back: true,
+			forward: false,
+		});
 		const plugin = createNavigationPlugin(adapter);
 		expect(plugin.commands.reload(undefined, collector().ctx)).toEqual({
 			ok: true,

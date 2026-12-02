@@ -3,9 +3,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { darwinWindowAdapter, type DarwinPlatform } from "../platform/darwin";
-import { WindowAdapterError } from "./window-types.ts";
+import { type DarwinPlatform, darwinWindowAdapter } from "../platform/darwin";
 import { createWindowPlugin } from "./window.ts";
+import { WindowAdapterError } from "./window-types.ts";
 
 describe("darwinWindowAdapter.create", () => {
 	const APP_URL = "http://127.0.0.1:45000/";
@@ -44,14 +44,23 @@ describe("darwinWindowAdapter.create", () => {
 			windowNumber: (label: string) => (open.has(label) ? 7 : 0),
 			activateOnce: () => {},
 		};
-		return { platform: platform as unknown as DarwinPlatform, calls, created };
+		return {
+			platform: platform as unknown as DarwinPlatform,
+			calls,
+			created,
+		};
 	}
 
 	test("releases a stale closed label before delegating, and in that order", () => {
-		const { platform, calls, created } = double({ open: ["main"], closed: ["second"] });
+		const { platform, calls, created } = double({
+			open: ["main"],
+			closed: ["second"],
+		});
 		const adapter = darwinWindowAdapter(platform);
 
-		expect(adapter.create?.({ label: "second" })).toEqual({ label: "second" });
+		expect(adapter.create?.({ label: "second" })).toEqual({
+			label: "second",
+		});
 		// `window:` both answers liveness and prunes the closed entry; without it
 		// the real `createWindow` throws `window "second" already exists`.
 		expect(calls).toEqual(["window:second", `createWindow:second:${APP_URL}`]);
@@ -93,7 +102,10 @@ describe("darwinWindowAdapter.create", () => {
 
 	/** The plugin's own shape, produced by the real adapter rather than a fake. */
 	test("through the plugin: closed label reopens, live label answers duplicate-label", () => {
-		const { platform, created } = double({ open: ["main"], closed: ["second"] });
+		const { platform, created } = double({
+			open: ["main"],
+			closed: ["second"],
+		});
 		const plugin = createWindowPlugin(darwinWindowAdapter(platform));
 
 		expect(plugin.commands.create({ label: "second" })).toEqual({
@@ -104,7 +116,11 @@ describe("darwinWindowAdapter.create", () => {
 		expect(created).toHaveLength(1);
 
 		const refused = plugin.commands.create({ label: "main" });
-		expect(refused).toMatchObject({ ok: false, code: "duplicate-label", label: "main" });
+		expect(refused).toMatchObject({
+			ok: false,
+			code: "duplicate-label",
+			label: "main",
+		});
 		if (!refused.ok) expect(refused.message).toContain('"main"');
 		expect(created).toHaveLength(1);
 	});

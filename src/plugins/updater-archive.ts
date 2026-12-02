@@ -7,14 +7,16 @@
  */
 
 import { MAX_DOWNLOAD_BYTES } from "./updater-fetch";
+import { readEntryData } from "./updater-inflate";
 import {
 	ArchiveError,
 	archiveRoot,
 	assertEntryName,
 	assertLinkInside,
+	assertNoLinkCycles,
 	assertNoSymlinkParents,
 } from "./updater-slip";
-import { assertRange, END, END_BYTES, findEnd, isZip, LOCAL, viewOf } from "./updater-zip-bytes";
+import { assertRange, END, END_BYTES, findEnd, isZip, viewOf } from "./updater-zip-bytes";
 
 export * from "./updater-slip";
 export { isZip } from "./updater-zip-bytes";
@@ -45,8 +47,9 @@ const DIRECTORY = 0o040000;
 
 /**
  * The wire cap bounds compressed bytes, not memory: deflate can expand one byte into roughly a
- * thousand. The central directory's uncompressed sizes bound the output before `inflateSync` runs,
- * because Bun's inflate has no `maxOutputLength` option.
+ * thousand. The declared size is attacker-controlled metadata, so the output is bounded by the
+ * inflater itself (`inflateRawSync` with `maxOutputLength`); the declared check is only an early
+ * refusal, never the limit.
  */
 export const MAX_INFLATED_BYTES = MAX_DOWNLOAD_BYTES;
 
@@ -59,46 +62,13 @@ function kindOf(name: string, mode: number): ArchiveEntryKind {
 	return "file";
 }
 
-/** A local header's data offset, inflated when the entry is deflated. */
-function dataOf(
-	bytes: Uint8Array,
-	view: DataView,
-	at: number,
-	size: number,
-	method: number,
-	declared: number,
-): Uint8Array {
-	assertRange(view, at, 30, "a local header");
-	if (view.getUint32(at, true) !== LOCAL) {
-		throw new ArchiveError("has a damaged local header");
-	}
-	const nameLength = view.getUint16(at + 26, true);
-	const extraLength = view.getUint16(at + 28, true);
-	const start = at + 30 + nameLength + extraLength;
-	assertRange(view, start, size, "an entry's data");
-	const raw = bytes.subarray(start, start + size);
-	let data: Uint8Array;
-	if (method === 0) data = raw;
-	else if (method === 8) data = Bun.inflateSync(new Uint8Array(raw), { windowBits: -15 });
-	else {
-		throw new ArchiveError(
-			`uses compression method ${method}, and updater reads stored and deflate`,
-		);
-	}
-	if (data.byteLength > declared) {
-		throw new ArchiveError(
-			`has an entry inflated to ${data.byteLength} bytes, but its directory declares ${declared}`,
-		);
-	}
-	return data;
-}
-
 function readCentral(
 	bytes: Uint8Array,
 	view: DataView,
 	at: number,
 	out: ArchiveEntry[],
 	budget: { used: number },
+	cap: number,
 ): number {
 	assertRange(view, at, 46, "a central directory header");
 	if (view.getUint32(at, true) !== CENTRAL) {
@@ -110,9 +80,9 @@ function readCentral(
 	const method = view.getUint16(at + 10, true);
 	const size = view.getUint32(at + 20, true);
 	const declared = view.getUint32(at + 24, true);
-	if (declared > MAX_INFLATED_BYTES - budget.used) {
+	if (declared > cap - budget.used) {
 		throw new ArchiveError(
-			`declares ${declared} bytes in one entry, over the ${MAX_INFLATED_BYTES} byte cap for an update`,
+			`declares ${declared} bytes in one entry, over the ${cap} byte cap for an update`,
 		);
 	}
 	const nameLength = view.getUint16(at + 28, true);
@@ -133,7 +103,7 @@ function readCentral(
 	);
 	const kind = kindOf(name, unix);
 	const mode = unix & 0o777;
-	const data = dataOf(bytes, view, local, size, method, declared);
+	const data = readEntryData(bytes, view, local, size, method, declared, cap - budget.used);
 	budget.used += data.byteLength;
 	if (kind === "symlink") out.push({ name, kind, mode, target: text.decode(data) });
 	else if (kind === "directory") out.push({ name, kind, mode });
@@ -141,8 +111,11 @@ function readCentral(
 	return next;
 }
 
-/** Read and check every entry, or throw the one refusal that names what is wrong with it. */
-export function readArchive(bytes: Uint8Array): Archive {
+/**
+ * Read and check every entry, or throw the one refusal that names what is wrong with it. The cap
+ * is a parameter so a test can prove the inflate is bounded without building a 512 MiB archive.
+ */
+export function readArchive(bytes: Uint8Array, cap: number = MAX_INFLATED_BYTES): Archive {
 	const view = viewOf(bytes);
 	const end = findEnd(view);
 	assertRange(view, end, END_BYTES, "an end-of-central-directory record");
@@ -160,7 +133,7 @@ export function readArchive(bytes: Uint8Array): Archive {
 	const budget = { used: 0 };
 	let at = offset;
 	for (let index = 0; index < count; index += 1) {
-		at = readCentral(bytes, view, at, entries, budget);
+		at = readCentral(bytes, view, at, entries, budget, cap);
 	}
 	for (const entry of entries) assertEntryName(entry.name);
 	const root = archiveRoot(entries);
@@ -168,5 +141,8 @@ export function readArchive(bytes: Uint8Array): Archive {
 		if (entry.kind === "symlink") assertLinkInside(entry, root);
 	}
 	assertNoSymlinkParents(entries);
+	// A cycle can span several links and still point inside the root; refuse the graph before a
+	// byte is extracted, not when a tree walk finally hits ELOOP.
+	assertNoLinkCycles(entries);
 	return { root, entries };
 }

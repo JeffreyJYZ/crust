@@ -28,6 +28,7 @@ import {
 	type NavigationNative,
 } from "./navigation-unit";
 import type { WebviewFor, LabeledAdapter } from "./webview-target.ts";
+import { documentCredential, navigationCredentialUrl } from "./navigation-credential.ts";
 
 export { NAVIGATION_STATUS, darwinNavigationWebview, navigationInstallReason, navigationUnit };
 export type { NavigationNative, NavigationUnit } from "./navigation-unit";
@@ -109,6 +110,8 @@ export function darwinNavigationAdapter(
 	};
 
 	return {
+		/** The webview instance, so listener bookkeeping never keys on a reusable window label. */
+		identity: (label?: string) => target(label) ?? undefined,
 		start(listener: Listener, label?: string): NavigationInstall {
 			const view = target(label);
 			if (view === null) {
@@ -145,7 +148,26 @@ export function darwinNavigationAdapter(
 				canGoForward: Number(native.crust_nav_can_go_forward(view) ?? 0) === 1,
 			};
 		},
-		reload: (label?: string) => act(native.crust_nav_reload, label),
+		/**
+		 * A reload of a scrubbed document would ask the document route for a tokenless URL and 401.
+		 * Reattach this window's credential to a bridge document and load that URL instead; a foreign
+		 * document keeps its bare reload, so no credential is ever composed for it.
+		 */
+		reload: (label?: string): boolean => {
+			const view = target(label);
+			if (view === null) return false;
+			const current = webviewText(native.crust_nav_url, view);
+			const requested = navigationCredentialUrl(
+				current.length > 0 ? current : undefined,
+				() => documentCredential(label),
+			);
+			if (requested === undefined || requested === current)
+				return act(native.crust_nav_reload, label);
+			const load = native.crust_nav_load_url;
+			if (typeof load !== "function") return false;
+			const bytes = new TextEncoder().encode(requested);
+			return Number(load(view, bytes, bytes.length) ?? 0) === 1;
+		},
 		goBack: (label?: string) => act(native.crust_nav_go_back, label),
 		goForward: (label?: string) => act(native.crust_nav_go_forward, label),
 		loadUrl: (url: string, label?: string): boolean => {
@@ -153,7 +175,8 @@ export function darwinNavigationAdapter(
 			if (typeof load !== "function") return false;
 			const view = target(label);
 			if (view === null) return false;
-			const bytes = new TextEncoder().encode(url);
+			const requested = navigationCredentialUrl(url, () => documentCredential(label));
+			const bytes = new TextEncoder().encode(requested ?? url);
 			return Number(load(view, bytes, bytes.length) ?? 0) === 1;
 		},
 	};
