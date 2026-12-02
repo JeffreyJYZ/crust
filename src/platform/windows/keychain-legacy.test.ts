@@ -10,8 +10,12 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// No headers: the Windows runner's TinyCC has no system include path, so `<string.h>` fails to
+// compile and the assertion below never runs. The three calls it provided are the only libc the
+// stub and driver ever needed, and a fixed-length loop is exact for each: `zero_bytes` clears a
+// struct the same way `memset(&s, 0, sizeof s)` does, and `same_bytes` answers whether two spans of
+// exactly `n` bytes match, which is what `memcmp(…, n) == 0` and `strcmp` over one literal test.
 const LEGACY_STUB = `
-#include <string.h>
 typedef void *kc_h;
 typedef unsigned short kc_wchar;
 typedef unsigned int kc_dword;
@@ -27,6 +31,24 @@ static stored g_store[8];
 static shim_credential_stub g_returned;
 static void *g_array[8];
 static kc_dword g_error = 1168;
+// The three libc calls the stub and driver need, written out so the snippet compiles with no
+// include path. Each is exact for its use: a zero fill of a known length, an equality test over a
+// known length, and a NUL-terminated ASCII name compare against a literal.
+static void zero_bytes(void *dst, int len) {
+	unsigned char *p = (unsigned char *)dst;
+	for (int i = 0; i < len; i++) p[i] = 0;
+}
+static int same_bytes(const void *a, const void *b, int len) {
+	const unsigned char *x = (const unsigned char *)a;
+	const unsigned char *y = (const unsigned char *)b;
+	for (int i = 0; i < len; i++)
+		if (x[i] != y[i]) return 0;
+	return 1;
+}
+static int same_name(const char *a, const char *b) {
+	while (*a && *a == *b) { a++; b++; }
+	return *a == *b;
+}
 static int wide_eq(const kc_wchar *a, const kc_wchar *b) {
 	while (*a && *a == *b) { a++; b++; }
 	return *a == *b && !*b;
@@ -64,7 +86,7 @@ static int stub_read(const kc_wchar *target, kc_dword type, kc_dword flags, void
 	(void)type; (void)flags;
 	for (int i = 0; i < 8; i++) {
 		if (!g_store[i].used || !wide_eq(target, g_store[i].target)) continue;
-		memset(&g_returned, 0, sizeof g_returned);
+		zero_bytes(&g_returned, (int)sizeof g_returned);
 		g_returned.Type = 1; g_returned.TargetName = g_store[i].target;
 		g_returned.UserName = g_store[i].target;
 		g_returned.CredentialBlob = g_store[i].secret;
@@ -90,7 +112,7 @@ static int stub_enumerate(const kc_wchar *filter, kc_dword flags, kc_dword *coun
 	(void)filter; (void)flags;
 	*count = 0;
 	for (int i = 0; i < 8; i++) if (g_store[i].used) {
-		memset(&g_returned, 0, sizeof g_returned);
+		zero_bytes(&g_returned, (int)sizeof g_returned);
 		g_returned.Type = 1; g_returned.TargetName = g_store[i].target;
 		g_returned.CredentialBlob = g_store[i].secret;
 		g_returned.CredentialBlobSize = (kc_dword)g_store[i].length;
@@ -100,13 +122,13 @@ static int stub_enumerate(const kc_wchar *filter, kc_dword flags, kc_dword *coun
 	return 1;
 }
 static void *resolve(const char *name) {
-	if (!strcmp(name, "MultiByteToWideChar")) return (void *)stub_wide;
-	if (!strcmp(name, "GetLastError")) return (void *)stub_error;
-	if (!strcmp(name, "CredWriteW")) return (void *)stub_write;
-	if (!strcmp(name, "CredReadW")) return (void *)stub_read;
-	if (!strcmp(name, "CredDeleteW")) return (void *)stub_delete;
-	if (!strcmp(name, "CredFree")) return (void *)stub_free;
-	if (!strcmp(name, "CredEnumerateW")) return (void *)stub_enumerate;
+	if (same_name(name, "MultiByteToWideChar")) return (void *)stub_wide;
+	if (same_name(name, "GetLastError")) return (void *)stub_error;
+	if (same_name(name, "CredWriteW")) return (void *)stub_write;
+	if (same_name(name, "CredReadW")) return (void *)stub_read;
+	if (same_name(name, "CredDeleteW")) return (void *)stub_delete;
+	if (same_name(name, "CredFree")) return (void *)stub_free;
+	if (same_name(name, "CredEnumerateW")) return (void *)stub_enumerate;
 	return 0;
 }
 void *LoadLibraryA(const char *name) { (void)name; return (void *)1; }
@@ -119,10 +141,12 @@ int test_wave4(void) {
 	kc_wchar target[64];
 	char secret[64];
 	const char *legacy = "app\\\\token";
+	int legacyLen = 0;
 	if (!shim_keychain_available()) return -1;
-	for (int i = 0; legacy[i]; i++) target[i] = (unsigned char)legacy[i];
-	target[strlen(legacy)] = 0;
-	memset(&old, 0, sizeof old);
+	while (legacy[legacyLen]) legacyLen++;
+	for (int i = 0; i < legacyLen; i++) target[i] = (unsigned char)legacy[i];
+	target[legacyLen] = 0;
+	zero_bytes(&old, (int)sizeof old);
 	old.Type = 1;
 	old.TargetName = target;
 	old.UserName = target;
@@ -131,7 +155,7 @@ int test_wave4(void) {
 	old.Persist = 2;
 	if (!CredWriteW(&old, 0)) return -2;    /* the target the old C builder wrote */
 	if (shim_keychain_get("app", 3, "token", 5, secret, 64) != 10) return -3;
-	if (memcmp(secret, "old-secret", 10)) return -4;
+	if (!same_bytes(secret, "old-secret", 10)) return -4;
 	if (shim_keychain_delete("app", 3, "token", 5) != 1) return -5;
 	return 100;
 }
