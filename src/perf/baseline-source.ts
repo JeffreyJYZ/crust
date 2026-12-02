@@ -15,7 +15,9 @@ export const BASELINE_REWRITES: readonly (readonly [string, string])[] = [
 	["./actions.ts", "@/bridge/server/actions.ts"],
 	["./body.ts", "@/bridge/server/body.ts"],
 	["./capabilities.ts", "@/bridge/server/capabilities.ts"],
+	["./event-scope.ts", "@/bridge/server/event-scope.ts"],
 	["./window-create-policy.ts", "@/bridge/server/window-create-policy.ts"],
+	["./window-target.ts", "@/bridge/server/window-target.ts"],
 	["./invoke-request.ts", "@/bridge/server/invoke-request.ts"],
 ];
 
