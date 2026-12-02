@@ -34,10 +34,14 @@ describe("the fs.scope boundary", () => {
 		expect(surface.path).not.toBe(link);
 	});
 
-	test("the calling window's label reaches the surface as the panel owner", async () => {
+	test("the credential's window reaches the surface as the panel owner", async () => {
 		const surface = fakeSurface();
 		const plugin = createPreviewPlugin({ surface, scope: OFFLINE });
-		await plugin.commands.show({ path: "/tmp/a.docx" }, { window: "side", emit: () => {} });
+		await plugin.commands.show(
+			{ path: "/tmp/a.docx" },
+			{ owner: "side", window: "elsewhere", emit: () => {} },
+		);
+		// The hint says `elsewhere`; the credential-bound owner must win (B5).
 		expect(surface.window).toBe("side");
 	});
 

@@ -21,6 +21,7 @@ import {
 } from "@/runtime-plugins-other.ts";
 import { darwinWebviews, installTestingAdapter } from "@/runtime-testing.ts";
 import { shellPluginOptions, sidecarPluginOptions } from "@/runtime-plugin-options.ts";
+import { warnUpdaterTrust } from "@/plugins/updater-trust-warning.ts";
 
 export type { NativePluginOptions } from "@/runtime-plugins-other.ts";
 /**
@@ -65,6 +66,9 @@ export async function nativePlugins(
 	// refuses every spawn, which is the same deny-by-default shape as shell with no allowlist.
 	const sidecarPlugin = createSidecarPlugin(sidecarPluginOptions(sidecar));
 	const updaterPlugins = updater === undefined ? [] : [createUpdaterPlugin(undefined, updater)];
+	// An installed build cannot edit its own config, so a digest-only updater that stops working on
+	// upgrade is otherwise silent until a user clicks update. Named once at startup instead.
+	warnUpdaterTrust(updater);
 	// `store`, `database` and `stronghold` all own a file; dataPlugins gives them one per-app root
 	// rather than the machine-wide `crust/` path the bare registrations used.
 	const data = await dataPlugins(appRoot);

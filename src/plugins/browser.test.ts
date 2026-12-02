@@ -54,14 +54,16 @@ describe("browser.open", () => {
 		expect(fake.opened[0]?.owner).toBe("worker");
 	});
 
-	test("a host call with no credential keeps the old hint as owner", () => {
+	test("a host call with no credential has no owner, and the hint is not borrowed", () => {
 		const fake = new FakeBrowser();
 		const plugin = createBrowserPlugin({ origins: [ALLOWED] }, fake);
 		plugin.commands.open(
 			{ label: "docs", url: `${ALLOWED}/page`, bounds: BOUNDS },
 			{ ...collector().ctx, window: "main", owner: undefined },
 		);
-		expect(fake.opened[0]?.owner).toBe("main");
+		// The hint is a routing hint. Reading it as ownership is what let a page omit its own
+		// credential and land in the fallback (B5); the platform resolves its own default instead.
+		expect(fake.opened[0]?.owner).toBeUndefined();
 	});
 
 	test("absolutely no section still registers and refuses every origin", () => {

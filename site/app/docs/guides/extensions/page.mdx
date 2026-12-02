@@ -111,3 +111,12 @@ bun run src/cli/index.ts dev --dir examples/extensions
 ```
 
 The extension owns state — a running interval and a tick count — and emits through `ctx.emit`, which is how an extension pushes an event rather than only answering a command. Nothing in `main.ts` registers it.
+
+## The handler context
+
+Every handler is given a `ctx` with two window fields, and they answer different questions:
+
+- `ctx.window` — the label the page **claimed**, from `?window=<label>` on the invoke. A routing hint a page can state freely; never authority.
+- `ctx.owner` — the label **actually bound** to the presenting credential when its document was minted. Absent only where there is no credential, such as a direct host call. Make ownership decisions on `owner`; a spoofed `window` cannot move a surface or stop another window's listener.
+
+`ctx.pageId` is the calling document's stable id, and `ctx.emit(event, data)` pushes a page event. Private events — `shell-output`, `sidecar-stdout`/`-exit`, `download:*` — are scoped to `owner` by the bridge; everything else is app-wide.

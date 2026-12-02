@@ -48,6 +48,11 @@ An action is `plugin:command`. `*` is the only metacharacter and matches any run
 | `pty:open`     | exactly `pty.open`                   |
 | `preview:show` | exactly `preview.show`               |
 | `browser:open` | exactly `browser.open`               |
+| `window:manage` | targeting a `window` label that is not the caller's — [Window](/docs/guides/window#targeting-another-window-needs-windowmanage) |
+
+`window:manage` is new. Before it, any window holding `window:close` could close the
+admin window; now a command naming another label needs this action, and a `window:*` grant still
+covers it. Apps with no capability table are unaffected.
 
 `pty:open` is the terminal ([Pty](/docs/guides/pty)) and is never implied by a `shell` grant: `shell:spawn` runs an allowlisted program, and a pty is an interactive shell. `preview:show` shows the embedded panel and `browser:open` loads an origin the [browser](/docs/guides/browser) allow list names — each is its own surface, granted per label.
 

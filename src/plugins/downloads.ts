@@ -17,6 +17,7 @@ import {
 	type PluginContext,
 	type PluginDefinition,
 } from "./define.ts";
+import { downloadQueue } from "./downloads-queue.ts";
 import { destination, requireText } from "./downloads-scope.ts";
 import type {
 	DownloadEntry,
@@ -28,11 +29,7 @@ import { defaultStateRoot } from "./window-persist-store.ts";
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
-/**
- * How many settled rows `list()` keeps. Live rows are never evicted: a caller is waiting on them.
- * A named cap keeps the number and its test in step.
- */
-export const MAX_FINISHED_DOWNLOADS = 64;
+export { MAX_FINISHED_DOWNLOADS } from "./downloads-queue.ts";
 
 /** An adapter that can name the half-written file WebKit was told to use. */
 type PartialAwareAdapter = DownloadsAdapter & {
@@ -46,24 +43,16 @@ export function createDownloadsPlugin(
 	const native = adapter;
 	const root = resolve(options.root ?? defaultStateRoot(options.app ?? "crust"));
 	let directory = join(root, "downloads");
-	const entries = new Map<string, DownloadEntry>();
+	// The rows, the settled-row cap and each row's own emitter, which is the window that started it
+	// (B3). `context` is only the fallback for a row a host created, which has no request to bind.
+	const queue = downloadQueue();
+	const { entries } = queue;
 	let context: PluginContext | undefined;
 	let installed = false;
 	let counter = 0;
 
-	/** Drop the oldest settled rows past the cap, never a row that is still downloading. */
-	const prune = (): void => {
-		let settled = 0;
-		for (const entry of entries.values()) if (entry.status !== "downloading") settled++;
-		let excess = settled - MAX_FINISHED_DOWNLOADS;
-		if (excess <= 0) return;
-		for (const [id, entry] of entries) {
-			if (excess === 0) break;
-			if (entry.status === "downloading") continue;
-			entries.delete(id);
-			excess--;
-		}
-	};
+	const speak = (id: string, event: string, entry: DownloadEntry): void =>
+		queue.speak(id, event, entry, context?.emit);
 
 	/** Remove a partial file only. A finished file is the product and is never touched. */
 	const removePartial = (id: string): void => {
@@ -91,15 +80,15 @@ export function createDownloadsPlugin(
 				entry.status = "finished";
 				entry.progress = 1;
 				entry.path = event.text;
-				context?.emit("download:finished", { ...entry });
-				prune();
+				speak(event.id, "download:finished", entry);
+				queue.prune();
 				return;
 			}
 			removePartial(event.id);
 			entry.status = "failed";
 			entry.error = event.text;
-			context?.emit("download:failed", { ...entry });
-			prune();
+			speak(event.id, "download:failed", entry);
+			queue.prune();
 		});
 		installed = true;
 	};
@@ -115,7 +104,7 @@ export function createDownloadsPlugin(
 				const progress = native.progress(entry.id);
 				if (!(progress >= 0) || progress === entry.progress) continue;
 				entry.progress = progress;
-				context?.emit("download:progress", { ...entry });
+				speak(entry.id, "download:progress", entry);
 			}
 			return { ok: true, directory, downloads: [...entries.values()] };
 		},
@@ -146,6 +135,8 @@ export function createDownloadsPlugin(
 				progress: 0,
 			};
 			entries.set(id, entry);
+			// Bound before the first event, so even `started` speaks for the window that asked.
+			queue.bind(id, ctx);
 			ctx.emit("download:started", { ...entry });
 			return { ok: true, download: entry };
 		},
@@ -171,7 +162,7 @@ export function createDownloadsPlugin(
 			}
 			entry.status = "cancelled";
 			removePartial(id);
-			prune();
+			queue.prune();
 			return { ok: true, id, cancelled: true };
 		},
 		/** The directory new downloads are written to. */

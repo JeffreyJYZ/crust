@@ -113,7 +113,11 @@ export function createPreviewPlugin(
 				await scope().check(approved);
 				const target = await surface();
 				if (isNotImplemented(target)) return target;
-				const answer = target.show({ ...request, path: approved, window: ctx?.window });
+				// The panel floats over the owner window, and the owner is the label bound to the
+				// presenting credential — never `ctx.window`, the page's routing hint, which a body
+				// can point at any open window (B5). A host call has no credential and therefore no
+				// owner; the platform then chooses its own default window.
+				const answer = target.show({ ...request, path: approved, window: ctx?.owner });
 				if (!answer.ok) {
 					return isPreviewFailure(answer)
 						? answer

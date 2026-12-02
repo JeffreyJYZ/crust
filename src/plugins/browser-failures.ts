@@ -18,11 +18,28 @@ export function asFailure(error: unknown): BrowserFailure {
 	};
 }
 
-/** An unknown surface is `not-found`, not a silent no-op. */
-export function absent(label: string): BrowserFailure {
+/** An unknown surface is `not-found`, not a silent no-op. The command names itself when given. */
+export function absent(label: string, command?: string): BrowserFailure {
+	const what = command === undefined ? "browser" : `browser.${command}`;
 	return {
 		ok: false,
 		code: "not-found",
-		message: `browser: no surface called ${JSON.stringify(label)} is open`,
+		message: `${what}: no surface called ${JSON.stringify(label)} is open`,
 	};
+}
+
+/**
+ * An adapter call reduced to a value, so a throw never rejects an invoke. Shared by every browser
+ * command rather than repeated six times in the plugin.
+ */
+export function guarded<Result>(call: () => Result): Result | BrowserFailure {
+	try {
+		return call();
+	} catch (error) {
+		return {
+			ok: false,
+			code: "handler-error",
+			message: error instanceof Error ? error.message : String(error),
+		};
+	}
 }

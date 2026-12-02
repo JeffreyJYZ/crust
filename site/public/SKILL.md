@@ -99,7 +99,16 @@ Vite needs `strictPort: true`, or a moved port makes every invoke `bad-origin`.
 
 `assets` (`"public"`) — the directory embedded, must hold `index.html`; `beforeBuildCommand` — run to
 completion, a non-zero exit aborts the build; `minimumSystemVersion` (`"13.0"`); `urlScheme`; and
-`sidecars` — executables copied beside the binary at `0755` that `sidecar.spawn` may run.
+`sidecars` — executables copied beside the binary at `0755` that `sidecar.spawn` may run. A sidecar
+path that resolves through a symlink to a file outside the project is refused at validation and build.
+
+### `shell`, `sidecar`, `pty`
+
+All three give a spawned child an explicit environment — `PATH HOME TMPDIR TMP TEMP LANG LC_ALL SHELL
+USER SystemRoot` and nothing else. Add names with `envPassthrough` on the same section; the bridge
+token, dev handshake path and crash-guard token are refused by name, so a tool that needs
+`SSH_AUTH_SOCK`, `GIT_*` or a proxy variable must have it listed. `shell` also carries `allow` and
+`cwdRoot`.
 
 ### `security` — read this one carefully
 
@@ -118,9 +127,10 @@ security: {
 - App commands can be narrowed: `app:<name>` (e.g. `app:notes.save`). `app:invoke` is the broad
   alias that grants every app command, present and future — useful while sketching, wrong in a
   shipped app.
-- **The grant belongs to the window label bound to the token when its document was served.** A page
+- **A grant is per window label, bound to the token when its document was served.** A page
   writing `"window": "admin"` in its own invoke body can address that window but cannot hold its
-  grants.
+  grants. A command naming a `window` label that is not the caller's own needs the `window:manage`
+  action. `window:*` still covers it; apps with no capability table are unaffected.
 - **A runtime `window.create` target must be declared first** — a key in `grants` or a `windows[]`
   entry — and its grants must be a subset of the caller's: an undeclared label answers
   `undeclared-window`, one with broader grants answers `unauthorized-label`, both before any document
@@ -129,6 +139,9 @@ security: {
 
 `fs.scope` (absolute prefixes), `shell.allow` (program allowlist), `shell.cwdRoot`, `updater.pubkey`
 (base64 of 32 raw bytes) and `updater.endpoint` narrow a plugin's reach. Narrow there, not here.
+
+`updater.pubkey` is **required** unless the app sets `updater.allowUnsigned: true`: with neither,
+`check` and `download` refuse with `requires: "updater.pubkey"`, so every digest-only updater must opt in.
 
 Two keys matter when the app is driven rather than used: `dev.ignore` keeps a written artefact from
 restarting the backend and rotating the bridge token, and `singleInstance.id` names the lock so a probe
@@ -321,7 +334,7 @@ Linux build imports `crust/native/linux` and carries no AppKit or Win32 code. Th
 | `crust init <dir> [--react\|--next\|--svelte\|--vue\|--solid]` | scaffold into an empty directory |
 | `crust dev [file]` | watch the backend, restart on change, keep the frontend's own dev server |
 | `crust build [file]` | compile; **macOS** assembles `X.app` in `dist/` and ad-hoc signs it. Linux/Windows produce the flat binary. `--sign --notarize --dmg` add the release stages in that order |
-| `crust package --format <fmt>` | release artefacts: `dmg`, `appimage`, `nsis`; repeatable, defaults to `dmg` |
+| `crust package [--format <fmt>]` | release artefact for **this** host: `dmg` on macOS, `appimage` on Linux, `nsis` on Windows. No flag means the host's own format; naming another platform's format is a usage error, so build each installer on its platform |
 | `crust doctor` | one line per launch check, exit 1 on any failure |
 | `crust perf record --app <project-dir> --seconds 10 --out perf.json [--format json\|text]` | launch with the perf sink on and write one sample per second; `--app` is a directory with `index.html`, a project directory with `public/index.html`, or a bundle with `Contents/Resources/public/index.html`, never a bare binary (`src/cli/perf/app-root.ts:18-34`); `--seconds` is the sampling duration, and a run in which the renderer never painted is refused with exit 2 and no file (`src/cli/perf/record.ts:119-125`). `--format` defaults to `text`, which prints one headline `fps=<fps> p50=<ms>ms p95=<ms>ms long=<n> heap=<MB>MB`; `json` prints the summary, meta and out path as one JSON line (`src/cli/perf/index.ts:16,63-69,132-133`; `src/cli/perf/format.ts:27-33`) |
 | `crust perf diff before.json after.json [--tolerance 5]` | per-field deltas with a direction per field; exit 1 when a metric regressed past the tolerance |
@@ -603,6 +616,7 @@ grant: `window:*` for `capture`, `testing:*` for the rest.
 
 `unauthorized` (401), `forbidden` (403, capability refused), `bad-origin`, `not-found`,
 `unknown-plugin`, `unknown-command`, `bad-json`, `bad-request`, `handler-error`, `too-large`,
+`too-many-requests` (429, over 32 in flight on one token or 48 bridge-wide with no slot in 40 ms),
 `not-implemented`, `outside-scope` (403, an `fs` path resolving outside every `fs.scope` prefix).
 `preview-failed` means the panel exists but this `show`/`hide` call refused it, with the native reason
 and no `requires` field — `not-implemented` is only for a platform with no panel. `shell` answers a

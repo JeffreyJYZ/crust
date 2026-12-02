@@ -28,7 +28,12 @@ export async function runCheck(
 		return badCheck("check", "needs { endpoint, currentVersion }", args);
 	}
 	const trust = requiresPublisherKey(options, args);
-	if (trust !== undefined) return checkFailure(trust.code, trust.message);
+	if (trust !== undefined) {
+		return checkFailure(trust.code, trust.message, {
+			requires: trust.requires,
+			fix: trust.fix,
+		});
+	}
 	// check fetches a page-supplied endpoint too, so it obeys the same scheme policy as
 	// download: https only, and file only when the app opted in with updater.allowFileUrl.
 	const refused = fetchUrlFailure(

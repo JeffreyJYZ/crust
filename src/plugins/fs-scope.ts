@@ -26,8 +26,9 @@ import { join } from "node:path";
 
 import { CrustError } from "../bridge/errors";
 import { rememberScopedFsScope } from "./fs-scope-in-force.ts";
+import { loadScopeGrants } from "./fs-scope-legacy.ts";
 import { canonical, contains, outsideScope, readPath, samePath } from "./fs-scope-path.ts";
-import { readStore, SCOPE_FILE, writeStore } from "./fs-scope-store.ts";
+import { SCOPE_FILE, writeStore } from "./fs-scope-store.ts";
 import { defaultStateRoot } from "./window-persist-store.ts";
 
 export { outsideScope } from "./fs-scope-path.ts";
@@ -90,8 +91,10 @@ export function createFsScope(options: FsScopeOptions = {}): FsScope {
 
 	// The factory is synchronous and the read is not, so the merge happens on first use; every command awaits
 	// it, and `allow` awaits it before adding, so the file cannot overwrite a grant made during startup.
+	// A first read of a per-app store also absorbs the pre-per-app shared one, once, so an upgrade does
+	// not abandon the grants a user already accepted (`fs-scope-legacy.ts`).
 	const ready = (): Promise<void> =>
-		(loaded ??= readStore(file).then((paths) => {
+		(loaded ??= loadScopeGrants(file).then((paths) => {
 			for (const path of paths) persisted.add(path);
 		}));
 

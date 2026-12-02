@@ -16,6 +16,8 @@
 import type { BrowserConfig } from "@/config";
 import { readBounds, readText } from "./browser-args";
 import { originPolicy } from "./browser-origin";
+import { absent, guarded } from "./browser-failures";
+import { surfaceOwnership } from "./browser-ownership";
 import { popupReporter } from "./browser-popup";
 import type {
 	BrowserAdapter,
@@ -66,6 +68,14 @@ export function createBrowserPlugin(
 	}
 > {
 	const policy = originPolicy(config);
+	// Which window opened which surface label, so a command cannot be aimed at another window's.
+	const owned = surfaceOwnership();
+	const mine = (
+		label: string,
+		ctx: PluginContext,
+		command: string,
+	): BrowserFailure | undefined =>
+		owned.allowed(label, ctx.owner, ctx.pageId) ? undefined : absent(label, command);
 	const missing = (command: string): NotImplemented =>
 		notImplemented(
 			`browser.${command} needs an embedded webview surface, which this platform does not ` +
@@ -73,26 +83,6 @@ export function createBrowserPlugin(
 				"(WebKitGTK)",
 			"WKWebView, WebView2 or WebKitGTK",
 		);
-
-	/** Every adapter call funnels through this, so a throw is a value rather than a rejection. */
-	const guard = <Result>(call: () => Result): Result | BrowserFailure => {
-		try {
-			return call();
-		} catch (error) {
-			return {
-				ok: false,
-				code: "handler-error",
-				message: error instanceof Error ? error.message : String(error),
-			};
-		}
-	};
-
-	/** An unknown surface is `not-found`, not a silent no-op. */
-	const absent = (label: string, command: string): BrowserFailure => ({
-		ok: false,
-		code: "not-found",
-		message: `browser.${command}: no surface called ${JSON.stringify(label)} is open`,
-	});
 
 	return definePlugin({
 		name: "browser",
@@ -120,60 +110,80 @@ export function createBrowserPlugin(
 					label,
 					url,
 					bounds,
-					// `ctx.window` is the page's routing hint and can name any open window. Only the
-					// label bound to the presenting credential decides where a surface is placed;
-					// the hint remains available for message routing and for direct host calls.
-					...(ctx.owner === undefined && ctx.window === undefined
-						? {}
-						: { owner: ctx.owner ?? ctx.window }),
+					// `ctx.owner` is the label bound to the presenting credential and the only source
+					// for ownership. `ctx.window` is the page's routing hint, so a body can name any
+					// open window; falling back to it let a page place a surface over a window it does
+					// not own (B5). A direct host call has no credential and therefore no owner, and
+					// the platform's resolver then uses its own default window — which is the host's
+					// decision to make, not something a page can borrow.
+					...(ctx.owner === undefined ? {} : { owner: ctx.owner }),
 					onPopup,
 					onNavigate,
 				};
-				return guard(() => adapter.open(input));
+				const answer = guarded(() => adapter.open(input));
+				// Claim after the adapter accepted it: a refused open owns nothing, and a claim made
+				// before would leave a stale owner for a label the surface never took.
+				if (answer.ok) owned.claim(label, ctx.owner);
+				return answer;
 			},
 			/** Point one surface at another allowlisted origin, in place. */
-			navigate: (args: unknown, _ctx: PluginContext): Navigated | NotImplemented => {
+			navigate: (args: unknown, ctx: PluginContext): Navigated | NotImplemented => {
 				const label = readText(args, "label", "navigate");
 				if (typeof label !== "string") return label;
+				const refusal = mine(label, ctx, "navigate");
+				if (refusal) return refusal;
 				const url = readText(args, "url", "navigate");
 				if (typeof url !== "string") return url;
 				const refused = policy.refusal(url, "navigate");
 				if (refused) return refused;
 				if (!adapter) return missing("navigate");
-				return guard(() => adapter.navigate(label, url));
+				return guarded(() => adapter.navigate(label, url));
 			},
 			/** The address, title and history flags at this moment. */
-			state: (args: unknown): Stated | NotImplemented => {
+			state: (args: unknown, ctx: PluginContext): Stated | NotImplemented => {
 				const label = readText(args, "label", "state");
 				if (typeof label !== "string") return label;
+				const refusal = mine(label, ctx, "state");
+				if (refusal) return refusal;
 				if (!adapter) return missing("state");
-				const answer = guard(() => adapter.state(label));
+				const answer = guarded(() => adapter.state(label));
 				return answer === null ? absent(label, "state") : answer;
 			},
 			/** Move and resize the rectangle the app reserves; the app owns re-applying it on resize. */
-			setBounds: (args: unknown): BoundsAnswer | NotImplemented => {
+			setBounds: (args: unknown, ctx: PluginContext): BoundsAnswer | NotImplemented => {
 				const label = readText(args, "label", "setBounds");
 				if (typeof label !== "string") return label;
+				const refusal = mine(label, ctx, "setBounds");
+				if (refusal) return refusal;
 				const bounds = readBounds(args, "setBounds");
 				if ("ok" in bounds) return bounds;
 				if (!adapter) return missing("setBounds");
-				return guard(() => adapter.setBounds(label, bounds));
+				return guarded(() => adapter.setBounds(label, bounds));
 			},
 			/** Tear the surface down; the app's own window stays. */
-			close: (args: unknown): Closed | NotImplemented => {
+			close: (args: unknown, ctx: PluginContext): Closed | NotImplemented => {
 				const label = readText(args, "label", "close");
 				if (typeof label !== "string") return label;
+				const refusal = mine(label, ctx, "close");
+				if (refusal) return refusal;
 				if (!adapter) return missing("close");
-				return guard(() => adapter.close(label));
+				const answer = guarded(() => adapter.close(label));
+				if (answer.ok) owned.release(label);
+				return answer;
 			},
 			/**
 			 * The surface's own render. `window.capture` snapshots the app's WKWebView and cannot see
 			 * a native sibling, so this is the picture of what was embedded — and its width/height are
 			 * what `setBounds` changed.
 			 */
-			capture: async (args: unknown): Promise<Captured | NotImplemented> => {
+			capture: async (
+				args: unknown,
+				ctx: PluginContext,
+			): Promise<Captured | NotImplemented> => {
 				const label = readText(args, "label", "capture");
 				if (typeof label !== "string") return label;
+				const refusal = mine(label, ctx, "capture");
+				if (refusal) return refusal;
 				if (!adapter) return missing("capture");
 				try {
 					return await adapter.capture(label);

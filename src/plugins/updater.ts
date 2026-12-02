@@ -70,6 +70,9 @@ export function createUpdaterPlugin(
 				pubkey: options.pubkey,
 				autoCheck: options.autoCheck === true,
 				allowFileUrl: options.allowFileUrl === true,
+				// Reported so a page can say *why* `check` refused: with no key and this false, it is
+				// the config and not the network.
+				allowUnsigned: options.allowUnsigned === true,
 			}),
 			check: async (args: CheckArgs): Promise<CheckResult> =>
 				runCheck(adapter, options, args),

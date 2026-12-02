@@ -102,6 +102,11 @@ export function samePubkey(left: string, right: string): boolean {
  * Verifying bytes is not authenticating a publisher: a page that can answer its own manifest and
  * artifact can supply a matching digest for both. With no pinned key the app must opt into that
  * mode by name; the refusal names both what to set and what the weaker alternative is.
+ *
+ * An installed build cannot edit its own config, so the refusal is the only channel this build has:
+ * it carries the literal line to paste, including creating the section when the app has none, so an
+ * upgrade path exists rather than a wall. `allowUnsigned` is the one accept flag; a second synonym
+ * for it would be two names for one boundary.
  */
 export function requiresPublisherKey(
 	options: UpdaterOptions,
@@ -109,10 +114,17 @@ export function requiresPublisherKey(
 ): UpdaterFailure | undefined {
 	if (options.pubkey !== undefined || options.allowUnsigned === true) return undefined;
 	const message =
-		"crust: updater requires updater.pubkey in crust.config.ts to authenticate the publisher; " +
-		"digest-only updates need the explicit opt-in updater.allowUnsigned: true, got " +
+		"crust: updater needs a trust root: pin updater.pubkey in crust.config.ts, or accept " +
+		"digest-only updates with updater.allowUnsigned: true. A digest proves the bytes, not who " +
+		"published them; got " +
 		seen(args);
-	return { ok: false, code: "invalid-arguments", message, requires: "updater.pubkey" };
+	return {
+		ok: false,
+		code: "invalid-arguments",
+		message,
+		requires: "updater.pubkey",
+		fix: "updater: { allowUnsigned: true }",
+	};
 }
 
 /** A signature with no configured key is refused by name: the page's own key is never accepted. */

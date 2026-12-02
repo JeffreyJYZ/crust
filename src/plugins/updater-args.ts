@@ -23,6 +23,10 @@ export type UpdaterErrorCode =
 export interface UpdaterError {
 	readonly code: UpdaterErrorCode;
 	readonly message: string;
+	/** The config key or argument the refusal needs, so a page can point at the fix. */
+	readonly requires?: string;
+	/** The literal config line that lifts the refusal, when one does. */
+	readonly fix?: string;
 }
 
 /** What `download` and `install` answer instead of throwing. */
@@ -30,8 +34,6 @@ export interface UpdaterFailure extends UpdaterError {
 	readonly ok: false;
 	/** The file or bundle the failure is about, when naming one helps. */
 	readonly path?: string;
-	/** The argument or config key the refusal needs, e.g. `sha256` or `updater.pubkey`. */
-	readonly requires?: string;
 }
 
 /** The JSON an update endpoint answers. `notes` stays unparsed Markdown: rendering it is the page's job. */
@@ -120,8 +122,12 @@ export function seen(value: unknown): string {
 }
 
 /** `check`'s failure shape: the reason travels in `error`, never as a throw. */
-export function checkFailure(code: UpdaterErrorCode, message: string): CheckResult {
-	return { available: false, error: { code, message } };
+export function checkFailure(
+	code: UpdaterErrorCode,
+	message: string,
+	extra: { requires?: string; fix?: string } = {},
+): CheckResult {
+	return { available: false, error: { code, message, ...extra } };
 }
 
 /** Any adapter throw becomes a code and a message; nothing escapes into the bridge. */

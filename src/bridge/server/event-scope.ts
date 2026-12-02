@@ -46,7 +46,16 @@ export const WINDOW_PRIVATE_EVENTS = new Set([
 	"download:failed",
 ]);
 
-/** Bind a private event to its calling window; leave an app-wide event unscoped. */
+/**
+ * Bind a private event to its calling window; leave an app-wide event unscoped.
+ *
+ * A private event with no authority is **dropped**, not broadcast (B3). `authority` is the label
+ * bound to the presenting credential, and it is `undefined` for a token whose label entry was
+ * deleted, for an unlabelled token, and for a host call. Passing that through to `emitScoped` meant
+ * "no label", which `Events.emit` reads as the app-wide broadcast — so a download or shell payload
+ * with no owner reached every window's stream. There is no correct recipient for a private payload
+ * with no owner, so the only safe answer is to send it to nobody.
+ */
 export function scopedEmit(
 	ctx: BridgePluginContext,
 	event: string,
@@ -61,5 +70,6 @@ export function scopedEmit(
 		ctx.emit(event, data);
 		return;
 	}
+	if (authority === undefined) return;
 	ctx.emitScoped(event, data, authority);
 }

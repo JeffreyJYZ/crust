@@ -9,7 +9,7 @@ import { asWindowLabel } from "../window-identity.ts";
 import { CrustError } from "../errors";
 import { type RequestLimiter, UNLIMITED } from "./concurrency.ts";
 import type { Run } from "./invoke.ts";
-import { byteLengthOf, MAX_BODY_BYTES, readCappedBody } from "./body.ts";
+import { byteLengthOf, BODY_IDLE_TIMEOUT_MS, MAX_BODY_BYTES, readCappedBody } from "./body.ts";
 import { encodeResult } from "./bytes.ts";
 import { resultStatus } from "./failure-status.ts";
 import { errorResponse, jsonResponse } from "./http.ts";
@@ -27,6 +27,8 @@ export async function invokeRequest(
 	credential?: string,
 	/** Admission limiter supplied by a started bridge. */
 	limiter: RequestLimiter = UNLIMITED,
+	/** How long the body may stall before its admission slot is released (B4). */
+	bodyIdleMs: number = BODY_IDLE_TIMEOUT_MS,
 ): Promise<Response> {
 	try {
 		// Take the permit before reading a byte: the capability gate stays after parsing, because
@@ -53,7 +55,7 @@ export async function invokeRequest(
 						"binary invoke needs ?plugin= and ?command=",
 					);
 				}
-				const bytes = await readCappedBody(request);
+				const bytes = await readCappedBody(request, bodyIdleMs);
 				// The binary form has no JSON body to carry a field, so the routing hint rides in the query.
 				const routing = asWindowLabel(url.searchParams.get("window"));
 				const result = await run(
@@ -72,7 +74,7 @@ export async function invokeRequest(
 				);
 			}
 
-			const text = new TextDecoder().decode(await readCappedBody(request));
+			const text = new TextDecoder().decode(await readCappedBody(request, bodyIdleMs));
 			const sizeIn = byteLengthOf(text);
 			let parsed: { plugin?: unknown; command?: unknown; args?: unknown; window?: unknown };
 			try {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { CheckArgs, CheckResult } from "@/plugins/updater";
+import { createUpdaterPlugin } from "@/plugins/updater";
 import { offlineAdapter, plugin, signer } from "@/plugins/updater-fake";
 
 async function check(manifest: unknown, currentVersion: string): Promise<CheckResult> {
@@ -99,7 +100,7 @@ describe("updater.check", () => {
 		});
 	});
 
-	test("config reports the pinned key and whether file urls are allowed", async () => {
+	test("config reports the pinned key, the trust mode, and whether file urls are allowed", async () => {
 		const key = await signer();
 		const commands = plugin(offlineAdapter(), { pubkey: key.pubkey, allowFileUrl: true });
 		expect(await commands.config()).toEqual({
@@ -107,6 +108,17 @@ describe("updater.check", () => {
 			pubkey: key.pubkey,
 			autoCheck: false,
 			allowFileUrl: true,
+			// Finding E: a page cannot explain a refusal without this.
+			allowUnsigned: false,
 		});
+	});
+
+	test("finding E: config reports the digest-only opt-in, so a page can name the reason", async () => {
+		const unsigned = plugin(offlineAdapter(), { allowUnsigned: true });
+		expect(await unsigned.config()).toMatchObject({ pubkey: undefined, allowUnsigned: true });
+		// The bare default is the state that refuses `check`, and it is distinguishable from
+		// "unsigned, opted in" — the whole point of reporting the flag.
+		const gated = createUpdaterPlugin(offlineAdapter(), {}).commands;
+		expect(await gated.config()).toMatchObject({ allowUnsigned: false });
 	});
 });

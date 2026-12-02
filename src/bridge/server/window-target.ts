@@ -17,6 +17,37 @@ export const WINDOW_MANAGE_ACTION = "window:manage";
 
 const UNTARGETED = new Set(["create", "list", "label", "setCursor", "setCursorVisible"]);
 
+/**
+ * Commands in *other* plugins whose argument names a window. They were outside the policy when it
+ * only read `plugin === "window"`, which is B1: `navigation.reload` reattaches the target window's
+ * document credential, so a page that could aim another window at a bridge URL could then read that
+ * window's token back out of `navigation.state` and act as it. Every one of these is listed rather
+ * than inferred from an `args.label` presence, because a plugin may use `label` for something that
+ * is not a window (`dock.badge` names a badge, `browser.*` names a surface).
+ */
+const FOREIGN_TARGETED = new Set([
+	"navigation.start",
+	"navigation.stop",
+	"navigation.state",
+	"navigation.reload",
+	"navigation.goBack",
+	"navigation.goForward",
+	"navigation.loadUrl",
+	"positioner.center",
+	"positioner.topLeft",
+	"positioner.topRight",
+	"positioner.bottomLeft",
+	"positioner.bottomRight",
+	"positioner.topCenter",
+	"positioner.bottomCenter",
+	"positioner.leftCenter",
+	"positioner.rightCenter",
+	"findinpage.search",
+	"findinpage.next",
+	"findinpage.previous",
+	"findinpage.clear",
+]);
+
 export function targetLabel(args: unknown): string | undefined {
 	if (typeof args !== "object" || args === null) return undefined;
 	const value = (args as { label?: unknown }).label;
@@ -30,16 +61,20 @@ export function targetAllowed(
 	authority: string | undefined,
 	capabilities: CompiledCapabilities,
 ): boolean {
-	if (plugin !== "window" || UNTARGETED.has(command)) return true;
+	const targets =
+		plugin === "window"
+			? !UNTARGETED.has(command)
+			: FOREIGN_TARGETED.has(`${plugin}.${command}`);
+	if (!targets) return true;
 	const target = targetLabel(args);
 	if (target === undefined || target === authority) return true;
 	return capabilities.allows(authority, WINDOW_MANAGE_ACTION);
 }
 
 /** The refusal names the grant an author must add rather than just saying "denied". */
-export function targetRefusal(command: string, target: string): string {
+export function targetRefusal(plugin: string, command: string, target: string): string {
 	return (
-		`window.${command} targets window "${target}", which is not the caller's window: ` +
+		`${plugin}.${command} targets window "${target}", which is not the caller's window: ` +
 		`grant window:manage to the caller to target other windows`
 	);
 }
@@ -63,5 +98,5 @@ export function refuseForeignTarget(
 			detail: WINDOW_MANAGE_ACTION,
 		}),
 	);
-	throw new CrustError("forbidden", targetRefusal(command, targetLabel(args) ?? ""));
+	throw new CrustError("forbidden", targetRefusal(plugin, command, targetLabel(args) ?? ""));
 }

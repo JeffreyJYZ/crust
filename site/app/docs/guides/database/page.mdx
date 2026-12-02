@@ -26,8 +26,19 @@ await window.crust.invoke("database", "close", { handle });
 | `open`  | `{ name, readonly? }`    | `{ ok: true, handle, path, readonly }`         |
 | `close` | `{ handle }`             | `{ ok: true, handle }`                         |
 | `exec`  | `{ handle, sql, args? }` | `{ ok: true, changes, lastInsertRowid }`       |
-| `query` | `{ handle, sql, args? }` | `{ ok: true, rows }`                           |
-| `get`   | `{ handle, sql, args? }` | `{ ok: true, row }` — the first row, or `null` |
+| `query` | `{ handle, sql, args? }` | `{ ok: true, rows }` — read-only by statement  |
+| `get`   | `{ handle, sql, args? }` | `{ ok: true, row }` — the first row, or `null`; read-only by statement |
+
+## `query` and `get` cannot write
+
+`query` and `get` are read-only **by statement**, not by reading the SQL text. SQLite classifies
+each prepared statement itself (`sqlite3_stmt_readonly`), and a statement it marks as writing is
+refused with `sql-error` before it is stepped — so `INSERT … RETURNING` and a CTE that writes are
+refused even though they look like a `SELECT` and would answer rows. `SELECT`, `VALUES`, `EXPLAIN`
+and a reading `PRAGMA` still work. Use `exec` for anything that changes data; its message says so.
+
+This gate applies on a **writable** handle too: a `query` that writes is refused whatever `readonly`
+says. An app whose migration ran through `query` must move it to `exec`.
 
 ## A name is a name, never a path
 
