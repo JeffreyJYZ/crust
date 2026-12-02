@@ -22,14 +22,14 @@ import { readShimPart } from "./shim-source.ts";
 const PROBE = `
 static int sink_kind;
 static int sink_calls;
-static int sink_web;
+static void *sink_web;
 
 /* The sink records the event and refuses nothing: the URL is read after this returns. */
 static int probe_sink(int kind, int count, void *web) {
 	(void)count;
 	sink_kind = kind;
 	sink_calls++;
-	sink_web = (int)(long)web;
+	sink_web = web;
 	return 1;
 }
 

@@ -130,13 +130,17 @@ int probe_eight_failures(void) {
 	int handle;
 	probe_reset(-2147467259, 0);
 	for (i = 0; i < 8; i++) {
-		handle = shim_surface_reserve((void *)(long)(0x8000 + i));
+		/* A pointer-sized local, so the cast survives a 64-bit target: a bare long is 32 bits
+		   there and truncates the handle. */
+		unsigned long long fake = 0x8000ull + (unsigned long long)i;
+		handle = shim_surface_reserve((void *)fake);
 		if (handle < 0) return -1;
 		/* The bind path frees the slot a reserve made, so a failure here is the whole table. */
 		shim_surface_release(handle);
 	}
 	for (i = 0; i < 8; i++) {
-		handle = shim_surface_reserve((void *)(long)(0x9000 + i));
+		unsigned long long fake = 0x9000ull + (unsigned long long)i;
+		handle = shim_surface_reserve((void *)fake);
 		if (handle < 0) return -2;
 	}
 	probe_reset(-2147467259, 0);

@@ -4,6 +4,7 @@
  * name one copy rather than two.
  */
 
+import { expect } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,7 +37,9 @@ export function storeAt(root: string): Plugin {
 /** A fresh instance, opened: the only honest witness of what the file actually holds. */
 export async function opened(root: string, password = "pw"): Promise<Call> {
 	const call = caller(storeAt(root));
-	const answer = await call("open", { password });
-	if (answer?.ok !== true) throw new Error(`open refused: ${String(answer?.message)}`);
+	expect(await call("open", { password })).toEqual({
+		ok: true,
+		opened: true,
+	});
 	return call;
 }

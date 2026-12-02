@@ -15,7 +15,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { captureFrontmost, restoreFocus } from "../../scripts/harness/focus";
 import { CrustError } from "../bridge/errors";
 import { isNotImplemented } from "./define.ts";
-import { occlusionHolds, occlusionSelectorAvailable } from "./testing-live-occlusion.ts";
+import { occlusionSelectorAvailable } from "./testing-live-occlusion.ts";
 import { startLivePage } from "./testing-live-harness.ts";
 
 const LIVE_NAME = "click, type and console work in a real WKWebView";
