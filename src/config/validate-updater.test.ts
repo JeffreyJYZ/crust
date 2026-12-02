@@ -15,7 +15,11 @@ function withUpdater(updater: unknown): unknown {
 
 describe("updater config", () => {
 	test("accepts an endpoint, a 32-byte pubkey and autoCheck", () => {
-		const section = { endpoint: "https://example.test/latest.json", pubkey, autoCheck: true };
+		const section = {
+			endpoint: "https://example.test/latest.json",
+			pubkey,
+			autoCheck: true,
+		};
 		expect(validateConfig(withUpdater(section)).updater).toEqual(section);
 	});
 

@@ -23,6 +23,10 @@ typedef struct nf_entry {
 	char error_text[NF_REASON_BYTES];
 	char error_domain[128];
 	void *block;
+	/* The post that parked this entry. Entries older than NF_PARK_GENERATIONS posts are retired,
+	   because an OS callback that never arrives (a dismissed permission prompt, the service down)
+	   would otherwise park both of its entries for the life of the process. */
+	unsigned long long generation;
 	struct nf_entry *next;
 } nf_entry_t;
 
@@ -48,6 +52,15 @@ static obj_t nf_block_isa;
 static nf_descriptor nf_auth_desc;
 static nf_descriptor nf_job_desc;
 static nf_entry_t *nf_pending;
+/* Counts posts. A parked entry records the post that parked it, so the reaper can retire the ones
+   whose callback has not arrived after NF_PARK_GENERATIONS posts. */
+static unsigned long long nf_generation;
+#define NF_PARK_GENERATIONS 64ull
+
+/* A retired entry's callback may still fire, so its BLOCK cannot be freed. Instead the block is
+   repointed at this entry: a late invoke writes here, and nothing reads it. Only the parked entry
+   itself is freed, which is what bounds the leak to no growth in post count. */
+static nf_entry_t nf_graveyard;
 
 static int nf_same(const char *a, const char *b) {
 	while (*a && *a == *b) {
@@ -139,25 +152,6 @@ static void *nf_auth_block_new(nf_entry_t **out) {
 
 static void *nf_job_block_new(nf_entry_t **out) {
 	return nf_block_new(sizeof(nf_job_block_t), (void *)nf_job_invoke, &nf_job_desc, out);
-}
-
-static void nf_park(nf_entry_t *entry) {
-	entry->next = nf_pending;
-	nf_pending = entry;
-}
-
-// Called at the start of each post. A callback that arrived after its caller timed out has both
-// its block and its entry freed here; one that never arrived stays parked until it does.
-static void nf_reap(void) {
-	nf_entry_t **link = &nf_pending;
-	while (*link) {
-		nf_entry_t *entry = *link;
-		if (entry->done) {
-			*link = entry->next;
-			free(entry->block);
-			free(entry);
-		} else link = &entry->next;
-	}
 }
 
 // The completion handlers run on a private queue, not the main one, so the

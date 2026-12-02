@@ -18,6 +18,7 @@ const PARTS = [
 	"10_strings.c",
 	"20_bundle_id.c",
 	"30_blocks.c",
+	"35_reap.c",
 	"40_modern.c",
 	"50_deprecated.c",
 	"60_exports.c",
@@ -73,6 +74,52 @@ int test_wave4(void) {
 	if (nf_pending != 0) return -6;
 	return 100;
 }
+
+/* An OS callback that never arrives must not park its entry for the life of the process: after
+   NF_PARK_GENERATIONS posts the entry is retired, and its block is repointed at the graveyard so a
+   late invoke writes nowhere that matters. */
+int test_retire(void) {
+	nf_entry_t *stale = 0;
+	void *block = nf_auth_block_new(&stale);
+	if (!block || !stale) return -1;
+	nf_park(stale);
+	/* One generation short of the bound: still parked, never freed. */
+	nf_generation = stale->generation + NF_PARK_GENERATIONS;
+	nf_reap();
+	if (nf_pending != stale) return -2;
+	/* One past it: retired, and the block can no longer reach the freed entry. */
+	nf_generation = stale->generation + NF_PARK_GENERATIONS + 1;
+	nf_reap();
+	if (nf_pending != 0) return -3;
+	if (((nf_auth_block_t *)block)->entry != &nf_graveyard) return -4;
+	/* A late invoke is a write to the graveyard, not a use-after-free. */
+	((nf_auth_block_t *)block)->invoke(block, 1, 0);
+	if (!nf_graveyard.done) return -5;
+	return 100;
+}
+
+/* A retired entry never grows the list without bound: 200 abandoned posts leave at most the
+   NF_PARK_GENERATIONS window parked, whatever the post count. */
+int test_retire_bounded(void) {
+	int i;
+	int parked = 0;
+	for (i = 0; i < 200; i++) {
+		nf_entry_t *entry = 0;
+		if (!nf_auth_block_new(&entry)) return -1;
+		nf_park(entry);
+		nf_generation++;
+		nf_reap();
+	}
+	{
+		nf_entry_t *walk = nf_pending;
+		while (walk) {
+			parked++;
+			walk = walk->next;
+		}
+	}
+	if (parked > (int)NF_PARK_GENERATIONS) return -2;
+	return 100;
+}
 `;
 
 function compile(body: string, symbol: string): number {
@@ -87,6 +134,16 @@ describe("per-post completion identity", () => {
 	test("two posts get different blocks and entries; a late error stays in its own entry", () => {
 		const body = `${STUB}\n${PARTS.map(read).join("\n")}\n${DRIVER}`;
 		expect(compile(body, "test_wave4")).toBe(100);
+	});
+
+	test("an entry whose callback never arrives is retired, and a late invoke cannot read it", () => {
+		const body = `${STUB}\n${PARTS.map(read).join("\n")}\n${DRIVER}`;
+		expect(compile(body, "test_retire")).toBe(100);
+	});
+
+	test("200 abandoned posts park nothing, so the list cannot grow with the post count", () => {
+		const body = `${STUB}\n${PARTS.map(read).join("\n")}\n${DRIVER}`;
+		expect(compile(body, "test_retire_bounded")).toBe(100);
 	});
 
 	test("the modern path reads its own entry, never the old global flags", () => {

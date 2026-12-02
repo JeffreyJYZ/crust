@@ -27,7 +27,12 @@ async function layout() {
 	const outside = join(base, "outside");
 	await mkdir(inside);
 	await mkdir(outside);
-	return { base, inside, outside, plugin: createFsPlugin({ allow: [inside], root: base }) };
+	return {
+		base,
+		inside,
+		outside,
+		plugin: createFsPlugin({ allow: [inside], root: base }),
+	};
 }
 
 describe("fs.remove on a symlink", () => {

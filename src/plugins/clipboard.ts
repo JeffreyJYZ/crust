@@ -45,7 +45,10 @@ export function createClipboardPlugin(adapter?: ClipboardAdapter): PluginDefinit
 				// null is "no pasteboard to read", which is a different answer from
 				// the empty string an empty clipboard gives.
 				if (text === null) return missingCommand("read");
-				return { ok: true, text: typeof text === "string" ? text : String(text) };
+				return {
+					ok: true,
+					text: typeof text === "string" ? text : String(text),
+				};
 			},
 
 			write: (

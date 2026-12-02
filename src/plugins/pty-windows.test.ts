@@ -8,8 +8,8 @@
  * `Bun.Terminal` on `win32`. The lifecycle and argument-reader edges live in `pty-lifecycle.test.ts`.
  */
 import { describe, expect, test } from "bun:test";
-import type { PtyBackend } from "@/plugins/pty-backend";
 import { createPtyPlugin } from "@/plugins/pty";
+import type { PtyBackend } from "@/plugins/pty-backend";
 import { fakePty, ptyEvents } from "@/plugins/pty-fake";
 
 const ctx = {
@@ -38,7 +38,10 @@ describe("the Windows arm", () => {
 		const id = (opened as { id: string }).id;
 		pty.data(Uint8Array.from([0x68, 0x69, 0x0a]));
 		const frame = sink.events.find((entry) => entry.event === "pty-data");
-		expect(frame?.data).toEqual({ id, chunk: Buffer.from("hi\n").toString("base64") });
+		expect(frame?.data).toEqual({
+			id,
+			chunk: Buffer.from("hi\n").toString("base64"),
+		});
 		pty.finish(3);
 		await Promise.resolve();
 		await Promise.resolve();
@@ -54,11 +57,17 @@ describe("the Windows arm", () => {
 		const plugin = createPtyPlugin({}, "win32", pty.backend);
 		const id = (plugin.commands.open({ cols: 80, rows: 24 }, ctx) as { id: string }).id;
 		expect(plugin.commands.list().ids).toContain(id);
-		expect(plugin.commands.write({ id, data: "dir\r\n" })).toEqual({ ok: true, bytes: 5 });
+		expect(plugin.commands.write({ id, data: "dir\r\n" })).toEqual({
+			ok: true,
+			bytes: 5,
+		});
 		expect(pty.writes).toEqual(["dir\r\n"]);
 		expect(plugin.commands.resize({ id, cols: 120, rows: 40 })).toMatchObject({ ok: true });
 		expect(pty.resized).toEqual([{ cols: 120, rows: 40 }]);
-		expect(plugin.commands.close({ id })).toMatchObject({ ok: true, closed: true });
+		expect(plugin.commands.close({ id })).toMatchObject({
+			ok: true,
+			closed: true,
+		});
 		expect(pty.closes).toBe(1);
 		expect(plugin.commands.list().ids).not.toContain(id);
 		expect(plugin.commands.write({ id, data: "x" })).toMatchObject({

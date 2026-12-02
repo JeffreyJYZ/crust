@@ -5,14 +5,16 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { collector, fakePower } from "@/plugins/power-fake.ts";
-import { createPowerPlugin, POWER_COMMANDS, powerPlugin } from "@/plugins/power.ts";
-import { POWER_PUSH_COMMANDS } from "@/plugins/power-subscriptions.ts";
 import { isNotImplemented } from "@/plugins/define.ts";
+import { createPowerPlugin, POWER_COMMANDS, powerPlugin } from "@/plugins/power.ts";
+import { collector, fakePower } from "@/plugins/power-fake.ts";
+import { POWER_PUSH_COMMANDS } from "@/plugins/power-subscriptions.ts";
 
 describe("power event refusals", () => {
 	test("a platform without the notification refuses every command by name", async () => {
-		const { adapter, calls, fireSleep, fireLock } = fakePower({ noNotifications: true });
+		const { adapter, calls, fireSleep, fireLock } = fakePower({
+			noNotifications: true,
+		});
 		const plugin = createPowerPlugin(adapter);
 		const { events, ctx } = collector();
 		const answers = [];
@@ -20,12 +22,24 @@ describe("power event refusals", () => {
 			answers.push(await plugin.commands[command](undefined, ctx));
 		}
 		for (const answer of answers) expect(isNotImplemented(answer)).toBe(true);
-		expect(answers[0]).toMatchObject({ requires: "NSWorkspaceWillSleepNotification" });
-		expect(answers[1]).toMatchObject({ requires: "com.apple.screenIsLocked" });
-		expect(answers[2]).toMatchObject({ requires: "NSWorkspaceDidWakeNotification" });
-		expect(answers[3]).toMatchObject({ requires: "NSWorkspaceScreensDidSleepNotification" });
-		expect(answers[4]).toMatchObject({ requires: "NSWorkspaceScreensDidWakeNotification" });
-		expect(answers[5]).toMatchObject({ requires: "com.apple.screenIsUnlocked" });
+		expect(answers[0]).toMatchObject({
+			requires: "NSWorkspaceWillSleepNotification",
+		});
+		expect(answers[1]).toMatchObject({
+			requires: "com.apple.screenIsLocked",
+		});
+		expect(answers[2]).toMatchObject({
+			requires: "NSWorkspaceDidWakeNotification",
+		});
+		expect(answers[3]).toMatchObject({
+			requires: "NSWorkspaceScreensDidSleepNotification",
+		});
+		expect(answers[4]).toMatchObject({
+			requires: "NSWorkspaceScreensDidWakeNotification",
+		});
+		expect(answers[5]).toMatchObject({
+			requires: "com.apple.screenIsUnlocked",
+		});
 		fireSleep();
 		fireLock();
 		expect(events).toEqual([]);

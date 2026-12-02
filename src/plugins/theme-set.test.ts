@@ -6,8 +6,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { CrustError } from "@/bridge/errors";
-import { call, fake, recorder, refusing } from "@/plugins/theme-fake";
 import { createThemePlugin, THEME_CHANGED } from "@/plugins/theme";
+import { call, fake, recorder, refusing } from "@/plugins/theme-fake";
 
 describe("theme.set", () => {
 	test("applies the appearance, reports it as an override, and emits theme:changed", () => {
@@ -16,10 +16,17 @@ describe("theme.set", () => {
 		const sink = recorder();
 
 		const result = call(plugin, "set", { appearance: "light" }, sink.ctx);
-		expect(result).toEqual({ ok: true, appearance: "light", source: "override" });
+		expect(result).toEqual({
+			ok: true,
+			appearance: "light",
+			source: "override",
+		});
 		expect(applied).toEqual(["light"]);
 		expect(sink.events).toEqual([
-			{ event: THEME_CHANGED, data: { appearance: "light", source: "override" } },
+			{
+				event: THEME_CHANGED,
+				data: { appearance: "light", source: "override" },
+			},
 		]);
 		// The plugin now answers from the same state it announced.
 		expect(call(plugin, "current")).toEqual(result);
@@ -64,7 +71,11 @@ describe("theme.set", () => {
 		});
 		expect(applied).toEqual(["light"]);
 		expect(sink.events).toEqual([]);
-		expect(call(plugin, "current")).toEqual({ ok: true, appearance: "dark", source: "system" });
+		expect(call(plugin, "current")).toEqual({
+			ok: true,
+			appearance: "dark",
+			source: "system",
+		});
 	});
 
 	test("a failed readback reports failure and leaves the override alone", () => {
@@ -86,7 +97,11 @@ describe("theme.set", () => {
 			message: "the new appearance could not be read back",
 		});
 		expect(sink.events).toEqual([]);
-		expect(call(plugin, "current")).toEqual({ ok: true, appearance: "dark", source: "system" });
+		expect(call(plugin, "current")).toEqual({
+			ok: true,
+			appearance: "dark",
+			source: "system",
+		});
 	});
 
 	test("no adapter is not-implemented and emits nothing", () => {

@@ -7,20 +7,25 @@
 
 import { describe, expect, test } from "bun:test";
 import { CrustError } from "@/bridge/errors.ts";
+import { webviewResolver } from "@/platform/darwin/webview-target.ts";
 import {
 	createFindInPagePlugin,
 	type FindAdapter,
 	type FindOutcome,
 	type FindQuery,
 } from "@/plugins/findinpage.ts";
-import { webviewResolver } from "@/platform/darwin/webview-target.ts";
 
 const VIEWS: Record<string, number> = { main: 11, inspector: 22 };
 
 interface Recorded {
 	adapter: FindAdapter;
 	/** What the adapter was asked, in order, with the window it resolved to. */
-	seen: Array<{ command: string; label?: string; view?: number; text?: string }>;
+	seen: Array<{
+		command: string;
+		label?: string;
+		view?: number;
+		text?: string;
+	}>;
 }
 
 function twoWindows(): Recorded {
@@ -54,7 +59,11 @@ function twoWindows(): Recorded {
 			return answer(view);
 		},
 		clear: (label) => {
-			seen.push({ command: "clear", label, view: web(label) ?? undefined });
+			seen.push({
+				command: "clear",
+				label,
+				view: web(label) ?? undefined,
+			});
 		},
 	};
 	return { adapter, seen };
@@ -108,7 +117,10 @@ describe("findinpage label", () => {
 	test("a label naming no open window is bad-request naming it, never the first window", async () => {
 		const { adapter, seen } = twoWindows();
 		const plugin = createFindInPagePlugin(adapter);
-		const failure = plugin.commands.search({ text: "crust", label: "inspector-two" });
+		const failure = plugin.commands.search({
+			text: "crust",
+			label: "inspector-two",
+		});
 		await expect(failure).rejects.toThrow(CrustError);
 		await expect(failure).rejects.toThrow(
 			'crust: there is no open window "inspector-two"; open windows: ["main","inspector"]',
@@ -132,7 +144,10 @@ describe("findinpage label", () => {
 		const { adapter, seen } = twoWindows();
 		const plugin = createFindInPagePlugin(adapter);
 		await expect(
-			plugin.commands.search({ text: "crust", label: 7 } as unknown as FindQuery),
+			plugin.commands.search({
+				text: "crust",
+				label: 7,
+			} as unknown as FindQuery),
 		).rejects.toThrow('findinpage: "label" must be a non-empty string when given, got 7');
 		await expect(plugin.commands.search({ text: "crust", label: "" })).rejects.toThrow(
 			'findinpage: "label" must be a non-empty string when given, got ""',

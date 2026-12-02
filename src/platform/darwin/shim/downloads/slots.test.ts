@@ -89,3 +89,33 @@ test("the start and completion paths use the reserved slot, not a second counter
 	expect(delegate).toContain("slot = dl_slot(token);");
 	expect(delegate).not.toContain("dl_free_slot()");
 });
+
+test("a refused start gives its reservation back on every early return", () => {
+	// The reservation is marked before the string, URL, request and block steps; each of those can
+	// refuse, and a reservation left behind shrinks the 32-slot table per failed start.
+	expect(api).toContain("dl_tokens[slot] = DL_RESERVED;");
+	const body = api.slice(
+		api.indexOf("long long dl_start("),
+		api.indexOf("\n}", api.indexOf("long long dl_start(")),
+	);
+	// Six `return 0` arms: the two before the reservation (no webview/delegate, table full) and the
+	// four after it (string, URL, request, block). Those four each clear the reservation.
+	expect(body.split("return 0;").length - 1).toBe(6);
+	expect(body.split("dl_tokens[slot] = 0;").length - 1).toBe(4);
+	expect(body).toContain("dl_tokens[slot] = DL_RESERVED;");
+});
+
+test("a cancel or forget returns the start block it no longer needs", () => {
+	// WebKit may drop the completion for an abandoned start, so the table entry is returned by the
+	// cancel path rather than waiting for a callback that never comes.
+	const cancel = api.slice(
+		api.indexOf("int dl_cancel("),
+		api.indexOf("\n}", api.indexOf("int dl_cancel(")),
+	);
+	expect(cancel).toContain("dl_start_block_done(token);");
+	const forget = api.slice(
+		api.indexOf("void dl_forget("),
+		api.indexOf("\n}", api.indexOf("void dl_forget(")),
+	);
+	expect(forget).toContain("dl_start_block_done(token);");
+});

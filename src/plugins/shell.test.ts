@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-
-import { type ShellHarness, shellHarness } from "@/plugins/shell-fixture";
 import {
+	createLineRing,
 	type KillOutcome,
 	type ListOutcome,
 	type OutputOutcome,
-	createLineRing,
 } from "@/plugins/shell";
+import { type ShellHarness, shellHarness } from "@/plugins/shell-fixture";
 
 let h: ShellHarness;
 
@@ -21,7 +20,13 @@ afterEach(async () => {
 describe("shell.spawn", () => {
 	test("captures stdout and the exit code", async () => {
 		const out = await h.settled(await h.id({ program: "echo", args: ["hello"] }));
-		expect(out).toEqual({ ok: true, stdout: "hello", stderr: "", exitCode: 0, signal: null });
+		expect(out).toEqual({
+			ok: true,
+			stdout: "hello",
+			stderr: "",
+			exitCode: 0,
+			signal: null,
+		});
 	});
 
 	test("passes argv verbatim, never through a shell", async () => {
@@ -33,7 +38,13 @@ describe("shell.spawn", () => {
 
 	test("runs with a cwd inside the root", async () => {
 		const out = await h.settled(await h.id({ program: "echo", args: ["here"], cwd: "." }));
-		expect(out).toEqual({ ok: true, stdout: "here", stderr: "", exitCode: 0, signal: null });
+		expect(out).toEqual({
+			ok: true,
+			stdout: "here",
+			stderr: "",
+			exitCode: 0,
+			signal: null,
+		});
 	});
 
 	test("refuses a program outside the allow list and names it", async () => {
@@ -91,7 +102,10 @@ describe("shell.spawn", () => {
 			{ program: "echo", env: { A: 1 } },
 			{ program: "echo", env: ["A"] },
 		]) {
-			expect(await h.spawn(payload)).toMatchObject({ ok: false, code: "invalid-args" });
+			expect(await h.spawn(payload)).toMatchObject({
+				ok: false,
+				code: "invalid-args",
+			});
 		}
 	});
 });
@@ -115,9 +129,15 @@ describe("shell.kill", () => {
 describe("shell.list", () => {
 	test("lists a live id and drops it once it exits", async () => {
 		const child = await h.id({ program: "sleep", args: ["0.1"] });
-		expect(await h.call<ListOutcome>("list", {})).toEqual({ ok: true, ids: [child] });
+		expect(await h.call<ListOutcome>("list", {})).toEqual({
+			ok: true,
+			ids: [child],
+		});
 		await h.settled(child);
-		expect(await h.call<ListOutcome>("list", {})).toEqual({ ok: true, ids: [] });
+		expect(await h.call<ListOutcome>("list", {})).toEqual({
+			ok: true,
+			ids: [],
+		});
 	});
 });
 

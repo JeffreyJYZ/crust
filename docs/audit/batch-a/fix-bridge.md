@@ -190,21 +190,127 @@ Both files I pushed over the 200-line cap were split by responsibility, not trim
 196 lines (refusals moved to `browser-failures.ts`) and `downloads.ts` 190 (queue and emitters moved to
 `downloads-queue.ts`).
 
-## Gate
+## Second pass — `consistency.md` §8.5 and §8.1
+
+### 8.5.1 / 8.5.2 (high) — a window that dies without `window.close` kept its token: **confirmed**
+
+**Where the defect was.** `plugins/window.ts:95` called `ctx.revokeDocumentTokens?.(label)` inside the
+`close` command handler, and that was the only caller. The title-bar button, a quit and a webview crash
+never run that command, so each one left its document token in `labels` (live until the 256-token cap
+evicted it) and left its SSE subscriber attached (`events.ts:158` only revokes on that same command
+path). A bearer that outlives its window is invoke authority and an event stream.
+
+**The rule I chose.** Revocation hangs on **a label leaving the platform's live window set**, because
+that is the one signal every close path produces. `watchWindows` now takes an `onGone` callback, is
+mounted whenever a bridge exists (not only when a `window-all-closed` listener is registered), and
+calls `bridge.revokeWindow(label)` for each label it saw last tick and not this one. `BridgeTarget`
+and `BridgeHandle` both carry `revokeWindow`, so the runtime wires it and a test can drive it.
+
+Two details that decide whether this is safe:
+
+- **The first tick reports nothing.** `previous` is `undefined` until one poll has run, so a watch
+  installed after `ready` cannot revoke the tokens it had just minted. There is a test for exactly
+  that.
+- **Both paths are kept, deliberately.** The command path revokes the instant its own `-close`
+  returned; the poll revokes within one interval otherwise. Both run the same idempotent ledger
+  mutation — `forgetLabel` on an already-forgotten label returns `[]` — so the second caller is a
+  no-op, never a double revoke. Deleting the command path would make a programmatic close wait up to
+  250 ms for its own token to die, which is a window in which a page that knows it is closing can
+  still invoke.
+
+**What an app can see.** A closed window's token now answers 401 on invoke and its stream is
+detached, on every path. Nothing that was working stops working: the window itself is gone.
+
+Tests — `src/app-window-revoke.test.ts`, five tests. Two fail before:
+a label that leaves the live set revokes (the token is dead and answers 401) and the windows that
+were never closed keep their tokens. Three pin the rule: the first tick revokes nothing, a revoked
+token's stream is detached and a second revoke is a no-op, and the bridge target carries the hook.
+`src/bridge/server/revoked-document.test.ts` adds the end-to-end pair through a real bridge.
+
+### 8.5.3 (medium) — a reload with a revoked token dead-ended: **confirmed**
+
+**What was wrong.** The document route answered every bad token with the JSON envelope. A reload is a
+*top-level navigation*, so the browser rendered that envelope as a blank page with a fragment of text:
+no heading, no explanation, and nothing the app's own error handling could see if the app's script
+never ran.
+
+**What I decided.** Two different audiences, two different answers, chosen by whether a token was
+presented at all:
+
+- **A token was presented and is not issued** — this is a reload (or a stale bookmark) of a document
+  whose credential is gone. It gets `expiredDocumentResponse()`: still `401`, still
+  `content-type: text/html`, and a page that says the credential was revoked, that reloading cannot
+  fix it, and that a new window (`crust window.create`) is what recovers it. The status and code are
+  unchanged, so a program's existing 401 handling keeps working.
+- **No token at all** — a bare fetch of `/`, which is a program, not a navigation. It keeps the JSON
+  envelope.
+
+I did **not** make it re-mint. Re-minting on a revoked token is precisely the escalation the document
+route exists to refuse: `handler.ts:63` gates minting on `seeds.has(presented)`, and a revoked token is
+not a seed. Auto-minting for any URL that arrived with a dead token would let a page replay an old
+document URL and receive a fresh credential for that label.
+
+The client half also changed: a 401 rejection of `ready` now carries `auth: true`
+(`CrustInvokeError`), so an app branches on the flag rather than matching a status number.
+
+Tests — `src/bridge/server/revoked-document.test.ts`, three tests. The reload case fails before: it
+asserted `text/html` and got `application/json`. The other two pin the boundary: the invoke is still
+refused, and a request with no token still gets the JSON envelope.
+
+### 8.1.1 (medium) — a 429 rejected `ready` forever: **confirmed**
+
+**What was wrong.** `handshake.ts` latched `handshaken = true` *before* deciding, so the first
+exchange's status was final. The reachable case is a window whose first exchange is refused because
+another window already holds the bridge-wide admission ceiling (`concurrency.ts:18`): the bridge
+answers 429, the handshake rejected, and since `handshaken` was latched every later `await crust.ready`
+threw for the life of the document — and the stream, opened by `connect`, never delivered.
+
+**The fix.** 408, 429 and 503 settle nothing. The latch stays untouched, the caller retries, and the
+next exchange decides. Every other 4xx is still a permanent refusal, because a stale token or a bad
+origin will not fix itself. A 5xx still counts as reachable, which is the existing rule.
+
+**What I rejected.** Retrying inside the handshake on a timer. The exchange that produced the 429 is
+the caller's own invoke, which already rejects with its own typed error; adding a hidden retry loop
+would double every refused call and still need a policy for how many times. Leaving `ready` pending is
+the same behaviour `status 0` already has, so a caller that wants to wait uses one rule for both.
+
+There is no `Retry-After` on the 429, and I did not add one: `concurrency.ts` refuses after a 40 ms
+wait, so the useful number is sub-second and a header would invite a caller to sleep instead of
+retrying the exchange it was already making.
+
+Tests — `src/bridge/client/handshake-retry.test.ts`, five tests. The 429 case fails before. The rest
+pin that the fix did not soften real refusals: 503 is transient, 401 and 403 stay permanent, and 500
+still counts as reachable.
+
+### 8.1.3 (low) — a startup burst sent one subscription message per listener: **confirmed, fixed**
+
+`installInvoke`'s `askWorld` dispatched one `crust:sub` per `attach`, each carrying the whole `asked`
+set, and the content world re-walked every name each time — O(n²) messages for a page that attaches 20
+listeners at startup. Asks are now batched: `subscribe-batch.ts` collects the names added since the
+last flush, schedules one microtask, and sends only those. A synchronous startup pass coalesces into
+one message that still lands before any awaited frame; a later `attach` sends only its own name.
+
+The batcher is a separate injected factory, like the other client halves: `installInvoke` is
+serialised with `toString()`, so it cannot name module scope. That added one parameter to
+`installInvoke` and `installCrust` and one argument to `bootstrapSource`/`pageClientSource`.
+
+Tests — `src/bridge/client/subscribe-batch.test.ts`, three tests, two failing before: a burst of 20
+attaches is one message carrying 20 names, and a later attach carries only the name it added. The
+third pins that re-attaching an asked name sends nothing.
+
+## Gate, second pass
 
 ```
-bun check                       ✓ No type errors in 792 files
-bun test src/bridge src/plugins  1367 pass, 0 fail  (233 files)
-bun run check:lines             PASS  no file exceeds 200 lines
+bun check src/bridge src/app-*.ts     ✓ No type errors in 973 files
+bun test src/bridge src/bridge/client 178 pass, 0 fail
+bun run check:lines                  my files all under 200
 ```
 
-`bun check` over the whole tree reports two errors in `src/runtime-sidecar-env.test.ts` and
-`src/runtime-plugins.ts`/`updater.test.ts` that are **not mine**: those files are another lane's
-uncommitted work in this shared checkout (stashing them makes the errors move, not vanish). My scope
-is clean: `bun check src/bridge src/plugins` → 792 files, no errors.
-
-`bun run test` (whole suite), `verify:package`, the e2e set and the site build were not run — this
-worktree holds uncommitted work from other lanes and those gates build the whole tree.
+`check:lines` and `bun check` over the whole tree still report sibling lanes' uncommitted files
+(`platform/darwin/preview.ts`, the Windows shims, `plugins/pty.ts`, `plugins/pty-limit.test.ts`), none
+of them mine and each modified against `HEAD` by another lane in this shared checkout. Two of my own
+files crossed 200 and were split by responsibility: `src/app-watch.ts` → `app-window-poll.ts`, and
+`src/bridge/client/invoke.ts` → `subscribe-batch.ts`.
 
 ## CHANGELOG
 

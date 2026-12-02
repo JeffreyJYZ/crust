@@ -15,7 +15,11 @@ type Plugin = ReturnType<typeof createFsPlugin>;
 
 const roots: string[] = [];
 
-async function scratch(): Promise<{ root: string; inside: string; outside: string }> {
+async function scratch(): Promise<{
+	root: string;
+	inside: string;
+	outside: string;
+}> {
 	const root = await realpath(await mkdtemp(join(tmpdir(), "crust-dotdot-")));
 	roots.push(root);
 	const inside = join(root, "scope");

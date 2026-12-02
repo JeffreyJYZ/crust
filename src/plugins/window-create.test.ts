@@ -4,9 +4,9 @@
 
 import { beforeEach, describe, expect, test } from "bun:test";
 import { setBridgeToken } from "@/bridge/window-identity.ts";
+import { createWindowPlugin } from "./window.ts";
 import { fakeAdapter } from "./window-fake.ts";
 import { WindowAdapterError } from "./window-types.ts";
-import { createWindowPlugin } from "./window.ts";
 
 /**
  * The bridge token is process-global module state, set once by the runtime and read by `window.create`.
@@ -32,7 +32,10 @@ describe("window.create", () => {
 		// `/`, resolved by the adapter against the window's document, with the label on it.
 		expect(adapter.calls).toEqual(["create:prefs:420x280:Preferences:/?window=prefs"]);
 
-		expect(plugin.commands.list()).toEqual({ ok: true, labels: ["main", "prefs"] });
+		expect(plugin.commands.list()).toEqual({
+			ok: true,
+			labels: ["main", "prefs"],
+		});
 		expect(plugin.commands.isOpen({ label: "prefs" })).toEqual({
 			ok: true,
 			label: "prefs",
@@ -61,7 +64,12 @@ describe("window.create", () => {
 		const adapter = fakeAdapter([]);
 		const plugin = createWindowPlugin(adapter);
 
-		expect(plugin.commands.create({ label: "docs", url: "https://example.com/docs" })).toEqual({
+		expect(
+			plugin.commands.create({
+				label: "docs",
+				url: "https://example.com/docs",
+			}),
+		).toEqual({
 			ok: true,
 			label: "docs",
 			created: true,
@@ -92,7 +100,11 @@ describe("window.create", () => {
 		const plugin = createWindowPlugin(adapter);
 
 		const result = plugin.commands.create({ label: "main" });
-		expect(result).toMatchObject({ ok: false, code: "duplicate-label", label: "main" });
+		expect(result).toMatchObject({
+			ok: false,
+			code: "duplicate-label",
+			label: "main",
+		});
 		if (!result.ok) expect(result.message).toContain('"main"');
 		expect(adapter.calls).toEqual([]);
 		expect(plugin.commands.list()).toEqual({ ok: true, labels: ["main"] });
@@ -120,7 +132,11 @@ describe("window.create", () => {
 		});
 
 		const result = plugin.commands.create({ label: "prefs" });
-		expect(result).toMatchObject({ ok: false, code: "duplicate-label", label: "prefs" });
+		expect(result).toMatchObject({
+			ok: false,
+			code: "duplicate-label",
+			label: "prefs",
+		});
 		if (!result.ok) expect(result.message).toContain('"prefs"');
 	});
 

@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { call, fake } from "@/plugins/theme-fake";
 import { createThemePlugin } from "@/plugins/theme";
+import { call, fake } from "@/plugins/theme-fake";
 
 describe("theme.current", () => {
 	test("reports the system's appearance as the source while no page asked for one", () => {

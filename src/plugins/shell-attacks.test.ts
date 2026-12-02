@@ -8,7 +8,7 @@ import { chmodSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
-import { type ShellHarness, refusal, shellHarness } from "@/plugins/shell-fixture";
+import { refusal, type ShellHarness, shellHarness } from "@/plugins/shell-fixture";
 
 let h: ShellHarness;
 
@@ -111,7 +111,9 @@ describe("the allow list decides what runs, cwdRoot decides where", () => {
 	});
 
 	test("a bare name PATH cannot see is not advertised as allowed", async () => {
-		const open = await shellHarness({ allow: ["echo", "crust-no-such-program"] });
+		const open = await shellHarness({
+			allow: ["echo", "crust-no-such-program"],
+		});
 		try {
 			const refused = refusal(await open.spawn({ program: "/bin/ls" }));
 			expect(refused.message).toContain("allowed: echo");

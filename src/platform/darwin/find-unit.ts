@@ -62,6 +62,10 @@ export interface FindUnit {
 		crust_find_repeat: (web: number, backwards: number, caseSensitive: number) => number;
 		/** 1 when the global completion block is built. */
 		crust_find_block_ready: () => number;
+		/** Free every block whose completion can no longer arrive; 1 when the table emptied. */
+		crust_find_blocks_drain: () => number;
+		/** How many blocks still wait for a completion. */
+		crust_find_blocks_pending: () => number;
 	};
 }
 
@@ -90,6 +94,8 @@ function compile(): FindUnit {
 			crust_find_search: { args: [P, P, I64, I32, I32, I32], returns: I32 },
 			crust_find_repeat: { args: [P, I32, I32], returns: I32 },
 			crust_find_block_ready: { args: [], returns: I32 },
+			crust_find_blocks_drain: { args: [], returns: I32 },
+			crust_find_blocks_pending: { args: [], returns: I32 },
 		},
 	}) as unknown as FindUnit;
 }
@@ -102,4 +108,13 @@ export function findUnit(): FindUnit {
 		throw new Error(`crust: find in page needs WebKit, and this is ${process.platform}`);
 	}
 	return (unitOnce ??= compile());
+}
+
+/**
+ * Free every completion block whose callback can no longer arrive, for a quit that stopped the pump.
+ * 1 when the table emptied; 0 when the unit is not loaded, which is also "nothing outstanding".
+ */
+export function drainFindBlocks(): boolean {
+	if (unitOnce === undefined) return true;
+	return Number(unitOnce.symbols.crust_find_blocks_drain() ?? 1) === 1;
 }

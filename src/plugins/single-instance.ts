@@ -3,16 +3,16 @@
  * Raising the running copy needs a platform that can reach another process, so it arrives as an adapter exactly as `notification` does. A refused acquire is an answer, not a throw: `{ acquired: false, pid }` is the pid to activate, and only a malformed argument throws.
  */
 
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 import {
-	acquire,
 	type AcquireResult,
+	acquire,
 	type BeforeTakeover,
 	checkPid,
 	defaultLockDir,
-	release,
 	type ReleaseResult,
+	release,
 } from "./single-instance-lock.ts";
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
 
 export {
 	type AcquireResult,

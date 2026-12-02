@@ -87,13 +87,18 @@ function compile(body: string, symbol: string): number {
 	const hash = createHash("sha256").update(body).digest("hex").slice(0, 16);
 	const path = join(tmpdir(), `crust-wave4-com-${hash}.c`);
 	if (!existsSync(path)) writeFileSync(path, body);
-	const lib = cc({ source: path, symbols: { [symbol]: { args: [], returns: FFIType.i32 } } });
+	const lib = cc({
+		source: path,
+		symbols: { [symbol]: { args: [], returns: FFIType.i32 } },
+	});
 	return Number((lib.symbols as Record<string, () => number>)[symbol]?.() ?? -99999);
 }
 
 describe("per-attempt COM handler identity", () => {
 	test("a late callback and a timeout cannot change the newer attempt", () => {
-		const parts = ["30_com.c", "34_slots.c"].map((name) => readShimPart(name)).join("\n");
+		const parts = ["30_com.c", "34_slots.c", "35_handler_pool.c"]
+			.map((name) => readShimPart(name))
+			.join("\n");
 		expect(compile(`${STUB}\n${parts}\n${DRIVER}`, "test_wave4")).toBe(100);
 	});
 });
@@ -117,11 +122,28 @@ describe("the call sites use the owned references", () => {
 		expect(size).toContain("static int preview_set_rect(void *handler, int *rect);");
 		expect(size).toContain("return preview_set_rect(g_preview_handler, rect) >= 0;");
 		const init = readShimPart("55_preview_init.c");
-		const rect = init.slice(
-			init.indexOf("static int preview_set_rect(void *handler, int *rect) {"),
-		);
+		const start = init.indexOf("static int preview_set_rect(void *handler, int *rect) {");
+		// Only `preview_set_rect`'s own body: `preview_attach` below it answers the +2 status
+		// deliberately, because `show` is the caller that reads that status.
+		const rect = init.slice(start, init.indexOf("\n}", start));
 		expect(rect).toContain("preview_failed_at(SHIM_PREVIEW_STEP_SET_RECT");
-		expect(rect).toContain("if (hr < 0) return preview_failed_at");
+		// `preview_failed_at` answers the +2 "preview failed" status, which `shim_preview_size`'s
+		// `>= 0` test would read as success, so both refusal arms answer the negative HRESULT and
+		// record the step beside it (C2: a `-1` is fine only if nothing reads the HRESULT).
+		expect(rect).not.toContain("return preview_failed_at(");
+		expect(rect).toContain("return SHIM_E_NOINTERFACE;");
+		expect(rect).toContain("return hr;");
+	});
+
+	test("a multi-select that dropped a member answers the truncation sentinel", () => {
+		const paths = readShimPart("48_dialog_paths.c");
+		expect(paths).toContain("g_dlg_truncated = 1;");
+		// More selected names than the table holds must not be a survivor count.
+		expect(paths).toContain("if (n >= SHIM_DIALOG_MAX) {");
+		const calls = readShimPart("49_dialog.c");
+		expect(calls).toContain(
+			"int shim_dialog_count(void) { return g_dlg_truncated ? -1 : g_dlg_count; }",
+		);
 	});
 
 	test("a truncated dialog path is an error, not a short answer", () => {

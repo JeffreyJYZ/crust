@@ -10,38 +10,37 @@
  */
 
 import { installReapOnExit, trackChild } from "../child-reap.ts";
-import { childEnv } from "./child-env";
 import {
 	definePlugin,
 	type NotImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define";
-import { type OpenArgs, readId, readOpen } from "./pty-args";
-import { type PtyBackend, type PtyTerminal } from "./pty-backend";
-import { hostShell, sameProgram, windowsRefusal } from "./pty-host";
+import { type OpenArgs, readId } from "./pty-args";
+import type { PtyBackend, PtyTerminal } from "./pty-backend";
+import { unknown } from "./pty-helpers.ts";
+import { hostShell, windowsRefusal } from "./pty-host";
 import { makeIoCommands, type ResizeOutcome, type WriteOutcome } from "./pty-io";
-import { posixPtyBackend } from "./pty-posix";
-import { frameSink } from "./pty-stream";
 import {
-	isPtyFailure,
 	type Live,
-	type PtyExit,
-	type PtyFailure,
-	type PtyOptions,
-	ptyFailure,
-} from "./pty-types";
-import { homeDir, unknown } from "./pty-helpers.ts";
+	liveCount,
+	MAX_LIVE_TERMINALS,
+	openTerminal,
+	pruneRecords,
+} from "./pty-open.ts";
+
+export { MAX_LIVE_TERMINALS } from "./pty-open.ts";
+
+import { posixPtyBackend } from "./pty-posix";
+import { isPtyFailure, type PtyExit, type PtyFailure, type PtyOptions } from "./pty-types";
 import { signalName } from "./shell-stream";
 
 /** What `signalName` reads: Bun's own `Signals` union, which a backend may answer as a plain string. */
 type SignalCode = Parameters<typeof signalName>[0];
 
-export type { PtyData, PtyExit, PtyFailure, PtyOptions } from "./pty-types";
 export type { PtyBackend, PtyTerminal } from "./pty-backend";
-export type { WriteOutcome, ResizeOutcome } from "./pty-io";
-
-const MAX_RECORDS = 64; // a closed handle keeps answering `terminal-closed` until this cap prunes it
+export type { ResizeOutcome, WriteOutcome } from "./pty-io";
+export type { PtyData, PtyExit, PtyFailure, PtyOptions } from "./pty-types";
 
 export type OpenOutcome = { ok: true; id: string; pid: number } | PtyFailure | NotImplemented;
 export type CloseOutcome = { ok: true; closed: boolean; id: string } | PtyFailure;
@@ -68,74 +67,45 @@ export function createPtyPlugin(
 	// The same reap `shell` uses: quitting must not leave a shell running beside the next dev start.
 	installReapOnExit();
 
-	const prune = (): void => {
-		for (const [id, record] of terminals) {
-			if (terminals.size <= MAX_RECORDS) return;
-			if (record.closed || record.dead) terminals.delete(id);
-		}
-	};
-
 	return definePlugin({
 		name: "pty",
 		commands: {
 			open: (args: OpenArgs, ctx?: PluginContext): OpenOutcome => {
-				if (pty === undefined) return windowsRefusal();
-				const parsed = readOpen(args);
-				if (isPtyFailure(parsed)) return parsed;
-				if (parsed.program !== undefined && !sameProgram(parsed.program, host)) {
-					return ptyFailure(
-						"program-not-allowed",
-						`pty.open: ${JSON.stringify(parsed.program)} is not the terminal this app declared; ` +
-							`the host's \`pty.shell\` alone decides what runs (${host})`,
-					);
-				}
-				const id = `pty-${++next}`;
-				const sink = frameSink(ctx?.emit, id);
-				let term: PtyTerminal;
-				try {
-					term = pty.open({
-						shell: host,
-						cols: parsed.cols,
-						rows: parsed.rows,
-						cwd: homeDir(),
-						// The third launch path uses the same explicit environment as shell and sidecar.
-						env: childEnv({ TERM: "xterm-256color" }, options.envPassthrough),
-						onData: (bytes) => void sink(bytes),
-					});
-				} catch (error) {
-					const detail = error instanceof Error ? error.message : String(error);
-					return ptyFailure(
-						"spawn-failed",
-						`pty.open: ${JSON.stringify(host)}: ${detail}`,
-					);
-				}
-				const record: Live = { id, term, closed: false, closing: false, dead: false };
-				terminals.set(id, record);
+				const opened = openTerminal({
+					pty,
+					host,
+					terminals,
+					envPassthrough: options.envPassthrough,
+					windowsRefusal,
+					nextId: () => `pty-${++next}`,
+				})(args, ctx);
+				if (!opened.ok) return opened;
+				const { id, record } = opened;
 				const emit = ctx?.emit;
-				void term.exited.then((code) => {
-					// A page-initiated close is a termination, not the child's own status. The ConPTY
-					// shim reports a fabricated `exitCode: 0` before it terminates the process, so map
-					// that path to the same `{ exitCode: null, signal: "SIGTERM" }` POSIX already sends.
+				void record.term.exited.then((code) => {
+					// A page-initiated close is a termination, not the child own status. The ConPTY shim
+					// reports a fabricated `exitCode: 0` before it terminates the process, so that path maps
+					// to the same `{ exitCode: null, signal: "SIGTERM" }` POSIX already sends.
 					emit?.("pty-exit", {
 						id,
 						exitCode: record.closing ? null : code,
 						signal: record.closing
 							? "SIGTERM"
-							: signalName(term.signalCode as SignalCode),
+							: signalName(record.term.signalCode as SignalCode),
 					} satisfies PtyExit);
-					// A shell that typed `exit` still owns a master fd and a handle entry. Release both
-					// and prune the record, or `list()` keeps reporting a dead terminal as open.
+					// A shell that typed `exit` still owns a master fd and a handle entry. Release both and
+					// prune the record, or `list()` keeps reporting a dead terminal as open.
 					record.dead = true;
 					try {
-						term.close();
+						record.term.close();
 					} catch {
 						// Already closed under us; the child is gone either way.
 					}
-					prune();
+					pruneRecords(terminals);
 				});
-				trackChild(term);
-				prune();
-				return { ok: true, id, pid: term.pid };
+				trackChild(record.term);
+				pruneRecords(terminals);
+				return { ok: true, id, pid: record.term.pid };
 			},
 			...makeIoCommands(terminals),
 			close: (args): CloseOutcome => {

@@ -110,4 +110,13 @@ describe("dialog answer integrity", () => {
 		);
 		expect(DIALOG_CALLS).toContain("return g_dlg_truncated ? -1 : g_dlg_count;");
 	});
+
+	test("a name past the 16-path cap also flags the answer as partial", () => {
+		const collect = body(DIALOG, "static void shim_dlg_collect(void *dialog)");
+		// The old walk simply skipped every name past the cap, so a 17-file multi-select counted 16
+		// and read as the whole pick. The cap now sets the same flag a cut path does.
+		const at = collect.indexOf("} else {");
+		expect(at).toBeGreaterThan(-1);
+		expect(collect.slice(at)).toContain("g_dlg_truncated = 1;");
+	});
 });

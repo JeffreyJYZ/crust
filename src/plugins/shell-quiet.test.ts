@@ -8,6 +8,8 @@ describe("the quiet bound", () => {
 	test("arriving chunks restart the window; no chunk before the window elapses does not settle", async () => {
 		const quiet = createQuiet(60);
 		let settled = false;
+		// The window only counts once the direct child is gone; before that a silent pipe is live.
+		quiet.exited();
 		const waiting = quiet.wait().then(() => {
 			settled = true;
 		});
@@ -44,6 +46,7 @@ describe("the quiet bound", () => {
 		const ring = createLineRing();
 		void drain(stream, ring, undefined, quiet);
 		const waiting = quiet.wait();
+		quiet.exited();
 		const started = Date.now();
 		const bytes = new TextEncoder().encode("line\n");
 		while (Date.now() - started < 300) {

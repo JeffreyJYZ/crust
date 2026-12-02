@@ -5,7 +5,7 @@
 
 import { readEnv } from "./shell-env";
 import { type ShellFailure, shellFailure } from "./shell-failure";
-import { type ShellRules, resolveCwd, resolveProgram } from "./shell-resolve";
+import { resolveCwd, resolveProgram, type ShellRules } from "./shell-resolve";
 
 export interface SpawnArgs {
 	program: string;

@@ -5,9 +5,7 @@
  * prepared statement itself (`sqlite3_stmt_readonly`, surfaced as `Statement.readonly`), so that bit
  * is the boundary: `WITH` and `PRAGMA` that only read pass, anything that writes is refused.
  */
-import { type Statement } from "bun:sqlite";
-
-import { type Database } from "bun:sqlite";
+import type { Database, Statement } from "bun:sqlite";
 import { sqlFailure } from "./database-args.ts";
 import type { SqlFailure } from "./database-types.ts";
 

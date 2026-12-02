@@ -18,11 +18,17 @@ const sha256 = createHash("sha256").update(payload).digest("hex");
 describe("a digest-only updater on upgrade", () => {
 	test("both refusals name the exact config, and carry it as a field", async () => {
 		const commands = createUpdaterPlugin(offlineAdapter()).commands;
-		const download = (await commands.download({ url: UPDATE_URL, sha256 })) as UpdaterFailure;
+		const download = (await commands.download({
+			url: UPDATE_URL,
+			sha256,
+		})) as UpdaterFailure;
 		expect(download.requires).toBe("updater.pubkey");
 		expect(download.fix).toBe("updater: { allowUnsigned: true }");
 
-		const checked = await commands.check({ endpoint: UPDATE_URL, currentVersion: "1.0.0" });
+		const checked = await commands.check({
+			endpoint: UPDATE_URL,
+			currentVersion: "1.0.0",
+		});
 		// `check` answers a result, not a failure, so the route out has to ride on the error.
 		expect(checked).toMatchObject({
 			available: false,
@@ -33,7 +39,9 @@ describe("a digest-only updater on upgrade", () => {
 	});
 
 	test("the opt-in is the only accept flag, and an app that sets it keeps updating", async () => {
-		const accepted = await plugin(writing(payload), { allowUnsigned: true }).download({
+		const accepted = await plugin(writing(payload), {
+			allowUnsigned: true,
+		}).download({
 			url: UPDATE_URL,
 			sha256,
 		});
@@ -45,14 +53,22 @@ describe("a digest-only updater on upgrade", () => {
 		const refused = await createUpdaterPlugin(writing(payload), {
 			endpoint: UPDATE_URL,
 		}).commands.download({ url: UPDATE_URL, sha256 });
-		expect(refused).toMatchObject({ ok: false, requires: "updater.pubkey" });
+		expect(refused).toMatchObject({
+			ok: false,
+			requires: "updater.pubkey",
+		});
 	});
 
 	test("a pinned key needs no opt-in, and the refusal is absent", async () => {
 		const key = Buffer.alloc(32, 7).toString("base64");
-		const commands = createUpdaterPlugin(offlineAdapter(), { pubkey: key }).commands;
+		const commands = createUpdaterPlugin(offlineAdapter(), {
+			pubkey: key,
+		}).commands;
 		// The signature gate is a different refusal; `download` reaches it and does not ask for the key.
-		const answer = (await commands.download({ url: UPDATE_URL, sha256 })) as UpdaterFailure;
+		const answer = (await commands.download({
+			url: UPDATE_URL,
+			sha256,
+		})) as UpdaterFailure;
 		expect(answer.requires).toBe("signature");
 	});
 });

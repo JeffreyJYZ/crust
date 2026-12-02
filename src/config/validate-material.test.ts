@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { type WindowMaterial, ConfigError, validateConfig } from "@/config";
+import { ConfigError, validateConfig, type WindowMaterial } from "@/config";
 
 const base = {
 	app: { id: "dev.crust.material", name: "Material", version: "0.0.0" },
@@ -9,7 +9,10 @@ const base = {
 const real = process.platform;
 /** Validation reads `process.platform`, so pretend to be another OS for one call. */
 function asPlatform(name: NodeJS.Platform): void {
-	Object.defineProperty(process, "platform", { value: name, configurable: true });
+	Object.defineProperty(process, "platform", {
+		value: name,
+		configurable: true,
+	});
 }
 afterEach(() => asPlatform(real));
 

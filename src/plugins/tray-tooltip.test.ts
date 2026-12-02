@@ -17,7 +17,9 @@ describe("tray.setTooltip refusals", () => {
 			hide: () => {},
 			destroy: () => {},
 		} satisfies TrayNative;
-		const answer = createTrayPlugin(adapter).commands.setTooltip({ text: "hint" });
+		const answer = createTrayPlugin(adapter).commands.setTooltip({
+			text: "hint",
+		});
 		expect(isNotImplemented(answer)).toBe(true);
 		if (isNotImplemented(answer)) expect(answer.requires).toBe("setToolTip:");
 	});
@@ -44,7 +46,9 @@ describe("tray.setTooltip refusals", () => {
 			message: expect.stringContaining("tray.setTooltip"),
 		});
 		expect(
-			plugin.commands.setTooltip({ text: 7 } as unknown as { text: string }),
+			plugin.commands.setTooltip({ text: 7 } as unknown as {
+				text: string;
+			}),
 		).toMatchObject({
 			ok: false,
 			code: "invalid-text",

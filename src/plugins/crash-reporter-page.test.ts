@@ -32,14 +32,27 @@ describe("a page report", () => {
 	test("lands in the same store, marked webview", async () => {
 		const root = await tempDir();
 		const plugin = createCrashReporterPlugin({ root, guard: RUNNING });
-		const reported = plugin.commands.report({ message: "onerror: bad token", stack: "at App" });
-		expect(reported).toMatchObject({ ok: true, root, crash: { type: "webview" } });
+		const reported = plugin.commands.report({
+			message: "onerror: bad token",
+			stack: "at App",
+		});
+		expect(reported).toMatchObject({
+			ok: true,
+			root,
+			crash: { type: "webview" },
+		});
 		// The guard's readers answer it, which is the whole point of one store.
 		expect(plugin.commands.last()).toMatchObject({
 			root,
-			crash: { type: "webview", message: "onerror: bad token", stack: "at App" },
+			crash: {
+				type: "webview",
+				message: "onerror: bad token",
+				stack: "at App",
+			},
 		});
-		expect(plugin.commands.list()).toMatchObject({ crashes: [{ type: "webview" }] });
+		expect(plugin.commands.list()).toMatchObject({
+			crashes: [{ type: "webview" }],
+		});
 		// Same 0600 as the guard's own artefact.
 		expect((await stat(crashLogPath(root))).mode & 0o777).toBe(0o600);
 		expect((await stat(lastCrashPath(root))).mode & 0o777).toBe(0o600);
@@ -121,11 +134,18 @@ describe("configure", () => {
 	test("with no argument answers the directory in force, and moves nothing", async () => {
 		const root = await tempDir();
 		const plugin = createCrashReporterPlugin({ root, guard: RUNNING });
-		expect(plugin.commands.configure({})).toEqual({ ok: true, dir: root, root });
+		expect(plugin.commands.configure({})).toEqual({
+			ok: true,
+			dir: root,
+			root,
+		});
 	});
 
 	test("takes no `url`: uploading is the app's decision, not this plugin's", () => {
-		const plugin = createCrashReporterPlugin({ root: "/tmp/x", guard: RUNNING });
+		const plugin = createCrashReporterPlugin({
+			root: "/tmp/x",
+			guard: RUNNING,
+		});
 		const withUrl = { dir: undefined, url: "https://example.test/crash" };
 		// Accepted as an unknown key and ignored, so no report is ever POSTed.
 		expect(plugin.commands.configure(withUrl)).toEqual({

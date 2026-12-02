@@ -88,7 +88,13 @@ page that claims another label can only mislabel itself.
   and the running `Platform` is private to `startApp` — `app` has no accessor for
   it, so `main.ts` cannot list, move or close a window itself. The steps are
   driven from the page and the backend prints what the platform answered.
-- **Navigation, find-in-page and downloads take no label from the page.** Their
-  darwin adapters accept one (`LabeledAdapter`), but the plugins never forward it,
-  so a page still cannot aim those three at another window. That is exactly the
-  surface the resolver bug touched, and it is unexercised from the page today.
+- **A cross-window command needs `window:manage`.** `main` names `inspector` and `scout` in
+  `setPosition`/`setSize`/`close`, so its `windows` capability carries `window:manage` beside the
+  commands it calls. A capability cannot narrow an argument, so the grant is what says "this window
+  may act on another". `inspector` and `scout` hold `view`, which omits `window:manage`: they resize
+  themselves and cannot touch anyone else, so a bug that aimed them at `main` is refused by name.
+- **Navigation, find-in-page and downloads take a label from the page.** `navigation.*`,
+  `findinpage.*` and `positioner.*` commands accept `{ label }`, and that is now the same
+  `window:manage` boundary — a page may aim them at its own window without the grant and at another
+  only with it. The resolver bug this example was written for is still the reason to read the label
+  back rather than trust it.

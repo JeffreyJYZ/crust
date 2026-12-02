@@ -7,23 +7,23 @@
  */
 
 import {
+	ENTRY_BINDING,
 	fromBase64,
 	IV_BYTES,
 	KDF_ITERATIONS,
-	ENTRY_BINDING,
 	KDF_MIN_ITERATIONS,
 	KDF_NAME,
-	kdfRefusal,
 	KEY_BITS,
+	kdfRefusal,
 	SALT_BYTES,
 	STORE_VERSION,
 	toBase64,
 } from "./stronghold-file.ts";
 import {
-	failure,
-	reasonOf,
 	type DerivedKeys,
+	failure,
 	type OpenedStore,
+	reasonOf,
 	type Sealed,
 	type StrongholdFailure,
 	type StrongholdFile,
@@ -55,7 +55,12 @@ export async function deriveKeys(
 		["deriveBits"],
 	);
 	const bits = await crypto.subtle.deriveBits(
-		{ name: "PBKDF2", hash: "SHA-256", salt: new Uint8Array(salt), iterations },
+		{
+			name: "PBKDF2",
+			hash: "SHA-256",
+			salt: new Uint8Array(salt),
+			iterations,
+		},
 		material,
 		KEY_BITS,
 	);

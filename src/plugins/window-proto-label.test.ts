@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createWindowStatePlugin } from "./window-persist.ts";
-import { fakeWindow, type FakeFrame } from "./window-persist-fake.ts";
+import { type FakeFrame, fakeWindow } from "./window-persist-fake.ts";
 import { readState } from "./window-persist-store.ts";
 
 const dirs: string[] = [];
@@ -24,7 +24,11 @@ function setup() {
 	const frames = Object.create(null) as Record<string, FakeFrame>;
 	frames["__proto__"] = { x: 10, y: 20, width: 300, height: 200 };
 	const adapter = fakeWindow(frames);
-	return { root, adapter, plugin: createWindowStatePlugin({ native: adapter, root }) };
+	return {
+		root,
+		adapter,
+		plugin: createWindowStatePlugin({ native: adapter, root }),
+	};
 }
 
 test("a __proto__ label is written as an own JSON key and restores its frame", async () => {
@@ -37,7 +41,7 @@ test("a __proto__ label is written as an own JSON key and restores its frame", a
 		frame,
 	});
 	const raw = JSON.parse(readFileSync(join(root, "window-state.json"), "utf8"));
-	expect(Object.prototype.hasOwnProperty.call(raw, "__proto__")).toBe(true);
+	expect(Object.hasOwn(raw, "__proto__")).toBe(true);
 	expect(raw.__proto__).toEqual(frame);
 
 	adapter.windows.get("__proto__")!.width = 1;
@@ -55,5 +59,10 @@ test("readState returns a map with no inherited keys", async () => {
 	await plugin.commands.save({ label: "__proto__" });
 	const state = await readState(join(root, "window-state.json"));
 	expect(Object.getPrototypeOf(state)).toBeNull();
-	expect(state["__proto__"]).toEqual({ x: 10, y: 20, width: 300, height: 200 });
+	expect(state["__proto__"]).toEqual({
+		x: 10,
+		y: 20,
+		width: 300,
+		height: 200,
+	});
 });

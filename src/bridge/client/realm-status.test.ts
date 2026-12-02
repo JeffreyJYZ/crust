@@ -24,7 +24,13 @@ function withRealm(reply: unknown): TestApi {
 
 /** Short on purpose: this asserts the absence of a settlement, not a timeout feature. */
 const settled = (ready: Promise<void>) =>
-	Promise.race([ready.then(() => "ready", () => "rejected"), Bun.sleep(25).then(() => "pending")]);
+	Promise.race([
+		ready.then(
+			() => "ready",
+			() => "rejected",
+		),
+		Bun.sleep(25).then(() => "pending"),
+	]);
 
 describe("content-world invoke and readiness", () => {
 	test("a string status cannot coerce into a successful handshake", async () => {

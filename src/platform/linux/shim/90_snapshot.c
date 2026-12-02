@@ -52,13 +52,14 @@ static void shim_copy_shot_error(const char *what) {
 	shot_error[i] = 0;
 }
 
-// Resolved once. WebKit and GTK come from the prelude's handles; cairo is its own soname and must
-// be opened by name, because dlsym on WebKit does not surface its entry points on Ubuntu.
+// Resolved once **per successful attempt**. The flag is set only after every symbol resolved, so a
+// transient dlopen failure (a missing libcairo on the first call, installed a minute later) is retried
+// on the next capture instead of pinning `missing` for the life of the process — which is what every
+// other resolver in this tree already does.
 static int shim_snapshot_resolve(void) {
 	void *w;
 	void *g;
 	if (shim_snapshot_resolved) return !shim_snapshot_missing;
-	shim_snapshot_resolved = 1;
 	w = shim_webkit_handle();
 	g = shim_gtk_handle();
 	if (!shim_cairo) shim_cairo = shim_open("libcairo.so.2");
@@ -94,6 +95,9 @@ static int shim_snapshot_resolve(void) {
 		shim_set_error("snapshot: missing symbol", "gtk_widget_get_realized");
 		shim_snapshot_missing = 1;
 	}
+	// Only a complete resolve is remembered. A failure leaves the flag clear so the next capture
+	// retries — a library installed after the first attempt must not need a new process.
+	if (!shim_snapshot_missing) shim_snapshot_resolved = 1;
 	return !shim_snapshot_missing;
 }
 
@@ -178,23 +182,4 @@ int shim_snapshot_take(void *web) {
 	// Region/options 0 is the view's own render; the generation is the callback's user_data.
 	shim_snapshot_start(web, 0, 0, 0, shim_snapshot_done, (void *)shot_current);
 	return SHOT_STARTED;
-}
-
-unsigned long shim_snapshot_generation(void) { return shot_current; }
-unsigned long shim_snapshot_result_generation(void) { return shot_result_gen; }
-
-int shim_snapshot_state(void) { return shot_state; }
-const char *shim_snapshot_failure(void) { return shot_error; }
-long shim_snapshot_width(void) { return shot_w; }
-long shim_snapshot_height(void) { return shot_h; }
-double shim_snapshot_scale(void) { return shot_scale; }
-long shim_snapshot_length(void) { return shot_len; }
-
-// Length first, then an exact-size copy: one pass either truncates or copies a race.
-long shim_snapshot_read(char *dst, long cap) {
-	long i;
-	if (!shot_bytes || shot_len <= 0) return -1;
-	if (!dst || cap <= 0) return shot_len;
-	for (i = 0; i < shot_len && i < cap; i++) dst[i] = shot_bytes[i];
-	return shot_len;
 }

@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import { type ShellHarness, refusal, shellHarness } from "@/plugins/shell-fixture";
+import { refusal, type ShellHarness, shellHarness } from "@/plugins/shell-fixture";
 
 let h: ShellHarness;
 
@@ -20,7 +20,10 @@ afterEach(async () => {
 describe("a page-supplied env", () => {
 	test("is refused by default, before the program is looked up", async () => {
 		const refused = refusal(
-			await h.spawn({ program: "echo", env: { NODE_OPTIONS: "--require /tmp/evil.js" } }),
+			await h.spawn({
+				program: "echo",
+				env: { NODE_OPTIONS: "--require /tmp/evil.js" },
+			}),
 		);
 		expect(refused.code).toBe("env-not-allowed");
 		expect(refused.message).toContain("createShellPlugin({ env: true })");

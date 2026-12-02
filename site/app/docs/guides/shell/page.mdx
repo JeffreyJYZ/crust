@@ -51,11 +51,24 @@ const out = await window.crust.invoke("shell", "output", { id });
 
 `spawn` answers as soon as the process exists, not when it ends. `output` reads what has been collected so far and is complete only after the process is gone; `exitCode` is `null` for a killed process, which reports `signal` instead. `list` holds live processes only, while `output` still answers for a finished one.
 
+Once the direct child has exited, a descendant can still hold the inherited pipe. The drain then settles after **750 ms with no bytes**, so a background grandchild cannot keep `output` waiting forever. A descendant that keeps *writing* is still producing output the page asked for and is not cut off by a timer — `kill` is what ends it. A record carries `truncated: true` when a caller-supplied ceiling cut the stream short, so an incomplete read is never silently presented as complete.
+
 ## Stdin
 
 A process is spawned with stdin ignored unless `spawn` is given `stdin: "pipe"`. With a pipe, `write { id, data }` sends text down it and answers how many bytes it accepted; `close { id }` ends the pipe so a reader sees EOF. A process spawned without the pipe, one whose pipe `close` already ended, and one that has exited all have no writable stdin, so `write` answers `no-stdin` rather than throwing into the page.
 
 ## Environment
+
+A child gets an **explicit** environment rather than a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, `USERPROFILE` and `SystemRoot`, plus whatever `shell.envPassthrough` names. Everything else — `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*`, `npm_config_*` — is dropped. So `SSH_AUTH_SOCK` and a `git` identity cross, but `GIT_*` does not and has to be named:
+
+```ts
+shell: {
+	allow: ["/opt/homebrew/bin/git"],
+	envPassthrough: ["GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL"],
+},
+```
+
+The bridge token, the dev handshake path and the crash-guard token never cross, whatever the list says; naming one is a config error. A name listed but unset in the parent contributes nothing and says nothing, so a misspelling reads as "the variable is not set" — check the spelling against `printenv`.
 
 A page cannot set `env`. The whole object is refused unless the host opted in by building the plugin with `createShellPlugin({ env: true })`, because a page asking for `env` is asking to configure a program and there is no benign subset to guess at:
 
@@ -70,6 +83,8 @@ Even with the opt-in, the names that turn a permitted program into an execution 
 | `NODE_OPTIONS`                         | `--require` / `--import` a file of the caller's choosing |
 | `BASH_ENV`, `ENV`                      | sourced by bash and sh before the program runs           |
 | `GIT_EXEC_PATH`                        | swaps where git looks for its own subcommands            |
+| `GIT_SSH_COMMAND`, `GIT_ASKPASS`       | run a program of the caller's choosing for git           |
+| `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`, `GIT_CONFIG_*` | run an editor or set `core.sshCommand` / `core.askPass` |
 | `PYTHONSTARTUP`, `PERL5OPT`, `RUBYOPT` | run code at start-up                                     |
 | `LD_PRELOAD`, `LD_LIBRARY_PATH`        | replace or redirect the loader's libraries               |
 | `DYLD_*`                               | the macOS family that does the same                      |

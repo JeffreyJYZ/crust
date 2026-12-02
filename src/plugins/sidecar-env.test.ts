@@ -22,7 +22,10 @@ afterEach(async () => {
 	await rm(root, { recursive: true, force: true });
 });
 
-function capture(): { read: () => Record<string, string> | undefined; restore: () => void } {
+function capture(): {
+	read: () => Record<string, string> | undefined;
+	restore: () => void;
+} {
 	const original = fake.spawn;
 	let env: Record<string, string> | undefined;
 	fake.spawn = (cmd, options) => {

@@ -3,10 +3,12 @@
  * A member the adapter lacks answers `unknown-adapter` instead of pretending, the way `create` does. The label is resolved before the value, so a ghost label answers `unknown-window` whatever the payload held.
  */
 
-import type { NotImplemented } from "./define";
 import { logEvent } from "@/logging/logger";
 import { windowRecord } from "@/logging/records";
+import type { NotImplemented } from "./define";
+import { failure, invalidLabel, knownWindow, missingWindow, readLabel } from "./window-args.ts";
 import { readFlag, readPoint, readSize, unknownAdapter } from "./window-state-args.ts";
+import { type StateAct, windowToggleCommands } from "./window-state-toggles.ts";
 import type {
 	WindowAlwaysOnTopResult,
 	WindowFlagArgs,
@@ -16,8 +18,6 @@ import type {
 	WindowSizeResult,
 	WindowStateNative,
 } from "./window-state-types.ts";
-import { type StateAct, windowToggleCommands } from "./window-state-toggles.ts";
-import { failure, invalidLabel, knownWindow, missingWindow, readLabel } from "./window-args.ts";
 import type { WindowFailure, WindowNative } from "./window-types.ts";
 
 /** Build the state commands for one adapter; the plugin spreads them in. */
@@ -66,7 +66,12 @@ export function windowStateCommands(adapter?: WindowNative) {
 				(native, label) => {
 					const size = native.getSize?.(label);
 					if (!size) return noGeometry(label, "getSize");
-					return { ok: true as const, label, width: size.width, height: size.height };
+					return {
+						ok: true as const,
+						label,
+						width: size.width,
+						height: size.height,
+					};
 				},
 				args,
 			),
@@ -107,7 +112,11 @@ export function windowStateCommands(adapter?: WindowNative) {
 					const flag = readFlag(args);
 					if (!flag.ok) return flag.failure;
 					native.setAlwaysOnTop?.(label, flag.value);
-					return { ok: true as const, label, alwaysOnTop: flag.value };
+					return {
+						ok: true as const,
+						label,
+						alwaysOnTop: flag.value,
+					};
 				},
 				args,
 			),

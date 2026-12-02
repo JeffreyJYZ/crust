@@ -22,5 +22,7 @@ export function nativePluginOptions(config: CrustConfig): NativePluginOptions {
 		pty: config.pty,
 		preview: config.preview,
 		browser: config.browser,
+		// Read only by the open-capability warning, which must see the same table the bridge compiles.
+		security: config.security,
 	};
 }

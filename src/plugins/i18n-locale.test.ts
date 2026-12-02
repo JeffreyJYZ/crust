@@ -5,10 +5,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { adapter, call, CATALOGUE } from "@/plugins/i18n-fixture";
 import { createI18nPlugin } from "@/plugins/i18n";
+import { adapter, CATALOGUE, call } from "@/plugins/i18n-fixture";
 import { localeAttributes, textDirection } from "@/plugins/i18n-locale";
-import { pluralCategory, pluralForms, type PluralCategory } from "@/plugins/i18n-messages";
+import { type PluralCategory, pluralCategory, pluralForms } from "@/plugins/i18n-messages";
 
 const ARABIC = {
 	ar: {
@@ -35,7 +35,10 @@ describe("textDirection", () => {
 	});
 
 	test("localeAttributes answers lang and dir from one locale", () => {
-		expect(localeAttributes("ar-EG")).toEqual({ lang: "ar-EG", dir: "rtl" });
+		expect(localeAttributes("ar-EG")).toEqual({
+			lang: "ar-EG",
+			dir: "rtl",
+		});
 		expect(localeAttributes("en")).toEqual({ lang: "en", dir: "ltr" });
 	});
 });
@@ -96,7 +99,10 @@ describe("one locale answer", () => {
 			messages: { de: { greeting: "Hallo" }, en: { greeting: "Hello" } },
 			adapter: systemEnglish,
 		});
-		expect(call(plugin, "locale")).toMatchObject({ locale: "de", dir: "ltr" });
+		expect(call(plugin, "locale")).toMatchObject({
+			locale: "de",
+			dir: "ltr",
+		});
 		expect(call(plugin, "translate", { key: "greeting" })).toMatchObject({
 			locale: "de",
 			text: "Hallo",
@@ -113,7 +119,10 @@ describe("one locale answer", () => {
 			locale: "ar",
 			dir: "rtl",
 		});
-		expect(call(plugin, "locale")).toMatchObject({ locale: "ar", dir: "rtl" });
+		expect(call(plugin, "locale")).toMatchObject({
+			locale: "ar",
+			dir: "rtl",
+		});
 		expect(call(plugin, "translate", { key: "greeting" })).toMatchObject({
 			locale: "ar",
 			dir: "rtl",
@@ -126,12 +135,17 @@ describe("one locale answer", () => {
 			messages: { en: { greeting: "Hello" }, ar: { greeting: "مرحبا" } },
 			adapter,
 		});
-		expect(call(plugin, "setLocale", { locale: "ar_SA" })).toMatchObject({ dir: "rtl" });
+		expect(call(plugin, "setLocale", { locale: "ar_SA" })).toMatchObject({
+			dir: "rtl",
+		});
 		expect(call(plugin, "translate", { key: "greeting" })).toMatchObject({
 			locale: "ar",
 			dir: "rtl",
 			text: "مرحبا",
 		});
-		expect(call(plugin, "messages")).toMatchObject({ locale: "ar", dir: "rtl" });
+		expect(call(plugin, "messages")).toMatchObject({
+			locale: "ar",
+			dir: "rtl",
+		});
 	});
 });

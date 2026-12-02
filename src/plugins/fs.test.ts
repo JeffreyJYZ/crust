@@ -25,7 +25,12 @@ describe("fs.list", () => {
 			await writeFile(join(dir, "b.md"), "hello", "utf8");
 			await writeFile(join(dir, "a.md"), "hi", "utf8");
 			const { entries } = await call<{
-				entries: Array<{ name: string; path: string; directory: boolean; size: number }>;
+				entries: Array<{
+					name: string;
+					path: string;
+					directory: boolean;
+					size: number;
+				}>;
 			}>("list", { path: dir });
 			expect(entries.map((entry) => entry.name)).toEqual(["a.md", "b.md"]);
 			expect(entries[0]?.path).toBe(join(dir, "a.md"));
@@ -60,7 +65,11 @@ describe("fs.stat", () => {
 				modified: number;
 				path: string;
 			}>("stat", { path: file });
-			expect(info).toMatchObject({ directory: false, size: 4, path: file });
+			expect(info).toMatchObject({
+				directory: false,
+				size: 4,
+				path: file,
+			});
 			expect(info.modified).toBeGreaterThan(0);
 		} finally {
 			await rm(dir, { recursive: true, force: true });
@@ -86,12 +95,16 @@ describe("fs.remove", () => {
 			const file = join(dir, "scrap.md");
 			await writeFile(file, "x", "utf8");
 			expect(
-				await call<{ removed: boolean; path: string }>("remove", { path: file }),
+				await call<{ removed: boolean; path: string }>("remove", {
+					path: file,
+				}),
 			).toEqual({
 				removed: true,
 				path: file,
 			});
-			await expect(call("stat", { path: file })).rejects.toMatchObject({ code: "not-found" });
+			await expect(call("stat", { path: file })).rejects.toMatchObject({
+				code: "not-found",
+			});
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}
@@ -132,7 +145,9 @@ describe("fs.rename", () => {
 			await writeFile(from, "text", "utf8");
 			expect(await call<{ path: string }>("rename", { from, to })).toEqual({ path: to });
 			expect(await Bun.file(to).text()).toBe("text");
-			await expect(call("stat", { path: from })).rejects.toMatchObject({ code: "not-found" });
+			await expect(call("stat", { path: from })).rejects.toMatchObject({
+				code: "not-found",
+			});
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}
@@ -142,7 +157,10 @@ describe("fs.rename", () => {
 		const dir = await scratch();
 		try {
 			await expect(
-				call("rename", { from: join(dir, "nope.md"), to: join(dir, "x.md") }),
+				call("rename", {
+					from: join(dir, "nope.md"),
+					to: join(dir, "x.md"),
+				}),
 			).rejects.toMatchObject({ code: "not-found" });
 		} finally {
 			await rm(dir, { recursive: true, force: true });
@@ -156,7 +174,9 @@ describe("fs argument rules", () => {
 			await expect(call(command, { path: "" })).rejects.toMatchObject({
 				code: "bad-request",
 			});
-			await expect(call(command, { path: 7 })).rejects.toMatchObject({ code: "bad-request" });
+			await expect(call(command, { path: 7 })).rejects.toMatchObject({
+				code: "bad-request",
+			});
 		}
 		await expect(call("rename", { from: "", to: "x" })).rejects.toMatchObject({
 			code: "bad-request",

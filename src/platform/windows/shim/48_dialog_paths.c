@@ -35,6 +35,7 @@ void shim_dialog_split(void) {
 	int pos;
 	int n = 0;
 	g_dlg_count = 0;
+	g_dlg_truncated = 0;
 	while (first < SHIM_DIALOG_NAME_MAX - 2 && g_dlg_names[first]) first++;
 	if (g_dlg_names[first]) g_dlg_error = 5; // the OS's own name buffer did not hold a path
 	if (g_dlg_names[first + 1] == 0) {
@@ -42,7 +43,7 @@ void shim_dialog_split(void) {
 		return;
 	}
 	pos = first + 1;
-	while (g_dlg_names[pos] && n < SHIM_DIALOG_MAX) {
+	while (g_dlg_names[pos]) {
 		// `SHIM_DIALOG_PATH` code units, written out because `frame.test.ts` measures every local
 		// array and a macro bound is unmeasurable: 1024 * 2 bytes is half the 4096-byte frame limit.
 		shim_wchar full[1024];
@@ -50,6 +51,13 @@ void shim_dialog_split(void) {
 		int d = 0;
 		int k = 0;
 		int truncated = 0;
+		if (n >= SHIM_DIALOG_MAX) {
+			// More selected names than the answer table holds: the survivors are a partial
+			// selection, which the caller must refuse rather than present as the whole pick.
+			g_dlg_truncated = 1;
+			g_dlg_error = 5;
+			break;
+		}
 		while (d < first && w < SHIM_DIALOG_PATH - 2) full[w++] = g_dlg_names[d++];
 		if (d < first || w >= SHIM_DIALOG_PATH - 2) truncated = 1;
 		if (w > 0 && full[w - 1] != '\\' && full[w - 1] != '/') full[w++] = '\\';
@@ -57,11 +65,15 @@ void shim_dialog_split(void) {
 		if (g_dlg_names[pos + k] || w >= SHIM_DIALOG_PATH - 1) truncated = 1;
 		pos += k + 1;
 		if (truncated) {
+			// A dropped member makes the answer partial: record the error AND the sentinel, so a
+			// survivor count can never read as a complete pick.
 			g_dlg_error = 5; // never count a joined path that lost its tail
+			g_dlg_truncated = 1;
 			continue;
 		}
 		full[w] = 0;
 		if (shim_dialog_utf8(full, g_dlg_paths[n], SHIM_DIALOG_PATH)) n++;
+		else g_dlg_truncated = 1; // a member that could not be answered whole is a partial pick
 	}
 	g_dlg_count = n;
 }

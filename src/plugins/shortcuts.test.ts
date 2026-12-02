@@ -47,7 +47,11 @@ function fakeAdapter(): {
 }
 
 const refused: ShortcutAdapter = {
-	register: () => ({ ok: false, code: "native-failed", message: "RegisterEventHotKey refused" }),
+	register: () => ({
+		ok: false,
+		code: "native-failed",
+		message: "RegisterEventHotKey refused",
+	}),
 	unregister: () => false,
 	unregisterAll: () => 0,
 	onTrigger: () => () => undefined,

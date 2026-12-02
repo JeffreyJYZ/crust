@@ -32,7 +32,8 @@ export type PtyFailureCode =
 	| "program-not-allowed"
 	| "spawn-failed"
 	| "unknown-terminal"
-	| "terminal-closed";
+	| "terminal-closed"
+	| "terminal-limit";
 
 /** The refusal shape every `crust:pty` command answers with; never a throw. */
 export interface PtyFailure {

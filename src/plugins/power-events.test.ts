@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { collector, fakePower } from "@/plugins/power-fake.ts";
 import { createPowerPlugin, POWER_EVENTS } from "@/plugins/power.ts";
+import { collector, fakePower } from "@/plugins/power-fake.ts";
 
 describe("power plugin events", () => {
 	test("onSleep arms the observer and each report reaches the page as power:sleep", async () => {
@@ -96,7 +96,10 @@ describe("power event: the four added push events", () => {
 			const { adapter, calls, fire } = fakePower();
 			const plugin = createPowerPlugin(adapter);
 			const { events, ctx } = collector();
-			expect(await plugin.commands[command](undefined, ctx)).toEqual({ ok: true, event });
+			expect(await plugin.commands[command](undefined, ctx)).toEqual({
+				ok: true,
+				event,
+			});
 			fire(command);
 			fire(command);
 			expect(events).toEqual([

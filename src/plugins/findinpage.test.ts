@@ -76,7 +76,9 @@ describe("findinpage plugin", () => {
 
 	test("a search forwards the text and the two defaults", async () => {
 		const { adapter, seen } = fake();
-		const result = await createFindInPagePlugin(adapter).commands.search({ text: "crust" });
+		const result = await createFindInPagePlugin(adapter).commands.search({
+			text: "crust",
+		});
 		expect(result).toEqual({ ok: true, matches: 1, found: true });
 		expect(seen).toEqual([{ text: "crust", forward: true, matchCase: false }]);
 	});
@@ -93,7 +95,11 @@ describe("findinpage plugin", () => {
 
 	test("no match is found:false with matches 0, which is the only count WebKit gives", async () => {
 		const { adapter } = fake({ answer: { matches: 0, found: false } });
-		expect(await createFindInPagePlugin(adapter).commands.search({ text: "nope" })).toEqual({
+		expect(
+			await createFindInPagePlugin(adapter).commands.search({
+				text: "nope",
+			}),
+		).toEqual({
 			ok: true,
 			matches: 0,
 			found: false,
@@ -101,7 +107,9 @@ describe("findinpage plugin", () => {
 	});
 
 	test("next and previous ask the adapter and keep the same shape", async () => {
-		const { adapter, calls } = fake({ answer: { matches: 1, found: true } });
+		const { adapter, calls } = fake({
+			answer: { matches: 1, found: true },
+		});
 		const plugin = createFindInPagePlugin(adapter);
 		expect(await plugin.commands.next(undefined)).toEqual({
 			ok: true,
@@ -120,7 +128,11 @@ describe("findinpage plugin", () => {
 		const { adapter } = fake({
 			throws: new Error("the find completion handler did not answer"),
 		});
-		expect(await createFindInPagePlugin(adapter).commands.search({ text: "crust" })).toEqual({
+		expect(
+			await createFindInPagePlugin(adapter).commands.search({
+				text: "crust",
+			}),
+		).toEqual({
 			ok: false,
 			code: "handler-error",
 			message: "the find completion handler did not answer",
@@ -141,10 +153,15 @@ describe("findinpage plugin", () => {
 		const { adapter, seen } = fake();
 		const plugin = createFindInPagePlugin(adapter);
 		await expect(
-			plugin.commands.search({ text: "crust", forward: 7 } as unknown as { text: string }),
+			plugin.commands.search({ text: "crust", forward: 7 } as unknown as {
+				text: string;
+			}),
 		).rejects.toThrow('findinpage.search: "forward" must be a boolean');
 		await expect(
-			plugin.commands.search({ text: "crust", matchCase: "yes" } as unknown as {
+			plugin.commands.search({
+				text: "crust",
+				matchCase: "yes",
+			} as unknown as {
 				text: string;
 			}),
 		).rejects.toThrow('findinpage.search: "matchCase" must be a boolean');

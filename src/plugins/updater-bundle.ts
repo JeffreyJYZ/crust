@@ -54,7 +54,10 @@ export function createLauncher(adapter: UpdaterAdapter, execPath: string) {
 		const refused = await ownBundleFailure(appPath, execPath, "relaunch");
 		if (refused !== undefined) return refused;
 		if (adapter.relaunch === undefined) {
-			return { code: "relaunch-failed", message: "crust: updater.relaunch: no launcher" };
+			return {
+				code: "relaunch-failed",
+				message: "crust: updater.relaunch: no launcher",
+			};
 		}
 		try {
 			await adapter.relaunch(appPath);

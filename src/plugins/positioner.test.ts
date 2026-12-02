@@ -126,7 +126,10 @@ test("a half point of slack rounds up, on either axis", async () => {
 		screen: { x: 0, y: 0, width: 401, height: 101 },
 	});
 
-	expect(await plugin.commands.center({ label: "main" })).toMatchObject({ x: 51, y: 1 });
+	expect(await plugin.commands.center({ label: "main" })).toMatchObject({
+		x: 51,
+		y: 1,
+	});
 	const rounded = {
 		topCenter: { x: 51, y: 1 },
 		leftCenter: { x: 0, y: 1 },

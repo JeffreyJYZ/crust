@@ -27,7 +27,20 @@ export interface DarwinWindowStore {
  * forget it and the label can be created again. The explicit `handle(label)` forces that prune now
  * instead of waiting for the next caller.
  */
-export function createWindowStore(app: () => number): DarwinWindowStore {
+/** A close-time drain for the C tables, injected so `window-store.ts` stays free of the units. */
+export interface WindowStoreDrains {
+	/** Every in-flight capture whose webview is the one closing. */
+	snapshot?: () => boolean;
+	/** Every in-flight search whose webview is the one closing. */
+	find?: () => boolean;
+	/** Every in-flight download whose webview is the one closing. */
+	downloads?: () => boolean;
+}
+
+export function createWindowStore(
+	app: () => number,
+	drains: WindowStoreDrains = {},
+): DarwinWindowStore {
 	const registry = new WindowRegistry(app);
 	return {
 		has: (label) => registry.has(label),
@@ -45,7 +58,39 @@ export function createWindowStore(app: () => number): DarwinWindowStore {
 			// ordered out before that window closes or it is left over an empty desktop.
 			previewWindowClosed(win);
 			S.v0(win, "close");
+			// Prune first, so no reader can see the closed entry, then drop the last reference: the
+			// registry holds the only one (`setReleasedWhenClosed: 0` only keeps the object
+			// addressable while the liveness read needs it), so without this every closed window
+			// stayed alive until process exit (L2).
 			registry.handle(label);
+			releaseClosed(win);
+			// This webview is gone, so a completion queued against it will never be delivered: the
+			// same drain a quit does, reachable from a window close. Without it an entry waits for
+			// the next quit, which is a whole leaked table in a long-running app.
+			drainOnClose(drains);
 		},
 	};
+}
+
+/** One close frees every table: the units are process-wide, so a close is as final as a quit. */
+function releaseClosed(win: number): void {
+	// `setReleasedWhenClosed: 0` keeps the object addressable so the liveness read can see the close;
+	// the registry holds the only reference, so this is the last one. Guarded, because a window the OS
+	// already tore down is not an error.
+	try {
+		S.v0(win, "release");
+	} catch {
+		// A window that closed itself is already gone.
+	}
+}
+
+function drainOnClose(drains: WindowStoreDrains): void {
+	for (const drain of [drains.snapshot, drains.find, drains.downloads]) {
+		if (drain === undefined) continue;
+		try {
+			drain();
+		} catch {
+			// A unit that never loaded has nothing outstanding.
+		}
+	}
 }

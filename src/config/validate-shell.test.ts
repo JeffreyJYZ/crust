@@ -16,7 +16,10 @@ describe("shell config", () => {
 		const config = validateConfig(
 			withShell({ allow: ["echo", "/usr/bin/echo"], cwdRoot: "/tmp" }),
 		);
-		expect(config.shell).toEqual({ allow: ["echo", "/usr/bin/echo"], cwdRoot: "/tmp" });
+		expect(config.shell).toEqual({
+			allow: ["echo", "/usr/bin/echo"],
+			cwdRoot: "/tmp",
+		});
 	});
 
 	test("an empty section is valid and allows nothing", () => {

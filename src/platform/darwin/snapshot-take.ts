@@ -21,7 +21,7 @@ import {
 
 interface Pending {
 	id: number;
-	settle: (ok: boolean) => void;
+	settle: (ok: boolean, answerId: number) => void;
 	fail: (error: Error) => void;
 }
 
@@ -33,6 +33,19 @@ function supersede(): void {
 	const previous = pending;
 	pending = undefined;
 	previous?.fail(new Error("crust: a second capture superseded this one before WebKit answered"));
+}
+
+/**
+ * Settle the outstanding capture because the process is going away. `quit()` stops the pump before the
+ * completion can run, so without this the awaiting promise never settles at all: an `await` chain in a
+ * page would die with the process rather than with an error. The C half's block is drained separately.
+ */
+export function abandonSnapshot(reason: string): boolean {
+	const live = pending;
+	pending = undefined;
+	if (live === undefined) return false;
+	live.fail(new Error(`crust: window.capture abandoned — ${reason}`));
+	return true;
 }
 
 /**
@@ -109,7 +122,7 @@ export function takeSnapshot(
 		};
 		pending = {
 			id,
-			settle: (ok) => {
+			settle: (ok, answerId) => {
 				done();
 				if (!ok) {
 					reject(
@@ -120,7 +133,9 @@ export function takeSnapshot(
 					return;
 				}
 				try {
-					const shot = snapshotFrom(shim.read());
+					// The picture is the one this answer named, never "the newest one": a late
+					// callback for an older capture must not hand its caller the newer bytes.
+					const shot = snapshotFrom(shim.read(answerId));
 					resolve(composited === undefined ? shot : { ...shot, composited });
 				} catch (error) {
 					reject(error instanceof Error ? error : new Error(String(error)));
@@ -139,7 +154,7 @@ export function takeSnapshot(
 				if (answerId !== pending?.id) return;
 				const answer = pending;
 				pending = undefined;
-				answer.settle(ok);
+				answer.settle(ok, answerId);
 			});
 			status = shim.take(view, id);
 		} catch (error) {

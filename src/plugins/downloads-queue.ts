@@ -10,10 +10,17 @@ import type { PluginContext } from "./define.ts";
 import type { DownloadEntry } from "./downloads-types.ts";
 
 /**
- * How many settled rows `list()` keeps. Live rows are never evicted: a caller is waiting on them.
- * A named cap keeps the number and its test in step.
+ * How many settled rows `list()` keeps before a caller has read them. Live rows are never evicted:
+ * a caller is waiting on them. A named cap keeps the number and its test in step.
  */
 export const MAX_FINISHED_DOWNLOADS = 64;
+
+/**
+ * How many *read* settled rows are kept. A caller that holds an id still gets `path` from it, so
+ * these are receipts rather than cache, and the bound exists only so a long-running app cannot keep
+ * every finished row forever. Far larger than the unread cap because the real memory is a path string.
+ */
+export const MAX_HELD_DOWNLOADS = 1024;
 
 export interface DownloadQueue {
 	/** Every row, live and settled, in insertion order. */
@@ -22,8 +29,13 @@ export interface DownloadQueue {
 	bind(id: string, ctx: PluginContext): void;
 	/** Send one event through that download's own emitter; `fallback` for a host-created row. */
 	speak(id: string, event: string, entry: DownloadEntry, fallback?: PluginContext["emit"]): void;
-	/** Drop the oldest settled rows past the cap, never a row that is still downloading. */
-	prune(): void;
+	/**
+	 * Drop the oldest settled rows past the cap, never a row that is still downloading.
+	 * Answers how many rows went, so the caller can tell a page that a receipt it may hold is gone.
+	 */
+	prune(): number;
+	/** Mark every row as read by a caller, so `prune` treats them as receipts rather than cache. */
+	observe(): void;
 }
 
 export function downloadQueue(): DownloadQueue {
@@ -38,20 +50,31 @@ export function downloadQueue(): DownloadQueue {
 			const send = emitters.get(id) ?? fallback;
 			send?.(event, { ...entry });
 		},
+		observe() {
+			for (const entry of entries.values()) entry.observed = true;
+		},
 		prune() {
-			let settled = 0;
-			for (const entry of entries.values()) if (entry.status !== "downloading") settled++;
-			let excess = settled - MAX_FINISHED_DOWNLOADS;
-			if (excess <= 0) return;
-			for (const [id, entry] of entries) {
-				if (excess === 0) break;
-				if (entry.status === "downloading") continue;
-				entries.delete(id);
-				// The row is gone, so its emitter goes with it: keeping the closure keeps a whole
-				// page context (and its window's authority) reachable for the process lifetime.
-				emitters.delete(id);
-				excess--;
-			}
+			// A settled row a caller has read is a receipt: `path` is the only handle to the file, so
+			// eviction would lose the record of what was written. The two populations are capped
+			// apart: an unread row goes at 64, a read one only past the much larger held bound.
+			const settled = [...entries.values()].filter((entry) => entry.status !== "downloading");
+			let evicted = 0;
+			const drop = (rows: DownloadEntry[], excess: number): void => {
+				for (const entry of rows) {
+					if (excess <= 0) return;
+					entries.delete(entry.id);
+					// The row is gone, so its emitter goes with it: keeping the closure keeps a whole
+					// page context (and its window's authority) reachable for the process lifetime.
+					emitters.delete(entry.id);
+					excess--;
+					evicted++;
+				}
+			};
+			const unread = settled.filter((entry) => !entry.observed);
+			const held = settled.filter((entry) => entry.observed);
+			drop(unread, unread.length - MAX_FINISHED_DOWNLOADS);
+			drop(held, held.length - MAX_HELD_DOWNLOADS);
+			return evicted;
 		},
 	};
 }

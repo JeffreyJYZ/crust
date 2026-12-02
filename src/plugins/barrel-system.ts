@@ -6,9 +6,38 @@
  * Re-exports only, so `index.ts` stays a map of the plugin surface rather than the surface itself.
  */
 
+export type { StoredCrash } from "@/runtime-crash-write";
+export { type AutostartAdapter, autostartPlugin, createAutostartPlugin } from "./autostart";
 export {
-	createDialogPlugin,
+	type ClearCrashesResult,
+	type ConfigureCrashArgs,
+	type ConfigureCrashResult,
+	type CrashArmResult,
+	type CrashGuardState,
+	type CrashNative,
+	type CrashReporterOptions,
+	crashReporterPlugin,
+	createCrashReporterPlugin,
+	type InstallResult,
+	type LastCrashResult,
+	type ListCrashesArgs,
+	type ListCrashesResult,
+	type ReportCrashArgs,
+	type ReportCrashResult,
+	type UninstallResult,
+} from "./crash-reporter";
+export {
+	createDeepLink,
+	type DeepLink,
+	type DeepLinkOptions,
+	type DeepLinkPlugin,
+	type DeepLinkTarget,
+	deepLink,
+	parseDeepLink,
+} from "./deep-link";
+export {
 	type CancelPanelResult,
+	createDialogPlugin,
 	type DialogNative,
 	dialogPlugin,
 	type OpenPanelOptions,
@@ -17,25 +46,20 @@ export {
 	type SavePanelResult,
 } from "./dialog";
 export {
-	createNotificationPlugin,
-	type NotificationNative,
-	type NotificationPermission,
-	type NotifyOptions,
-	type NotifyResult,
-	notificationPlugin,
-} from "./notification";
-export {
-	createTrayPlugin,
-	type TrayNative,
-	trayPlugin,
-	type TrayOptions,
-	type TrayResult,
-} from "./tray";
-export { createAutostartPlugin, autostartPlugin, type AutostartAdapter } from "./autostart";
+	createI18nPlugin,
+	type I18nAdapter,
+	type I18nOptions,
+	type I18nPlugin,
+	i18nPlugin,
+	type LocaleResult,
+	type MessageCatalogue,
+	type MessageTable,
+	type TranslateVars,
+	type TranslationResult,
+} from "./i18n";
 export {
 	createKeychainPlugin,
 	KEYCHAIN_COMMANDS,
-	keychainPlugin,
 	type KeychainAdapter,
 	type KeychainDeleteResult,
 	type KeychainFailure,
@@ -44,45 +68,25 @@ export {
 	type KeychainListResult,
 	type KeychainSetArgs,
 	type KeychainSetResult,
+	keychainPlugin,
 } from "./keychain";
-export {
-	createUpdaterPlugin,
-	decodeBase64,
-	ED25519_PUBKEY_BYTES,
-	ED25519_SIGNATURE_BYTES,
-	isEd25519Pubkey,
-	isSignature,
-	nodeUpdaterAdapter,
-	parseManifest,
-	readSignatureArgs,
-	type SignatureArgs,
-	signatureMismatch,
-	type UpdaterAdapter,
-	type UpdaterError,
-	type UpdaterErrorCode,
-	type UpdaterFailure,
-	type UpdaterOptions,
-	updaterPlugin,
-	type UpdateManifest,
-	verifyEd25519,
-} from "./updater";
 export {
 	createLoggingPlugin,
 	isLogLevel,
+	type LoggingAdapter,
+	type LogLevel,
 	loggingPlugin,
 	RING_SIZE,
-	type LogLevel,
-	type LoggingAdapter,
 } from "./logging";
 export {
-	createDeepLink,
-	deepLink,
-	parseDeepLink,
-	type DeepLink,
-	type DeepLinkOptions,
-	type DeepLinkPlugin,
-	type DeepLinkTarget,
-} from "./deep-link";
+	createNotificationPlugin,
+	type NotificationNative,
+	type NotificationPermission,
+	type NotifyOptions,
+	type NotifyResult,
+	notificationPlugin,
+} from "./notification";
+export { createPerfPlugin, type OverlayArgs, type OverlayResult, PERF_REQUIRES } from "./perf";
 export {
 	type AcquireResult,
 	type ActivateArgs,
@@ -96,39 +100,30 @@ export {
 	singleInstancePlugin,
 } from "./single-instance";
 export {
-	createPerfPlugin,
-	type OverlayArgs,
-	type OverlayResult,
-	PERF_REQUIRES,
-} from "./perf";
+	createTrayPlugin,
+	type TrayNative,
+	type TrayOptions,
+	type TrayResult,
+	trayPlugin,
+} from "./tray";
 export {
-	createI18nPlugin,
-	type I18nAdapter,
-	type I18nOptions,
-	type I18nPlugin,
-	i18nPlugin,
-	type LocaleResult,
-	type MessageCatalogue,
-	type MessageTable,
-	type TranslationResult,
-	type TranslateVars,
-} from "./i18n";
-export {
-	createCrashReporterPlugin,
-	crashReporterPlugin,
-	type ClearCrashesResult,
-	type ConfigureCrashArgs,
-	type ConfigureCrashResult,
-	type CrashArmResult,
-	type CrashGuardState,
-	type CrashNative,
-	type CrashReporterOptions,
-	type InstallResult,
-	type LastCrashResult,
-	type ListCrashesArgs,
-	type ListCrashesResult,
-	type ReportCrashArgs,
-	type ReportCrashResult,
-	type UninstallResult,
-} from "./crash-reporter";
-export type { StoredCrash } from "@/runtime-crash-write";
+	createUpdaterPlugin,
+	decodeBase64,
+	ED25519_PUBKEY_BYTES,
+	ED25519_SIGNATURE_BYTES,
+	isEd25519Pubkey,
+	isSignature,
+	nodeUpdaterAdapter,
+	parseManifest,
+	readSignatureArgs,
+	type SignatureArgs,
+	signatureMismatch,
+	type UpdateManifest,
+	type UpdaterAdapter,
+	type UpdaterError,
+	type UpdaterErrorCode,
+	type UpdaterFailure,
+	type UpdaterOptions,
+	updaterPlugin,
+	verifyEd25519,
+} from "./updater";

@@ -4,15 +4,15 @@
  * about commands and the process-group/environment decisions have one home.
  */
 
-import type { PluginContext } from "./define";
 import { childEnv } from "./child-env";
-import { type SpawnArgs, parseSpawn } from "./shell-args";
+import type { PluginContext } from "./define";
+import type { ShellOptions } from "./shell";
+import { parseSpawn, type SpawnArgs } from "./shell-args";
 import { type ShellFailure, shellFailure } from "./shell-failure";
 import { groupAlive, markGrouped, trackGroupedChild } from "./shell-group";
-import type { ShellOptions } from "./shell";
+import { clearKillTimer } from "./shell-kill";
 import type { ShellRules } from "./shell-resolve";
 import { type Live, prune } from "./shell-state";
-import { clearKillTimer } from "./shell-kill";
 import {
 	type Child,
 	createLineRing,
@@ -22,11 +22,29 @@ import {
 	lineSink,
 	OUTPUT_MAX_MS,
 	OUTPUT_QUIET_MS,
+	type ShellLine,
+	type ShellTruncated,
 } from "./shell-stream";
 
 export type SpawnOutcome = { ok: true; id: string } | ShellFailure;
 
 const text = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** The one event a sink gets when a stream outran its emit budget, so a prefix is never silent. */
+function truncatedSink(
+	emit: Emit | undefined,
+	id: string,
+	stream: ShellLine["stream"],
+): ((emitted: number, dropped: number) => void) | undefined {
+	if (emit === undefined) return undefined;
+	return (emitted, dropped): void =>
+		emit("shell-truncated", {
+			id,
+			stream,
+			emitted,
+			dropped,
+		} satisfies ShellTruncated);
+}
 
 export interface SpawnDeps {
 	rules: ShellRules;
@@ -70,16 +88,45 @@ export function spawnShell(
 	// large buffer still arriving keeps `output()` open. EOF on both releases it now.
 	const quiet = createQuiet(OUTPUT_QUIET_MS, options.drainCeilingMs ?? OUTPUT_MAX_MS);
 	void Promise.all([
-		drain(child.stdout, stdout, lineSink(emit, id, "stdout"), quiet),
-		drain(child.stderr, stderr, lineSink(emit, id, "stderr"), quiet),
+		// `emitEvicted`, so a streaming subscriber sees the lines the ring had to drop for rather than
+		// stopping at line 500, and `truncatedSink`, so outrunning the emit budget is announced.
+		drain(
+			child.stdout,
+			stdout,
+			lineSink(emit, id, "stdout"),
+			quiet,
+			true,
+			truncatedSink(emit, id, "stdout"),
+		),
+		drain(
+			child.stderr,
+			stderr,
+			lineSink(emit, id, "stderr"),
+			quiet,
+			true,
+			truncatedSink(emit, id, "stderr"),
+		),
 	]).then(
 		() => quiet.done(),
 		() => quiet.done(),
 	);
-	const record: Live = { id, child, stdout, stderr, quiet, stdinClosed: false };
+	const record: Live = {
+		id,
+		child,
+		stdout,
+		stderr,
+		quiet,
+		stdinClosed: false,
+	};
 	processes.set(id, record);
 	markGrouped(child);
 	trackGroupedChild(child);
+	// Before the exit, a silent pipe is a live process thinking; after it, only a descendant can hold
+	// it. Telling the quiet signal which of the two it is, is what keeps a slow writer's rows.
+	void child.exited.then(
+		() => quiet.exited(),
+		() => quiet.exited(),
+	);
 	// Clearing on the direct child's exit would cancel the SIGKILL escalation while a descendant
 	// still holds the group, so wait for the group instead.
 	const clearWhenGone = (): void => {

@@ -14,11 +14,10 @@ import {
 	readString,
 	type UpdaterFailure,
 } from "./updater-args";
-import { runCheck } from "./updater-check";
-import { nodeUpdaterAdapter } from "./updater-node";
 import { createLauncher, ownBundleFailure } from "./updater-bundle";
+import { runCheck } from "./updater-check";
 import { runDownload } from "./updater-download";
-import { runRelaunch } from "./updater-relaunch-command";
+import { nodeUpdaterAdapter } from "./updater-node";
 import {
 	archiveChangedSinceDownload,
 	changedSinceDownload,
@@ -26,6 +25,8 @@ import {
 	discardTemps,
 	unverifiedArtifact,
 } from "./updater-receipt";
+import { runRelaunch } from "./updater-relaunch-command";
+import { sweepTempDirs } from "./updater-temp";
 import type {
 	BundleArgs,
 	CheckArgs,
@@ -44,6 +45,7 @@ export * from "./updater-args";
 export * from "./updater-manifest";
 export * from "./updater-node";
 export * from "./updater-signature";
+export * from "./updater-temp";
 export * from "./updater-types";
 
 export function createUpdaterPlugin(
@@ -61,6 +63,9 @@ export function createUpdaterPlugin(
 	const receipts = createReceipts(adapter);
 	/** `undefined` once the bundle starts; a refusal, a missing launcher or a throw is the answer. */
 	const start = createLauncher(adapter, execPath);
+	// A killed process never runs the receipt cleanup, so start by clearing what it left. Only this
+	// plugin's own prefixed dirs, only ones already older than a day, so a live download is safe.
+	void sweepTempDirs();
 
 	return definePlugin({
 		name: "updater",
@@ -140,7 +145,13 @@ export function createUpdaterPlugin(
 					if (failure.code === "rollback-failed") {
 						// Nothing moved back: the only copy of the old app is the backup, and a
 						// caller must not read this as "the rename never started".
-						return { ok: false, ...failure, appPath, backup, parkedAt: backup };
+						return {
+							ok: false,
+							...failure,
+							appPath,
+							backup,
+							parkedAt: backup,
+						};
 					}
 					return { ok: false, ...failure };
 				}

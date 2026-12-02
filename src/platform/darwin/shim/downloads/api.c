@@ -10,7 +10,9 @@ const char *dl_text_copy(void) { return dl_text; }
 
 long long dl_last_token_get(void) { return dl_last_token; }
 
-// The destination JavaScript chose, read by the delegate right after the sink returns.
+// The destination JavaScript chose, read by the delegate right after the sink returns. It lands in the
+// storage of the download whose sink call is running, which `dl_decide` selected before the call —
+// a second download's answer can never overwrite this one.
 void dl_answer(const char *bytes, long len) {
 	long i = 0;
 	while (i < len && i < DL_PATH - 1) {
@@ -18,7 +20,7 @@ void dl_answer(const char *bytes, long len) {
 		i++;
 	}
 	dl_destination[i] = 0;
-	dl_destination_len = i;
+	*dl_destination_len = i;
 }
 
 // One runtime class per process, and one delegate instance: -setDelegate: is unretained, so the
@@ -64,6 +66,12 @@ int dl_install(void *sink) {
 }
 
 // A token > 0 for the caller to hold, 0 when any step refused; the request never leaves C.
+// The slot is marked reserved here with a sentinel, before any step that can refuse: `dl_free_slot`
+// only finds an index, so without the mark two concurrent starts would take the same slot. Every
+// early return below clears it again — a reservation left behind shrinks the 32-slot table per
+// failed start until no download can begin at all.
+#define DL_RESERVED (-1LL)
+
 long long dl_start(obj_t web, const char *bytes, long len) {
 	obj_t text, url, request, block;
 	long long token;
@@ -73,20 +81,34 @@ long long dl_start(obj_t web, const char *bytes, long len) {
 	// finish the request, so two completions can never both claim the one remaining slot.
 	slot = dl_free_slot();
 	if (slot < 0) return 0;
+	dl_tokens[slot] = DL_RESERVED;
+	dl_downloads[slot] = 0;
 	text = dl_nsstring(bytes, len);
-	if (!text) return 0;
+	if (!text) {
+		dl_tokens[slot] = 0;
+		return 0;
+	}
 	url = ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(objc_getClass("NSURL"),
 	                                                       sel_registerName("URLWithString:"), text);
 	// NSURL copied the string; balance the +1 from dl_nsstring on every path, including a nil URL.
 	dl_release(text);
-	if (!url) return 0;
+	if (!url) {
+		dl_tokens[slot] = 0;
+		return 0;
+	}
 	request = ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(objc_getClass("NSURLRequest"),
 	                                                          sel_registerName("requestWithURL:"),
 	                                                          url);
-	if (!request) return 0;
+	if (!request) {
+		dl_tokens[slot] = 0;
+		return 0;
+	}
 	token = ++dl_next_token;
 	block = dl_start_block_for(token);
-	if (!block) return 0;
+	if (!block) {
+		dl_tokens[slot] = 0;
+		return 0;
+	}
 	dl_tokens[slot] = token;
 	dl_downloads[slot] = 0;
 	((void (*)(void *, void *, obj_t, void *))objc_msgSend)(
@@ -103,9 +125,16 @@ int dl_cancel(long long token) {
 	dl_tokens[slot] = 0;
 	// A pending start has no download object yet; its completion sees the empty slot and cancels
 	// the object WebKit created, so cancellation still frees the reservation exactly once.
-	if (!download) return 1;
+	if (!download) {
+		// WebKit may drop the completion entirely for an abandoned download, so the stack-block
+		// table entry is returned here instead of waiting for a callback that never comes: one
+		// entry per cancelled pending start, bounded by DL_SLOTS however many are abandoned.
+		dl_start_block_done(token);
+		return 1;
+	}
 	((void (*)(void *, void *, void *))objc_msgSend)(download, sel_registerName("cancel:"),
 	                                                 &dl_cancel_block);
+	dl_start_block_done(token);
 	return 1;
 }
 
@@ -114,6 +143,8 @@ void dl_forget(long long token) {
 	if (slot < 0) return;
 	dl_downloads[slot] = 0;
 	dl_tokens[slot] = 0;
+	// The caller has stopped caring, so the completion is not coming back for this token either.
+	dl_start_block_done(token);
 }
 
 double dl_progress(long long token) {

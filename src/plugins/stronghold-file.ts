@@ -9,14 +9,13 @@
 
 import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-
+import { isStrongholdFile, kdfRefusal, refusedIterations } from "./stronghold-file-format.ts";
 import {
 	failure,
 	reasonOf,
-	type StrongholdFile,
 	type StrongholdFailure,
+	type StrongholdFile,
 } from "./stronghold-types.ts";
-import { isStrongholdFile, kdfRefusal, refusedIterations } from "./stronghold-file-format.ts";
 
 export * from "./stronghold-file-format.ts";
 
@@ -48,7 +47,11 @@ export async function readStore(path: string): Promise<StoreRead> {
 				message: `${path} asks for ${claimed} PBKDF2 rounds, which ${kdfRefusal(claimed)}`,
 			};
 		}
-		return { ok: false, code: "corrupt", message: `${path} is not a stronghold store` };
+		return {
+			ok: false,
+			code: "corrupt",
+			message: `${path} is not a stronghold store`,
+		};
 	}
 	return { ok: true, file: parsed };
 }
@@ -88,7 +91,9 @@ export async function writeStore(path: string, file: StrongholdFile): Promise<vo
 	await mkdir(dirname(path), { recursive: true });
 	const temporary = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
 	try {
-		await writeFile(temporary, `${JSON.stringify(file, null, "\t")}\n`, { mode: 0o600 });
+		await writeFile(temporary, `${JSON.stringify(file, null, "\t")}\n`, {
+			mode: 0o600,
+		});
 		await chmod(temporary, 0o600);
 		await rename(temporary, path);
 	} catch (error) {

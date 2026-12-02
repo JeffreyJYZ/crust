@@ -34,7 +34,7 @@ export interface WindowsBrowserShim {
 	/** One sink for refused windows (kind 0) and navigation decisions (kind 1); URLs read back below. */
 	shim_browser_set_sink(sink: number): void;
 	shim_browser_popups(): number;
-	shim_browser_popup_url(dst: Uint8Array, cap: number): number;
+	shim_browser_popup_url(handle: number, dst: Uint8Array, cap: number): number;
 	/** The target URI of the NavigationStarting event the sink is deciding on. */
-	shim_browser_nav_url(dst: Uint8Array, cap: number): number;
+	shim_browser_nav_url(handle: number, dst: Uint8Array, cap: number): number;
 }

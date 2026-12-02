@@ -67,7 +67,9 @@ describe("fs scope store is not the page's to write", () => {
 		// Nothing landed, so the next launch has no grant to honour.
 		const restarted = createFsPlugin({ allow: [root], root });
 		await expect(
-			call(restarted, "readTextFile", { path: join(outside, "secret.md") }),
+			call(restarted, "readTextFile", {
+				path: join(outside, "secret.md"),
+			}),
 		).rejects.toMatchObject({ code: "outside-scope" });
 	});
 
@@ -131,9 +133,11 @@ describe("fs scope store is not the page's to write", () => {
 		expect(JSON.parse(await readFile(join(root, SCOPE_FILE), "utf8"))).toEqual([data]);
 
 		const plugin = createFsPlugin({ allow: [], root });
-		expect(await call<string>(plugin, "readTextFile", { path: join(data, "kept.md") })).toBe(
-			"kept",
-		);
+		expect(
+			await call<string>(plugin, "readTextFile", {
+				path: join(data, "kept.md"),
+			}),
+		).toBe("kept");
 		expect(
 			await call<{ ok: true; paths: string[]; scoped: boolean }>(plugin, "scopeList"),
 		).toEqual({

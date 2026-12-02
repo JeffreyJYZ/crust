@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createSidecarPlugin } from "./sidecar";
-import { fakeSidecar, type FakeSidecar } from "./sidecar-fake";
+import { type FakeSidecar, fakeSidecar } from "./sidecar-fake";
 import type { SidecarExit } from "./sidecar-types";
 
 let root: string;
@@ -31,7 +31,9 @@ function plugin(extra: { killGraceMs?: number } = {}) {
 	});
 	type Handler = (args: unknown, ctx: unknown) => Promise<unknown>;
 	const table = p.commands as unknown as Record<"spawn" | "write" | "list" | "kill", Handler>;
-	const ctx = { emit: (event: string, data: unknown) => seen.push({ event, data }) };
+	const ctx = {
+		emit: (event: string, data: unknown) => seen.push({ event, data }),
+	};
 	return {
 		spawn: (args: unknown) => table.spawn(args, ctx),
 		write: (args: unknown) => table.write(args, ctx),
@@ -70,7 +72,10 @@ describe("sidecar.list", () => {
 	test("returns every live child with id, name, pid and startedAt", async () => {
 		const p = plugin();
 		const before = Date.now();
-		const spawned = (await p.spawn({ name: "tool" })) as { id: string; pid: number };
+		const spawned = (await p.spawn({ name: "tool" })) as {
+			id: string;
+			pid: number;
+		};
 		const result = await p.list();
 		expect(result).toMatchObject({ ok: true, names: ["tool"] });
 		const children = (result as { children: Array<Record<string, unknown>> }).children;

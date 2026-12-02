@@ -74,7 +74,9 @@ int shim_dialog_save(const char *title, const char *suggested, const char *filte
 }
 
 // How many paths the last pick answered with; 0 after a cancel, and never more than SHIM_DIALOG_MAX.
-int shim_dialog_count(void) { return g_dlg_count; }
+// -1 is the truncation sentinel, mirroring the Linux shim: a multi-select that dropped a member
+// counts survivors, and a survivor count would read as a complete pick. The adapter refuses -1.
+int shim_dialog_count(void) { return g_dlg_truncated ? -1 : g_dlg_count; }
 
 // One path from the last pick, as UTF-8. An index outside the answer is an empty string rather than
 // a read past the array — the adapter checks the count first and treats an empty path as malformed.

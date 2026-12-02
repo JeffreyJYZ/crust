@@ -162,6 +162,145 @@ stays usable. Downgraded to a note under P2-3 rather than a separate bug.
 
 ---
 
+## Continued
+
+Second pass at tree HEAD. Findings P1-1, P1-3, P2-3 and P3-1 were fixed between my first report and
+this one (verified by re-running the same reproductions: `printf abc` → `"abc"`, `kill` after leader exit
+→ `killed:true` + grandchild gone, `childEnv` now carries `LOGNAME`/`SSH_AUTH_SOCK`/`USERPROFILE` and folds
+case). C, D and E remain, with new detail below. Everything here is reproduced, not read.
+
+### C-1 — the 750 ms shell window still truncates a slow writer, and the sidecar kept 100 ms
+
+`src/plugins/shell-quiet.ts:15` (`OUTPUT_QUIET_MS = 750`), `src/plugins/sidecar-process.ts:10`
+(`SIDECAR_DRAIN_QUIET_MS = 100`, unchanged from the audited commit).
+
+The shell window was raised from 100 ms to 750 ms, which fixed the 150/200 ms case but not the class:
+
+| writer gap | shell rows kept |
+| --- | --- |
+| 50 ms | 20 / 20 |
+| 150 ms | 13 / 20 |
+
+Thirteen of twenty means the window is now *below the ceiling* rather than below the gap: the ceiling
+(`OUTPUT_MAX_MS`) still terminates the drain at 2 s, so a writer slower than the ceiling truncates no matter
+how the quiet window is tuned. `150 ms × 20 = 3 s > 2 s`. The sidecar is worse because it never got the
+window change at all — 150 ms flush keeps **1 of 8** rows, and the 1000 ms ceiling keeps **13 of 20** at an
+80 ms flush.
+
+So both plugins still break the same honest case: a batched emitter whose total runtime exceeds the ceiling.
+The ceiling is the deciding number, not the quiet window.
+
+Smallest fix: make the ceiling optional/diagnostic rather than a truncation — on hitting it, emit one named
+event (or a `truncated: true` field on the exit payload) so a consumer can tell an incomplete stream from a
+complete one, and let the caller raise `drainCeilingMs`. Silent truncation is the defect; a bounded stream
+that says so is not.
+
+### C-2 — a shell streaming sink still stops at line 500 while `output()` keeps the newest 500
+
+`src/plugins/shell-stream.ts:90`, the `emitEvicted` flag (default `false`), set `true` only by the sidecar at
+`sidecar-control.ts:138,145`.
+
+The sidecar now passes `emitEvicted: true` and does deliver every line. `shell-spawn.ts:73` does not, so a
+`shell-output` subscriber still receives `r-1 … r-500` and nothing more while the ring has rotated to
+`r-201 … r-700`. Reproduced: 700 lines emitted → 500 events, first `r-1`, last `r-500`.
+
+That is the asymmetry: the fix landed on one of the two call sites. A page tailing a build through
+`shell-output` sees a prefix and a silent stop, exactly the defect P2-2 describes for the sidecar.
+
+Smallest fix: pass `true` at `shell-spawn.ts:73` too, or make it the default and let `output()`'s ring read
+stay unaffected (it already is — `output()` reads the ring, not the sink).
+
+### C-3 — two downloads to the same destination report one path, and the second is not told
+
+`src/plugins/downloads.ts` finish handler (`path = event.text`), with `uniquePath` reservation living in the
+Darwin adapter (`src/platform/darwin/downloads.ts:64`).
+
+`uniquePath` guarantees distinct names *for the delegate's ASK*, but the plugin stores whatever `text` the
+adapter hands back on `finished`. Two downloads whose ASK happened in the same tick, or any adapter that
+answers a fixed path, produce two entries with an identical `path`. Reproduced: both rows read
+`/tmp/same.bin`, `new Set(paths).size !== paths.length`. On the real adapter the reservation should prevent
+this, so the severity is a trust gap — the plugin does not verify the invariant it documents, and a
+non-Darwin adapter can violate it silently.
+
+Smallest fix: reject or rename a duplicate `path` at `finished` time and emit `download:failed` with a named
+code, or assert uniqueness next to the reservation test.
+
+### C-4 — `pty` `MAX_RECORDS = 64` bounds only dead terminals; live handles are unbounded
+
+`src/plugins/pty.ts:44` (`MAX_RECORDS`) and the `prune()` at `:71–76` (`if (terminals.size <= MAX_RECORDS)
+return;` then only rows with `closed || dead`).
+
+`prune()` returns early while `size <= 64` and, past it, deletes only closed/dead rows. A page that opens
+terminals and never closes them is not capped at all. Reproduced with an injected backend and 200 opens: 200
+live terminals in `list()`. On the real backend each is a `Bun.Terminal` plus a subprocess, so this is a
+resource leak a page can drive.
+
+Smallest fix: refuse `open` past a live cap with a named failure (`terminal-limit`), independent of the
+dead-record pruning.
+
+### C-5 — the download cap fix caps *read* receipts at 1024, not never
+
+`src/plugins/downloads-queue.ts:23` (`MAX_HELD_DOWNLOADS = 1024`), `observe()` at `:55`.
+
+The P2-1 fix is good and the realistic case is safe, but a caller that lists (`observe()` marks **every**
+row) and then holds one id past 1024 later finished downloads still loses it: `cancel` answers
+`no download`. Reproduced with 64 (the old repro) and by reading the new bound. The behaviour is now
+documented as a bound rather than a bug, so this is a note, not a new defect — recorded so the cap's shape
+is not mistaken for a never-evict guarantee.
+
+### C-6 — a shell with an unread, unclosed stdin keeps `output()` waiting forever
+
+`src/plugins/shell.ts:79` (`if (finished(record.child)) await record.quiet.wait()`).
+
+`finished()` is `exitCode !== null || signalCode !== null`. A child spawned with `stdin: "pipe"` that blocks
+on read (allowlisted `cat`) never exits, so `output()` never enters the wait — but it also never returns,
+because the call is the wait. Reproduced: `cat` with `stdin: "pipe"`, one `write`, then `settled()` returns
+`TIMEOUT` at 1.5 s and `list()` still reports it live. Correct behaviour, but the caller has no way to bound
+the call: there is no `timeout` argument and no per-call deadline anywhere in the command surface.
+
+Smallest fix: accept `timeoutMs` on `output` and answer the collected ring plus a `timedOut: true` field,
+rather than depending on the page to race it.
+
+### C-7 — every deadline in these plugins and what fires
+
+Survey, all verified by reading the current files:
+
+| deadline | value | enforced | caller's state when it fires |
+| --- | --- | --- | --- |
+| `OUTPUT_QUIET_MS` | 750 ms | post-exit only (`childGone`) | partial line flushed, reader cancelled, ring holds what arrived |
+| `OUTPUT_MAX_MS` | 2000 ms | yes, from first `wait()` | as above, silently truncated (C-1) |
+| `SIDECAR_DRAIN_QUIET_MS` | 100 ms | yes | as above, 1-of-8 in the repro (C-1) |
+| `SIDECAR_DRAIN_CEILING_MS` | 1000 ms | yes | as above |
+| `KILL_GRACE_MS` | 2000 ms | yes, `SIGKILL` after | child record kept until the group is gone |
+| PTY `MAX_RECORDS` | 64 | **only dead rows** | live terminals unbounded (C-4) |
+| shell `output` | — | **none** | can block forever (C-6) |
+| downloads | — | **none** | `start`/`cancel` awaited on native, no bound |
+
+The two “none” rows are the gap: the command surface has no per-call timeout, so a stuck native start or a
+blocked `cat` is the page's problem to race.
+
+### C-8 — sidecar `restart` does not exist, and `spawn` of a live name is not refused
+
+`src/plugins/sidecar-control.ts:41–103`, `sidecar-commands.ts:87`.
+
+There is no `restart` command on `SidecarCommands`, so a page must `kill` then `spawn`. Two `spawn` calls
+for one name succeed and produce `sidecar-1` and `sidecar-2` with no warning or dedupe — reproduced. That is
+defensible (a page may want two), but combined with the missing `restart` an app that kills and immediately
+respawns races the old child's group teardown, and nothing in the API names that. A note, not a defect.
+
+### C-9 — a sidecar binary that never execs is reported as a successful spawn
+
+`src/plugins/sidecar-control.ts:92` returns `{ ok: true, id, name, pid }` immediately after the spawner
+returns. `existsSync` is checked at `:61`, but a file that exists and is not executable (or a bad
+interpreter line) fails in the child, not in `Bun.spawn`.
+
+Reproduced with a fake child that exits immediately: `spawn` answered `ok:true`, then one `sidecar-exit`
+arrived. That ordering is correct for a real daemon, but it means `ok:true` from `spawn` says nothing about
+whether the binary ran, and an app that checks only `ok` will not notice. The exit event is the only signal.
+
+Smallest fix: nothing structural — but the guide should say `sidecar-exit` with a non-zero `code` is the
+only proof the binary ran, since `spawn` cannot distinguish “started” from “exec failed”.
+
 ## Checked and clean
 
 - **Process-group kill cannot reach the app or a recycled pid** on the tested path. `detached: true` gives

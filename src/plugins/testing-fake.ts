@@ -8,9 +8,9 @@
  */
 
 import { PAGE_CONSOLE_SOURCE } from "../bridge/page-console.ts";
-import type { TestingAdapter } from "./testing-types";
 import { FakeDocument } from "./testing-fake-document.ts";
-import { FakeElement, FakeEvent, FakeInput, FakeTextArea } from "./testing-fake-dom.ts";
+import { type FakeElement, FakeEvent, FakeInput, FakeTextArea } from "./testing-fake-dom.ts";
+import type { TestingAdapter } from "./testing-types";
 
 export * from "./testing-fake-document.ts";
 export * from "./testing-fake-dom.ts";

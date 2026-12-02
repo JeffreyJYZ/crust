@@ -134,6 +134,28 @@ describe("buildNsis", () => {
 	});
 });
 
+describe("buildNsis failure paths", () => {
+	test("a failed makensis removes the truncated installer it left", async () => {
+		const root = await fixture();
+		const appPath = join(root, "dist", "app");
+		try {
+			const out = join(appPath, `${ID}-0.1.0-setup.exe`);
+			// The packer writes a partial file and exits non-zero, as a killed or disk-full run does.
+			const exec: Exec = async (command) => {
+				if (command[0] === "which" || command[0] === "where") {
+					return { code: 0, stdout: "/usr/bin/makensis\n", stderr: "" };
+				}
+				await writeFile(out, "MZ partial");
+				return { code: 2, stdout: "", stderr: "aborted" };
+			};
+			await expect(buildNsis({ ...OPTIONS, appPath, exec })).rejects.toThrow("aborted");
+			expect(await stat(out).catch(() => undefined)).toBeUndefined();
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
+	});
+});
+
 describe("buildNsis sidecars", () => {
 	test("installs the sidecars declared in build.sidecars", async () => {
 		const root = await fixture();

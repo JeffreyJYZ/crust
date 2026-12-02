@@ -17,12 +17,15 @@ import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C parts travel inside it as text.
 import blockPart from "./shim/snapshot.c" with { type: "text" };
-import idPart from "./shim/snapshot_ids.c" with { type: "text" };
-import readPart from "./shim/snapshot_read.c" with { type: "text" };
-import primePart from "./shim/snapshot_prime.c" with { type: "text" };
 import flatPart from "./shim/snapshot_flat.c" with { type: "text" };
+import idPart from "./shim/snapshot_ids.c" with { type: "text" };
+import picturesPart from "./shim/snapshot_pictures.c" with { type: "text" };
+import primePart from "./shim/snapshot_prime.c" with { type: "text" };
+import readPart from "./shim/snapshot_read.c" with { type: "text" };
 
-export const snapshotSource = `${blockPart}\n${flatPart}\n${idPart}\n${readPart}\n${primePart}`;
+// `snapshot_pictures.c` sits after `snapshot.c` (whose `shot_encode` it calls) and before
+// `snapshot_ids.c` (whose `shot_finish` it defines) and the reads, which name its slots.
+export const snapshotSource = `${blockPart}\n${flatPart}\n${picturesPart}\n${idPart}\n${readPart}\n${primePart}`;
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;
@@ -77,14 +80,20 @@ export interface SnapshotUnit {
 		crust_shot_prime: (web: number, enabled: number) => number;
 		/** Public `occlusionState` bit 2, so a test can prove the bit was restored. */
 		crust_shot_composited: (web: number) => number;
-		crust_shot_width: () => number;
-		crust_shot_height: () => number;
-		crust_shot_scale: () => number;
+		crust_shot_width: (id: number) => number;
+		crust_shot_height: (id: number) => number;
+		crust_shot_scale: (id: number) => number;
 		/** 1 when the finished bitmap is one flat colour, measured from the bitmap rep. */
-		crust_shot_flat: () => number;
-		crust_shot_length: () => number;
-		crust_shot_read: (dst: number, cap: number) => number;
+		crust_shot_flat: (id: number) => number;
+		crust_shot_length: (id: number) => number;
+		crust_shot_read: (id: number, dst: number, cap: number) => number;
+		/** Releases one generation's picture once read. */
+		crust_shot_forget: (id: number) => void;
 		crust_shot_block_ready: () => number;
+		/** Free every block whose completion can no longer arrive; 1 when the table emptied. */
+		crust_shot_blocks_drain: () => number;
+		/** How many blocks still wait for a completion. */
+		crust_shot_blocks_pending: () => number;
 	};
 }
 
@@ -106,13 +115,16 @@ function compile(): SnapshotUnit {
 			crust_shot_prime_available: { args: [P], returns: I32 },
 			crust_shot_prime: { args: [P, I32], returns: I32 },
 			crust_shot_composited: { args: [P], returns: I32 },
-			crust_shot_width: { args: [], returns: I64 },
-			crust_shot_height: { args: [], returns: I64 },
-			crust_shot_scale: { args: [], returns: F64 },
-			crust_shot_flat: { args: [], returns: I32 },
-			crust_shot_length: { args: [], returns: I64 },
-			crust_shot_read: { args: [P, I64], returns: I64 },
+			crust_shot_width: { args: [I32], returns: I64 },
+			crust_shot_height: { args: [I32], returns: I64 },
+			crust_shot_scale: { args: [I32], returns: F64 },
+			crust_shot_flat: { args: [I32], returns: I32 },
+			crust_shot_length: { args: [I32], returns: I64 },
+			crust_shot_read: { args: [I32, P, I64], returns: I64 },
+			crust_shot_forget: { args: [I32], returns: V },
 			crust_shot_block_ready: { args: [], returns: I32 },
+			crust_shot_blocks_drain: { args: [], returns: I32 },
+			crust_shot_blocks_pending: { args: [], returns: I32 },
 		},
 	}) as unknown as SnapshotUnit;
 }
@@ -127,6 +139,15 @@ export function snapshotUnit(): SnapshotUnit {
 	return (unitOnce ??= compile());
 }
 
+/**
+ * Free every completion block whose callback can no longer arrive, for a quit that stopped the pump.
+ * 1 when the table emptied; 0 when the unit is not loaded, which is also "nothing outstanding".
+ */
+export function drainSnapshotBlocks(): boolean {
+	if (unitOnce === undefined) return true;
+	return Number(unitOnce.symbols.crust_shot_blocks_drain() ?? 1) === 1;
+}
+
 /** Whether the unit compiles and the completion block builds, proved with no window. */
 export function snapshotUnitStatus(): { available: boolean; reason: string } {
 	try {
@@ -134,8 +155,14 @@ export function snapshotUnitStatus(): { available: boolean; reason: string } {
 		const ready = Number(symbols.crust_shot_block_ready() ?? 0) === 1;
 		return ready
 			? { available: true, reason: "compiled" }
-			: { available: false, reason: "the global completion block did not build" };
+			: {
+					available: false,
+					reason: "the global completion block did not build",
+				};
 	} catch (error) {
-		return { available: false, reason: error instanceof Error ? error.message : String(error) };
+		return {
+			available: false,
+			reason: error instanceof Error ? error.message : String(error),
+		};
 	}
 }

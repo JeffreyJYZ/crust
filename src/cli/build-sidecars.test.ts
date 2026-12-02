@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SIDECAR_MANIFEST } from "@/plugins/sidecar";
@@ -67,5 +67,11 @@ describe("crust build wires build.sidecars into the app", () => {
 		const shipped = join(macos, "bin", "tool.sh");
 		expect((await stat(shipped)).isFile()).toBe(true);
 		expect((await stat(shipped)).mode & 0o777).toBe(0o755);
+		// The per-run staging directory is removed once the binary is renamed out of it. A
+		// leftover is disk nobody reclaims and, worse, looks like a build output to a scan.
+		const leftovers = (await readdir(join(dir, "dist"))).filter((name) =>
+			name.startsWith(".crust-app-build-"),
+		);
+		expect(leftovers).toEqual([]);
 	}, 120_000);
 });

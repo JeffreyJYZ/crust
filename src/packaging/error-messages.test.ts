@@ -14,6 +14,9 @@ import { buildAppImage } from "./appimage";
 import { buildApp } from "./build";
 import { pngToIcns } from "./icon";
 
+/** AppImage refuses a payload that cannot exec on Linux, so these fixtures use the ELF magic. */
+const ELF = Buffer.concat([Buffer.from("7f454c46", "hex"), Buffer.alloc(64)]);
+
 let dir: string;
 
 beforeEach(async () => {
@@ -89,7 +92,8 @@ describe("packaging errors name the file, the key and the fix", () => {
 	test("a missing AppImage icon names the path and the config key to fix", async () => {
 		const appPath = join(dir, "dist");
 		await mkdir(appPath);
-		await writeFile(join(appPath, "crust-app"), "binary");
+		// The payload check runs first, so this must be a Linux ELF to reach the icon refusal.
+		await writeFile(join(appPath, "crust-app"), ELF);
 		const icon = join(dir, "missing.png");
 		const message = await failure(() =>
 			buildAppImage({

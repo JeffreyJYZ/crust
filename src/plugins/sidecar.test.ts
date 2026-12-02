@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { type SidecarExit, type SidecarStdout, createSidecarPlugin } from "./sidecar";
-import { fakeSidecar, type FakeSidecar } from "./sidecar-fake";
+import { SHELL_EMIT_LINES } from "./shell-stream";
+import { createSidecarPlugin, type SidecarExit, type SidecarStdout } from "./sidecar";
+import { type FakeSidecar, fakeSidecar } from "./sidecar-fake";
 
 let root: string;
 let fake: FakeSidecar;
@@ -40,7 +40,10 @@ function plugin(names: string[] = ["tool"]) {
 describe("sidecar.spawn refusals", () => {
 	test("an undeclared name is a typed failure naming it", async () => {
 		const result = await plugin().spawn({ name: "sh" });
-		expect(result).toMatchObject({ ok: false, code: "sidecar-not-declared" });
+		expect(result).toMatchObject({
+			ok: false,
+			code: "sidecar-not-declared",
+		});
 		expect((result as { message: string }).message).toContain("sh");
 	});
 
@@ -51,8 +54,13 @@ describe("sidecar.spawn refusals", () => {
 	});
 
 	test("a path that escapes the bundle is refused by name", async () => {
-		const result = await plugin(["../outside"]).spawn({ name: "../outside" });
-		expect(result).toMatchObject({ ok: false, code: "sidecar-path-escape" });
+		const result = await plugin(["../outside"]).spawn({
+			name: "../outside",
+		});
+		expect(result).toMatchObject({
+			ok: false,
+			code: "sidecar-path-escape",
+		});
 	});
 
 	test("a non-string name is invalid-args", async () => {
@@ -65,7 +73,10 @@ describe("sidecar.spawn refusals", () => {
 
 describe("sidecar.spawn streaming", () => {
 	test("spawn returns the pid and streams stdout and stderr as events", async () => {
-		const result = await plugin().spawn({ name: "tool", args: ["--version"] });
+		const result = await plugin().spawn({
+			name: "tool",
+			args: ["--version"],
+		});
 		expect(result).toMatchObject({ ok: true, pid: 4242 });
 		expect(fake.calls[0]?.[0]).toBe(join(root, "tool"));
 		expect(fake.calls[0]).toEqual([join(root, "tool"), "--version"]);
@@ -81,16 +92,25 @@ describe("sidecar.spawn streaming", () => {
 		await fake.exit(0);
 	});
 
-	test("a burst is bounded to the same 500-line ring the shell uses", async () => {
+	test("a burst past the emit budget ends with one named truncation, not a silent stop", async () => {
+		// A sink is an unbounded event stream, so a budget is real and correct. What was wrong is that
+		// reaching it was silent: the page received `n-0`…`n-499` and nothing said the rest existed.
+		// This asserts the budget plus one `sidecar-truncated` naming the lines that did not fit.
 		await plugin().spawn({ name: "tool" });
 		fake.out(`${Array.from({ length: 600 }, (_, n) => `n-${n}`).join("\n")}\n`);
 		await new Promise((done) => setTimeout(done, 0));
-		const lines = seen.filter((s) => s.event === "sidecar-stdout");
-		expect(lines).toHaveLength(500);
-		expect((lines[0]?.data as SidecarStdout).text).toBe("n-0");
-		expect((lines[499]?.data as SidecarStdout).text).toBe("n-499");
-		expect((lines[0]?.data as SidecarStdout).stream).toBe("stdout");
 		await fake.exit(0);
+		await new Promise((done) => setTimeout(done, 20));
+		const lines = seen.filter((s) => s.event === "sidecar-stdout");
+		expect(lines).toHaveLength(SHELL_EMIT_LINES);
+		expect((lines[0]?.data as SidecarStdout).text).toBe("n-0");
+		expect((lines.at(-1)?.data as SidecarStdout).text).toBe(`n-${SHELL_EMIT_LINES - 1}`);
+		expect((lines[0]?.data as SidecarStdout).stream).toBe("stdout");
+		const notice = seen.find((s) => s.event === "sidecar-truncated");
+		expect(notice?.data).toMatchObject({
+			emitted: SHELL_EMIT_LINES,
+			dropped: 600 - SHELL_EMIT_LINES,
+		});
 	});
 
 	test("a process that exits mid-stream still emits sidecar-exit", async () => {

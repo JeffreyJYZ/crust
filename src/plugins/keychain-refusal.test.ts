@@ -14,9 +14,9 @@ import {
 	type KeychainShim,
 } from "@/platform/darwin/keychain.ts";
 import {
-	windowsKeychainAdapter,
 	WINDOWS_KEYCHAIN_STATUS,
 	type WindowsKeychainShim,
+	windowsKeychainAdapter,
 } from "@/platform/windows/keychain.ts";
 
 import { createKeychainPlugin, KEYCHAIN_COMMANDS } from "./keychain.ts";
@@ -41,7 +41,10 @@ describe("an absent native adapter", () => {
 					account: "token",
 					secret: "never-stored",
 				} as never);
-				expect(answer).toMatchObject({ ok: false, code: "not-implemented" });
+				expect(answer).toMatchObject({
+					ok: false,
+					code: "not-implemented",
+				});
 				const requires = (answer as { requires?: string }).requires ?? "";
 				expect(requires.length).toBeGreaterThan(0);
 				for (const call of calls) expect(requires).toContain(call);
@@ -51,14 +54,22 @@ describe("an absent native adapter", () => {
 
 	test("an unrecognised platform refuses by name, never a silent success", async () => {
 		const plugin = createKeychainPlugin(undefined, "plan9");
-		const answer = await plugin.commands.set({ service: "app", account: "a", secret: "x" });
+		const answer = await plugin.commands.set({
+			service: "app",
+			account: "a",
+			secret: "x",
+		});
 		expect(answer).toMatchObject({ ok: false, code: "not-implemented" });
 		expect((answer as { requires?: string }).requires).toContain("OS credential store");
 	});
 
 	test("absence outranks argument validation: no secret is acknowledged", async () => {
 		const plugin = createKeychainPlugin(undefined, "darwin");
-		const answer = await plugin.commands.set({ service: "", account: "", secret: "x" });
+		const answer = await plugin.commands.set({
+			service: "",
+			account: "",
+			secret: "x",
+		});
 		expect(answer).toMatchObject({ ok: false, code: "not-implemented" });
 	});
 });
@@ -74,8 +85,16 @@ describe("a native refusal", () => {
 			get: () => null,
 			delete: () => false,
 		});
-		const answer = await plugin.commands.set({ service: "app", account: "a", secret: "s" });
-		expect(answer).toEqual({ ok: false, code: "handler-error", message: osError });
+		const answer = await plugin.commands.set({
+			service: "app",
+			account: "a",
+			secret: "s",
+		});
+		expect(answer).toEqual({
+			ok: false,
+			code: "handler-error",
+			message: osError,
+		});
 	});
 
 	test("the macOS half names SecItemAdd and its status on a refused write", async () => {
@@ -89,7 +108,11 @@ describe("a native refusal", () => {
 			list: () => 0,
 		};
 		const plugin = createKeychainPlugin(darwinKeychainAdapter(shim), "darwin");
-		const answer = await plugin.commands.set({ service: "app", account: "a", secret: "s" });
+		const answer = await plugin.commands.set({
+			service: "app",
+			account: "a",
+			secret: "s",
+		});
 		expect(answer).toMatchObject({ ok: false, code: "handler-error" });
 		const message = (answer as { message?: string }).message ?? "";
 		expect(message).toContain("SecItemAdd");
@@ -105,7 +128,11 @@ describe("a native refusal", () => {
 			list: () => null,
 		};
 		const plugin = createKeychainPlugin(windowsKeychainAdapter(shim), "win32");
-		const answer = await plugin.commands.set({ service: "app", account: "a", secret: "s" });
+		const answer = await plugin.commands.set({
+			service: "app",
+			account: "a",
+			secret: "s",
+		});
 		expect(answer).toMatchObject({ ok: false, code: "handler-error" });
 		expect((answer as { message?: string }).message).toContain("CredWriteW");
 	});

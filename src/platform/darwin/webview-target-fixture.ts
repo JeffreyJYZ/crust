@@ -82,6 +82,8 @@ export function fakeFind() {
 			return FIND_STATUS.unavailable;
 		},
 		crust_find_block_ready: () => 1,
+		crust_find_blocks_drain: () => 1,
+		crust_find_blocks_pending: () => 0,
 	};
 	return { seen, symbols };
 }
@@ -102,6 +104,9 @@ export function fakeDownloads() {
 			dl_answer: () => {},
 			dl_text_copy: () => "",
 			dl_last_token_get: () => 0,
+			// Nothing outstanding in a fake unit, so a drain leaves the table empty either way.
+			dl_drain_blocks: () => 1,
+			dl_pending: () => 0,
 		},
 	};
 	return { seen, unit };

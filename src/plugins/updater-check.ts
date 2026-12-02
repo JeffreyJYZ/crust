@@ -6,11 +6,11 @@
 
 import {
 	badCheck,
+	type CheckResult,
 	checkFailure,
 	errorOf,
 	isNewer,
 	readString,
-	type CheckResult,
 } from "./updater-args";
 import { parseManifest } from "./updater-manifest";
 import { requiresPublisherKey, samePubkey } from "./updater-signature";

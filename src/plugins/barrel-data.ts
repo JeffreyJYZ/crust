@@ -6,52 +6,14 @@
  */
 
 export {
-	createFsPlugin,
-	fsPlugin,
-	type FsScopeOptions,
-	type ReadTextFileArgs,
-	type WriteTextFileArgs,
-	type WriteTextFileResult,
-} from "./fs";
-export {
-	createStrongholdPlugin,
-	KDF_ITERATIONS,
-	KDF_NAME,
-	SALT_BYTES,
-	STORE_FILE,
-	STORE_VERSION,
-	strongholdPlugin,
-	type CloseResult,
-	type GetResult,
-	type KeysResult,
-	type OpenArgs,
-	type OpenResult,
-	type Sealed,
-	type SetArgs,
-	type SetResult,
-	type StrongholdEntry,
-	type StrongholdErrorCode,
-	type StrongholdFailure,
-	type StrongholdFile,
-	type StrongholdOptions,
-} from "./stronghold";
-export {
-	createShellPlugin,
-	SHELL_OUTPUT_LINES,
-	type ShellCommands,
-	type ShellOptions,
-	type SpawnOutcome,
-} from "./shell";
-export { createStorePlugin, defaultStoreRoot, type StoreAdapter, storePlugin } from "./store";
-export {
 	createDatabasePlugin,
 	DATABASE_SUFFIX,
+	type DatabaseCommands,
+	type DatabasePathOptions,
 	databaseFile,
 	databasePlugin,
 	databaseRoot,
 	ensureDatabaseFile,
-	type DatabaseCommands,
-	type DatabasePathOptions,
 } from "./database";
 export type {
 	CloseResult as DatabaseCloseResult,
@@ -66,11 +28,49 @@ export type {
 	SqlRow,
 } from "./database-types";
 export { createDownloadsPlugin, downloadsPlugin } from "./downloads";
-export {
-	type DownloadEntry,
-	type DownloadList,
-	type DownloadStatus,
-	type DownloadsAdapter,
-	type DownloadsCommands,
-	type DownloadsOptions,
+export type {
+	DownloadEntry,
+	DownloadList,
+	DownloadStatus,
+	DownloadsAdapter,
+	DownloadsCommands,
+	DownloadsOptions,
 } from "./downloads-types";
+export {
+	createFsPlugin,
+	type FsScopeOptions,
+	fsPlugin,
+	type ReadTextFileArgs,
+	type WriteTextFileArgs,
+	type WriteTextFileResult,
+} from "./fs";
+export {
+	createShellPlugin,
+	SHELL_OUTPUT_LINES,
+	type ShellCommands,
+	type ShellOptions,
+	type SpawnOutcome,
+} from "./shell";
+export { createStorePlugin, defaultStoreRoot, type StoreAdapter, storePlugin } from "./store";
+export {
+	type CloseResult,
+	createStrongholdPlugin,
+	type GetResult,
+	KDF_ITERATIONS,
+	KDF_NAME,
+	type KeysResult,
+	type OpenArgs,
+	type OpenResult,
+	SALT_BYTES,
+	type Sealed,
+	type SetArgs,
+	type SetResult,
+	STORE_FILE,
+	STORE_VERSION,
+	type StrongholdEntry,
+	type StrongholdErrorCode,
+	type StrongholdFailure,
+	type StrongholdFile,
+	type StrongholdOptions,
+	strongholdPlugin,
+} from "./stronghold";

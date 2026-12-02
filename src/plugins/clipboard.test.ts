@@ -4,10 +4,10 @@
 
 import { describe, expect, test } from "bun:test";
 import {
-	clipboardPlugin,
 	type ClipboardAdapter,
 	type ClipboardFailure,
 	type ClipboardWriteArgs,
+	clipboardPlugin,
 	createClipboardPlugin,
 } from "@/plugins/clipboard.ts";
 import { isNotImplemented } from "@/plugins/define.ts";
@@ -102,20 +102,28 @@ describe("clipboard write", () => {
 	test("a written string is ok only because the pasteboard said so", async () => {
 		const adapter = fake();
 		const plugin = createClipboardPlugin(adapter);
-		expect(await plugin.commands.write({ text: "hello" })).toEqual({ ok: true, written: true });
+		expect(await plugin.commands.write({ text: "hello" })).toEqual({
+			ok: true,
+			written: true,
+		});
 		expect(adapter.written).toEqual(["hello"]);
 	});
 
 	test("the empty string is a legitimate write", async () => {
 		const adapter = fake();
 		const plugin = createClipboardPlugin(adapter);
-		expect(await plugin.commands.write({ text: "" })).toEqual({ ok: true, written: true });
+		expect(await plugin.commands.write({ text: "" })).toEqual({
+			ok: true,
+			written: true,
+		});
 		expect(adapter.written).toEqual([""]);
 	});
 
 	test("a refusal is write-failed and keeps the verdict", async () => {
 		const adapter = fake({ writeText: () => "refused" });
-		const answer = await createClipboardPlugin(adapter).commands.write({ text: "x" });
+		const answer = await createClipboardPlugin(adapter).commands.write({
+			text: "x",
+		});
 		expect(answer).toEqual({
 			ok: false,
 			code: "write-failed",
@@ -125,7 +133,9 @@ describe("clipboard write", () => {
 
 	test("a missing pasteboard is not-implemented, not a refusal", async () => {
 		const adapter = fake({ writeText: () => "missing" });
-		const answer = await createClipboardPlugin(adapter).commands.write({ text: "x" });
+		const answer = await createClipboardPlugin(adapter).commands.write({
+			text: "x",
+		});
 		expect(isNotImplemented(answer)).toBe(true);
 		if (isNotImplemented(answer)) expect(answer.requires).toBe("NSPasteboard");
 	});

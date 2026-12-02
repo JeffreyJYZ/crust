@@ -9,14 +9,14 @@
  * composited: pixels alone cannot tell that from a page that legitimately draws one colour.
  */
 
-import { notImplemented, type NotImplemented } from "./define";
+import { type NotImplemented, notImplemented } from "./define";
+import { failure, invalidLabel, knownWindow, readLabel } from "./window-args.ts";
 import type {
 	WindowCaptureArgs,
 	WindowCaptureOptions,
 	WindowCaptureResult,
 	WindowSnapshot,
 } from "./window-capture-types.ts";
-import { failure, invalidLabel, knownWindow, readLabel } from "./window-args.ts";
 import type { WindowFailure, WindowNative } from "./window-types.ts";
 
 /** The API a platform needs before it can render a page into a bitmap. */

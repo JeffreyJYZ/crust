@@ -5,14 +5,19 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { adapter, call, CATALOGUE } from "@/plugins/i18n-fixture";
 import { createI18nPlugin } from "@/plugins/i18n";
+import { adapter, CATALOGUE, call } from "@/plugins/i18n-fixture";
 
 const plugin = () => createI18nPlugin({ messages: CATALOGUE, adapter });
 
 describe("i18n.translate", () => {
 	test("fills {name} from vars", () => {
-		expect(call(plugin(), "translate", { key: "greeting", vars: { name: "Ada" } })).toEqual({
+		expect(
+			call(plugin(), "translate", {
+				key: "greeting",
+				vars: { name: "Ada" },
+			}),
+		).toEqual({
 			ok: true,
 			locale: "en",
 			dir: "ltr",
@@ -22,8 +27,14 @@ describe("i18n.translate", () => {
 	});
 
 	test("chooses _one for a count of 1 and _other for the rest", () => {
-		const one = call(plugin(), "translate", { key: "apples", vars: { count: 1 } });
-		const many = call(plugin(), "translate", { key: "apples", vars: { count: 3 } });
+		const one = call(plugin(), "translate", {
+			key: "apples",
+			vars: { count: 1 },
+		});
+		const many = call(plugin(), "translate", {
+			key: "apples",
+			vars: { count: 3 },
+		});
 		expect(one).toMatchObject({ text: "1 apple" });
 		expect(many).toMatchObject({ text: "3 apples" });
 	});
@@ -32,7 +43,10 @@ describe("i18n.translate", () => {
 		const instance = plugin();
 		call(instance, "setLocale", { locale: "fr" });
 		expect(
-			call(instance, "translate", { key: "greeting", vars: { name: "Ada" } }),
+			call(instance, "translate", {
+				key: "greeting",
+				vars: { name: "Ada" },
+			}),
 		).toMatchObject({
 			locale: "fr",
 			text: "Bonjour Ada",
@@ -59,7 +73,11 @@ describe("i18n.translate", () => {
 	});
 
 	test("no catalogue is not-implemented with the exact hint", () => {
-		expect(call(createI18nPlugin({ adapter }), "translate", { key: "greeting" })).toEqual({
+		expect(
+			call(createI18nPlugin({ adapter }), "translate", {
+				key: "greeting",
+			}),
+		).toEqual({
 			ok: false,
 			code: "not-implemented",
 			message: "i18n: no message catalogue is loaded",

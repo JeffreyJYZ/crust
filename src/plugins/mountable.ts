@@ -4,8 +4,8 @@
  * re-exports both, so callers keep their imports.
  */
 
-import { CrustError } from "../bridge/errors";
 import { APP_NAMESPACE } from "../app-types.ts";
+import { CrustError } from "../bridge/errors";
 import { definePlugin, type PluginDefinition } from "./define.ts";
 import { corePlugins, windowPlugin } from "./index.ts";
 

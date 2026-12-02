@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ConfigError, validateConfig, type CrustConfig } from "@/config";
+import { ConfigError, type CrustConfig, validateConfig } from "@/config";
 
 const base = {
 	app: { id: "dev.crust.features", name: "Features", version: "0.0.0" },
@@ -25,7 +25,12 @@ describe("pty, preview and browser sections", () => {
 	});
 
 	test("an empty section is valid, because the section itself is the opt-in", () => {
-		const config = validateConfig({ ...base, pty: {}, preview: {}, browser: {} });
+		const config = validateConfig({
+			...base,
+			pty: {},
+			preview: {},
+			browser: {},
+		});
 		expect(config).toMatchObject({ pty: {}, preview: {}, browser: {} });
 	});
 
@@ -75,7 +80,9 @@ describe("pty, preview and browser sections", () => {
 	test("http origins and a trailing slash are carried through", () => {
 		const config = validateConfig({
 			...base,
-			browser: { origins: ["https://example.com", "http://localhost:4321/"] },
+			browser: {
+				origins: ["https://example.com", "http://localhost:4321/"],
+			},
 		}) as CrustConfig;
 		expect(config.browser?.origins).toEqual(["https://example.com", "http://localhost:4321/"]);
 	});

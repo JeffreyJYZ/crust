@@ -13,6 +13,7 @@ import type { installPageA11y } from "./a11y-page.ts";
 import type { installA11yHelpers } from "./a11y-helpers.ts";
 import type { installHandshake } from "./handshake.ts";
 import type { installReviver } from "./reviver.ts";
+import type { subscribeBatch } from "./subscribe-batch.ts";
 import type { PageA11y } from "./a11y-page-types.ts";
 
 export function installCrust<Schema extends T.CommandSchema = T.CommandSchema>(
@@ -23,6 +24,8 @@ export function installCrust<Schema extends T.CommandSchema = T.CommandSchema>(
 	reviveFactory?: typeof installReviver,
 	handshakeFactory?: typeof installHandshake,
 	helpersFactory?: typeof installA11yHelpers,
+	/** Injected like the rest: `installCrust` is serialised, so it cannot name module scope. */
+	batchFactory?: typeof subscribeBatch,
 ): T.CrustApi<Schema> {
 	const scope = target as unknown as Record<string, any>;
 	// A page that already has a client keeps it: a second install would open a
@@ -107,6 +110,7 @@ export function installCrust<Schema extends T.CommandSchema = T.CommandSchema>(
 			dispatch(event, decode(payload));
 		},
 		reviveFactory!,
+		batchFactory!,
 	);
 
 	// The page's own DOM view, with its description helpers injected beside it. Absent only for a

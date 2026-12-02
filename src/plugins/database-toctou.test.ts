@@ -4,8 +4,8 @@
  * raw name reads the secret, one that opens the canonical name reads the approved decoy.
  */
 
-import { afterEach, describe, expect, mock, test } from "bun:test";
 import { Database } from "bun:sqlite";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

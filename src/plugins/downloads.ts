@@ -7,18 +7,20 @@
  * without polling.
  */
 
-import { rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { CrustError } from "../bridge/errors";
 import {
 	definePlugin,
+	type NotImplemented,
 	notImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define.ts";
-import { downloadQueue } from "./downloads-queue.ts";
+import { removePartialFile } from "./downloads-partial.ts";
+import { downloadQueue, MAX_HELD_DOWNLOADS } from "./downloads-queue.ts";
 import { destination, requireText } from "./downloads-scope.ts";
+import { nativeSink } from "./downloads-sink.ts";
 import type {
 	DownloadEntry,
 	DownloadsAdapter,
@@ -29,13 +31,9 @@ import { defaultStateRoot } from "./window-persist-store.ts";
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
-export { MAX_FINISHED_DOWNLOADS } from "./downloads-queue.ts";
+export { MAX_FINISHED_DOWNLOADS, MAX_HELD_DOWNLOADS } from "./downloads-queue.ts";
 
 /** An adapter that can name the half-written file WebKit was told to use. */
-type PartialAwareAdapter = DownloadsAdapter & {
-	partialPath?: (id: string) => string | undefined;
-};
-
 export function createDownloadsPlugin(
 	adapter?: DownloadsAdapter,
 	options: DownloadsOptions = {},
@@ -54,13 +52,23 @@ export function createDownloadsPlugin(
 	const speak = (id: string, event: string, entry: DownloadEntry): void =>
 		queue.speak(id, event, entry, context?.emit);
 
-	/** Remove a partial file only. A finished file is the product and is never touched. */
-	const removePartial = (id: string): void => {
-		const path = (native as PartialAwareAdapter | undefined)?.partialPath?.(id);
-		if (path) rmSync(path, { force: true });
+	/**
+	 * Prune, and tell the page when rows went. A caller holding an id past the cap would otherwise
+	 * find `cancel` answering `no download`, with nothing having said the receipt was dropped.
+	 */
+	const forgotten = (): void => {
+		const gone = queue.prune();
+		if (gone === 0) return;
+		context?.emit("downloads-forgotten", {
+			evicted: gone,
+			held: MAX_HELD_DOWNLOADS,
+		});
 	};
 
-	const missing = (command: string) =>
+	/** Remove a partial file only. A finished file is the product and is never touched. */
+	const removePartial = (id: string): void => removePartialFile(native, id);
+
+	const missing = (command: string): NotImplemented =>
 		notImplemented(
 			`downloads.${command} needs WKDownloadDelegate, which only WebKit provides. Pass a DownloadsAdapter to createDownloadsPlugin on a platform that has no webkit.`,
 			"WKDownloadDelegate",
@@ -71,25 +79,7 @@ export function createDownloadsPlugin(
 		if (installed || !native) return;
 		// A throw from the native installer must leave the guard open: WebKit's C class builder is
 		// retryable after a partial failure, and a stuck flag would answer commands with no delegate.
-		native.install(directory, (event) => {
-			const entry = entries.get(event.id);
-			// A cancelled or already-finished entry is settled: a late native event must not
-			// resurrect it, and WebKit does report a cancelled download as an error.
-			if (!entry || entry.status !== "downloading") return;
-			if (event.kind === "finished") {
-				entry.status = "finished";
-				entry.progress = 1;
-				entry.path = event.text;
-				speak(event.id, "download:finished", entry);
-				queue.prune();
-				return;
-			}
-			removePartial(event.id);
-			entry.status = "failed";
-			entry.error = event.text;
-			speak(event.id, "download:failed", entry);
-			queue.prune();
-		});
+		native.install(directory, nativeSink({ adapter: native, entries, speak, forgotten }));
 		installed = true;
 	};
 
@@ -99,6 +89,8 @@ export function createDownloadsPlugin(
 			if (!native) return missing("list");
 			context = ctx;
 			install();
+			// Every row in this answer is read, so `prune` must treat them as receipts, not cache.
+			queue.observe();
 			for (const entry of entries.values()) {
 				if (entry.status !== "downloading") continue;
 				const progress = native.progress(entry.id);
@@ -148,6 +140,7 @@ export function createDownloadsPlugin(
 			const entry = entries.get(id);
 			if (!entry)
 				throw new CrustError("bad-request", `downloads.cancel: no download "${id}"`);
+			entry.observed = true;
 			if (entry.status !== "downloading") {
 				throw new CrustError(
 					"bad-request",
@@ -162,7 +155,7 @@ export function createDownloadsPlugin(
 			}
 			entry.status = "cancelled";
 			removePartial(id);
-			queue.prune();
+			forgotten();
 			return { ok: true, id, cancelled: true };
 		},
 		/** The directory new downloads are written to. */

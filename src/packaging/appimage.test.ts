@@ -9,6 +9,8 @@ const NAME = "Example";
 const BINARY = "example";
 /** Enough of a PNG header that nothing here pretends to decode it. */
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+/** The ELF magic, plus padding: the builder refuses a payload that cannot exec on Linux. */
+const ELF = Buffer.concat([Buffer.from("7f454c46", "hex"), Buffer.alloc(64)]);
 
 const OPTIONS = {
 	appPath: "",
@@ -23,7 +25,7 @@ const OPTIONS = {
 async function fixture(): Promise<string> {
 	const root = await mkdtemp(join(tmpdir(), "crust-appimage-"));
 	await mkdir(join(root, "dist"), { recursive: true });
-	await writeFile(join(root, "dist", BINARY), "#!/bin/sh\necho example\n");
+	await writeFile(join(root, "dist", BINARY), ELF);
 	await writeFile(join(root, "icon.png"), PNG);
 	return root;
 }
@@ -71,7 +73,7 @@ describe("buildAppImage", () => {
 			expect((await stat(appRun)).mode & 0o111).not.toBe(0);
 
 			const installed = join(appDir, "usr", "bin", BINARY);
-			expect(await readFile(installed, "utf8")).toContain("echo example");
+			expect(await readFile(installed)).toEqual(ELF);
 			expect((await stat(installed)).mode & 0o111).not.toBe(0);
 
 			const desktop = join(appDir, "usr", "share", "applications", `${ID}.desktop`);
@@ -130,6 +132,54 @@ describe("buildAppImage", () => {
 			expect(
 				await stat(join(root, "dist", `${ID}-0.1.0.AppImage`)).catch(() => undefined),
 			).toBe(undefined);
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
+	});
+
+	test("a failed packer removes the truncated .AppImage it left", async () => {
+		const root = await fixture();
+		try {
+			const out = join(root, "dist", `${ID}-0.1.0.AppImage`);
+			const exec: Exec = async (command) => {
+				if (command[0] === "which") {
+					return { code: 0, stdout: "/usr/bin/appimagetool\n", stderr: "" };
+				}
+				await writeFile(out, "partial image");
+				return { code: 2, stdout: "", stderr: "killed" };
+			};
+			await expect(
+				buildAppImage({
+					...OPTIONS,
+					appPath: join(root, "dist"),
+					iconPath: join(root, "icon.png"),
+					exec,
+				}),
+			).rejects.toThrow("killed");
+			expect(await stat(out).catch(() => undefined)).toBeUndefined();
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
+	});
+
+	test("refuses a payload that is not a Linux ELF before writing any AppDir", async () => {
+		const root = await fixture();
+		try {
+			await writeFile(join(root, "dist", BINARY), "#!/bin/sh\necho example\n");
+			const calls: string[][] = [];
+			await expect(
+				buildAppImage({
+					...OPTIONS,
+					appPath: join(root, "dist"),
+					iconPath: join(root, "icon.png"),
+					exec: fakeExec(calls, true),
+				}),
+			).rejects.toThrow(/is not a Linux ELF executable/);
+			// No packer was asked and no half-built AppDir was left for a later run to pack.
+			expect(calls).toEqual([]);
+			expect(await stat(join(root, "dist", `${ID}.AppDir`)).catch(() => undefined)).toBe(
+				undefined,
+			);
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}

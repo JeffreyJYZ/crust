@@ -9,8 +9,8 @@ import { join } from "node:path";
 
 import type { DownloadResult, UpdaterFailure } from "@/plugins/updater";
 import {
-	digestOf,
 	delivering,
+	digestOf,
 	executableOf,
 	plugin,
 	scratch,
@@ -54,8 +54,12 @@ describe("the tree digest names a file's path, not its basename", () => {
 	test("finding 1: two sibling directories holding one identically named file differ", async () => {
 		const dir = await scratch();
 		try {
-			const first = await tree(join(dir, "First.app"), { "p/q/r.txt": "payload" });
-			const second = await tree(join(dir, "Second.app"), { "p/q2/r.txt": "payload" });
+			const first = await tree(join(dir, "First.app"), {
+				"p/q/r.txt": "payload",
+			});
+			const second = await tree(join(dir, "Second.app"), {
+				"p/q2/r.txt": "payload",
+			});
 			expect(await adapter.sha256(first)).not.toBe(await adapter.sha256(second));
 		} finally {
 			await rm(dir, { recursive: true, force: true });
@@ -97,7 +101,9 @@ describe("the tree digest names a file's path, not its basename", () => {
 				"Contents/marker.txt": "new",
 				"Contents/Resources/a.txt": "payload",
 			});
-			const appPath = await tree(join(dir, "Notes.app"), { "Contents/marker.txt": "old" });
+			const appPath = await tree(join(dir, "Notes.app"), {
+				"Contents/marker.txt": "old",
+			});
 			const commands = plugin(delivering(source), {}, executableOf(appPath));
 			const file = (await commands.download({
 				url: UPDATE_URL,
@@ -105,13 +111,21 @@ describe("the tree digest names a file's path, not its basename", () => {
 			})) as DownloadResult;
 			// The tree stays byte-identical, but the file moves to another directory: the receipt
 			// must catch that, or install renames a bundle nobody verified.
-			await mkdir(join(file.path, "Contents", "Moved"), { recursive: true });
+			await mkdir(join(file.path, "Contents", "Moved"), {
+				recursive: true,
+			});
 			await rename(
 				join(file.path, "Contents", "Resources", "a.txt"),
 				join(file.path, "Contents", "Moved", "a.txt"),
 			);
-			const installed = await commands.install({ path: file.path, appPath });
-			expect(installed).toMatchObject({ ok: false, code: "hash-mismatch" });
+			const installed = await commands.install({
+				path: file.path,
+				appPath,
+			});
+			expect(installed).toMatchObject({
+				ok: false,
+				code: "hash-mismatch",
+			});
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}

@@ -52,7 +52,10 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 			find: (web) =>
 				store.values().find((entry) => port().webPointer(entry.web.handle) === web),
 			labelOf: (surface) => surface.label,
-			urlOf: (kind) => (kind === 0 ? port().popupUrl() : port().navUrl()),
+			urlOf: (kind, surface) =>
+				kind === 0
+					? port().popupUrl(surface.web.handle)
+					: port().navUrl(surface.web.handle),
 			decide: (label) => decisions.get(label),
 			onPopup: (surface, url) => surface.onPopup?.(url),
 			setSink: (pointer) => port().sink(pointer),

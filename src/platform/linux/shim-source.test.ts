@@ -5,7 +5,7 @@ import { SHIM_PART_NAMES, SHIM_PART_PATHS, SHIM_PARTS, shimSource } from "./inde
 
 describe("shim assembly", () => {
 	test("every part is present and non-empty", () => {
-		expect(SHIM_PARTS).toHaveLength(18);
+		expect(SHIM_PARTS).toHaveLength(19);
 		for (const part of SHIM_PARTS) expect(part.trim().length).toBeGreaterThan(0);
 	});
 
@@ -56,6 +56,7 @@ describe("shim assembly", () => {
 			"83_dialog.c",
 			"84_dialog_calls.c",
 			"90_snapshot.c",
+			"91_snapshot_read.c",
 		]);
 	});
 

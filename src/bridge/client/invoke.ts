@@ -7,8 +7,8 @@
 
 import type { DocumentLike, InvokeHalf } from "./invoke-half.ts";
 import type { Revive } from "./reviver.ts";
+import type { subscribeBatch } from "./subscribe-batch.ts";
 import type * as T from "./types";
-
 export type { DocumentLike, InvokeHalf } from "./invoke-half.ts";
 
 /**
@@ -30,6 +30,8 @@ export function installInvoke(
 	onAnswer: (status: number, reason?: string) => void,
 	onEvent: (event: string, payload: unknown) => void,
 	reviveFactory: (scope: Record<string, any>) => Revive,
+	/** Injected like `reviveFactory`: this function is serialised, so it cannot name module scope. */
+	batchFactory: typeof subscribeBatch,
 ): InvokeHalf {
 	const revive = reviveFactory(scope);
 	class InvokeFailure extends Error implements T.CrustInvokeError {
@@ -70,27 +72,17 @@ export function installInvoke(
 		);
 
 	// The content world owns the stream and the token, so this world only names the events it
-	// wants; the frames come back as DOM events and go to the same handler either way. The listener
-	// is installed once, on first ask, because two relays would double every frame.
-	const askWorld = () => {
-		const emit = doc?.dispatchEvent;
-		if (typeof emit !== "function" || typeof scope.CustomEvent !== "function") return;
-		if (!relayed) {
+	// wants, batched per tick (see `subscribe-batch.ts`: one message per startup burst, and only the
+	// names added since the last flush, so the total work is O(n) not O(n²)).
+	const batch = batchFactory(scope, doc, {
+		onAnswer,
+		onEvent,
+		markRelayed: () => {
 			relayed = true;
-			doc?.addEventListener?.("crust:evt", (message: any) => {
-				let frame: any;
-				try {
-					frame = JSON.parse(message?.detail);
-				} catch {
-					return;
-				}
-				if (typeof frame?.event !== "string") return;
-				if (frame.event === "crust:ready") onAnswer(200);
-				onEvent(frame.event, frame.data);
-			});
-		}
-		emit.call(doc, new scope.CustomEvent("crust:sub", { detail: JSON.stringify(asked) }));
-	};
+		},
+		isRelayed: () => relayed,
+	});
+	const askWorld = batch.ask;
 
 	const half = (async (plugin: string, command: string, args?: unknown) => {
 		const binary = args instanceof Uint8Array;
@@ -164,7 +156,7 @@ export function installInvoke(
 		if (asked[event]) return;
 		asked[event] = true;
 		if (hasRealm) {
-			askWorld();
+			askWorld(event);
 			return;
 		}
 		bound(event);
@@ -177,9 +169,10 @@ export function installInvoke(
 	};
 
 	half.connect = () => {
-		// Something must always want the handshake frame, or `ready` never settles.
+		// Something must always want the handshake frame, or `ready` never settles. `attach`
+		// already asked for it when it was new; asking again here would repeat the name.
 		half.attach("crust:ready");
-		if (hasRealm) return askWorld();
+		if (hasRealm) return;
 		const EventSourceImpl = scope.EventSource ?? (globalThis as any).EventSource;
 		if (typeof EventSourceImpl !== "function") return;
 		try {

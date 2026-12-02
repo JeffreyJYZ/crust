@@ -6,7 +6,7 @@
  */
 
 import { CrustError } from "../bridge/errors";
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 
 /** What to look for. `forward` and `matchCase` default to `true` and `false`. */
 export interface FindQuery {

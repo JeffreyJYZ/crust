@@ -125,7 +125,12 @@ export class FakeElement {
 		return this.attributes.some((entry) => entry.name === name);
 	}
 
-	getBoundingClientRect(): { left: number; top: number; width: number; height: number } {
+	getBoundingClientRect(): {
+		left: number;
+		top: number;
+		width: number;
+		height: number;
+	} {
 		return { ...this.rect };
 	}
 
@@ -179,4 +184,3 @@ export class FakeInput extends FakeElement {
 }
 
 export class FakeTextArea extends FakeInput {}
-

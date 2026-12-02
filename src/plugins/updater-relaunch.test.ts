@@ -34,7 +34,10 @@ describe("updater.relaunch", () => {
 			const appPath = await bundle(dir, "Notes.app", "new");
 			const { adapter, started } = launching();
 			const commands = plugin(adapter, {}, executableOf(appPath));
-			expect(await commands.relaunch({ appPath })).toEqual({ ok: true, started: true });
+			expect(await commands.relaunch({ appPath })).toEqual({
+				ok: true,
+				started: true,
+			});
 			expect(started).toEqual([appPath]);
 		} finally {
 			await rm(dir, { recursive: true, force: true });
@@ -69,7 +72,9 @@ describe("updater.relaunch", () => {
 			const appPath = await bundle(dir, "Notes.app", "new");
 			const bare = offlineAdapter({ relaunch: undefined });
 			expect(
-				await plugin(bare, {}, executableOf(appPath)).relaunch({ appPath }),
+				await plugin(bare, {}, executableOf(appPath)).relaunch({
+					appPath,
+				}),
 			).toMatchObject({ ok: false, code: "relaunch-failed" });
 			const broken = offlineAdapter({
 				relaunch: async () => {
@@ -94,7 +99,10 @@ describe("updater.install with relaunch", () => {
 	/** Download the artifact, so `install` has the receipt it refuses to work without. */
 	async function verified(commands: ReturnType<typeof plugin>, source: string): Promise<string> {
 		const sha256 = await digestOf(source);
-		const file = (await commands.download({ url: UPDATE_URL, sha256 })) as DownloadResult;
+		const file = (await commands.download({
+			url: UPDATE_URL,
+			sha256,
+		})) as DownloadResult;
 		return file.path;
 	}
 

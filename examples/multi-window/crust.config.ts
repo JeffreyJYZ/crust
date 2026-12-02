@@ -27,7 +27,22 @@ export default {
 	],
 	security: {
 		capabilities: [
-			{ name: "windows", actions: ["window:*"] },
+			// The narrow form of the cross-window grant: `main` drives the other windows, so it
+			// holds `window:manage` plus the commands it actually calls. `window:*` would cover
+			// the same thing and hide which permission is doing the work.
+			{
+				name: "windows",
+				actions: [
+					"window:manage",
+					"window:create",
+					"window:close",
+					"window:list",
+					"window:getPosition",
+					"window:getSize",
+					"window:setPosition",
+					"window:setSize",
+				],
+			},
 			{ name: "reporting", actions: ["app:report", "app:ready"] },
 			{
 				name: "view",
@@ -40,6 +55,8 @@ export default {
 			inspector: ["view", "ready"],
 			// Declared here, not in `windows`: an entry there opens `scout` at startup and makes
 			// the page's create a duplicate. `view` is a strict subset of `main`'s `windows`.
+			// `view` deliberately omits `window:manage`: this window resizes itself and may not
+			// touch another, so a bug that aimed it at `main` would be refused rather than obeyed.
 			scout: ["view", "ready"],
 		},
 	},

@@ -7,9 +7,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { createTestingPlugin } from "./testing";
-import type { Runner } from "./testing-run";
 import { testPage } from "./testing-fixture";
 import { observeCommands } from "./testing-observe";
+import type { Runner } from "./testing-run";
 
 const asResult = <T>(value: unknown): T => value as T;
 
@@ -34,7 +34,10 @@ describe("testing.waitFor honesty", () => {
 			return asResult<T>({ ok: true, exists: true });
 		};
 		const before = performance.now();
-		const answer = await observeCommands(runner).waitFor({ selector: "#late", timeoutMs: 500 });
+		const answer = await observeCommands(runner).waitFor({
+			selector: "#late",
+			timeoutMs: 500,
+		});
 		const elapsed = performance.now() - before;
 		expect(answer).toMatchObject({ ok: true, found: true });
 		const waited = "waitedMs" in answer ? answer.waitedMs : -1;
@@ -46,8 +49,15 @@ describe("testing.waitFor honesty", () => {
 
 	test("a page failure is a structured failure naming the wait, not the raw page answer", async () => {
 		const runner: Runner = async <T>() =>
-			asResult<T>({ ok: false, code: "handler-error", message: "the page threw" });
-		const answer = await observeCommands(runner).waitFor({ selector: "#go", timeoutMs: 100 });
+			asResult<T>({
+				ok: false,
+				code: "handler-error",
+				message: "the page threw",
+			});
+		const answer = await observeCommands(runner).waitFor({
+			selector: "#go",
+			timeoutMs: 100,
+		});
 		expect(answer).toMatchObject({ ok: false, code: "handler-error" });
 		expect("message" in answer && answer.message).toContain("testing.waitFor");
 		expect("message" in answer && answer.message).toContain("#go");
@@ -59,9 +69,15 @@ describe("testing click proof", () => {
 		const fake = testPage();
 		const seen: string[] = [];
 		fake.button.addEventListener("click", () => seen.push("click"));
-		const answer = await createTestingPlugin(fake.adapter).commands.click({ selector: "#go" });
+		const answer = await createTestingPlugin(fake.adapter).commands.click({
+			selector: "#go",
+		});
 		expect(seen).toEqual(["click"]);
-		expect(answer).toMatchObject({ ok: true, clicked: true, verified: true });
+		expect(answer).toMatchObject({
+			ok: true,
+			clicked: true,
+			verified: true,
+		});
 	});
 
 	test("clickAt claims a click only when the painted element observed the event", async () => {
@@ -70,15 +86,25 @@ describe("testing click proof", () => {
 		fake.button.addEventListener("click", () => seen.push("click"));
 		const answer = await createTestingPlugin(fake.adapter).commands.clickAt({ x: 20, y: 20 });
 		expect(seen).toEqual(["click"]);
-		expect(answer).toMatchObject({ ok: true, clicked: true, verified: true });
+		expect(answer).toMatchObject({
+			ok: true,
+			clicked: true,
+			verified: true,
+		});
 	});
 
 	test("a click that dispatches no event answers clicked:false, verified:false", async () => {
 		const fake = testPage();
 		// A page whose click() is a no-op: nothing observed, so nothing may be claimed.
 		fake.button.click = () => {};
-		const answer = await createTestingPlugin(fake.adapter).commands.click({ selector: "#go" });
-		expect(answer).toMatchObject({ ok: true, clicked: false, verified: false });
+		const answer = await createTestingPlugin(fake.adapter).commands.click({
+			selector: "#go",
+		});
+		expect(answer).toMatchObject({
+			ok: true,
+			clicked: false,
+			verified: false,
+		});
 	});
 });
 

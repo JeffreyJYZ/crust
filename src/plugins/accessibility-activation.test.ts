@@ -7,14 +7,17 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { createAccessibilityPlugin } from "./accessibility.ts";
-import { AX_STATUS, type AccessibilityAdapter } from "./accessibility-types.ts";
+import { type AccessibilityAdapter, AX_STATUS } from "./accessibility-types.ts";
 import {
 	resetActivationPolicy,
 	setActivationRaise,
 	setTestingActivation,
 } from "./activation-policy.ts";
 
-function adapter(count = 4): { adapter: AccessibilityAdapter; reads: () => number } {
+function adapter(count = 4): {
+	adapter: AccessibilityAdapter;
+	reads: () => number;
+} {
 	let reads = 0;
 	return {
 		reads: () => reads,
@@ -39,7 +42,10 @@ describe("testing.activation and accessibility.elementCount", () => {
 		let raised = 0;
 		setActivationRaise(() => raised++);
 		const plugin = createAccessibilityPlugin(native.adapter);
-		expect(await plugin.commands.elementCount()).toEqual({ ok: true, count: 4 });
+		expect(await plugin.commands.elementCount()).toEqual({
+			ok: true,
+			count: 4,
+		});
 		expect(native.reads()).toBe(1);
 		expect(raised).toBe(0);
 	});
@@ -66,8 +72,14 @@ describe("testing.activation and accessibility.elementCount", () => {
 		let raised = 0;
 		setActivationRaise(() => raised++);
 		const plugin = createAccessibilityPlugin(native.adapter);
-		expect(await plugin.commands.elementCount()).toEqual({ ok: true, count: 6 });
-		expect(await plugin.commands.elementCount()).toEqual({ ok: true, count: 6 });
+		expect(await plugin.commands.elementCount()).toEqual({
+			ok: true,
+			count: 6,
+		});
+		expect(await plugin.commands.elementCount()).toEqual({
+			ok: true,
+			count: 6,
+		});
 		expect(raised).toBe(1);
 		expect(native.reads()).toBe(2);
 	});

@@ -126,7 +126,12 @@ export function createFsScope(options: FsScopeOptions = {}): FsScope {
 			const paths = await current();
 			return enabled
 				? { ok: true as const, paths, scoped: true as const }
-				: { ok: true as const, paths, scoped: false as const, reason: UNSCOPED };
+				: {
+						ok: true as const,
+						paths,
+						scoped: false as const,
+						reason: UNSCOPED,
+					};
 		},
 
 		check: async (path: string) => {

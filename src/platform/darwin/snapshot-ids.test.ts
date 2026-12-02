@@ -22,6 +22,8 @@ void crust_probe_shot_fire(long ptr) {
 	block->invoke(block, 0, 0);
 }
 void crust_probe_shot_release(long ptr) { crust_shot_block_release((void *)ptr); }
+int crust_probe_shot_pending(void) { return crust_shot_blocks_pending(); }
+int crust_probe_shot_drain(void) { return crust_shot_blocks_drain(); }
 `;
 
 const I32 = FFIType.i32;
@@ -35,6 +37,8 @@ interface Probe {
 		crust_probe_shot_block: (id: number) => number;
 		crust_probe_shot_fire: (ptr: number) => void;
 		crust_probe_shot_release: (ptr: number) => void;
+		crust_probe_shot_pending: () => number;
+		crust_probe_shot_drain: () => number;
 	};
 }
 
@@ -55,6 +59,8 @@ function probe(): Probe {
 			crust_probe_shot_block: { args: [I32], returns: I64 },
 			crust_probe_shot_fire: { args: [I64], returns: V },
 			crust_probe_shot_release: { args: [I64], returns: V },
+			crust_probe_shot_pending: { args: [], returns: I32 },
+			crust_probe_shot_drain: { args: [], returns: I32 },
 		},
 	}) as unknown as Probe;
 	return unit;
@@ -86,5 +92,39 @@ describe.skipIf(process.platform !== "darwin")("snapshot completion identity", (
 			symbols.crust_probe_shot_fire(block as number);
 			expect(symbols.crust_probe_shot_last()).toBe(6 + index);
 		}
+	});
+
+	test("a capture whose completion never arrives is freed by the teardown drain", () => {
+		const { symbols } = probe();
+		const blocks = [21, 22, 23].map((id) => symbols.crust_probe_shot_block(id));
+		expect(blocks.every((block) => block !== 0)).toBe(true);
+		expect(symbols.crust_probe_shot_pending()).toBeGreaterThanOrEqual(3);
+		expect(symbols.crust_probe_shot_drain()).toBe(1);
+		expect(symbols.crust_probe_shot_pending()).toBe(0);
+		// A drained capture is gone from the table, so a later fire of another block still works.
+		const later = symbols.crust_probe_shot_block(24);
+		expect(later).not.toBe(0);
+		symbols.crust_probe_shot_fire(later);
+		expect(symbols.crust_probe_shot_last()).toBe(24);
+		expect(symbols.crust_probe_shot_drain()).toBe(1);
+	});
+
+	test("S19: a capture block invoked twice reports once and cannot read a reused slot", () => {
+		const { symbols } = probe();
+		symbols.crust_probe_shot_sink();
+		const block = symbols.crust_probe_shot_block(401);
+		symbols.crust_probe_shot_fire(block);
+		expect(symbols.crust_probe_shot_last()).toBe(401);
+		// The contract says once; a second call lands on a retired entry and must be dropped.
+		symbols.crust_probe_shot_fire(block);
+		expect(symbols.crust_probe_shot_last()).toBe(401);
+	});
+
+	test("S19: a fire after the drain is a no-op, not a read of a scavenged slot", () => {
+		const { symbols } = probe();
+		const block = symbols.crust_probe_shot_block(402);
+		expect(symbols.crust_probe_shot_drain()).toBe(1);
+		symbols.crust_probe_shot_fire(block);
+		expect(symbols.crust_probe_shot_last()).not.toBe(402);
 	});
 });

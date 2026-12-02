@@ -4,9 +4,9 @@
  */
 
 import type { NotImplemented } from "./define";
+import { failure, invalidLabel, knownWindow, missingWindow, readLabel } from "./window-args.ts";
 import {
 	type WindowChromeNative,
-	type WindowCursor,
 	type WindowCursorArgs,
 	type WindowCursorResult,
 	type WindowCursorVisibleArgs,
@@ -15,13 +15,16 @@ import {
 	type WindowOpacityResult,
 	type WindowSetDecorationsArgs,
 	type WindowSetOpacityArgs,
-	WINDOW_CURSORS,
 } from "./window-chrome-types.ts";
+import {
+	noOpacity,
+	type Read,
+	readCursor,
+	readOpacity,
+	unknownChromeAdapter,
+} from "./window-chrome-reads.ts";
 import { readFlag } from "./window-state-args.ts";
-import { failure, invalidLabel, knownWindow, missingWindow, readLabel } from "./window-args.ts";
 import type { WindowFailure, WindowNative } from "./window-types.ts";
-
-type Read<Value> = { ok: true; value: Value } | { ok: false; failure: WindowFailure };
 
 /** The shared refusal chain for the two labelled commands. */
 type ChromeAct = <Result>(
@@ -75,7 +78,11 @@ export function windowChromeCommands(adapter?: WindowNative) {
 					const flag = readFlag(args);
 					if (!flag.ok) return flag.failure;
 					native.setDecorations?.(label, flag.value);
-					return { ok: true as const, label, decorations: flag.value };
+					return {
+						ok: true as const,
+						label,
+						decorations: flag.value,
+					};
 				},
 				args,
 			),
@@ -137,63 +144,3 @@ export function windowChromeCommands(adapter?: WindowNative) {
 }
 
 export type WindowChromeCommands = ReturnType<typeof windowChromeCommands>;
-
-/** Refused, not clamped: 1.5 or -0.2 is a page bug a silently clipped window hides. */
-function readOpacity(args: unknown, command = "setOpacity"): Read<number> {
-	const value =
-		typeof args === "object" && args !== null ? (args as { value?: unknown }).value : undefined;
-	if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
-		return {
-			ok: false,
-			failure: {
-				ok: false,
-				code: "invalid-value",
-				message:
-					`crust: window.${command} value must be a number from 0 to 1, got ` +
-					`${JSON.stringify(value)} in ${JSON.stringify(args)}`,
-			},
-		};
-	}
-	return { ok: true, value };
-}
-
-/** A name outside `WINDOW_CURSORS` would leave the pointer untouched, so it is refused. */
-function readCursor(args: unknown): Read<WindowCursor> {
-	const cursor =
-		typeof args === "object" && args !== null
-			? (args as { cursor?: unknown }).cursor
-			: undefined;
-	if (typeof cursor !== "string" || !(WINDOW_CURSORS as readonly string[]).includes(cursor)) {
-		return {
-			ok: false,
-			failure: {
-				ok: false,
-				code: "invalid-value",
-				message:
-					`crust: window.setCursor cursor must be one of ${WINDOW_CURSORS.join(", ")}, got ` +
-					`${JSON.stringify(cursor)} in ${JSON.stringify(args)}`,
-			},
-		};
-	}
-	return { ok: true, value: cursor as WindowCursor };
-}
-
-/** A getter that answered nothing is an adapter bug, not an absent window. */
-function noOpacity(label: string): WindowFailure {
-	return {
-		ok: false,
-		code: "handler-error",
-		message: `crust: window.opacity got no alpha back for ${JSON.stringify(label)}`,
-		label,
-	};
-}
-
-function unknownChromeAdapter(command: string, member: string): WindowFailure {
-	return {
-		ok: false,
-		code: "unknown-adapter",
-		message:
-			`crust: this window adapter does not implement ${member}, which window.${command} needs. ` +
-			"On macOS darwinWindowAdapter(platform) supplies it from window-chrome-adapter.ts.",
-	};
-}

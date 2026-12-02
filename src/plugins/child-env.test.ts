@@ -42,12 +42,47 @@ describe("childEnv", () => {
 
 	test("an overlay wins, but neither it nor passthrough can restore a secret", () => {
 		const env = childEnv(
-			{ PATH: "/overlaid", [BRIDGE_TOKEN_VAR]: "overlay-token", CHILD_MARKER: "kept" },
+			{
+				PATH: "/overlaid",
+				[BRIDGE_TOKEN_VAR]: "overlay-token",
+				CHILD_MARKER: "kept",
+			},
 			[...secrets, "CHILD_MARKER"],
 		);
 		expect(env.PATH).toBe("/overlaid");
 		expect(env.CHILD_MARKER).toBe("kept");
 		for (const key of secrets) expect(env[key]).toBeUndefined();
+	});
+});
+
+describe("childEnv case folding and base identity", () => {
+	test("a secret name is removed whatever case the caller wrote it in", () => {
+		// Windows environment names are case-insensitive, so `crust_bridge_token` reaches the real
+		// bridge token through `process.env`. The filter compared exact case, so the secret passed.
+		for (const secret of secrets) process.env[secret.toLowerCase()] = `${TOKEN}-lower`;
+		try {
+			const lowered = secrets.map((name) => name.toLowerCase());
+			const env = childEnv({}, lowered);
+			for (const secret of [...secrets, ...lowered]) expect(env[secret]).toBeUndefined();
+			const overlay = childEnv({ [lowered[0] ?? ""]: "overlay-lower" });
+			expect(overlay[lowered[0] ?? ""]).toBeUndefined();
+		} finally {
+			for (const secret of secrets) delete process.env[secret.toLowerCase()];
+		}
+	});
+
+	test("the base list carries identity and the agent socket", () => {
+		// LOGNAME, SSH_AUTH_SOCK and USERPROFILE were missing, so an allowlisted git/ssh could not
+		// reach the user's agent and a Windows child started with no profile directory.
+		const keys = ["LOGNAME", "SSH_AUTH_SOCK", "USERPROFILE"];
+		for (const key of keys) process.env[key] = `${TOKEN}-${key}`;
+		try {
+			const env = childEnv({});
+			for (const key of keys) expect(env[key]).toBe(`${TOKEN}-${key}`);
+			expect(env.CRUST_CHILD_ENV_UNLISTED).toBeUndefined();
+		} finally {
+			for (const key of keys) delete process.env[key];
+		}
 	});
 });
 
@@ -66,7 +101,9 @@ describe("shell.spawn environment", () => {
 	}, 10000);
 
 	test("an app-named extra variable reaches a real child", async () => {
-		const h = await shellHarness({ envPassthrough: ["CRUST_CHILD_ENV_EXTRA"] });
+		const h = await shellHarness({
+			envPassthrough: ["CRUST_CHILD_ENV_EXTRA"],
+		});
 		try {
 			const out = await h.settled(await h.id({ program: "printenv" }));
 			expect(out.stdout.split("\n")).toContain("CRUST_CHILD_ENV_EXTRA=runtime-value");

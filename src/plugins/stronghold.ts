@@ -8,8 +8,6 @@
 import { join } from "node:path";
 
 import { definePlugin } from "./define";
-import { badRequest, locked, readKey, type Session } from "./stronghold-helpers.ts";
-import { noteLegacyVault } from "./stronghold-legacy.ts";
 import { withFileLock } from "./store-file.ts";
 import { bindStore, namesOf, openEntry, sealEntry } from "./stronghold-binding.ts";
 import { createStore, entryId, openStore } from "./stronghold-crypto.ts";
@@ -20,16 +18,18 @@ import {
 	STORE_FILE,
 	writeStore,
 } from "./stronghold-file.ts";
+import { badRequest, locked, readKey, type Session } from "./stronghold-helpers.ts";
+import { noteLegacyVault } from "./stronghold-legacy.ts";
 import {
-	failure,
-	reasonOf,
 	type CloseResult,
 	type DeleteResult,
+	failure,
 	type GetResult,
 	type KeyArgs,
 	type KeysResult,
 	type OpenArgs,
 	type OpenResult,
+	reasonOf,
 	type SetArgs,
 	type SetResult,
 	type StrongholdFailure,
@@ -37,9 +37,9 @@ import {
 	type StrongholdOptions,
 } from "./stronghold-types.ts";
 
-export * from "./stronghold-types.ts";
-export * from "./stronghold-file.ts";
 export * from "./stronghold-crypto.ts";
+export * from "./stronghold-file.ts";
+export * from "./stronghold-types.ts";
 
 export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 	const path = join(options.root ?? defaultStoreRoot(options.app ?? "crust"), STORE_FILE);

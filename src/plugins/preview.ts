@@ -117,7 +117,11 @@ export function createPreviewPlugin(
 				// presenting credential — never `ctx.window`, the page's routing hint, which a body
 				// can point at any open window (B5). A host call has no credential and therefore no
 				// owner; the platform then chooses its own default window.
-				const answer = target.show({ ...request, path: approved, window: ctx?.owner });
+				const answer = target.show({
+					...request,
+					path: approved,
+					window: ctx?.owner,
+				});
 				if (!answer.ok) {
 					return isPreviewFailure(answer)
 						? answer

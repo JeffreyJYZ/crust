@@ -4,18 +4,19 @@
  */
 
 import {
-	AcceleratorError,
-	parseAccelerator,
-	type ParsedAccelerator,
-	type ShortcutModifier,
-} from "./shortcut-accelerator";
-import {
 	definePlugin,
-	notImplemented,
 	type NotImplemented,
+	notImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define";
+import {
+	AcceleratorError,
+	type ParsedAccelerator,
+	parseAccelerator,
+	type ShortcutModifier,
+} from "./shortcut-accelerator";
+import { refusal, type ShortcutAdapter } from "./shortcut-adapter.ts";
 
 export {
 	AcceleratorError,
@@ -24,6 +25,8 @@ export {
 	type ShortcutModifier,
 } from "./shortcut-accelerator";
 
+export { type ShortcutAdapter } from "./shortcut-adapter.ts";
+
 export type {
 	ShortcutArgs,
 	ShortcutFailure,
@@ -31,28 +34,13 @@ export type {
 	ShortcutResult,
 	ShortcutSuccess,
 } from "./shortcut-types";
+
 import type {
 	ShortcutArgs,
 	ShortcutFailure,
 	ShortcutFailureCode,
 	ShortcutResult,
 } from "./shortcut-types";
-
-/**
- * The native half. It owns only the OS: the plugin keeps the registry, so an adapter
- * never has to answer `list` or `isRegistered` and a fake stays trivial.
- */
-export interface ShortcutAdapter {
-	register(parsed: ParsedAccelerator): ShortcutResult;
-	unregister(parsed: ParsedAccelerator): boolean;
-	unregisterAll(): number;
-	/** Called with the canonical accelerator when a hot key fires; returns an unsubscribe. */
-	onTrigger(handler: (accelerator: string) => void): () => void;
-}
-
-function refusal(code: ShortcutFailureCode, message: string, part?: string): ShortcutFailure {
-	return part === undefined ? { ok: false, code, message } : { ok: false, code, message, part };
-}
 
 export function createShortcutsPlugin(adapter?: ShortcutAdapter): PluginDefinition<
 	"shortcut",
@@ -94,7 +82,10 @@ export function createShortcutsPlugin(adapter?: ShortcutAdapter): PluginDefiniti
 
 	const plugin = definePlugin({
 		name: "shortcut",
-		native: { requires: "RegisterEventHotKey", available: adapter !== undefined },
+		native: {
+			requires: "RegisterEventHotKey",
+			available: adapter !== undefined,
+		},
 		commands: {
 			register: (args: ShortcutArgs, ctx: PluginContext) => {
 				if (!adapter) return missing("register");

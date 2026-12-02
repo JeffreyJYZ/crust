@@ -16,9 +16,9 @@ import {
 	ENTRY_BINDING,
 	entryAad,
 	entryId,
-	seal,
 	STORE_FILE,
 	type StrongholdFile,
+	seal,
 } from "@/plugins/stronghold";
 import { createStrongholdPlugin } from "@/plugins/stronghold.ts";
 import { fromBase64 } from "@/plugins/stronghold-file.ts";
@@ -79,14 +79,27 @@ describe("entry binding", () => {
 		const root = await scratch();
 		await legacyVault(root);
 		const call = caller(root);
-		expect(await call("open", { password: "pw" })).toEqual({ ok: true, opened: true });
-		expect(await call("get", { key: "alpha" })).toMatchObject({ ok: true, value: "one" });
+		expect(await call("open", { password: "pw" })).toEqual({
+			ok: true,
+			opened: true,
+		});
+		expect(await call("get", { key: "alpha" })).toMatchObject({
+			ok: true,
+			value: "one",
+		});
 		expect((await read(root)).binding).toBe(ENTRY_BINDING);
 		await call("close");
-		expect(await caller(root)("get", { key: "beta" })).toMatchObject({ code: "locked" });
+		expect(await caller(root)("get", { key: "beta" })).toMatchObject({
+			code: "locked",
+		});
 		const reopened = caller(root);
-		expect(await reopened("open", { password: "pw" })).toMatchObject({ ok: true });
-		expect(await reopened("get", { key: "beta" })).toMatchObject({ ok: true, value: "two" });
+		expect(await reopened("open", { password: "pw" })).toMatchObject({
+			ok: true,
+		});
+		expect(await reopened("get", { key: "beta" })).toMatchObject({
+			ok: true,
+			value: "two",
+		});
 	});
 
 	test("swapping two values between entries answers corrupt", async () => {
@@ -104,7 +117,9 @@ describe("entry binding", () => {
 		file.entries[beta]!.value = value;
 		await writeFile(join(root, STORE_FILE), JSON.stringify(file));
 		const reopened = caller(root);
-		expect(await reopened("open", { password: "pw" })).toMatchObject({ ok: true });
+		expect(await reopened("open", { password: "pw" })).toMatchObject({
+			ok: true,
+		});
 		expect(await reopened("get", { key: "alpha" })).toMatchObject({
 			ok: false,
 			code: "corrupt",
@@ -132,6 +147,9 @@ describe("entry binding", () => {
 			ok: false,
 			code: "corrupt",
 		});
-		expect(await reopened("keys")).toMatchObject({ ok: false, code: "corrupt" });
+		expect(await reopened("keys")).toMatchObject({
+			ok: false,
+			code: "corrupt",
+		});
 	});
 });

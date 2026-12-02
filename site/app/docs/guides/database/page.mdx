@@ -72,7 +72,11 @@ therefore a real read boundary for every file this plugin opens.
 `readonly: true` opens the file through SQLite's own read-only mode, not a promise by the plugin to
 refuse writes. A statement that writes on such a handle fails in the engine and answers `sql-error`.
 The file must already exist: a read-only open of a missing database is an error, because the engine
-would have to create it.
+would have to create it. This is a different rule from the `query`/`get` gate above: `readonly` is a
+property of the handle, while `query`/`get` refuse a writing statement on **any** handle, writable or not.
+
+A writable `open` creates the file `0600` and tightens an existing loose file to `0600`; a
+`readonly: true` open does neither, because reading must not change permissions.
 
 ## Failures are values
 

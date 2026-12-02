@@ -36,7 +36,12 @@ export function makeIoCommands(terminals: Map<string, Live>): {
 			} catch (error) {
 				return shut("resize", parsed.id, error);
 			}
-			return { ok: true, id: parsed.id, cols: parsed.cols, rows: parsed.rows };
+			return {
+				ok: true,
+				id: parsed.id,
+				cols: parsed.cols,
+				rows: parsed.rows,
+			};
 		},
 	};
 }

@@ -14,7 +14,9 @@ describe("the page-world tap", () => {
 	test("records a console.log with its level and text, and still calls the original", () => {
 		const fake = fakeAdapter(new FakeDocument());
 		installConsoleHook(fake);
-		const page = fake.window as { __crustConsole?: { level: string; args: string[] }[] };
+		const page = fake.window as {
+			__crustConsole?: { level: string; args: string[] }[];
+		};
 		fake.console.log("hello", 42);
 		expect(fake.console.calls).toEqual([{ level: "log", args: ["hello", 42] }]);
 		expect(page.__crustConsole?.map((entry) => [entry.level, entry.args])).toEqual([
@@ -45,8 +47,11 @@ describe("the page-world tap", () => {
 		expect(() => fake.console.log("before", hostile, "after")).not.toThrow();
 		// The page's own call still reaches its real console, with the original arguments.
 		expect(fake.console.calls).toEqual([{ level: "log", args: ["before", hostile, "after"] }]);
-		const entries = (fake.window as { __crustConsole?: { level: string; args: string[] }[] })
-			.__crustConsole;
+		const entries = (
+			fake.window as {
+				__crustConsole?: { level: string; args: string[] }[];
+			}
+		).__crustConsole;
 		expect(entries?.map((entry) => [entry.level, entry.args])).toEqual([
 			["log", ["before", "[unprintable object]", "after"]],
 		]);

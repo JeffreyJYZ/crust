@@ -132,7 +132,12 @@ export function requiresPubkey(args: unknown): UpdaterFailure {
 	const message =
 		"crust: updater.download requires updater.pubkey in crust.config.ts to verify a signature, " +
 		`and this app pins none, got ${seen(args)}`;
-	return { ok: false, code: "invalid-arguments", message, requires: "updater.pubkey" };
+	return {
+		ok: false,
+		code: "invalid-arguments",
+		message,
+		requires: "updater.pubkey",
+	};
 }
 
 /**
@@ -144,7 +149,12 @@ export function requiresSignature(args: unknown): UpdaterFailure {
 		"crust: updater.download requires a signature because this app pins updater.pubkey; " +
 		"an artifact with only a digest is not verified, got " +
 		seen(args);
-	return { ok: false, code: "invalid-arguments", message, requires: "signature" };
+	return {
+		ok: false,
+		code: "invalid-arguments",
+		message,
+		requires: "signature",
+	};
 }
 
 /** Nothing is installed from an artifact whose bytes are not the ones the manifest signed. */

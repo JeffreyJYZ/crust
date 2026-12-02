@@ -39,7 +39,7 @@ import {
 	type NetworkStatus,
 } from "./network-types.ts";
 
-export { foldsCase, patternMatches, type MatchOptions } from "./network-match.ts";
+export { foldsCase, type MatchOptions, patternMatches } from "./network-match.ts";
 export { readRules } from "./network-rules.ts";
 export {
 	NETWORK_BODY_LIMIT,
@@ -103,7 +103,10 @@ export function createNetworkPlugin(
 		const rule = rules.find((candidate) => patternMatches(candidate.pattern, url, options));
 		const action: NetworkAction = rule?.action ?? "allow";
 		if (action === "block") {
-			return { entry: { url, action, status: "blocked" }, decision: { action } };
+			return {
+				entry: { url, action, status: "blocked" },
+				decision: { action },
+			};
 		}
 		const body = rule?.body ?? "";
 		const type = rule?.type ?? NETWORK_DEFAULT_TYPE;

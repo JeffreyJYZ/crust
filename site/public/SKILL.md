@@ -105,9 +105,9 @@ path that resolves through a symlink to a file outside the project is refused at
 ### `shell`, `sidecar`, `pty`
 
 All three give a spawned child an explicit environment — `PATH HOME TMPDIR TMP TEMP LANG LC_ALL SHELL
-USER SystemRoot` and nothing else. Add names with `envPassthrough` on the same section; the bridge
-token, dev handshake path and crash-guard token are refused by name, so a tool that needs
-`SSH_AUTH_SOCK`, `GIT_*` or a proxy variable must have it listed. `shell` also carries `allow` and
+USER LOGNAME SSH_AUTH_SOCK USERPROFILE SystemRoot` and nothing else. Add names with `envPassthrough`
+on the same section; the bridge token, dev handshake path and crash-guard token are refused by name, so
+a tool that needs `GIT_*`, a proxy variable or `JAVA_HOME` must have it listed. `shell` also carries `allow` and
 `cwdRoot`.
 
 ### `security` — read this one carefully
@@ -119,7 +119,8 @@ security: {
 }
 ```
 
-- **Absent or empty `capabilities` allows every command.** That is the compatibility guarantee.
+- **Absent or empty `capabilities` allows every command.** That is the compatibility guarantee, and
+  the runtime logs one `security.capabilities-open` warning at startup so the open default is visible.
 - **Present and non-empty denies by default.** A label with no `grants` entry holds nothing, and
   each namespace a page calls needs its own `capabilities` entry with the actions it may use plus
   that capability in the label's `grants` — granting one namespace does not grant another.
@@ -228,6 +229,13 @@ frame, a 2xx, or an `ok:true` envelope carrying a typed command failure. A 4xx *
 stale token, bad origin, no route — rejects with a `CrustInvokeError` carrying `code:
 "bridge-refused"` and the HTTP `status`; a command's own 4xx does not. A handler throw (5xx) still
 proves reachability and resolves `ready`; a status-0 transport failure leaves it pending.
+
+**A 429 also rejects `ready`, permanently, and it is not a refusal of this page.** The admission
+limit is at most 32 in-flight invokes per token and 48 bridge-wide; a page whose *first* exchange is
+refused because other windows hold all 48 gets `bridge-refused` with `status: 429`, and the client
+latches that rejection — later `await crust.ready` throws forever and the window receives no events.
+Retry the invoke rather than treating it as a bad token or a dead bridge, and expect no
+`Retry-After`.
 `crust.once(event, timeoutMs?)` rejects with `code: "once-timeout"`
 after `timeoutMs` (default 30s) and drops its waiter; without the timeout an event with no emitter
 stayed pending for the page's whole life.

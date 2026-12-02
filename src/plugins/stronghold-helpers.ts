@@ -1,8 +1,8 @@
 /** Small shared pieces of the stronghold plugin, split so the command surface stays under the line cap. */
 
 import {
-	failure,
 	type DerivedKeys,
+	failure,
 	type KeyArgs,
 	type StrongholdFailure,
 	type StrongholdFile,

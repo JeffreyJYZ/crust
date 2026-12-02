@@ -5,8 +5,6 @@
  */
 
 import { describe, expect, test } from "bun:test";
-
-import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 import { isNotImplemented } from "@/plugins/define.ts";
 import {
 	createNetworkPlugin,
@@ -14,6 +12,7 @@ import {
 	NETWORK_SCHEME,
 	networkPlugin,
 } from "@/plugins/network.ts";
+import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 
 describe("network plugin", () => {
 	test("not-implemented without an adapter, naming WKURLSchemeHandler", async () => {
@@ -51,7 +50,10 @@ describe("network plugin", () => {
 	});
 
 	test("a refused registration is reported, not hidden", async () => {
-		const { adapter } = fakeNetwork({ ok: false, reason: "no configuration" });
+		const { adapter } = fakeNetwork({
+			ok: false,
+			reason: "no configuration",
+		});
 		const plugin = createNetworkPlugin(adapter);
 		const result = ok(await plugin.commands.rules({}, recorder().ctx));
 		expect(result.registered).toBe(false);
@@ -115,7 +117,14 @@ describe("network plugin", () => {
 		const plugin = createNetworkPlugin(adapter, { caseInsensitive: true });
 		ok(
 			await plugin.commands.setRules(
-				{ rules: [{ pattern: "crust-net://app/etc/hosts", action: "block" }] },
+				{
+					rules: [
+						{
+							pattern: "crust-net://app/etc/hosts",
+							action: "block",
+						},
+					],
+				},
 				recorder().ctx,
 			),
 		);

@@ -15,8 +15,8 @@
  */
 import type { BrowserConfig } from "@/config";
 import { readBounds, readText } from "./browser-args";
-import { originPolicy } from "./browser-origin";
 import { absent, guarded } from "./browser-failures";
+import { originPolicy } from "./browser-origin";
 import { surfaceOwnership } from "./browser-ownership";
 import { popupReporter } from "./browser-popup";
 import type {

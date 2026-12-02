@@ -19,7 +19,11 @@ import {
 
 type Plugin = ReturnType<typeof createDatabasePlugin>;
 
-async function writable(): Promise<{ plugin: Plugin; handle: string; root: string }> {
+async function writable(): Promise<{
+	plugin: Plugin;
+	handle: string;
+	root: string;
+}> {
 	const root = await mkdtemp(join(tmpdir(), "crust-db-readonly-"));
 	const plugin = createDatabasePlugin({ root });
 	const open = (await plugin.commands.open({ name: "notes" })) as OpenResult | SqlFailure;

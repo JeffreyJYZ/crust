@@ -7,17 +7,16 @@
  */
 
 import { describe, expect, test } from "bun:test";
-
+import { onlineFromFlags, REACHABILITY_FLAGS } from "@/platform/darwin/network-status.ts";
 import { isNotImplemented } from "@/plugins/define.ts";
-import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 import { createNetworkPlugin } from "@/plugins/network.ts";
+import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 import {
 	NETWORK_CHANGE_EVENT,
-	platformRequires,
 	type NetworkStatus,
 	type NetworkStatusAdapter,
+	platformRequires,
 } from "@/plugins/network-status.ts";
-import { onlineFromFlags, REACHABILITY_FLAGS } from "@/platform/darwin/network-status.ts";
 
 interface FakeStatus {
 	adapter: NetworkStatusAdapter;
@@ -72,7 +71,10 @@ describe("network status", () => {
 		});
 		status.report({ online: false, interfaceKinds: [] });
 		expect(events).toEqual([
-			{ event: "network:change", data: { online: false, interfaceKinds: [] } },
+			{
+				event: "network:change",
+				data: { online: false, interfaceKinds: [] },
+			},
 		]);
 	});
 
@@ -108,8 +110,8 @@ describe("network status", () => {
 
 	test("a refusal names the call the platform is missing, not a generic gap", () => {
 		expect(platformRequires("linux")).toBe(
-		"GNetworkMonitor in GIO (libgio-2.0.so.0, loaded through libgtk-3)",
-	);
+			"GNetworkMonitor in GIO (libgio-2.0.so.0, loaded through libgtk-3)",
+		);
 		expect(platformRequires("win32")).toBe("INetworkListManager in NetworkListManager");
 		expect(platformRequires("freebsd")).toBe("an OS network status API");
 	});

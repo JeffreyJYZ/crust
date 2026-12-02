@@ -100,7 +100,12 @@ export function readRules(value: unknown): NetworkRule[] {
 	let bytes = 0;
 	return value.map((rule, index) => {
 		const entry = rule as
-			| { pattern?: unknown; action?: unknown; body?: unknown; type?: unknown }
+			| {
+					pattern?: unknown;
+					action?: unknown;
+					body?: unknown;
+					type?: unknown;
+			  }
 			| null
 			| undefined;
 		const pattern = entry?.pattern;

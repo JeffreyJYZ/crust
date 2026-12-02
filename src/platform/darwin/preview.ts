@@ -11,6 +11,7 @@
  */
 import { existsSync } from "node:fs";
 import { isAbsolute } from "node:path";
+import { markPreviewShown } from "./preview-lifetime.ts";
 import {
 	darwinPreviewNative,
 	message,
@@ -20,8 +21,15 @@ import {
 	previewUnitStatus,
 } from "./preview-unit.ts";
 
-export { darwinPreviewNative, PREVIEW_STATUS, type PreviewNative, previewUnit, previewUnitStatus };
+export {
+	markPreviewShown,
+	previewIsShown,
+	previewOwnerCheck,
+	previewQuit,
+	previewWindowClosed,
+} from "./preview-lifetime.ts";
 export { previewSource } from "./preview-unit.ts";
+export { darwinPreviewNative, PREVIEW_STATUS, type PreviewNative, previewUnit, previewUnitStatus };
 
 /** One answer, always a plain object: a refusal is data, never a thrown error. */
 export interface PreviewOutcome {
@@ -52,9 +60,6 @@ export interface DarwinPreviewAdapter {
 	/** The panel's own window number, for a proof or a capture; 0 while no panel was ever made. */
 	windowNumber(): number;
 }
-
-/** Whether any panel has been shown in this process — the pump's poll must cost nothing otherwise. */
-let previewShown = false;
 
 /**
  * The window a panel floats over. The platform registers this resolver at construction: only it
@@ -105,7 +110,11 @@ export function darwinPreviewAdapter(
 			}
 			return { ok: status === PREVIEW_STATUS.ok, status, reason };
 		} catch (error) {
-			return { ok: false, status: PREVIEW_STATUS.refused, reason: message(error) };
+			return {
+				ok: false,
+				status: PREVIEW_STATUS.refused,
+				reason: message(error),
+			};
 		}
 	};
 
@@ -114,7 +123,10 @@ export function darwinPreviewAdapter(
 		available() {
 			try {
 				if (native.available() === 1)
-					return { available: true, reason: "QLPreviewPanel is reachable" };
+					return {
+						available: true,
+						reason: "QLPreviewPanel is reachable",
+					};
 				return { available: false, reason: native.reason() };
 			} catch (error) {
 				return { available: false, reason: message(error) };
@@ -128,7 +140,11 @@ export function darwinPreviewAdapter(
 			try {
 				stored = native.setPaths(options.path);
 			} catch (error) {
-				return { ok: false, status: PREVIEW_STATUS.refused, reason: message(error) };
+				return {
+					ok: false,
+					status: PREVIEW_STATUS.refused,
+					reason: message(error),
+				};
 			}
 			if (stored !== 1) {
 				return {
@@ -141,7 +157,7 @@ export function darwinPreviewAdapter(
 			const outcome = attempt(() =>
 				native.show(options.window ?? 0, options.width ?? 0, options.height ?? 0),
 			);
-			if (outcome.ok) previewShown = true;
+			if (outcome.ok) markPreviewShown();
 			return outcome;
 		},
 
@@ -163,36 +179,4 @@ export function darwinPreviewAdapter(
 			}
 		},
 	};
-}
-
-/**
- * Order the panel out when the window it floats over is closing. Called from the window store's
- * `destroy`, because a panel left behind sits over an empty desktop with no way back. The owner
- * check keeps a second window's close from closing the first window's preview.
- */
-export function previewWindowClosed(
-	window: number,
-	native: PreviewNative = darwinPreviewNative(),
-): void {
-	if (!previewShown || window === 0) return;
-	try {
-		if (native.owner() !== window) return;
-		native.hide();
-	} catch {
-		// A window that closed anyway has nothing left to hide.
-	}
-}
-
-/**
- * The pump's poll: hides the panel when the window it floats over is gone. A window closed with its
- * own red button never reaches `Platform.destroy`, so this is the only teardown that path gets.
- * Free when no panel was ever shown, which is every app that does not use `crust:preview`.
- */
-export function previewOwnerCheck(native: PreviewNative = darwinPreviewNative()): void {
-	if (!previewShown) return;
-	try {
-		native.ownerLive();
-	} catch {
-		// The panel is AppKit's; a refused read is not the app's failure.
-	}
 }

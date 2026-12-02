@@ -46,7 +46,7 @@ window.crust.listen("sidecar-exit", (e) => {
 | `sidecar-stdout`  | `{ id, name, text, stream }` — `stream` is `"stdout"` or `"stderr"` |
 | `sidecar-exit`    | `{ id, name, code, signal }`                        |
 
-`stdout` and `stderr` both arrive as `sidecar-stdout`; `stream` says which, so a page never has to guess from the text. The event name and `text` are unchanged. Output arrives as whole lines through the same 500-line ring `shell` uses, not as raw chunks, and a line longer than 8192 characters is split. An exit fires even if the process ends while a stream is still draining, and a signal-killed process reports `code: null` with a non-null `signal`; the readers stop 100 ms after the last write or 1000 ms after exit, so output after the process ends is bounded rather than endless.
+`stdout` and `stderr` both arrive as `sidecar-stdout`; `stream` says which, so a page never has to guess from the text. The event name and `text` are unchanged. Output arrives as whole lines through the same 500-line ring `shell` uses, not as raw chunks, and a line longer than 8192 characters is split. An exit fires even if the process ends while a stream is still draining, and a signal-killed process reports `code: null` with a non-null `signal`; the readers stop after 750 ms of quiet, so a descendant that keeps writing does not keep emitting forever.
 
 Both events are **window-scoped**: they reach only the window whose credential spawned the process, so a second window mirroring progress sees nothing. With one window nothing changes.
 

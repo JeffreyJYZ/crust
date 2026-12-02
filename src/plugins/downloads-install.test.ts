@@ -1,10 +1,9 @@
 /** A native install that throws must not leave `installed` set with no delegate behind it. */
 
 import { describe, expect, test } from "bun:test";
-
-import { type DownloadsAdapter } from "./downloads-types.ts";
-import { DOWNLOADS_ROOT, fakeDownloads, recorder } from "./downloads-fake.ts";
 import { createDownloadsPlugin } from "./downloads.ts";
+import { DOWNLOADS_ROOT, fakeDownloads, recorder } from "./downloads-fake.ts";
+import type { DownloadsAdapter } from "./downloads-types.ts";
 
 describe("downloads delegate installation", () => {
 	test("a thrown native install is retried on the next command", async () => {

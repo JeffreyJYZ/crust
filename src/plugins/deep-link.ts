@@ -11,8 +11,8 @@
 import { validateScheme } from "../packaging/deep-link.ts";
 import {
 	definePlugin,
-	notImplemented,
 	type NotImplemented,
+	notImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define.ts";

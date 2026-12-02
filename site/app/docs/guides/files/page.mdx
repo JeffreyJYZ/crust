@@ -57,6 +57,17 @@ await window.crust.invoke("fs", "rename", { from: "a.md", to: "b.md" });
 
 The returned path is absolute and describes the destination.
 
+## Symlinks
+
+`remove` and `rename` act on the **entry**, not on what it links to. Removing a symlink deletes the
+link and leaves its target alone, even with `recursive: true`; renaming one moves the link and its
+target stays put. A `rename` destination that is a symlink is **replaced** by the source entry rather
+than written through.
+
+A link is in scope only when both the resolved target and the entry's own parent are inside
+`fs.scope`. An in-scope link to an outside target is refused with `outside-scope` rather than used as
+a handle on that target, and a dangling link still deletes as an entry.
+
 ## Scope
 
 `fs` touches every file this user can reach unless the config sets a boundary:

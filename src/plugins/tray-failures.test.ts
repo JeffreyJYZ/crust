@@ -5,8 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { isNotImplemented } from "./define";
 import { PluginRegistry } from "./registry";
+import { createTrayPlugin, TrayAdapterError, type TrayMenuItem, type TrayNative } from "./tray.ts";
 import { fakeAdapter } from "./tray-fake.ts";
-import { createTrayPlugin, type TrayMenuItem, TrayAdapterError, type TrayNative } from "./tray.ts";
 
 describe("typed failures", () => {
 	test("a missing or non-string title is its own typed failure", () => {
@@ -16,7 +16,11 @@ describe("typed failures", () => {
 			ok: false,
 			code: "invalid-text",
 		});
-		expect(plugin.commands.setTitle({ text: 7 } as unknown as { text: string })).toMatchObject({
+		expect(
+			plugin.commands.setTitle({ text: 7 } as unknown as {
+				text: string;
+			}),
+		).toMatchObject({
 			ok: false,
 			code: "invalid-text",
 		});
@@ -30,7 +34,9 @@ describe("typed failures", () => {
 			code: "invalid-menu",
 		});
 		expect(
-			plugin.commands.setMenu({ items: "nope" } as unknown as { items: [] }),
+			plugin.commands.setMenu({ items: "nope" } as unknown as {
+				items: [];
+			}),
 		).toMatchObject({ ok: false, code: "invalid-menu" });
 		expect(plugin.commands.setMenu({ items: [{ label: "" }] })).toMatchObject({
 			ok: false,
@@ -73,9 +79,17 @@ describe("typed failures", () => {
 	});
 
 	test("a partial adapter is an unknown-adapter failure, not a TypeError", () => {
-		const plugin = createTrayPlugin({ setTitle: () => {} } as unknown as TrayNative);
-		expect(plugin.commands.show()).toMatchObject({ ok: false, code: "unknown-adapter" });
-		expect(plugin.commands.hide()).toMatchObject({ ok: false, code: "unknown-adapter" });
+		const plugin = createTrayPlugin({
+			setTitle: () => {},
+		} as unknown as TrayNative);
+		expect(plugin.commands.show()).toMatchObject({
+			ok: false,
+			code: "unknown-adapter",
+		});
+		expect(plugin.commands.hide()).toMatchObject({
+			ok: false,
+			code: "unknown-adapter",
+		});
 		expect(plugin.commands.setMenu({ items: [] })).toMatchObject({
 			ok: false,
 			code: "unknown-adapter",
@@ -103,7 +117,10 @@ describe("no adapter", () => {
 	test("the registry turns that into a not-implemented CrustError", async () => {
 		const registry = new PluginRegistry().register(createTrayPlugin());
 		await expect(registry.invoke("tray", "show", {}, { emit: () => {} })).rejects.toMatchObject(
-			{ code: "not-implemented", requires: "NSStatusBar" },
+			{
+				code: "not-implemented",
+				requires: "NSStatusBar",
+			},
 		);
 	});
 });
@@ -118,7 +135,10 @@ describe("through the registry", () => {
 			ok: true,
 			text: "From page",
 		});
-		expect(await registry.invoke("tray", "show", {}, ctx)).toEqual({ ok: true, active: true });
+		expect(await registry.invoke("tray", "show", {}, ctx)).toEqual({
+			ok: true,
+			active: true,
+		});
 
 		// A dead command on a bad argument resolves a value; only a missing
 		// plugin, command or adapter is a rejection.

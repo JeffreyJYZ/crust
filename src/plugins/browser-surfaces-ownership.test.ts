@@ -23,7 +23,10 @@ describe("browser surface ownership", () => {
 		const store = new SurfaceStore<number>();
 		store.set({ label: "docs", web: 7, owner: "main", ownerInstance: 1 });
 		instance.value = 2;
-		expect(store.mine("docs", p)).toMatchObject({ ok: false, code: "not-found" });
+		expect(store.mine("docs", p)).toMatchObject({
+			ok: false,
+			code: "not-found",
+		});
 		expect(p.released).toEqual(["released"]);
 		expect(store.has("docs")).toBe(false);
 	});

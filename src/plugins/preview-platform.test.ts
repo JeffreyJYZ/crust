@@ -36,6 +36,8 @@ describe("preview refusals", () => {
 		expect((shown as { message: string }).message).toContain(
 			"Linux has no embedded system preview",
 		);
-		expect(await plugin.commands.hide()).toMatchObject({ code: "not-implemented" });
+		expect(await plugin.commands.hide()).toMatchObject({
+			code: "not-implemented",
+		});
 	});
 });

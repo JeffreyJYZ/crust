@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { keychainPlugin, KEYCHAIN_COMMANDS } from "@/plugins/keychain.ts";
+import { KEYCHAIN_COMMANDS, keychainPlugin } from "@/plugins/keychain.ts";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const read = (path: string): string => readFileSync(join(ROOT, path), "utf8");

@@ -30,7 +30,9 @@ describe("updater.install", () => {
 			});
 			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("new");
 			expect(await readFile(join(`${appPath}.old`, MARKER), "utf8")).toBe("old");
-			await expect(stat(file.path)).rejects.toMatchObject({ code: "ENOENT" });
+			await expect(stat(file.path)).rejects.toMatchObject({
+				code: "ENOENT",
+			});
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}
@@ -45,7 +47,11 @@ describe("updater.install", () => {
 				path: evil,
 				appPath,
 			})) as UpdaterFailure;
-			expect(result).toMatchObject({ ok: false, code: "unverified-artifact", path: evil });
+			expect(result).toMatchObject({
+				ok: false,
+				code: "unverified-artifact",
+				path: evil,
+			});
 			expect(result.message).toContain("no updater.download verified it in this run");
 			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("old");
 			await expect(stat(evil)).resolves.toBeDefined();
@@ -64,7 +70,10 @@ describe("updater.install", () => {
 				path: file.path,
 				appPath,
 			})) as UpdaterFailure;
-			expect(elsewhere).toMatchObject({ ok: false, code: "unverified-artifact" });
+			expect(elsewhere).toMatchObject({
+				ok: false,
+				code: "unverified-artifact",
+			});
 			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("old");
 		} finally {
 			await rm(dir, { recursive: true, force: true });
@@ -78,8 +87,15 @@ describe("updater.install", () => {
 			const source = await bundle(dir, "Notes-new.app", "new");
 			const { commands, file } = await verifiedDownload(source, executableOf(appPath));
 			await writeFile(join(file.path, MARKER), "swapped", "utf8");
-			const result = (await commands.install({ path: file.path, appPath })) as UpdaterFailure;
-			expect(result).toMatchObject({ ok: false, code: "hash-mismatch", path: file.path });
+			const result = (await commands.install({
+				path: file.path,
+				appPath,
+			})) as UpdaterFailure;
+			expect(result).toMatchObject({
+				ok: false,
+				code: "hash-mismatch",
+				path: file.path,
+			});
 			expect(result.message).toContain("changed since download");
 			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("old");
 		} finally {

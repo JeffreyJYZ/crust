@@ -7,13 +7,13 @@
 
 import {
 	definePlugin,
-	notImplemented,
 	type NotImplemented,
+	notImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define";
-import { loadUrlCommand } from "./navigation-load";
 import { NavigationListeners } from "./navigation-listeners";
+import { loadUrlCommand } from "./navigation-load";
 import { failure, target } from "./navigation-target";
 import type {
 	NavigationAdapter,

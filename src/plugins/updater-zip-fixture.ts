@@ -128,7 +128,12 @@ export function bundleZip(name = "Notes.app", marker = "new"): Uint8Array {
 		{ name: `${name}/Contents/`, mode: 0o755 },
 		{ name: `${name}/Contents/marker.txt`, body: marker },
 		{ name: `${name}/Contents/MacOS/`, mode: 0o755 },
-		{ name: `${name}/Contents/MacOS/Notes`, body: "#!/bin/sh\n", mode: 0o755, deflate: true },
+		{
+			name: `${name}/Contents/MacOS/Notes`,
+			body: "#!/bin/sh\n",
+			mode: 0o755,
+			deflate: true,
+		},
 		{ name: `${name}/Contents/Versions/`, mode: 0o755 },
 		{ name: `${name}/Contents/Versions/A/`, mode: 0o755 },
 		{ name: `${name}/Contents/Versions/Current`, link: "A" },

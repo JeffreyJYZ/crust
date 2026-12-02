@@ -5,7 +5,7 @@
 
 import { constants } from "node:os";
 
-import { type Quiet } from "./shell-quiet";
+import type { Quiet } from "./shell-quiet";
 
 export { createQuiet, OUTPUT_MAX_MS, OUTPUT_QUIET_MS, type Quiet } from "./shell-quiet";
 
@@ -61,16 +61,55 @@ export function lineSink(
 /** Read one stream to its end, keeping only complete lines in the ring and handing each kept one to `onKept`. */
 type ByteStream = ReadableStream<Uint8Array<ArrayBufferLike>>;
 
+/**
+ * How many lines one stream may hand its sink. The ring is the flood guard for `output()`, which
+ * reads it on demand; a *sink* is an unbounded event stream, so a chatty program would otherwise turn
+ * a 700-line burst into 700 events. Past this, the drain stops emitting and reports the drop once, so
+ * the subscriber knows its stream ended and why, instead of silently receiving a prefix.
+ */
+export const SHELL_EMIT_LINES = 500;
+
+/** The one event a sink receives when its stream was longer than the emit budget. */
+export interface ShellTruncated {
+	id: string;
+	stream: ShellLine["stream"];
+	emitted: number;
+	/** Lines that arrived after the budget was spent; the ring still holds the newest of them. */
+	dropped: number;
+}
+
 export async function drain(
 	stream: ByteStream | null,
 	ring: LineRing,
 	onKept?: (line: string) => void,
 	quiet?: Quiet,
+	/**
+	 * Keep the ring and the sink agreeing about what a subscriber saw. With this set, a line the ring
+	 * had to evict is still emitted until the sink's own budget is spent, and then one `truncated`
+	 * callback reports the drop. `output()` reads the ring, which is unaffected either way.
+	 */
+	emitEvicted = false,
+	/** Called once, after the last emitted line, when the emit budget was exhausted. */
+	onTruncated?: (emitted: number, dropped: number) => void,
 ): Promise<void> {
 	if (stream === null) return;
+	let emitted = 0;
+	let dropped = 0;
+	const emitLine = (line: string): void => {
+		if (emitted < SHELL_EMIT_LINES) {
+			emitted++;
+			onKept?.(line);
+			return;
+		}
+		dropped++;
+	};
 	const keep = (line: string): void => {
 		const stored = ring.push(line);
-		if (stored !== undefined && onKept) onKept(stored);
+		if (stored !== undefined) {
+			emitLine(stored);
+			return;
+		}
+		if (emitEvicted) emitLine(line);
 	};
 	const reader = stream.getReader();
 	const decoder = new TextDecoder();
@@ -109,7 +148,13 @@ export async function drain(
 		}
 	}
 	partial += decoder.decode();
-	if (partial.length > 0) keep(partial);
+	// Cleared on the flush, so the settle callback above cannot emit the same line a second time
+	// when EOF arrives before the quiet window does.
+	if (partial.length > 0) {
+		keep(partial);
+		partial = "";
+	}
+	if (dropped > 0) onTruncated?.(emitted, dropped);
 }
 
 /** A killed process reports a signal and no exit code, so either one means it is gone. */

@@ -5,9 +5,9 @@
  * stays under the 200-line cap.
  */
 
-import { KILL_GRACE_MS } from "./sidecar-process";
 import { groupAlive, signalGroup } from "./shell-group";
-import { finished, type Child } from "./shell-stream";
+import { type Child, finished } from "./shell-stream";
+import { KILL_GRACE_MS } from "./sidecar-process";
 
 /** The part of a shell record the escalation needs. */
 export interface Killable {

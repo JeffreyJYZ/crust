@@ -8,18 +8,18 @@
 import { describe, expect, test } from "bun:test";
 import {
 	ACCESSIBILITY_SYMBOL_NAMES,
+	AX_STATUS,
 	accessibilityUnit,
 	accessibilityUnitStatus,
-	AX_STATUS,
 	darwinAccessibilityAdapter,
 } from "@/platform/darwin/accessibility.ts";
-import { isNotImplemented } from "@/plugins/define.ts";
 import {
 	ACCESSIBILITY_COMMANDS,
 	type AccessibilityAdapter,
-	createAccessibilityPlugin,
 	accessibilityPlugin,
+	createAccessibilityPlugin,
 } from "@/plugins/accessibility.ts";
+import { isNotImplemented } from "@/plugins/define.ts";
 
 interface Recorded {
 	adapter: AccessibilityAdapter;
@@ -55,7 +55,10 @@ describe("accessibility.c", () => {
 	test("compiles through cc(), links ApplicationServices, exports the declared symbols", () => {
 		const compiled = accessibilityUnit();
 		expect(Number(compiled.symbols.crust_ax_abi())).toBe(1);
-		expect(accessibilityUnitStatus()).toEqual({ available: true, reason: "compiled" });
+		expect(accessibilityUnitStatus()).toEqual({
+			available: true,
+			reason: "compiled",
+		});
 		for (const name of ACCESSIBILITY_SYMBOL_NAMES) {
 			expect(typeof (compiled.symbols as unknown as Record<string, unknown>)[name]).toBe(
 				"function",
@@ -118,7 +121,11 @@ describe("accessibility commands with an adapter", () => {
 
 	test("elementCount relays a real count, zero included", async () => {
 		const counted = fake({
-			elementCount: () => ({ count: 0, status: AX_STATUS.counted, reason: "no children" }),
+			elementCount: () => ({
+				count: 0,
+				status: AX_STATUS.counted,
+				reason: "no children",
+			}),
 		});
 		expect(await createAccessibilityPlugin(counted.adapter).commands.elementCount()).toEqual({
 			ok: true,
@@ -148,7 +155,9 @@ describe("accessibility refusals", () => {
 		});
 		const answer = await createAccessibilityPlugin(adapter).commands.elementCount();
 		expect(isNotImplemented(answer)).toBe(true);
-		expect(answer).toMatchObject({ requires: "AXUIElementCopyAttributeValue (AXWindows)" });
+		expect(answer).toMatchObject({
+			requires: "AXUIElementCopyAttributeValue (AXWindows)",
+		});
 		const message = (answer as { message: string }).message;
 		expect(message).toContain("0 elements");
 		// The measured truth: an empty list is not evidence the window is missing, and the refusal
@@ -167,7 +176,9 @@ describe("accessibility refusals", () => {
 		});
 		const answer = await createAccessibilityPlugin(adapter).commands.elementCount();
 		expect(isNotImplemented(answer)).toBe(true);
-		expect(answer).toMatchObject({ requires: "AXUIElementCopyAttributeValue" });
+		expect(answer).toMatchObject({
+			requires: "AXUIElementCopyAttributeValue",
+		});
 	});
 });
 

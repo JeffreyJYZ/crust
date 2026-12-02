@@ -5,7 +5,7 @@
  */
 
 import { hostname, tmpdir } from "node:os";
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 import { logDirs } from "./logging";
 
 export interface OsInfoResult {
@@ -74,7 +74,11 @@ export interface OsAdapter {
 }
 
 /** Tauri names the family, not the kernel: `darwin` is `macOS` and `win32` is `Windows_NT`. */
-const FAMILY: Record<string, string> = { darwin: "macOS", linux: "Linux", win32: "Windows_NT" };
+const FAMILY: Record<string, string> = {
+	darwin: "macOS",
+	linux: "Linux",
+	win32: "Windows_NT",
+};
 
 export function osFamily(platform: string): string {
 	return FAMILY[platform] ?? platform;

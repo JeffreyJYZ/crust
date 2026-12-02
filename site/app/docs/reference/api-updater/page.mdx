@@ -2,7 +2,7 @@
 
 `updater` checks a JSON manifest, downloads an artifact, replaces the bundle and starts the new copy. It is registered only when the config has an `updater` section: an app with no update story carries no download-and-replace surface at all, and naming `updater` in `plugins` without that section is the unknown-plugin error it should be.
 
-Nothing is installed that this run did not verify. `download` requires a `sha256`, fetches `https` only, verifies a signature with the config's pinned key alone, and records a receipt that `install` refuses to work without. An app that pins `updater.pubkey` also **requires a signature**: with only a digest, a server that answers both the manifest and the artifact picks both halves.
+Nothing is installed that this run did not verify. `download` requires a `sha256`, fetches `https` only, verifies a signature with the config's pinned key alone, and records a receipt that `install` refuses to work without. **A `pubkey` is required unless `updater.allowUnsigned: true`**: with neither, `check` and `download` refuse as `invalid-arguments` with `requires: "updater.pubkey"`, and an app that pins `updater.pubkey` also requires a **signature** — with only a digest, a server that answers both the manifest and the artifact picks both halves.
 
 ## Commands
 

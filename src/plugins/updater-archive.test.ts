@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { rm } from "node:fs/promises";
-
+import type { UpdaterFailure } from "@/plugins/updater";
 import { archiveRoot, isZip, readArchive } from "@/plugins/updater-archive";
 import { plugin, scratch, shipping, UPDATE_URL } from "@/plugins/updater-fake";
-import type { UpdaterFailure } from "@/plugins/updater";
 import { ArchiveError } from "@/plugins/updater-slip";
 import { buildZip, bundleZip } from "@/plugins/updater-zip-fixture";
 
@@ -135,7 +134,10 @@ describe("updater's zip reader", () => {
 				url: UPDATE_URL,
 				sha256: createHash("sha256").update(bytes).digest("hex"),
 			})) as UpdaterFailure;
-			expect(result).toMatchObject({ ok: false, code: "invalid-archive" });
+			expect(result).toMatchObject({
+				ok: false,
+				code: "invalid-archive",
+			});
 			expect(result.message).toContain("Notes.app.zip");
 			expect(result.message).not.toContain("Offset is outside the bounds");
 		} finally {

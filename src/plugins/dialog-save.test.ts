@@ -3,13 +3,13 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { isNotImplemented } from "@/plugins/define.ts";
 import {
 	createDialogPlugin,
 	dialogPlugin,
 	type SavePanelOptions,
 	type SavePanelResult,
 } from "@/plugins/dialog.ts";
-import { isNotImplemented } from "@/plugins/define.ts";
 
 describe("dialog.savePanel", () => {
 	/** No adapter at all is a gap, not a cancel. */
@@ -28,7 +28,9 @@ describe("dialog.savePanel", () => {
 	 * selector — never an empty list.
 	 */
 	test("an open-only adapter reports the gap instead of a cancel", async () => {
-		const plugin = createDialogPlugin({ pickOpen: async () => ({ paths: [] }) });
+		const plugin = createDialogPlugin({
+			pickOpen: async () => ({ paths: [] }),
+		});
 		const result = await plugin.commands.savePanel({});
 		expect(isNotImplemented(result)).toBe(true);
 	});

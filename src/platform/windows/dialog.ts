@@ -93,7 +93,11 @@ export function windowsDialogAdapter(options: WindowsDialogOptions = {}): Window
 	};
 
 	/** The one place a status becomes an answer or a refusal, so both panels agree. */
-	const answered = (shim: WindowsDialogShim, status: number, command: string): OpenPanelResult => {
+	const answered = (
+		shim: WindowsDialogShim,
+		status: number,
+		command: string,
+	): OpenPanelResult => {
 		if (status === DIALOG_STATUS.cancelled) return { paths: [] };
 		if (status === DIALOG_STATUS.missing) {
 			const absent = String(shim.shim_dialog_missing() ?? "") || "a comdlg32 entry point";
@@ -106,6 +110,14 @@ export function windowsDialogAdapter(options: WindowsDialogOptions = {}): Window
 			);
 		}
 		const count = Number(shim.shim_dialog_count() ?? 0);
+		if (count < 0) {
+			// The shim's truncation sentinel (-1), the same answer the Linux half gives: a member of
+			// the selection could not be returned whole, so a survivor count is a partial pick.
+			throw new Error(
+				`crust: ${command} answered a partial selection — more files were picked than the ` +
+					`answer buffer holds, or one path was too long; pick fewer or shorter paths`,
+			);
+		}
 		if (!Number.isInteger(count) || count < 1 || count > DIALOG_MAX_PATHS) {
 			throw new Error(
 				`crust: ${command} reported ${count} paths, outside 1…${DIALOG_MAX_PATHS}`,

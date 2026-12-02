@@ -6,17 +6,19 @@
 
 import { installReapOnExit } from "../child-reap.ts";
 import { definePlugin, type PluginContext, type PluginDefinition } from "./define";
-import { type SpawnArgs, requireId, unknownProcess } from "./shell-args";
+import { requireId, type SpawnArgs, unknownProcess } from "./shell-args";
 import { type ShellFailure, shellFailure } from "./shell-failure";
+import { groupAlive } from "./shell-group";
 import { terminate } from "./shell-kill";
+import { exits, OUTPUT_CALL_MS, settles, timeoutMs } from "./shell-output-wait";
 import { type ShellRuleOptions, shellRules } from "./shell-resolve";
-import { spawnShell, type SpawnOutcome } from "./shell-spawn";
-import { type Live } from "./shell-state";
-import { type WriteArgs, noStdin, readWrite } from "./shell-stdin";
+import { type SpawnOutcome, spawnShell } from "./shell-spawn";
+import type { Live } from "./shell-state";
+import { noStdin, readWrite, type WriteArgs } from "./shell-stdin";
 import { finished, signalName } from "./shell-stream";
 
-export { createLineRing, SHELL_OUTPUT_LINES } from "./shell-stream";
 export type { SpawnOutcome } from "./shell-spawn";
+export { createLineRing, SHELL_OUTPUT_LINES } from "./shell-stream";
 
 /** A thrown value as the one line a refusal message can carry. */
 function text(error: unknown): string {
@@ -27,13 +29,25 @@ export type WriteOutcome = { ok: true; bytes: number } | ShellFailure;
 export type CloseOutcome = { ok: true; closed: boolean; id: string } | ShellFailure;
 export type KillOutcome = { ok: true; killed: boolean; id: string } | ShellFailure;
 export type ListOutcome = { ok: true; ids: string[] };
+/**
+ * `timedOut` is present only when the caller's own `timeoutMs` ended the wait: the ring holds what
+ * arrived, the process is still live, and `list()` still names it. A caller that passes no bound
+ * gets `OUTPUT_CALL_MS`, so no call can block forever on a child stuck reading its stdin.
+ */
 export type OutputOutcome =
-	| { ok: true; stdout: string; stderr: string; exitCode: number | null; signal: string | null }
+	| {
+			ok: true;
+			stdout: string;
+			stderr: string;
+			exitCode: number | null;
+			signal: string | null;
+			timedOut?: true;
+	  }
 	| ShellFailure;
 
 export type ShellCommands = {
 	spawn: (args: SpawnArgs) => Promise<SpawnOutcome>;
-	output: (args: { id: string }) => Promise<OutputOutcome>;
+	output: (args: { id: string; timeoutMs?: number }) => Promise<OutputOutcome>;
 	write: (args: WriteArgs) => Promise<WriteOutcome>;
 	close: (args: { id: string }) => Promise<CloseOutcome>;
 	kill: (args: { id: string }) => Promise<KillOutcome>;
@@ -45,8 +59,11 @@ export type ShellCommands = {
  * One definition, in `shell-resolve.ts`, because that is what reads them.
  */
 export type ShellOptions = ShellRuleOptions & {
-	/** Hard bound on the post-exit drain, so a continuously writing descendant cannot wait forever. */
+	/** Optional override for the post-exit drain bound; there is no default, because a fixed one
+	 * cuts a live writer whose total runtime exceeds it rather than a stuck process. */
 	drainCeilingMs?: number;
+	/** How long one `output` call may wait before answering what arrived with `timedOut`. */
+	outputTimeoutMs?: number;
 };
 
 export function createShellPlugin(
@@ -69,21 +86,29 @@ export function createShellPlugin(
 					processes,
 					nextId: () => `shell-${++next}`,
 				}),
-			output: async (args: { id: string }): Promise<OutputOutcome> => {
+			output: async (args: { id: string; timeoutMs?: number }): Promise<OutputOutcome> => {
 				const asked = requireId(args, "output");
 				if (!asked.ok) return asked;
 				const record = processes.get(asked.id);
 				if (record === undefined) return unknownProcess("output", asked.id);
 				// A descendant may keep the pipe open after exit. Wait for the readers to go quiet,
 				// never a fixed deadline from the exit, so bytes already in flight are not dropped.
-				if (finished(record.child)) await record.quiet.wait();
-				return {
-					ok: true,
+				// A child that never exits (a program blocked reading its stdin) would wait forever, so
+				// every call carries a bound: the caller's, else the plugin's default.
+				const bound = timeoutMs(args, options.outputTimeoutMs ?? OUTPUT_CALL_MS);
+				const started = Date.now();
+				const left = (): number => Math.max(0, bound - (Date.now() - started));
+				let timedOut = await exits(record.child, left());
+				// The child exited inside the bound; its drain still needs the post-exit window.
+				if (!timedOut && finished(record.child)) timedOut = await settles(record, left());
+				const answer = {
+					ok: true as const,
 					stdout: record.stdout.lines().join("\n"),
 					stderr: record.stderr.lines().join("\n"),
 					exitCode: record.child.exitCode,
 					signal: signalName(record.child.signalCode),
 				};
+				return timedOut ? { ...answer, timedOut: true as const } : answer;
 			},
 			write: async (args: WriteArgs): Promise<WriteOutcome> => {
 				const parsed = readWrite(args);
@@ -128,7 +153,11 @@ export function createShellPlugin(
 				const id = asked.id;
 				const record = processes.get(id);
 				if (record === undefined) return unknownProcess("kill", id);
-				if (finished(record.child)) return { ok: true, killed: false, id };
+				// A leader that exited leaves its descendants in the group (`sh -c 'daemon &'` is the
+				// normal shape). Consult the group, not just the direct child, or the group is
+				// unreachable through the plugin and accumulates across every dev restart.
+				if (finished(record.child) && !groupAlive(record.child))
+					return { ok: true, killed: false, id };
 				terminate(processes, record);
 				return { ok: true, killed: true, id };
 			},

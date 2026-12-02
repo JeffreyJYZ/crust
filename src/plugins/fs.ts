@@ -16,9 +16,10 @@ import { dirname, resolve } from "node:path";
 
 import { CrustError } from "../bridge/errors";
 import { definePlugin } from "./define";
+import { attempt } from "./fs-attempt.ts";
 import { binaryCommands, type ScopedPath } from "./fs-binary.ts";
 import { createFsScope, type FsScopeOptions, scopeCommands } from "./fs-scope.ts";
-import { canonical, entryPath } from "./fs-scope-path.ts";
+import { canonical, entryPath, samePath } from "./fs-scope-path.ts";
 import type {
 	ListArgs,
 	ListEntry,
@@ -34,8 +35,13 @@ import type {
 	WriteTextFileResult,
 } from "./fs-types.ts";
 
-export type { MkdirArgs, MkdirResult, ReadBinaryArgs } from "./fs-binary.ts";
-export type { WriteBinaryArgs, WriteBinaryResult } from "./fs-binary.ts";
+export type {
+	MkdirArgs,
+	MkdirResult,
+	ReadBinaryArgs,
+	WriteBinaryArgs,
+	WriteBinaryResult,
+} from "./fs-binary.ts";
 export type { FsGrant, FsScopeOptions, FsScopeStatus } from "./fs-scope.ts";
 export type {
 	ListArgs,
@@ -51,18 +57,6 @@ export type {
 	WriteTextFileArgs,
 	WriteTextFileResult,
 } from "./fs-types.ts";
-
-/** A missing path is `not-found`, which is the one filesystem error worth naming. */
-function missing(error: unknown, path: string, command: string): never {
-	const code = (error as { code?: string } | undefined)?.code;
-	if (code === "ENOENT") throw new CrustError("not-found", `fs.${command}: no path at ${path}`);
-	throw error;
-}
-
-/** Run one filesystem call, naming it and the path when it fails. */
-function attempt<Result>(command: string, path: string, run: Promise<Result>): Promise<Result> {
-	return run.catch((error: unknown) => missing(error, path, command));
-}
 
 /** The plugin, with the config's `fs.scope` (and any persisted grant) as its boundary. */
 export function createFsPlugin(options: FsScopeOptions = {}) {
@@ -87,11 +81,18 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 	 * and the argument to remove are checked twice: the resolved target must be inside the scope,
 	 * and so must the entry's parent. A link to an outside target is refused, never followed; a link
 	 * to an inside target is removed, renamed or replaced as a link.
+	 *
+	 * A **granted prefix itself** is the one entry whose parent is always outside the boundary, so
+	 * the parent test is skipped for it: otherwise `fs.remove` of the granted directory and
+	 * `fs.rename` of it would be refused, which the read commands never were.
 	 */
 	const scopedEntry = async (value: unknown): Promise<{ raw: string; entry: string }> => {
 		const { path: raw } = await scoped(value);
 		const entry = await entryPath(value as string);
-		await scope.check(dirname(entry));
+		const prefixes = await scope.list();
+		if (!prefixes.some((prefix) => samePath(prefix, entry))) {
+			await scope.check(dirname(entry));
+		}
 		return { raw, entry };
 	};
 

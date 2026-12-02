@@ -42,9 +42,9 @@ export interface WindowsBrowserPorts {
 	state(handle: number): BrowserState;
 	opener(url: string): { status: number; reason: string };
 	sink(pointer: number): void;
-	popupUrl(): string;
+	popupUrl(handle: number): string;
 	/** The URI of the NavigationStarting event the sink is deciding, read back during the event. */
-	navUrl(): string;
+	navUrl(handle: number): string;
 	/** Tear one surface down: the child window goes, and WM_DESTROY releases the handle. */
 	release(child: number): void;
 }
@@ -52,8 +52,25 @@ export interface WindowsBrowserPorts {
 function text(read: (dst: Uint8Array) => number): string {
 	const buffer = new Uint8Array(TEXT_MAX);
 	const length = Number(read(buffer));
-	if (length <= 0) return "";
-	return new TextDecoder().decode(buffer.subarray(0, Math.min(length, buffer.length - 1)));
+	// -1 is the shim's refusal for a URL too long to store. A page must never decide on a prefix: a
+	// cut URL can compare against a different host, so this is an error and not an empty string.
+	if (length < 0) {
+		throw new CrustError(
+			"bad-request",
+			`browser: the event's URL is longer than ${TEXT_MAX - 1} bytes, so it cannot be reported ` +
+				`whole and was refused rather than truncated`,
+		);
+	}
+	if (length === 0) return "";
+	if (length > buffer.length - 1) {
+		// The shim reports the full length; anything past the buffer is a bug in that contract, not
+		// something to clamp silently.
+		throw new CrustError(
+			"bad-request",
+			`browser: the event's URL reported ${length} bytes for a ${buffer.length}-byte buffer`,
+		);
+	}
+	return new TextDecoder().decode(buffer.subarray(0, length));
 }
 
 export function realPorts(): WindowsBrowserPorts {
@@ -151,8 +168,8 @@ export function realPorts(): WindowsBrowserPorts {
 		sink: (pointer) => {
 			shim().shim_browser_set_sink(pointer);
 		},
-		popupUrl: () => text((dst) => shim().shim_browser_popup_url(dst, dst.length)),
-		navUrl: () => text((dst) => shim().shim_browser_nav_url(dst, dst.length)),
+		popupUrl: (handle) => text((dst) => shim().shim_browser_popup_url(handle, dst, dst.length)),
+		navUrl: (handle) => text((dst) => shim().shim_browser_nav_url(handle, dst, dst.length)),
 		release: (child) => {
 			shim().shim_window_destroy(child);
 		},

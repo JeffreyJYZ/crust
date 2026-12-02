@@ -2,7 +2,7 @@
  * The window plugin's test double, shared by the `window.*.test.ts` suites and imported only by tests. `window.ts` has no knowledge of it; it lives apart so a 600-line suite could become four without the copies drifting.
  */
 
-import { type WindowCursor, type WindowNative, WindowAdapterError } from "./window-types.ts";
+import { WindowAdapterError, type WindowCursor, type WindowNative } from "./window-types.ts";
 
 export const ctx = { emit: () => {} };
 

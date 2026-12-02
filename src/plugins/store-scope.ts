@@ -5,7 +5,7 @@
 import { join } from "node:path";
 
 import { CrustError } from "../bridge/errors";
-import { readStore, STORE_FILE, withFileLock, writeStore, type StoreEntries } from "./store-file";
+import { readStore, STORE_FILE, type StoreEntries, withFileLock, writeStore } from "./store-file";
 
 /** Every command's answer base, so a caller learns which file it reached. */
 export interface StoreAnswer {

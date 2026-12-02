@@ -4,7 +4,7 @@
  * rather than installing a listener that would never fire.
  */
 
-import { notImplemented, type NotImplemented, type PluginContext } from "./define";
+import { type NotImplemented, notImplemented, type PluginContext } from "./define";
 import {
 	POWER_EVENTS,
 	type PowerAdapter,

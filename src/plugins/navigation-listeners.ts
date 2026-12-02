@@ -130,7 +130,11 @@ export class NavigationListeners {
 		};
 		const installed = web.start(listener, label);
 		if (!installed.ok) {
-			return { ok: false, code: "handler-error", message: installed.reason };
+			return {
+				ok: false,
+				code: "handler-error",
+				message: installed.reason,
+			};
 		}
 		this.#installs.set(key, {
 			pages,

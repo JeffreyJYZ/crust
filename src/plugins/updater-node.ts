@@ -18,7 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { isZip, readArchive, type Archive } from "./updater-archive";
+import { type Archive, isZip, readArchive } from "./updater-archive";
 import { fileNameFor, UpdaterAdapterError } from "./updater-args";
 import { digestTreeAt } from "./updater-digest";
 import { fetchFollowing, readBounded, readJsonBounded } from "./updater-fetch";
@@ -34,7 +34,9 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 		async fetchJson(url) {
 			// A feed on GitHub Releases answers 302 to the object store, so the manifest follows the
 			// same bounded https-only hops `download` does instead of failing on the normal host.
-			const response = await fetchFollowing(url, { headers: { accept: "application/json" } });
+			const response = await fetchFollowing(url, {
+				headers: { accept: "application/json" },
+			});
 			if (!response.ok) {
 				throw new UpdaterAdapterError("check-failed", `updater: ${url} ${response.status}`);
 			}
@@ -94,7 +96,10 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 					if (entry.kind === "directory") {
 						// A directory the owner cannot traverse is not extractable, so the execute bits
 						// are forced on while the archive's group and other bits are kept.
-						await mkdir(path, { recursive: true, mode: (entry.mode || 0o755) | 0o700 });
+						await mkdir(path, {
+							recursive: true,
+							mode: (entry.mode || 0o755) | 0o700,
+						});
 						continue;
 					}
 					await mkdir(dirname(path), { recursive: true });
@@ -103,7 +108,9 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 						continue;
 					}
 					const mode = entry.mode || 0o644;
-					await writeFile(path, entry.bytes ?? new Uint8Array(), { mode });
+					await writeFile(path, entry.bytes ?? new Uint8Array(), {
+						mode,
+					});
 				}
 			} catch (error) {
 				// A hostile entry that collides on disk is an invalid archive, not a generic
@@ -116,7 +123,10 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 					`updater: the archive ${archive} could not be extracted: ${reason}`,
 				);
 			}
-			return { path: join(directory, parsed.root), entries: parsed.entries.length };
+			return {
+				path: join(directory, parsed.root),
+				entries: parsed.entries.length,
+			};
 		},
 		async isAppBundle(path) {
 			if (!path.endsWith(".app")) return false;
@@ -153,7 +163,10 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 		// `open -n` takes the bundle by path and asks for a new instance, so a copy still running
 		// cannot answer the launch in place of the bundle that just replaced it.
 		async relaunch(appPath) {
-			const proc = Bun.spawn(["open", "-n", appPath], { stdout: "ignore", stderr: "pipe" });
+			const proc = Bun.spawn(["open", "-n", appPath], {
+				stdout: "ignore",
+				stderr: "pipe",
+			});
 			const [stderr, code] = await Promise.all([
 				new Response(proc.stderr).text(),
 				proc.exited,

@@ -5,8 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { isNotImplemented } from "./define";
 import { PluginRegistry } from "./registry";
-import { ctx, fakeAdapter } from "./window-fake.ts";
 import { createWindowPlugin } from "./window.ts";
+import { ctx, fakeAdapter } from "./window-fake.ts";
 
 describe("no adapter", () => {
 	test("every command answers a structured not-implemented naming NSWindow", () => {

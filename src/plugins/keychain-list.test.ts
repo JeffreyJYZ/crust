@@ -18,7 +18,9 @@ const LIST_API = {
 /** The refusal, pinned to a platform through the injectable argument. */
 async function refuseList(platform: string) {
 	const without = { ...fakeKeychain(), list: undefined };
-	return createKeychainPlugin(without, platform).commands.list({ service: "app" });
+	return createKeychainPlugin(without, platform).commands.list({
+		service: "app",
+	});
 }
 
 describe("list", () => {

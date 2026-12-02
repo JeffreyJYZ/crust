@@ -7,9 +7,8 @@
  * `stronghold-legacy.ts` does for a missing secret.
  */
 
-import { logEvent } from "@/logging/logger";
-
 import type { UpdaterConfig } from "@/config";
+import { logEvent } from "@/logging/logger";
 
 /** Warn once at startup when an `updater` section can never get past the trust gate. */
 export function warnUpdaterTrust(updater: UpdaterConfig | undefined): void {

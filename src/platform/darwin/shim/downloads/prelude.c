@@ -29,13 +29,30 @@ extern void objc_disposeClassPair(void *cls);
 static obj_t dl_downloads[DL_SLOTS];
 static long long dl_tokens[DL_SLOTS];
 static long long dl_next_token;
-static char dl_text[DL_TEXT];
-static char dl_destination[DL_PATH];
-static long dl_destination_len;
+// **Per slot, not one buffer for all 32.** Two downloads' `decideDestination` used to interleave in a
+// shared `dl_text`/`dl_destination`, so B overwrote A's suggested filename before the page answered A
+// and A's answer landed in the same destination (K2/C21). The sink is called synchronously, so the
+// current slot's buffer is named by a pointer right before the call: the JSON read happens inside
+// that call and sees this slot's text, never the other download's.
+static char dl_texts[DL_SLOTS][DL_TEXT];
+static char dl_destinations[DL_SLOTS][DL_PATH];
+static long dl_destination_lens[DL_SLOTS];
+static char *dl_text = dl_texts[0];
+static char *dl_destination = dl_destinations[0];
+static long *dl_destination_len = &dl_destination_lens[0];
 static long long dl_last_token;
 static obj_t dl_delegate_class;
 static obj_t dl_delegate;
 static void *dl_sink;
+
+// Point the shared accessors at one slot's storage. Called before a sink call and before the answer
+// is read back, so the buffer a caller sees belongs to the download whose sink call is running.
+static void dl_select(long slot) {
+	if (slot < 0 || slot >= DL_SLOTS) slot = 0;
+	dl_text = dl_texts[slot];
+	dl_destination = dl_destinations[slot];
+	dl_destination_len = &dl_destination_lens[slot];
+}
 
 static void dl_copy(char *into, long cap, const char *text) {
 	long i = 0;

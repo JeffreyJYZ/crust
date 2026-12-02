@@ -20,6 +20,7 @@ import osInfo from "./shim/82_osinfo.c" with { type: "text" };
 import dialog from "./shim/83_dialog.c" with { type: "text" };
 import dialogCalls from "./shim/84_dialog_calls.c" with { type: "text" };
 import snapshot from "./shim/90_snapshot.c" with { type: "text" };
+import snapshotRead from "./shim/91_snapshot_read.c" with { type: "text" };
 
 /** The parts, in the only order that compiles. */
 export const SHIM_PARTS = [
@@ -54,6 +55,8 @@ export const SHIM_PARTS = [
 	// and the prelude's handles. Its entry points resolve lazily, so an older WebKit fails only
 	// `shim_snapshot_ready` rather than the launch.
 	snapshot,
+	// The reads that name its statics: the same unit, split only for the line cap.
+	snapshotRead,
 ] as const;
 
 /**
@@ -82,6 +85,7 @@ export const SHIM_PART_PATHS = [
 	"src/platform/linux/shim/83_dialog.c",
 	"src/platform/linux/shim/84_dialog_calls.c",
 	"src/platform/linux/shim/90_snapshot.c",
+	"src/platform/linux/shim/91_snapshot_read.c",
 ] as const;
 
 /** The same list as bare file names, for callers that already know the directory. */

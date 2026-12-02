@@ -3,13 +3,13 @@
  */
 
 import { type NotImplemented, notImplemented } from "./define";
+import { invalidTitle } from "./window-title.ts";
 import {
 	WindowAdapterError,
 	type WindowCreateOptions,
 	type WindowFailure,
 	type WindowNative,
 } from "./window-types.ts";
-import { invalidTitle } from "./window-title.ts";
 
 /** The not-implemented answer, naming the selector a platform would need. */
 export function missingWindow(command: string): NotImplemented {
@@ -111,7 +111,10 @@ export function parseCreate(
 	// here so the adapter never receives an argument it would coerce.
 	if (source.title !== undefined) {
 		if (typeof source.title !== "string") {
-			return { ok: false, failure: invalidTitle(label, source.title, "create") };
+			return {
+				ok: false,
+				failure: invalidTitle(label, source.title, "create"),
+			};
 		}
 		options.title = source.title;
 	}

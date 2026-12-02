@@ -12,12 +12,10 @@
  */
 
 import { Database } from "bun:sqlite";
-
-import { definePlugin, type PluginDefinition } from "./define";
 import { isFailure, readSql, sqlFailure, unknownHandle } from "./database-args.ts";
+import { type DatabasePathOptions, databaseFile, ensureDatabaseFile } from "./database-name.ts";
 import { prepareRead } from "./database-readonly.ts";
-import { guardSql } from "./database-sql.ts";
-import { databaseFile, ensureDatabaseFile, type DatabasePathOptions } from "./database-name.ts";
+import { fileEffect, guardSql } from "./database-sql.ts";
 import type {
 	CloseResult,
 	ExecResult,
@@ -29,13 +27,15 @@ import type {
 	SqlFailure,
 	SqlRow,
 } from "./database-types.ts";
+import { definePlugin, type PluginDefinition } from "./define";
 
+export { isFailure, readSql, sqlFailure, unknownHandle } from "./database-args.ts";
 export type { DatabasePathOptions } from "./database-name.ts";
 export {
+	DATABASE_SUFFIX,
 	databaseFile,
 	databaseRoot,
 	ensureDatabaseFile,
-	DATABASE_SUFFIX,
 } from "./database-name.ts";
 export type {
 	CloseResult,
@@ -49,8 +49,6 @@ export type {
 	SqlOutcome,
 	SqlRow,
 } from "./database-types.ts";
-
-export { isFailure, readSql, sqlFailure, unknownHandle } from "./database-args.ts";
 
 export type DatabaseCommands = {
 	open: (args: OpenArgs) => Promise<OpenResult | SqlFailure>;
@@ -149,6 +147,10 @@ export function createDatabasePlugin(
 				const checked = await guardSql(read, options, readonlyHandles.has(args.handle));
 				if (isFailure(checked)) return checked;
 				try {
+					// The engine's readonly bit covers rows; a statement that reports readonly yet
+					// rewrites the file passes it, so the file-level check runs first.
+					const effect = fileEffect(checked.sql);
+					if (effect !== undefined) return effect;
 					const statement = prepareRead(db, checked.sql, "query");
 					if (isFailure(statement)) return statement;
 					const rows = statement.all(...(checked.bound as never[])) as SqlRow[];
@@ -166,6 +168,10 @@ export function createDatabasePlugin(
 				const checked = await guardSql(read, options, readonlyHandles.has(args.handle));
 				if (isFailure(checked)) return checked;
 				try {
+					// The engine's readonly bit covers rows; a statement that reports readonly yet
+					// rewrites the file passes it, so the file-level check runs first.
+					const effect = fileEffect(checked.sql);
+					if (effect !== undefined) return effect;
 					const statement = prepareRead(db, checked.sql, "get");
 					if (isFailure(statement)) return statement;
 					const row = statement.get(...(checked.bound as never[])) as SqlRow | null;

@@ -53,8 +53,8 @@ export function fakeSidecar(pid = 4242, opts: { ignoreSigterm?: boolean } = {}):
 	const signals: string[] = [];
 	const stdinChunks: Uint8Array[] = [];
 	const enc = encoder;
-	let out = pushable();
-	let err = pushable();
+	const out = pushable();
+	const err = pushable();
 	let exitCode: number | null = null;
 	let signalCode: string | null = null;
 	let settle!: (code: number) => void;

@@ -34,15 +34,24 @@ describe("config envPassthrough", () => {
 	});
 
 	test("a secret name is a config error that names it", () => {
-		const found = issue({ ...base, shell: { envPassthrough: ["CRUST_DEV_FILE"] } });
+		const found = issue({
+			...base,
+			shell: { envPassthrough: ["CRUST_DEV_FILE"] },
+		});
 		expect(found.path).toBe("shell.envPassthrough[0]");
 		expect(found.expected).toContain("CRUST_DEV_FILE");
-		expect(issue({ ...base, sidecar: { envPassthrough: ["CRUST_BRIDGE_TOKEN"] } }).path).toBe(
-			"sidecar.envPassthrough[0]",
-		);
-		expect(issue({ ...base, pty: { envPassthrough: ["CRUST_CRASH_GUARD_TOKEN"] } }).path).toBe(
-			"pty.envPassthrough[0]",
-		);
+		expect(
+			issue({
+				...base,
+				sidecar: { envPassthrough: ["CRUST_BRIDGE_TOKEN"] },
+			}).path,
+		).toBe("sidecar.envPassthrough[0]");
+		expect(
+			issue({
+				...base,
+				pty: { envPassthrough: ["CRUST_CRASH_GUARD_TOKEN"] },
+			}).path,
+		).toBe("pty.envPassthrough[0]");
 	});
 
 	test("a non-name and a non-list are refused with the key path", () => {

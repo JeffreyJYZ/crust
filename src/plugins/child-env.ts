@@ -19,6 +19,18 @@ export const CHILD_SECRET_VARS: readonly string[] = [
 	GUARD_TOKEN_VAR,
 ];
 
+/**
+ * Windows environment names are case-insensitive, so `crust_bridge_token` reaches
+ * `process.env` as the bridge token. Fold both sides, as `shell-env.ts` does for its injection
+ * list, or the filter is decorative on the one platform where the spelling differs.
+ */
+const SECRET_FOLDED: readonly string[] = CHILD_SECRET_VARS.map((name) => name.toUpperCase());
+
+/** Whether a name names a secret, whatever case the caller wrote it in. */
+export function isChildSecret(name: string): boolean {
+	return SECRET_FOLDED.includes(name.toUpperCase());
+}
+
 /** The variables a spawned program normally needs to run; nothing else crosses by default. */
 const CHILD_BASE_VARS: readonly string[] = [
 	"PATH",
@@ -30,6 +42,12 @@ const CHILD_BASE_VARS: readonly string[] = [
 	"LC_ALL",
 	"SHELL",
 	"USER",
+	// Identity, not secret: `login(1)` and several tools read LOGNAME where they would read USER,
+	// and an allowlisted `git`/`ssh` needs SSH_AUTH_SOCK to reach the user's agent at all.
+	"LOGNAME",
+	"SSH_AUTH_SOCK",
+	// `USERPROFILE` is the Windows `HOME`; without it a Windows child starts with no profile dir.
+	"USERPROFILE",
 	"SystemRoot",
 ];
 
@@ -43,7 +61,7 @@ export function childEnv(
 ): Record<string, string> {
 	const env: Record<string, string> = {};
 	for (const key of new Set([...CHILD_BASE_VARS, ...passthrough])) {
-		if (CHILD_SECRET_VARS.includes(key)) {
+		if (isChildSecret(key)) {
 			// Config validation rejects this; a direct caller still gets told, never silently honoured.
 			if (passthrough.includes(key))
 				console.warn(`crust childEnv: ${key} is always removed from children`);
@@ -53,7 +71,7 @@ export function childEnv(
 		if (value !== undefined) env[key] = value;
 	}
 	for (const [key, value] of Object.entries(overlay)) {
-		if (!CHILD_SECRET_VARS.includes(key)) env[key] = value;
+		if (!isChildSecret(key)) env[key] = value;
 	}
 	return env;
 }

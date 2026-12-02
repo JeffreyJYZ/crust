@@ -7,7 +7,7 @@
  * `darwinWindowAdapter`; Windows now wires its own; a platform with neither keeps the bare plugins,
  * which answer `not-implemented` by name instead of throwing at the first command.
  */
-import type { FsConfig, ShellConfig, SidecarConfig, UpdaterConfig } from "@/config";
+import type { FsConfig, SecurityConfig, ShellConfig, SidecarConfig, UpdaterConfig } from "@/config";
 import type { FeatureSections } from "@/runtime-feature-plugins.ts";
 import {
 	createPositionerPlugin,
@@ -27,6 +27,12 @@ export interface NativePluginOptions extends FeatureSections {
 	fs?: FsConfig;
 	/** The app's id, which names its data directory: crash records, store and downloads live there. */
 	app?: string;
+	/**
+	 * The capability table, read only to decide whether the allow-all default is in force. Nothing
+	 * in the plugin build enforces capabilities — the bridge does — but the startup warning that
+	 * says which half of the allow-all pair is open lives here, beside `warnUpdaterTrust`.
+	 */
+	security?: SecurityConfig;
 }
 
 /** A bare `ShellConfig` is the third argument `nativePlugins` took before `updater` existed. */

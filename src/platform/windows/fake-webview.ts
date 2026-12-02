@@ -169,8 +169,8 @@ export function fakeWebView(calls: string[], options: FakeOptions = {}): FakeWeb
 			calls.push("sink");
 		},
 		shim_browser_popups: () => 0,
-		shim_browser_popup_url: (dst) => writeText(dst, ""),
-		shim_browser_nav_url: (dst) => writeText(dst, ""),
+		shim_browser_popup_url: (_handle, dst) => writeText(dst, ""),
+		shim_browser_nav_url: (_handle, dst) => writeText(dst, ""),
 
 		// The numbers: environment, thread, apartment, object and handler readbacks.
 		...fakeWebViewProbe(calls, options),

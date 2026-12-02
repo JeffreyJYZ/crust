@@ -18,6 +18,11 @@ export interface DownloadEntry {
 	progress: number;
 	/** The failure text, present only when `status` is `"failed"`. */
 	error?: string;
+	/**
+	 * Whether a caller has read this row through `list()` or `cancel`. A held row is never evicted:
+	 * `path` is the only handle to the file that was written, so eviction loses the receipt itself.
+	 */
+	observed?: boolean;
 }
 
 /** What the native half reports once a download ends. */

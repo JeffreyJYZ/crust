@@ -123,7 +123,11 @@ export async function bindStore(
 		}
 		entries[id] = await sealEntry(opened.keys.aes, opened.keys.mac, id, name, value);
 	}
-	const file: StrongholdFile = { ...opened.file, binding: ENTRY_BINDING, entries };
+	const file: StrongholdFile = {
+		...opened.file,
+		binding: ENTRY_BINDING,
+		entries,
+	};
 	await writeStore(path, file);
 	return { file, keys: opened.keys };
 }

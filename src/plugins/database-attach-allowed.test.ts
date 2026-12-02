@@ -23,7 +23,11 @@ async function call<T>(plugin: Plugin, name: string, args?: unknown): Promise<T>
 }
 
 async function opened(plugin: Plugin, readonly = false): Promise<string> {
-	const answer = await call<{ ok: boolean; handle?: string; message?: string }>(plugin, "open", {
+	const answer = await call<{
+		ok: boolean;
+		handle?: string;
+		message?: string;
+	}>(plugin, "open", {
 		name: "main",
 		readonly,
 	});

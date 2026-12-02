@@ -43,11 +43,7 @@ int shim_save_panel(const char *title, const char *suggested_name, const char *t
 
 	if (!runModal) {
 		if (!panel_sheet_block_init()) return SHIM_PANEL_UNSUPPORTED;
-		panel_reset();
-		panel_sheet_panel = panel;
-		panel_sheet_is_save = 1;
-		panel_sheet_done = 0;
-		panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
+		panel_take_over(panel, 1);
 		((void (*)(void *, void *, obj_t, obj_t))objc_msgSend)(
 		    panel, sel_registerName("beginSheetModalForWindow:completionHandler:"), sheet_window,
 		    (obj_t)&panel_sheet_block);
@@ -59,11 +55,7 @@ int shim_save_panel(const char *title, const char *suggested_name, const char *t
 	// panel must not block the thread, or the app can never cancel it.
 	if (!panel_has_instance("NSSavePanel", "beginWithCompletionHandler:"))
 		return SHIM_PANEL_UNSUPPORTED;
-	panel_reset();
-	panel_sheet_panel = panel;
-	panel_sheet_is_save = 1;
-	panel_sheet_done = 0;
-	panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
+	panel_take_over(panel, 1);
 	((void (*)(void *, void *, obj_t))objc_msgSend)(
 	    panel, sel_registerName("beginWithCompletionHandler:"), (obj_t)&panel_sheet_block);
 	return SHIM_PANEL_SHEET_STARTED;

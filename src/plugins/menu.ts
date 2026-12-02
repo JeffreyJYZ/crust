@@ -5,31 +5,17 @@
 
 import {
 	definePlugin,
-	notImplemented,
 	type NotImplemented,
 	type PluginContext,
 	type PluginDefinition,
 } from "./define";
-import {
-	leafCount,
-	MenuSpecError,
-	planRow,
-	readPoint,
-	type MenuFailureCode,
-	type MenuItemPlan,
-} from "./menu-spec";
+import { menuAttempt, type MenuFailure, missingMenu, unknownMenuMember } from "./menu-failure.ts";
 import type { MenuDefaultResult, MenuReadItem, MenuReadResult } from "./menu-read";
+import { leafCount, type MenuItemPlan, MenuSpecError, planRow, readPoint } from "./menu-spec";
 
+export * from "./menu-failure.ts";
 export * from "./menu-read";
 export * from "./menu-spec";
-
-export interface MenuFailure {
-	readonly ok: false;
-	readonly code: MenuFailureCode;
-	readonly message: string;
-	/** The accelerator token at fault, verbatim, when one can be named. */
-	readonly part?: string;
-}
 
 export interface MenuResult {
 	readonly ok: true;
@@ -72,11 +58,7 @@ export function createMenuPlugin(adapter?: MenuAdapter): PluginDefinition<
 		isDefault: () => MenuDefaultResult | MenuFailure | NotImplemented;
 	}
 > {
-	const missing = (command: string) =>
-		notImplemented(
-			`menu.${command} needs NSMenu: NSApplication's menu bar, NSMenu and NSMenuItem are AppKit, and this platform has no adapter for them. Pass a MenuAdapter to createMenuPlugin when one is reachable.`,
-			"NSMenu",
-		);
+	const missing = (command: string) => missingMenu(command);
 
 	// A selection arrives outside any command, and `emit` exists only for the length
 	// of one, so the most recent context is the channel it has. An adapter without
@@ -95,35 +77,12 @@ export function createMenuPlugin(adapter?: MenuAdapter): PluginDefinition<
 		return items.map((entry, index) => planRow(entry, `${command}.items[${index}]`, ids));
 	};
 
-	const failed = (error: unknown): MenuFailure => {
-		if (error instanceof MenuSpecError) {
-			return error.part === undefined
-				? { ok: false, code: error.code, message: error.message }
-				: { ok: false, code: error.code, message: error.message, part: error.part };
-		}
-		return {
-			ok: false,
-			code: "handler-error",
-			message: error instanceof Error ? error.message : String(error),
-		};
-	};
-
-	const attempt = <Result>(body: () => Result): Result | MenuFailure => {
-		try {
-			return body();
-		} catch (error) {
-			return failed(error);
-		}
-	};
+	const attempt = <Result>(body: () => Result): Result | MenuFailure => menuAttempt(body);
 
 	const lacks = (member: keyof MenuAdapter): boolean =>
 		typeof (adapter as Partial<MenuAdapter> | undefined)?.[member] !== "function";
 
-	const unknownMember = (member: string): MenuFailure => ({
-		ok: false,
-		code: "unknown-adapter",
-		message: `crust: menu adapter does not implement ${member}`,
-	});
+	const unknownMember = (member: string): MenuFailure => unknownMenuMember(member);
 
 	return definePlugin({
 		name: "menu",
@@ -136,7 +95,10 @@ export function createMenuPlugin(adapter?: MenuAdapter): PluginDefinition<
 				return attempt(() => {
 					const items = read(args, "setAppMenu");
 					adapter.setAppMenu(items);
-					return { ok: true, count: leafCount(items) } satisfies MenuResult;
+					return {
+						ok: true,
+						count: leafCount(items),
+					} satisfies MenuResult;
 				});
 			},
 
@@ -148,7 +110,10 @@ export function createMenuPlugin(adapter?: MenuAdapter): PluginDefinition<
 					const items = read(args, "showContext");
 					const point = readPoint(args);
 					adapter.showContext(items, point);
-					return { ok: true, count: leafCount(items) } satisfies MenuResult;
+					return {
+						ok: true,
+						count: leafCount(items),
+					} satisfies MenuResult;
 				});
 			},
 
@@ -166,7 +131,11 @@ export function createMenuPlugin(adapter?: MenuAdapter): PluginDefinition<
 				const reader = adapter.read;
 				if (typeof reader !== "function") return unknownMember("read");
 				return attempt(
-					() => ({ ok: true, items: [...reader.call(adapter)] }) satisfies MenuReadResult,
+					() =>
+						({
+							ok: true,
+							items: [...reader.call(adapter)],
+						}) satisfies MenuReadResult,
 				);
 			},
 
@@ -176,7 +145,10 @@ export function createMenuPlugin(adapter?: MenuAdapter): PluginDefinition<
 				if (typeof check !== "function") return unknownMember("isDefault");
 				return attempt(
 					() =>
-						({ ok: true, isDefault: check.call(adapter) }) satisfies MenuDefaultResult,
+						({
+							ok: true,
+							isDefault: check.call(adapter),
+						}) satisfies MenuDefaultResult,
 				);
 			},
 		},

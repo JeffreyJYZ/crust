@@ -3,8 +3,8 @@
  * (built in `sidecar-control.ts`), so every id resolves against one registry and is never a no-op.
  */
 
-import { encoder } from "./sidecar-process";
 import { groupAlive, signalGroup } from "./shell-group";
+import { encoder } from "./sidecar-process";
 import type {
 	SidecarChild,
 	SidecarCommands,
@@ -42,7 +42,11 @@ export function makeControlCommands(deps: {
 
 	const write: SidecarCommands["write"] = async (args) => {
 		if (typeof args !== "object" || args === null || typeof args.id !== "string") {
-			return { ok: false, code: "invalid-args", message: "sidecar.write needs { id, data }" };
+			return {
+				ok: false,
+				code: "invalid-args",
+				message: "sidecar.write needs { id, data }",
+			};
 		}
 		const live = running.get(args.id);
 		if (live === undefined) return unknownId(args.id);
@@ -93,11 +97,15 @@ export function makeControlCommands(deps: {
 
 	const kill: SidecarCommands["kill"] = async (args) => {
 		if (typeof args !== "object" || args === null || typeof args.id !== "string") {
-			return { ok: false, code: "invalid-args", message: "sidecar.kill needs { id }" };
+			return {
+				ok: false,
+				code: "invalid-args",
+				message: "sidecar.kill needs { id }",
+			};
 		}
 		const live = running.get(args.id);
 		if (live === undefined) return unknownId(args.id);
-		if (departed(live.child)) {
+		if (departed(live.child) && !groupAlive(live.child)) {
 			// The exit event may not have pruned the record yet; this call kills nothing.
 			if (live.killTimer !== undefined) clearTimeout(live.killTimer);
 			running.delete(args.id);

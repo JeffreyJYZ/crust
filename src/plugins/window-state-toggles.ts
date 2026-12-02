@@ -63,7 +63,11 @@ export function windowToggleCommands(act: StateAct) {
 				"minimize",
 				(native, label) => {
 					native.minimize?.(label);
-					return { ok: true as const, label, minimized: true as const };
+					return {
+						ok: true as const,
+						label,
+						minimized: true as const,
+					};
 				},
 				args,
 			),
@@ -75,7 +79,11 @@ export function windowToggleCommands(act: StateAct) {
 				"unminimize",
 				(native, label) => {
 					native.unminimize?.(label);
-					return { ok: true as const, label, minimized: false as const };
+					return {
+						ok: true as const,
+						label,
+						minimized: false as const,
+					};
 				},
 				args,
 			),
@@ -100,7 +108,11 @@ export function windowToggleCommands(act: StateAct) {
 				"maximize",
 				(native, label) => {
 					native.maximize?.(label);
-					return { ok: true as const, label, maximized: true as const };
+					return {
+						ok: true as const,
+						label,
+						maximized: true as const,
+					};
 				},
 				args,
 			),

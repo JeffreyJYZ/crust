@@ -10,15 +10,15 @@ export {
 	type CommandHandler,
 	type CommandMap,
 	type CommandSchema,
+	definePlugin,
+	isNotImplemented,
 	type MaybePromise,
 	type NotImplemented,
+	NotImplementedError,
+	notImplemented,
 	type PluginContext,
 	type PluginDefinition,
 	type ResultOf,
 	type SchemaOf,
-	definePlugin,
-	isNotImplemented,
-	notImplemented,
-	NotImplementedError,
 } from "./define";
-export { handlerMap, type HandlerSource, PluginRegistry } from "./registry";
+export { type HandlerSource, handlerMap, PluginRegistry } from "./registry";

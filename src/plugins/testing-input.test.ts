@@ -76,7 +76,9 @@ describe("hover", () => {
 		const seen: string[] = [];
 		fake.button.addEventListener("mouseover", () => seen.push("over"));
 		fake.button.addEventListener("mousemove", () => seen.push("move"));
-		const answer = await createTestingPlugin(fake.adapter).commands.hover({ selector: "#go" });
+		const answer = await createTestingPlugin(fake.adapter).commands.hover({
+			selector: "#go",
+		});
 		expect(answer).toEqual({ ok: true, hovered: true, fake: true });
 		expect(seen).toEqual(["over", "move"]);
 	});

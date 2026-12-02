@@ -5,7 +5,7 @@
  * tree without following links; a link is hashed as a link and never as the bytes behind it.
  */
 
-import { type Hash } from "node:crypto";
+import type { Hash } from "node:crypto";
 import { lstat, readdir, readFile, readlink } from "node:fs/promises";
 import { join } from "node:path";
 

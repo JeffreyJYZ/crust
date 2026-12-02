@@ -5,13 +5,12 @@
  */
 
 import { describe, expect, test } from "bun:test";
-
-import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 import {
 	createNetworkPlugin,
 	NETWORK_RULE_BYTES_LIMIT,
 	NETWORK_RULE_LIMIT,
 } from "@/plugins/network.ts";
+import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 
 const blocked = (pattern: string) => ({ pattern, action: "block" as const });
 

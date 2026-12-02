@@ -37,13 +37,21 @@ static void shim_dlg_filters(const char *src) {
 // Destroy the dialog that is up, if any. The response handler never does this itself.
 // `gtk_file_chooser_native_new` returns a referenced GObject: destroy releases the widget, unref
 // releases the caller's reference. Both accepted and cancelled answers reach this same path.
+//
+// **The answer table is cleared too.** It used to survive a release, so a `shim_dialog_count()` read
+// after the answer was consumed returned the previous pick's paths as if they were live, and the `-1`
+// truncation sentinel could be read long after the answer it belonged to.
 void shim_dialog_release(void) {
+	int i;
 	if (g_dlg_dialog) {
 		if (shim_dlg_destroy) shim_dlg_destroy(g_dlg_dialog);
 		if (shim_dlg_object_unref) shim_dlg_object_unref(g_dlg_dialog);
 	}
 	g_dlg_dialog = 0;
 	g_dlg_state = SHIM_DIALOG_IDLE;
+	g_dlg_count = 0;
+	g_dlg_truncated = 0;
+	for (i = 0; i < SHIM_DIALOG_MAX; i++) g_dlg_paths[i][0] = 0;
 }
 
 // Start one panel. 1 started, -2 an entry point did not resolve, -3 GTK refused to build it,

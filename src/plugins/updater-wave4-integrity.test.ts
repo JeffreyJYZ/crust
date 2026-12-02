@@ -43,7 +43,10 @@ describe("finding 8: verifying bytes is not authenticating a publisher", () => {
 			url: UPDATE_URL,
 			sha256: "a".repeat(64),
 		})) as UpdaterFailure;
-		expect(download).toMatchObject({ ok: false, code: "invalid-arguments" });
+		expect(download).toMatchObject({
+			ok: false,
+			code: "invalid-arguments",
+		});
 		expect(download.requires).toBe("updater.pubkey");
 		expect(download.message).toContain("updater.pubkey");
 		expect(download.message).toContain("updater.allowUnsigned: true");
@@ -51,13 +54,18 @@ describe("finding 8: verifying bytes is not authenticating a publisher", () => {
 			endpoint: UPDATE_URL,
 			currentVersion: "1.0.0",
 		});
-		expect(checked).toMatchObject({ available: false, error: { code: "invalid-arguments" } });
+		expect(checked).toMatchObject({
+			available: false,
+			error: { code: "invalid-arguments" },
+		});
 		expect(checked.error?.message).toContain("updater.allowUnsigned: true");
 	});
 
 	test("an app that explicitly opts in keeps digest-only downloads", async () => {
 		const payload = "bundle-bytes";
-		const result = (await plugin(writing(payload), { allowUnsigned: true }).download({
+		const result = (await plugin(writing(payload), {
+			allowUnsigned: true,
+		}).download({
 			url: UPDATE_URL,
 			sha256: createHash("sha256").update(payload).digest("hex"),
 		})) as DownloadResult;
@@ -72,7 +80,11 @@ describe("finding 8: verifying bytes is not authenticating a publisher", () => {
 		};
 		const app = (section: unknown) =>
 			validateConfig({
-				app: { id: "dev.crust.updater", name: "Updater", version: "1.0.0" },
+				app: {
+					id: "dev.crust.updater",
+					name: "Updater",
+					version: "1.0.0",
+				},
 				windows: [{ label: "main" }],
 				updater: section,
 			}).updater;
@@ -80,7 +92,10 @@ describe("finding 8: verifying bytes is not authenticating a publisher", () => {
 			writing(payload),
 			app({ allowUnsigned: true }),
 		).commands;
-		expect(await allowed.download(args)).toMatchObject({ ok: true, sha256: args.sha256 });
+		expect(await allowed.download(args)).toMatchObject({
+			ok: true,
+			sha256: args.sha256,
+		});
 		const refused = createUpdaterPlugin(writing(payload), app({})).commands;
 		expect(await refused.download(args)).toMatchObject({
 			ok: false,
@@ -94,7 +109,11 @@ describe("finding 18: the inflated output is bounded while it happens", () => {
 	test("a small declared size cannot let a large deflate stream allocate past the cap", () => {
 		const bytes = buildZip([
 			{ name: "Notes.app/", mode: 0o755 },
-			{ name: "Notes.app/Contents/blob.txt", body: "a".repeat(1_000_000), deflate: true },
+			{
+				name: "Notes.app/Contents/blob.txt",
+				body: "a".repeat(1_000_000),
+				deflate: true,
+			},
 		]);
 		const hostile = declare(bytes, 10, 1);
 		expect(() => readArchive(bytes, 2_000_000)).not.toThrow();

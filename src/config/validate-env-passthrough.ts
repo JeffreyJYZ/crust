@@ -1,6 +1,6 @@
 /** One validation for every config list of extra environment variables passed to a child. */
 
-import { CHILD_SECRET_VARS } from "@/plugins/child-env.ts";
+import { CHILD_SECRET_VARS, isChildSecret } from "@/plugins/child-env.ts";
 import type { Validator } from "./validator.ts";
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -23,7 +23,7 @@ export function validateEnvPassthrough(
 			v.fail(at, "an environment variable name", name);
 			return;
 		}
-		if (CHILD_SECRET_VARS.includes(name)) {
+		if (isChildSecret(name)) {
 			v.fail(
 				at,
 				`a name that is not always removed from children (${CHILD_SECRET_VARS.join(", ")})`,

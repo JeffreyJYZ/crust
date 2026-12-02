@@ -106,7 +106,9 @@ export async function invokeCommand(
 		throw toCrustError(error);
 	}
 	if (isNotImplemented(result)) {
-		throw new CrustError("not-implemented", result.message, { requires: result.requires });
+		throw new CrustError("not-implemented", result.message, {
+			requires: result.requires,
+		});
 	}
 	return result;
 }

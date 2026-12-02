@@ -19,7 +19,13 @@ import { TOKEN_PARAM, tokenFromSearch, windowLabelFromSearch } from "../window-i
 import { assetBody, documentResponse, hasDocument } from "./assets.ts";
 import { allowedOrigin, corsHeaders, preflight } from "./cors.ts";
 import { mintDocumentToken } from "./document-tokens.ts";
-import { bearer, contentTypeOf, errorResponse, hasExtension } from "./http.ts";
+import {
+	bearer,
+	contentTypeOf,
+	errorResponse,
+	expiredDocumentResponse,
+	hasExtension,
+} from "./http.ts";
 import { invokeRequest } from "./invoke.ts";
 import { PAGE_LOG_PATH, pageLogRequest } from "./page-log.ts";
 import type { BridgeState } from "./state.ts";
@@ -48,6 +54,9 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 		const serveDocument = async (): Promise<Response> => {
 			const presented = tokenFromSearch(url.search);
 			if (presented === undefined || !state.labels.has(presented)) {
+				// A navigation gets a page a person can read; an invoke gets the JSON envelope, because
+				// a program reads that and this branch is only the document route (8.5.3).
+				if (presented !== undefined) return expiredDocumentResponse(cors);
 				return errorResponse(
 					new CrustError("unauthorized", "missing or bad document token"),
 					cors,

@@ -6,8 +6,6 @@
  */
 
 import { dirname } from "node:path";
-
-import { materialiseArtifact } from "./updater-artifact";
 import {
 	errorOf,
 	hashMismatch,
@@ -16,6 +14,7 @@ import {
 	readString,
 	type UpdaterFailure,
 } from "./updater-args";
+import { materialiseArtifact } from "./updater-artifact";
 import type { Receipts } from "./updater-receipt";
 import {
 	readSignatureArgs,
@@ -36,12 +35,17 @@ export async function runDownload(
 ): Promise<DownloadResult | UpdaterFailure> {
 	const url = readString(args, "url");
 	if (url === undefined) return invalidArguments("download", "needs { url }", args);
-	const refused = fetchUrlFailure(url, { allowFile: options.allowFileUrl === true });
+	const refused = fetchUrlFailure(url, {
+		allowFile: options.allowFileUrl === true,
+	});
 	if (refused !== undefined) return refused;
 	const expected = readSha256(args);
 	if (expected === undefined || expected === null) {
 		const detail = "requires sha256, because an artifact nothing verified is no artifact";
-		return { ...invalidArguments("download", detail, args), requires: "sha256" };
+		return {
+			...invalidArguments("download", detail, args),
+			requires: "sha256",
+		};
 	}
 	const trust = requiresPublisherKey(options, args);
 	if (trust !== undefined) return trust;

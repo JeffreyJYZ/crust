@@ -24,6 +24,8 @@ void crust_probe_find_fire(long ptr) {
 	block->invoke(block, 0);
 }
 void crust_probe_find_release(long ptr) { crust_find_block_release((void *)ptr); }
+int crust_probe_find_pending(void) { return crust_find_blocks_pending(); }
+int crust_probe_find_drain(void) { return crust_find_blocks_drain(); }
 `;
 
 const I32 = FFIType.i32;
@@ -37,6 +39,8 @@ interface Probe {
 		crust_probe_find_block: (id: number) => number;
 		crust_probe_find_fire: (ptr: number) => void;
 		crust_probe_find_release: (ptr: number) => void;
+		crust_probe_find_pending: () => number;
+		crust_probe_find_drain: () => number;
 	};
 }
 
@@ -66,6 +70,8 @@ function probe(): Probe {
 			crust_probe_find_block: { args: [I32], returns: I64 },
 			crust_probe_find_fire: { args: [I64], returns: V },
 			crust_probe_find_release: { args: [I64], returns: V },
+			crust_probe_find_pending: { args: [], returns: I32 },
+			crust_probe_find_drain: { args: [], returns: I32 },
 		},
 	}) as unknown as Probe;
 	return unit;
@@ -87,5 +93,55 @@ describe.skipIf(process.platform !== "darwin")("find completion identity", () =>
 		symbols.crust_probe_find_fire(blocks[0] as number);
 		expect(symbols.crust_probe_find_last()).toBe(1);
 		for (const block of blocks.slice(1)) symbols.crust_probe_find_release(block);
+	});
+
+	test("a completion that never arrives is freed by the owner's teardown drain", () => {
+		const { symbols } = probe();
+		const blocks = [11, 12, 13].map((id) => symbols.crust_probe_find_block(id));
+		expect(symbols.crust_probe_find_pending()).toBeGreaterThanOrEqual(3);
+		expect(symbols.crust_probe_find_drain()).toBe(1);
+		expect(symbols.crust_probe_find_pending()).toBe(0);
+		// Draining twice is harmless, and a fired block is not double-freed by it.
+		const later = symbols.crust_probe_find_block(14);
+		symbols.crust_probe_find_fire(later);
+		expect(symbols.crust_probe_find_drain()).toBe(1);
+		expect(symbols.crust_probe_find_last()).toBe(14);
+		expect(blocks.length).toBe(3);
+	});
+
+	test("the in-flight table is bounded, so an abandoned search is refused rather than leaked", () => {
+		const { symbols } = probe();
+		const blocks: number[] = [];
+		for (let id = 100; id < 200; id++) blocks.push(Number(symbols.crust_probe_find_block(id)));
+		// `crust_probe_find_block` answers an i64 pointer, so a refusal reads as 0 once widened.
+		expect(blocks.filter((block) => block !== 0).length).toBeLessThanOrEqual(32);
+		expect(symbols.crust_probe_find_pending()).toBeLessThanOrEqual(32);
+		expect(symbols.crust_probe_find_drain()).toBe(1);
+	});
+
+	test("S19: a block invoked twice reports once and never reads a freed entry", () => {
+		const { symbols } = probe();
+		symbols.crust_probe_find_sink();
+		const block = symbols.crust_probe_find_block(301);
+		// The first invoke is the answer; the second is WebKit breaking its own contract. Neither may
+		// touch freed memory, and the second must not re-report.
+		symbols.crust_probe_find_fire(block);
+		expect(symbols.crust_probe_find_last()).toBe(301);
+		symbols.crust_probe_find_fire(block);
+		expect(symbols.crust_probe_find_last()).toBe(301);
+		// The entry is back in the pool, so the next search may reuse the same slot.
+		const reused = symbols.crust_probe_find_block(302);
+		expect(reused).not.toBe(0);
+		symbols.crust_probe_find_fire(reused);
+		expect(symbols.crust_probe_find_last()).toBe(302);
+	});
+
+	test("S19: a fire after the teardown drain is a no-op, not a read of a scavenged slot", () => {
+		const { symbols } = probe();
+		const block = symbols.crust_probe_find_block(303);
+		expect(symbols.crust_probe_find_drain()).toBe(1);
+		symbols.crust_probe_find_fire(block);
+		// The drain retired the block, so a late callback must not settle anything.
+		expect(symbols.crust_probe_find_last()).not.toBe(303);
 	});
 });

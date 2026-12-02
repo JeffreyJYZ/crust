@@ -5,14 +5,14 @@
  */
 
 import { CrustError } from "../bridge/errors";
-import type { TestingModifiers } from "./testing-types";
-import type { Runner } from "./testing-run";
 import { requireSelector, requireText } from "./testing-args";
+import type { Runner } from "./testing-run";
 import type {
 	ClickedResult,
 	HoveredResult,
 	KeyResult,
 	TestingKeyArgs,
+	TestingModifiers,
 	TestingPointArgs,
 	TestingSelectorArgs,
 	TestingTypeArgs,
@@ -54,7 +54,11 @@ export function driveCommands(run: Runner) {
 				throw new CrustError("bad-request", 'testing.key needs a non-empty "key"');
 			}
 			const modifiers: TestingModifiers = args.modifiers ?? {};
-			return run<KeyResult>("key", { key: args.key, modifiers, label: args.label });
+			return run<KeyResult>("key", {
+				key: args.key,
+				modifiers,
+				label: args.label,
+			});
 		},
 		/** Move the page's own pointer over an element: `mouseover` and `mousemove` on it. */
 		hover: async (args: TestingSelectorArgs) =>

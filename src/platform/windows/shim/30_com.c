@@ -43,7 +43,7 @@ static shim_handler *g_parked;
 // Implemented in 34_slots.c, later in this one translation unit.
 shim_handler *handler_new(int step);
 shim_handler *handler_slot(shim_handler **slot, shim_handler *fallback);
-void handler_renew(shim_handler **slot, int step);
+int handler_renew(shim_handler **slot, int step); /* 1 own object, 0 pool exhausted */
 void handler_park(shim_handler *h);
 void handler_park_slot(shim_handler **slot);
 void handler_reap(void);

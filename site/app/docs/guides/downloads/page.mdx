@@ -35,6 +35,11 @@ The URL must carry a scheme; a bare path is a rejected invoke, because a scheme-
 
 `list` is also the progress read: for every live entry it asks the delegate for the current fraction and pushes `download:progress` when it moved. That keeps a bar working without a second command and without a timer inside the plugin.
 
+## Limits
+
+- **64 settled rows.** Past that the oldest settled entry is dropped from `list()`; an in-flight row is never evicted.
+- **One partial per id.** A cancelled or failed download has its partial file deleted; a completed file is never touched.
+
 ## Where files land
 
 The default is `<app data root>/downloads`, and the root defaults to `~/Library/Application Support/<app>`. `createDownloadsPlugin(adapter, { root, app })` sets both.

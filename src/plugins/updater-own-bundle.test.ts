@@ -7,7 +7,10 @@ import { ownBundleOf } from "@/plugins/updater-bundle";
 import { bundle, executableOf, offlineAdapter, plugin, scratch } from "@/plugins/updater-fake";
 
 /** An adapter that records every bundle it is asked to start, so a test never opens one. */
-function launching(): { adapter: ReturnType<typeof offlineAdapter>; started: string[] } {
+function launching(): {
+	adapter: ReturnType<typeof offlineAdapter>;
+	started: string[];
+} {
 	const started: string[] = [];
 	const adapter = offlineAdapter({
 		relaunch: async (appPath) => {
@@ -43,7 +46,11 @@ describe("updater.relaunch, the own bundle only", () => {
 			const refused = (await plugin(adapter, {}, execPath).relaunch({
 				appPath: evil,
 			})) as UpdaterFailure;
-			expect(refused).toMatchObject({ ok: false, code: "not-an-app-bundle", path: evil });
+			expect(refused).toMatchObject({
+				ok: false,
+				code: "not-an-app-bundle",
+				path: evil,
+			});
 			// The refusal names the resolved own bundle, which on macOS is `/private/var/…`.
 			expect(refused.message).toContain(
 				`is not this app's bundle; relaunch only starts ${await realpath(own)}`,
@@ -68,7 +75,11 @@ describe("updater.relaunch, the own bundle only", () => {
 			await symlink(evil, away);
 			const { adapter, started } = launching();
 			const execPath = executableOf(own);
-			expect(await plugin(adapter, {}, execPath).relaunch({ appPath: alias })).toEqual({
+			expect(
+				await plugin(adapter, {}, execPath).relaunch({
+					appPath: alias,
+				}),
+			).toEqual({
 				ok: true,
 				started: true,
 			});
@@ -90,7 +101,11 @@ describe("updater.relaunch, the own bundle only", () => {
 			const dev = (await plugin(adapter, {}, "/usr/local/bin/bun").relaunch({
 				appPath: own,
 			})) as UpdaterFailure;
-			expect(dev).toMatchObject({ ok: false, code: "not-an-app-bundle", path: own });
+			expect(dev).toMatchObject({
+				ok: false,
+				code: "not-an-app-bundle",
+				path: own,
+			});
 			expect(dev.message).toContain("cannot tell which bundle is its own");
 			expect(started).toEqual([]);
 		} finally {

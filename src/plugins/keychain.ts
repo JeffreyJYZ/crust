@@ -16,63 +16,23 @@
  * secure. macOS, Windows and Linux (libsecret's synchronous API) each supply a real adapter.
  */
 
-import { definePlugin, notImplemented, type NotImplemented, type PluginDefinition } from "./define";
-import {
-	type KeychainAdapter,
-	type KeychainDeleteResult,
-	type KeychainFailure,
-	type KeychainGetResult,
-	type KeychainKeyArgs,
-	type KeychainListResult,
-	type KeychainSetArgs,
-	type KeychainSetResult,
+import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
+import type {
+	KeychainAdapter,
+	KeychainDeleteResult,
+	KeychainFailure,
+	KeychainGetResult,
+	KeychainKeyArgs,
+	KeychainListResult,
+	KeychainSetArgs,
+	KeychainSetResult,
 } from "./keychain-types";
+import { badRequest, nameOf, reasonOf, REQUIRES, REQUIRES_LIST } from "./keychain-values.ts";
 
 export * from "./keychain-types";
 
 /** The commands in the order this plugin declares them. */
 export const KEYCHAIN_COMMANDS = ["set", "get", "delete", "list"] as const;
-
-/**
- * What a refusal names, per platform. These are the fallbacks when no adapter is passed; the three
- * supported platforms supply one. libsecret's `*_sync` API creates its own main loop, so Linux needs
- * no loop from crust — only libsecret and a Secret Service provider on the session bus.
- */
-const REQUIRES: Record<string, string> = {
-	darwin: "SecItemAdd, SecItemCopyMatching and SecItemDelete in Security.framework",
-	win32: "CredWriteW, CredReadW and CredDeleteW in advapi32",
-	linux: "libsecret-1.so.0 and a Secret Service provider (libsecret-1-0 and gnome-keyring) on the session bus",
-};
-
-/**
- * The enumeration API `list` needs, per platform, so its refusal never names the wrong OS. The real
- * darwin and Windows halves bind theirs; only `linux` is still a live refusal, the others are the
- * named fallback for a caller-supplied adapter that omits `list`.
- */
-const REQUIRES_LIST: Record<string, string> = {
-	darwin: "SecItemCopyMatching in Security.framework",
-	win32: "CredEnumerateW in advapi32",
-	linux: "secret_service_search_sync in libsecret",
-};
-
-function reasonOf(error: unknown): string {
-	return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * A service or account that names one credential: a non-empty string with no NUL. A NUL would
- * truncate the name inside the C string every platform half hands the OS, so two different
- * credentials could collapse onto one entry.
- */
-function nameOf(value: unknown, label: string): string | undefined {
-	if (typeof value !== "string" || value.length === 0) return undefined;
-	if (value.includes("\0")) return undefined;
-	return value;
-}
-
-function badRequest(message: string): KeychainFailure {
-	return { ok: false, code: "bad-request", message };
-}
 
 /**
  * `platform` is injectable so a refusal can be pinned on any OS: the real caller uses the host, and a
@@ -134,7 +94,11 @@ export function createKeychainPlugin(
 					adapter.set(names.service, names.account, args.secret);
 					return { ok: true, stored: true };
 				} catch (error) {
-					return { ok: false, code: "handler-error", message: reasonOf(error) };
+					return {
+						ok: false,
+						code: "handler-error",
+						message: reasonOf(error),
+					};
 				}
 			},
 
@@ -148,7 +112,11 @@ export function createKeychainPlugin(
 						? { ok: true, found: false }
 						: { ok: true, found: true, secret };
 				} catch (error) {
-					return { ok: false, code: "handler-error", message: reasonOf(error) };
+					return {
+						ok: false,
+						code: "handler-error",
+						message: reasonOf(error),
+					};
 				}
 			},
 
@@ -159,9 +127,16 @@ export function createKeychainPlugin(
 				const names = keys("delete", args);
 				if ("ok" in names) return names;
 				try {
-					return { ok: true, deleted: adapter.delete(names.service, names.account) };
+					return {
+						ok: true,
+						deleted: adapter.delete(names.service, names.account),
+					};
 				} catch (error) {
-					return { ok: false, code: "handler-error", message: reasonOf(error) };
+					return {
+						ok: false,
+						code: "handler-error",
+						message: reasonOf(error),
+					};
 				}
 			},
 
@@ -188,7 +163,11 @@ export function createKeychainPlugin(
 				try {
 					return { ok: true, accounts: adapter.list(service) };
 				} catch (error) {
-					return { ok: false, code: "handler-error", message: reasonOf(error) };
+					return {
+						ok: false,
+						code: "handler-error",
+						message: reasonOf(error),
+					};
 				}
 			},
 		},

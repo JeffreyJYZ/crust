@@ -9,13 +9,13 @@
  * different statement, and that one answers `not-implemented` naming the call.
  */
 
-import { type NotImplemented, notImplemented } from "./define";
 import {
 	type AccessibilityAdapter,
 	type AccessibilityFailure,
 	type AnnouncePriority,
 	priorityOf,
 } from "./accessibility-types";
+import { type NotImplemented, notImplemented } from "./define";
 
 /** `announced` is the post; `trusted` the state that decided whether the OS would speak it. */
 export interface AnnounceResult {
@@ -130,7 +130,11 @@ export function pageCommands(
 			if (text.length === 0) return emptyText("title", "text");
 			try {
 				const report = await title(text, args?.label);
-				return { ok: true, titled: report.titled, reason: report.reason };
+				return {
+					ok: true,
+					titled: report.titled,
+					reason: report.reason,
+				};
 			} catch (error) {
 				return refused(error);
 			}
@@ -156,7 +160,11 @@ export function pageCommands(
 						message: `accessibility.focus: ${report.reason}`,
 					};
 				}
-				return { ok: true, focused: report.focused, reason: report.reason };
+				return {
+					ok: true,
+					focused: report.focused,
+					reason: report.reason,
+				};
 			} catch (error) {
 				// An unknown label is the caller's own mistake, so it stays `bad-request`.
 				const failure = refused(error);

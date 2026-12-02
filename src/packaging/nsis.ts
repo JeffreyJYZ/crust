@@ -176,6 +176,8 @@ export async function buildNsis(options: NsisOptions): Promise<NsisResult> {
 	await rm(outPath, { force: true });
 	const packed = await exec([tool, scriptPath]);
 	if (packed.code !== 0) {
+		// A killed makensis can leave a truncated installer that reads as the build output.
+		await rm(outPath, { force: true });
 		const detail = (packed.stderr.trim() || packed.stdout.trim() || "no output")
 			.split("\n")
 			.join(" | ");

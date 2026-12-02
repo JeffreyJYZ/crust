@@ -13,7 +13,11 @@ import type { SidecarChild, SidecarStdout } from "./sidecar-types";
 
 const sleep = (ms: number): Promise<void> => Bun.sleep(ms);
 
-function child(): { child: SidecarChild; push(text: string): void; finish(): void } {
+function child(): {
+	child: SidecarChild;
+	push(text: string): void;
+	finish(): void;
+} {
 	let out!: ReadableStreamDefaultController<Uint8Array>;
 	let err!: ReadableStreamDefaultController<Uint8Array>;
 	let settle!: (code: number) => void;

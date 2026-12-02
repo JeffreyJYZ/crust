@@ -49,10 +49,17 @@ export function observeCommands(run: Runner) {
 			const started = performance.now();
 			const elapsed = (): number => Math.round(performance.now() - started);
 			for (;;) {
-				const probe = await run<QueryResult>("query", { selector, label: args?.label });
+				const probe = await run<QueryResult>("query", {
+					selector,
+					label: args?.label,
+				});
 				if ("exists" in probe) {
 					if (probe.exists)
-						return { ok: true as const, found: true as const, waitedMs: elapsed() };
+						return {
+							ok: true as const,
+							found: true as const,
+							waitedMs: elapsed(),
+						};
 				} else if (probe.code !== "not-found") {
 					// A window that is gone or a page that threw will not fix itself by waiting. Wrap it
 					// as this wait's own failure instead of handing back the page's raw answer.

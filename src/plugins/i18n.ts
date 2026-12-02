@@ -8,7 +8,7 @@
 import { isAbsolute } from "node:path";
 
 import { CrustError } from "../bridge/errors";
-import { definePlugin, notImplemented, type NotImplemented } from "./define";
+import { definePlugin, type NotImplemented, notImplemented } from "./define";
 import { canonical } from "./fs-scope-path.ts";
 import { loadCatalogue } from "./i18n-load";
 import { textDirection } from "./i18n-locale";
@@ -20,12 +20,12 @@ import type {
 	LoadResult,
 	LocaleResult,
 	MessagesResult,
-	TranslationResult,
 	TranslateVars,
+	TranslationResult,
 } from "./i18n-types";
 
-export { localeAttributes, textDirection } from "./i18n-locale";
 export type { TextDirection } from "./i18n-locale";
+export { localeAttributes, textDirection } from "./i18n-locale";
 
 export type {
 	CatalogueLoader,
@@ -37,8 +37,8 @@ export type {
 	MessageCatalogue,
 	MessagesResult,
 	MessageTable,
-	TranslationResult,
 	TranslateVars,
+	TranslationResult,
 } from "./i18n-types";
 
 const NO_CATALOGUE = "i18n: no message catalogue is loaded";
@@ -63,7 +63,7 @@ async function scopedDirectory(directory: unknown, scope: NonNullable<I18nOption
 export function createI18nPlugin(options: I18nOptions = {}): I18nPlugin {
 	const native = options.adapter;
 	const loader: CatalogueLoader = options.loader ?? loadCatalogue;
-	let catalogue = options.messages ?? {};
+	const catalogue = options.messages ?? {};
 	/** The language a page asked for through `setLocale`. */
 	let override: string | undefined;
 
@@ -83,7 +83,11 @@ export function createI18nPlugin(options: I18nOptions = {}): I18nPlugin {
 			locale: (): LocaleResult | NotImplemented => {
 				const chosen = preferred() ?? Object.keys(catalogue)[0];
 				if (chosen !== undefined)
-					return { ok: true, locale: chosen, dir: textDirection(chosen) };
+					return {
+						ok: true,
+						locale: chosen,
+						dir: textDirection(chosen),
+					};
 				return notImplemented(
 					"i18n.locale needs NSLocale preferredLanguages, which only Foundation provides. Pass an I18nAdapter to createI18nPlugin on a platform that has none.",
 					"NSLocale",
@@ -160,7 +164,12 @@ export function createI18nPlugin(options: I18nOptions = {}): I18nPlugin {
 				}
 				const available = Object.keys(catalogue);
 				const chosen = preferred() ?? available[0] ?? options.locale ?? "en";
-				return { ok: true, locale: chosen, dir: textDirection(chosen), available };
+				return {
+					ok: true,
+					locale: chosen,
+					dir: textDirection(chosen),
+					available,
+				};
 			},
 		},
 	});

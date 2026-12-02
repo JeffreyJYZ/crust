@@ -4,15 +4,15 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 
 import type { UpdaterFailure } from "@/plugins/updater";
+import { MAX_INFLATED_BYTES, readArchive } from "@/plugins/updater-archive";
 import {
 	offlineAdapter,
 	plugin,
-	signer,
 	shipping,
+	signer,
 	UPDATE_URL,
 	writing,
 } from "@/plugins/updater-fake";
-import { MAX_INFLATED_BYTES, readArchive } from "@/plugins/updater-archive";
 import { MANIFEST_BYTES, readJsonBounded } from "@/plugins/updater-fetch";
 import { isEd25519Pubkey, samePubkey } from "@/plugins/updater-signature";
 import { buildZip, bundleZip } from "@/plugins/updater-zip-fixture";
@@ -56,7 +56,9 @@ describe("a pinned updater.pubkey is a gate", () => {
 	test("an app that opts into unsigned updates may still download with a digest alone", async () => {
 		// This used to be the default. A digest proves bytes, not a publisher, so the default is
 		// now a refusal and the old behaviour needs the explicit updater.allowUnsigned opt-in.
-		const result = await plugin(writing(payload), { allowUnsigned: true }).download({
+		const result = await plugin(writing(payload), {
+			allowUnsigned: true,
+		}).download({
 			url: UPDATE_URL,
 			sha256: digest,
 		});
@@ -85,7 +87,11 @@ describe("archive bounds and symlink redirects", () => {
 	test("a deflate stream larger than its declared size is refused", () => {
 		const bytes = buildZip([
 			{ name: "Notes.app/", mode: 0o755 },
-			{ name: "Notes.app/Contents/blob.txt", body: "a".repeat(100_000), deflate: true },
+			{
+				name: "Notes.app/Contents/blob.txt",
+				body: "a".repeat(100_000),
+				deflate: true,
+			},
 		]);
 		expect(() => readArchive(bytes)).not.toThrow();
 		expect(() => readArchive(declare(bytes, 10, 1))).toThrow(/inflated to 100000 bytes/);
@@ -95,7 +101,11 @@ describe("archive bounds and symlink redirects", () => {
 		const bytes = buildZip([
 			{ name: "Notes.app/", mode: 0o755 },
 			{ name: "Notes.app/Contents/MacOS/", mode: 0o755 },
-			{ name: "Notes.app/Contents/MacOS/Notes", body: "#!/bin/sh\n", mode: 0o755 },
+			{
+				name: "Notes.app/Contents/MacOS/Notes",
+				body: "#!/bin/sh\n",
+				mode: 0o755,
+			},
 			{ name: "Notes.app/Contents/evil", link: "MacOS" },
 			{ name: "Notes.app/Contents/evil/Notes", body: "PWNED" },
 		]);

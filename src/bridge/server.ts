@@ -50,7 +50,12 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 		emit,
 		emitScoped: emit,
 		revokeDocumentTokens(label) {
-			for (const token of ledger.forgetLabel(label)) events.revokeToken(token);
+			// The command path calls this the moment its own `-close` returned, so the token is dead
+			// before the 250 ms poll would notice. Both this and `revokeWindow` run through the same
+			// ledger mutation, which is idempotent: `forgetLabel` on a label already forgotten
+			// returns an empty list, so the second caller is a no-op rather than a double revoke.
+			const revoked = ledger.forgetLabel(label);
+			for (const token of revoked) events.revokeToken(token);
 		},
 	};
 	// Resolved once at start, never per call: the invoke path reads a compiled table, so a request
@@ -103,6 +108,17 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 		url: `http://${HOST}:${port}`,
 		server,
 		emit,
+		/**
+		 * One close path for every way a window can die. The title-bar button never runs
+		 * `window.close`, so revocation cannot live in that handler alone (8.5.1);
+		 * `watchWindows` calls this for every label that leaves the live set, and the command
+		 * path calls it too because it knows the close succeeded before the poll would notice.
+		 */
+		revokeWindow(label: string): number {
+			const revoked = ledger.forgetLabel(label);
+			for (const token of revoked) events.revokeToken(token);
+			return revoked.length;
+		},
 		mintPageToken: (label) => mintDocumentToken(ledger, label),
 		documentTokenCount: () => ledger.count(),
 		async stop() {

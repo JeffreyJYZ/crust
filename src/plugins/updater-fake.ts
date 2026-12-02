@@ -18,7 +18,12 @@ export const UPDATE_URL = "https://example.test/Notes.app.zip";
 
 export function offlineAdapter(overrides: Partial<UpdaterAdapter> = {}): UpdaterAdapter {
 	const no = () => Promise.reject(new Error("a test tried to reach the network"));
-	const fake = { ...nodeUpdaterAdapter(), fetchJson: no, download: no, relaunch: no };
+	const fake = {
+		...nodeUpdaterAdapter(),
+		fetchJson: no,
+		download: no,
+		relaunch: no,
+	};
 	return { ...fake, ...overrides };
 }
 
@@ -69,7 +74,10 @@ export async function verifiedDownload(
 ): Promise<{ commands: ReturnType<typeof plugin>; file: DownloadResult }> {
 	const commands = plugin(delivering(source), {}, execPath);
 	const sha256 = await digestOf(source);
-	const file = (await commands.download({ url: UPDATE_URL, sha256 })) as DownloadResult;
+	const file = (await commands.download({
+		url: UPDATE_URL,
+		sha256,
+	})) as DownloadResult;
 	return { commands, file };
 }
 

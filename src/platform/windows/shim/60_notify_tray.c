@@ -104,7 +104,7 @@ typedef struct {
 
 static char g_missing[64];
 static char g_reason[256];
-static int g_state; // 0 untried, 1 ready, -1 a module or an export was missing
+static int g_state; // 0 not resolved yet (and retryable), 1 ready
 static shim_h g_hwnd;
 static int g_added;
 static int g_click = -1;
@@ -156,43 +156,5 @@ static int shim_utf16(const char *src, shim_wchar *dst, int cap) {
 		name = (__typeof__(name))shim_symbol;               \
 	} while (0)
 
-// The later parts: the window procedure and the icon `61_notify.c` builds, the menu `62_tray.c` opens.
-shim_i64 shim_tray_proc(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp);
-int shim_tray_menu_open(shim_h hwnd);
-
-// 1 when every entry point resolved, 0 when one did not — named by `shim_notify_missing`. Asked
-// before any other call, because a null pointer here is a call to address zero, not a bad return.
-int shim_notify_load(void) {
-	if (g_state) return g_state > 0;
-	g_state = -1;
-	shim_h user32 = LoadLibraryA("user32.dll");
-	if (!user32) {
-		shim_copy(g_missing, 64, "user32.dll");
-		return 0;
-	}
-	SHIM_BIND(user32, MultiByteToWideChar);
-	SHIM_BIND(user32, GetLastError);
-	SHIM_BIND(user32, GetModuleHandleW);
-	SHIM_BIND(user32, RegisterClassExW);
-	SHIM_BIND(user32, CreateWindowExW);
-	SHIM_BIND(user32, DefWindowProcW);
-	SHIM_BIND(user32, DestroyWindow);
-	SHIM_BIND(user32, LoadIconW);
-	SHIM_BIND(user32, CreatePopupMenu);
-	SHIM_BIND(user32, AppendMenuW);
-	SHIM_BIND(user32, DestroyMenu);
-	SHIM_BIND(user32, TrackPopupMenu);
-	SHIM_BIND(user32, GetCursorPos);
-	SHIM_BIND(user32, SetForegroundWindow);
-	SHIM_BIND(user32, PostMessageW);
-	shim_h shell32 = LoadLibraryA("shell32.dll");
-	if (!shell32) {
-		shim_copy(g_missing, 64, "shell32.dll");
-		return 0;
-	}
-	SHIM_BIND(shell32, Shell_NotifyIconW);
-	g_state = 1;
-	return 1;
-}
-
-int shim_notify_ready(void) { return shim_notify_load(); }
+// The resolve and the two forward declarations of the later parts are `60b_notify_load.c`: same
+// translation unit, split only for the line cap.

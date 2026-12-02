@@ -112,14 +112,21 @@ static int preview_initialize(void *handler) {
 	return 0;
 }
 
-/** `SetRect`: the area, in the host window, the handler paints. The HRESULT decides `size`. */
+/** `SetRect`: the area, in the host window, the handler paints. The HRESULT decides `size`.
+ * A refusal answers a NEGATIVE code, because `shim_preview_size` tests `>= 0` for success;
+ * `preview_failed_at` answers the +2 `show` status, which would have read as success here. */
 static int preview_set_rect(void *handler, int *rect) {
 	void **vt = shim_object_vtbl(handler);
 	int hr;
-	if (!vt || !shim_slot_ok(vt, SHIM_PREVIEW_SLOT_SET_RECT))
-		return preview_failed_at(SHIM_PREVIEW_STEP_SET_RECT, SHIM_E_NOINTERFACE);
+	if (!vt || !shim_slot_ok(vt, SHIM_PREVIEW_SLOT_SET_RECT)) {
+		preview_failed_at(SHIM_PREVIEW_STEP_SET_RECT, SHIM_E_NOINTERFACE);
+		return SHIM_E_NOINTERFACE;
+	}
 	hr = ((int (*)(void *, const int *))vt[SHIM_PREVIEW_SLOT_SET_RECT])(handler, rect);
-	if (hr < 0) return preview_failed_at(SHIM_PREVIEW_STEP_SET_RECT, hr);
+	if (hr < 0) {
+		preview_failed_at(SHIM_PREVIEW_STEP_SET_RECT, hr);
+		return hr;
+	}
 	return hr;
 }
 

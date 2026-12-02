@@ -3,13 +3,16 @@
  * Nothing here touches the network or a filesystem, so the parse is testable on its own.
  */
 
-import { isEd25519Pubkey, isSignature } from "./updater-signature";
 import { isSha256Hex, readString, seen, type UpdateManifest } from "./updater-args";
+import { isEd25519Pubkey, isSignature } from "./updater-signature";
 
 export function parseManifest(
 	value: unknown,
 ): { ok: true; manifest: UpdateManifest } | { ok: false; reason: string } {
-	const fail = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
+	const fail = (reason: string): { ok: false; reason: string } => ({
+		ok: false,
+		reason,
+	});
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		return fail(`a manifest must be a JSON object, got ${seen(value)}`);
 	}

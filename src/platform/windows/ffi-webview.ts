@@ -95,6 +95,6 @@ export const webviewSymbols = {
 	shim_webview_refuse_popups: { args: [I32], returns: I32 },
 	shim_browser_set_sink: { args: [P], returns: V },
 	shim_browser_popups: { args: [], returns: I32 },
-	shim_browser_popup_url: { args: [P, I32], returns: I32 },
-	shim_browser_nav_url: { args: [P, I32], returns: I32 },
+	shim_browser_popup_url: { args: [I32, P, I32], returns: I32 },
+	shim_browser_nav_url: { args: [I32, P, I32], returns: I32 },
 } as const;

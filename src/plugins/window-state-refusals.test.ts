@@ -3,8 +3,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { fakeAdapter } from "./window-fake.ts";
 import { createWindowPlugin } from "./window.ts";
+import { fakeAdapter } from "./window-fake.ts";
 
 describe("invalid payloads", () => {
 	test("a size, a position and a flag are validated, never coerced", () => {

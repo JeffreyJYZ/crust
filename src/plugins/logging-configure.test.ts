@@ -11,7 +11,7 @@ import { mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { parseLine, type LogRecord } from "@/logging";
+import { type LogRecord, parseLine } from "@/logging";
 import { createLoggingPlugin, type LogLevel, type WriteResult } from "@/plugins/logging";
 import { type ConfigureResult, resolveLogFile } from "@/plugins/logging-configure";
 
@@ -34,7 +34,10 @@ function call<T>(plugin: ReturnType<typeof createLoggingPlugin>, name: string, a
 }
 
 async function written(plugin: ReturnType<typeof createLoggingPlugin>, message: string) {
-	return await (call(plugin, "write", { level: "info", message }) as Promise<WriteResult>);
+	return await (call(plugin, "write", {
+		level: "info",
+		message,
+	}) as Promise<WriteResult>);
 }
 
 async function recordAt(path: string): Promise<LogRecord | undefined> {
@@ -57,7 +60,9 @@ describe("logging.configure level", () => {
 			expect(call<LogLevel>(plugin, "level")).toBe("debug");
 			expect((await written(plugin, "kept")).written).toBe(true);
 
-			const refused = call<ConfigureResult>(plugin, "configure", { level: "verbose" });
+			const refused = call<ConfigureResult>(plugin, "configure", {
+				level: "verbose",
+			});
 			expect(refused.ok).toBe(false);
 			expect(refused.error).toContain("not a level");
 			expect(call<LogLevel>(plugin, "level")).toBe("debug");
@@ -120,7 +125,9 @@ describe("logging.configure containment", () => {
 			const link = join(root, "link.jsonl");
 			await symlink(outside, link);
 			for (const bad of ["relative.jsonl", join(root, "..", "escape.jsonl"), outside, link]) {
-				const result = call<ConfigureResult>(plugin, "configure", { file: bad });
+				const result = call<ConfigureResult>(plugin, "configure", {
+					file: bad,
+				});
 				expect(result.ok, bad).toBe(false);
 				expect(result.error, bad).toContain("logging.configure");
 			}

@@ -28,7 +28,9 @@ describe("the fs.scope boundary", () => {
 		const plugin = createPreviewPlugin({ surface, scope });
 		const link = join(inside, "link.txt");
 		await symlink(join(inside, "report.txt"), link);
-		expect(await plugin.commands.show({ path: link })).toMatchObject({ ok: true });
+		expect(await plugin.commands.show({ path: link })).toMatchObject({
+			ok: true,
+		});
 		expect(surface.path).toBe(await canonical(link));
 		expect(surface.path).toBe(await canonical(join(inside, "report.txt")));
 		expect(surface.path).not.toBe(link);

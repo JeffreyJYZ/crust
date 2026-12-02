@@ -44,6 +44,10 @@ window.crust.listen("pty-exit", ({ id, exitCode, signal }) => console.log(id, ex
 
 `pty-exit` carries the child's own status when it ends on its own. It is not `Bun.Terminal`'s exit callback — that reports the pty's lifecycle (0 for EOF, 1 for error) and would report every clean `exit` as the wrong number. A `pty.close` is a termination, so that event reports `{ exitCode: null, signal: "SIGTERM" }` on every platform rather than a shell status the close itself never observed.
 
+## Environment
+
+The shell gets an **explicit** environment, not a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, `USERPROFILE` and `SystemRoot`, plus whatever `pty.envPassthrough` names. `TERM=xterm-256color` is added on top. Everything else — `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*` — is dropped, and the bridge token, dev handshake path and crash-guard token never cross whatever the list says. Name the variables a shell profile needs in `pty.envPassthrough`.
+
 ## Capability
 
 The page calls `pty.open`, so a label needs the action `pty:open`. It is deliberately **not** implied by a shell grant: `shell:spawn` runs an allowlisted program with no terminal, while a pty is an interactive shell a page can type into, so the two are granted separately. See [Permissions](/docs/guides/permissions).

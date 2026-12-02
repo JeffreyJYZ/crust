@@ -58,7 +58,13 @@ export class FakeBrowser implements BrowserAdapter {
 		return { ok: true as const, closed: true as const };
 	}
 	async capture(label: string) {
-		return { ok: true as const, width: 600, height: 420, scale: 2, png: `shot-${label}` };
+		return {
+			ok: true as const,
+			width: 600,
+			height: 420,
+			scale: 2,
+			png: `shot-${label}`,
+		};
 	}
 	external(url: string) {
 		this.extended.push(url);
@@ -86,6 +92,8 @@ export function collector() {
 	const events: Array<{ event: string; data: unknown }> = [];
 	return {
 		events,
-		ctx: { emit: (event: string, data: unknown) => events.push({ event, data }) },
+		ctx: {
+			emit: (event: string, data: unknown) => events.push({ event, data }),
+		},
 	};
 }

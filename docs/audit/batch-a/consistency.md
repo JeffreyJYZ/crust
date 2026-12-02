@@ -241,3 +241,180 @@ From the diff, the behaviour a shipped app can notice. None of this is in `CHANG
 - Individual mechanism correctness — the four sibling lanes own bridge, native, process, storage.
 - A gate run. Every claim above is read from the tree at `1b626a0`; the one fix I would insist on
   before shipping is **A**, and it needs a test that goes through `runtime.ts`, not `nativePlugins`.
+
+## 7. Re-check at HEAD
+
+- **A — fixed.** `src/runtime-native-options.ts` now carries every section including `sidecar`, and its header names this exact defect.
+- **B — fixed.** `downloads-queue.ts` binds each row to the ctx that started it; emitters are dropped with the row.
+- **C — fixed.** Refusal carries `fix: "updater: { allowUnsigned: true }"`; `updater-trust-warning.ts` warns at launch when neither key is set.
+- **D — fixed differently, correctly.** `fs-scope-legacy.ts` imports nothing, writes `scope.migrated`, and logs one `warn`; it also confirms the shared file has no app attribution, so importing would reopen the leak.
+- **E — fixed.** `api-updater` `config` now reports `allowUnsigned`.
+- **F — fixed.** `sidecar` guide documents `stream` and gives it its own paragraph.
+- **G — fixed.** Config reference has a `## sidecar` section and `envPassthrough` on `shell`.
+- **H — fixed.** `too-many-requests` appears in the errors reference and `SKILL.md`.
+- **I — fixed.** Formats guide now says the default is the host's own format and a foreign one is a usage error.
+- **J — fixed.** Database guide has `## query and get cannot write`.
+- **K — fixed.** `CHANGELOG` has a `0.2.33` section covering this batch, with the digest-only break flagged **Breaking**.
+- **L — fixed.** `window:manage` appears in the window guide and permissions page.
+- **M — fixed.** `ctx.owner` documented in `api-window` and the extensions guide.
+- **N — fixed.** Legacy notice covers the per-app move; `scope.json` refusal unchanged.
+
+## 8. Continued
+
+### 8.1 Page half — `src/bridge/client/**`
+
+- **8.1.1 (medium) — a 429 rejects `ready` permanently, and only a saturated *bridge* hits it.** A page
+  firing 33+ of its own invokes is fine: its first accepted call answers and `handshake.ts:16` latches
+  `handshaken`, so later 429s never reach the sink. The reachable case is a window whose **first**
+  exchange is refused because another window already holds the bridge-wide 48 (`concurrency.ts:18`).
+  That window's `ready` rejects with `bridge-refused`, `handshake.ts:20-30`, and since `handshaken` is
+  latched by that rejection the client never retries — every later `await crust.ready` throws forever,
+  and the window receives no events (its stream is opened by `connect`, which the page may never reach).
+  No `Retry-After` is sent, so a caller that wanted to back off has no number. Nothing tests this: the
+  429 is proven server-side only (`concurrency.test.ts:77`), never through the client.
+- **8.1.2 (no finding) — `once()` is correct.** `install.ts:135-150`: the executor assigns `timer` and
+  registers `settle` synchronously, and `dispatch` only runs from an async SSE/`crust:evt` frame, so
+  `settle` always sees a live timer and clears it. `dispatch` also deletes the `waiters` key before
+  invoking (`:78-83`), so a second `once` on the same event starts clean. I initially reported this as
+  broken and was wrong; recorded so the next reader does not re-derive it.
+- **8.1.3 (low) — the content-world path re-subscribes on every listener.** `invoke.ts:92` dispatches
+  `crust:sub` per `attach`, so a page that calls `listen` 20 times fires 20 subscription messages and
+  the content world re-walks the full `asked` set each time. Harmless, but it is O(n²) on a page that
+  attaches many listeners.
+- **8.1.4 (info) — a revoked token is handled correctly.** `events.stream` re-checks `state.labels`
+  and a revoked bearer answers `401` with an `ok:false` body, so `onAnswer` rejects `ready` — that is
+  the right classification, and unlike the 429 it is genuinely permanent. No finding.
+
+### 8.2 Config validation
+
+- **8.2.1 (low) — a misspelled `envPassthrough` name is silently dropped.** `childEnv` copies only the
+  names it finds in `process.env` (`child-env.ts:72-74`); a name that is absent there contributes
+  nothing and produces no diagnostic. The same is true of a name spelled `Path` on POSIX. A typo in
+  `shell.envPassthrough` therefore reads as "the variable is not set in the parent", which is the exact
+  ambiguity the key exists to resolve.
+- **8.2.2 (good) — every section the batch touched is `v.only`-strict.** `sidecar`, `updater`,
+  `shell`, `pty` all refuse an unknown key by name (`validate-sidecar.ts:12`, `validate-updater.ts:22`,
+  `validate-shell.ts:87`, `validate-features.ts:17`), and `updater.allowUnsigned` / `envPassthrough`
+  reject a non-boolean / non-name. No typo can silently disable a control here.
+- **8.2.3 (low) — `capabilities: []` is not distinguished from absent in the API surface.** Both take
+  the open path (`capabilities.ts:83-85`), which the docs state (`permissions:26`). No type-level or
+  runtime warning exists for an author who writes `capabilities: []` intending to deny everything.
+  Not introduced by this batch, but it is the single most consequential silent default in the config.
+
+### 8.3 Examples and templates
+
+- **8.3.1 (medium) — a refused `--format` is silently swallowed and the command builds the default.**
+  `argv.ts:71-75` parses `--format` and sets `options.formats` **only when the parse succeeds**;
+  `parsed.ok === false` leaves the key unset and the error is discarded. `package.ts:93` then runs
+  `options.formats ?? ["dmg"]`. So `crust package --format appimage` on macOS — the command the guide
+  used to tell people to run — **exits 0 after building a dmg**, while the formats page now says it is
+  a usage error. The new refusal exists in `format.ts` and never reaches the user. This is the one
+  place where the batch's own new refusal has no route out, and it is silent rather than loud.
+- **8.3.2 (low) — `examples/multi-window` is the only example whose config exercises the new
+  `window:manage` rule, and it passes by accident.** Its `main` grant is `window:*`, which covers
+  `window:manage` (`multi-window/crust.config.ts:30,39`), so the cross-window `setPosition`/`setSize`
+  on `inspector` still works — but for a reason the example does not state. The `view` capability
+  given to `inspector`/`scout` lists four commands and not `window:manage`, so the *correct* half of
+  the example is the one that would fail if it ever targeted another window. No example demonstrates
+  the narrow form.
+- **8.3.3 (good) — every other example and all six templates run unchanged.** Eight examples have no
+  `security` section and stay allow-all; the two that do (`perf-probe`, `multi-window`) declare their
+  own capabilities. No template and no example spawns a child or opens a pty, so the new minimal
+  environment breaks none of them.
+- **8.3.4 (low) — no example or template pins `updater.pubkey`, so nothing exercises the new updater
+  refusal.** The only updater coverage is unit tests. A demo app with an `updater` section would be
+  the cheapest proof that the refusal and the `fix` line work end to end.
+
+### 8.4 Packaging failure paths
+
+- **8.4.1 (medium) — a failed ad-hoc sign throws out of `crust build` and leaves the unsigned app on
+  disk.** `signAdhoc` signs each sidecar with `runOrThrow` (`exec.ts:34-43`) and then the bundle;
+  either throw propagates out of `build.ts:170` to the top-level `catch` in `index.ts:122`. By then
+  `app.ts:164-167` has already renamed the staged bundle into place, so the **partially signed or
+  entirely unsigned `.app` is the one on disk**, and nothing removes it or marks it. The next
+  `crust build` overwrites it, but `crust package` run against that directory would pack it.
+  The comment at `app.ts:163` promises "only a complete bundle replaces the previous one" — true for
+  assembly, false for signing, which happens after.
+- **8.4.2 (low) — a sidecar that disappears between validation and copy fails the whole build with a
+  correct message, and leaves no partial binary.** `copySidecars` re-folds both endpoints
+  (`sidecar-copy.ts:32-42`), then `stat`s and throws by name. Because it runs after the binary is
+  written but before the manifest, the failure leaves a compiled binary and no bundle; the message
+  names the sidecar and the path. Acceptable — recorded because it is the case the batch's TOCTOU
+  wording invites a reader to worry about, and it is handled.
+- **8.4.3 (low) — the manifest is written last, so a crash between the copy loop and the write yields
+  binaries with no manifest.** `sidecar-copy.ts:50-55` copies every binary, then writes
+  `crust-sidecars.json`. A crash in that window leaves the binaries present and the manifest absent;
+  the runtime then declares no names and refuses every spawn — deny-by-default, so the failure is
+  safe, just unexplained.
+
+### 8.5 Platform lifecycle
+
+- **8.5.1 (high) — closing a window by its title-bar button does not revoke its document token.** The
+  revocation lives inside the `window.close` **command handler** (`plugins/window.ts:88-96`) and is
+  called for the label the command names. A human clicking the red button never invokes that command,
+  so the token issued to that document stays in `labels` until the 256-token cap evicts it or the
+  process ends. The batch's own claim — "closing a window revokes its document tokens" — holds only
+  for the programmatic path. `app-watch.ts:86-101` notices the window is gone and can fire
+  `window-all-closed`, but it has no label and never calls the ledger.
+- **8.5.2 (medium) — a floor of ~76 MiB of undetectable retention follows from 8.5.1.** A closed
+  window's `labels` entry and its SSE subscriber both survive (`events.ts:158` only revokes on the
+  command path), so the subscriber retains its controller and encoder for the process lifetime. That
+  is the leak the subscriber-cleanup comments at `events.ts:99-103` set out to close, reopened by the
+  same missing hook.
+- **8.5.3 (medium) — a reload during an in-flight invoke loses `ready`.** `installCrust` returns the
+  existing client when `scope.crust` is already set (`install.ts:26`), so a re-injected bootstrap after
+  a navigation cannot rebuild state — but on a genuine page reload the document token in the URL is the
+  one that was minted for the old document; if the new document is served with the same token, the
+  ledger still holds it and everything works. If `close` ran in between (8.5.1 aside, the command path
+  revokes), the reloaded page presents a revoked token and gets `401`, which `handshake.ts:20` rejects
+  as permanent with no retry. The page dead-ends rather than asking for a fresh document.
+- **8.5.4 (low) — quitting during a spawn leaves the group reaper to `process.on("exit")`.**
+  `shell-group.ts` installs a `process.on("exit")` that `SIGKILL`s each live group, which does run on
+  `process.exit`. But `process.exit()` does not await anything, so a `SIGTERM`→grace→`SIGKILL`
+  escalation already armed in `shell-kill.ts` is skipped and the group gets one `SIGKILL` at exit —
+  correct outcome, no grace, which is the intended trade for a quit.
+- **8.5.5 (info) — a capture during teardown is bounded correctly.** `window.capture` needs an
+  answered completion; with the window closing first, the adapter answers a refusal rather than
+  hanging, and the batch's per-attempt completion identity means a late frame cannot land on a new
+  capture. No finding.
+
+### 8.6 Five load-bearing docs claims, checked against code
+
+1. **"Absent or empty `capabilities` allows every command"** (`permissions/page.mdx:26`,
+   `SKILL.md:113`). **True.** `capabilities.ts:83-85`: `security?.capabilities ?? []` then
+   `length === 0` returns `OPEN`, whose `allows` is `() => true`. Verified.
+2. **"No `fs.scope` section means no restriction at all"** (`fs-scope.ts:11`,
+   `reference/config/page.mdx:138`). **True.** `fs-scope.ts:86,136`: `enabled = options.allow !==
+   undefined`, and `check` returns early when `!enabled`. `scopeList` reports `scoped: false` with a
+   reason. Verified.
+3. **"`shell.allow` is deny-by-default: with no section every `spawn` is refused"**
+   (`guides/shell/page.mdx:25`). **True.** `shell-resolve.ts:71` iterates `options.allow ?? []`, so
+   the allowed set is empty and every program misses it. Verified.
+4. **"`download` requires `sha256`, fetches `https` only"** (`reference/api-updater/page.mdx:19`).
+   **True, and the batch tightened it further** — `/` no longer accepted without a pinned key.
+   `updater-url.ts:15-41` enforces `https:` and the `file:` opt-in. Verified.
+5. **"`await crust.ready` rejects on a 4xx refusal body; a command's own 4xx does not; 5xx
+   resolves"** (`SKILL.md:226-230`). **True for the stated cases, and the batch made a new one wrong
+   in spirit:** a 429 is a 4xx whose body is `ok:false`, so it takes the "stale token, bad origin"
+   branch and permanently rejects `ready` — see 8.1.1. The sentence is not false, but the class it
+   describes no longer means "the bridge refused this page".
+
+Recorded as verified rather than findings, except the last: the docs are accurate about the batch's
+own mechanisms, which is why findings 8.1.1 and 8.5.1 matter — the gap is in behaviour the docs
+describe in general terms and the code now special-cases.
+
+### 8.7 Section 8 tally
+
+| Severity | Count | Findings |
+| --- | --- | --- |
+| high | 1 | 8.5.1 native close does not revoke the token |
+| medium | 5 | 8.1.1 429 rejects `ready`; 8.3.1 refused `--format` silently swallowed; 8.4.1 failed sign leaves an unsigned app on disk; 8.5.2 subscriber retention follows 8.5.1; 8.5.3 revoked-token reload dead-ends |
+| low | 6 | 8.1.3, 8.2.1, 8.2.3, 8.3.2, 8.3.4, 8.4.2, 8.4.3 |
+| info / verified | 4 | 8.1.4, 8.3.3, 8.5.5, 8.6 (five docs claims, four true) |
+
+Ten new findings with a defect: 8.5.1 (high), 8.1.1, 8.3.1, 8.4.1, 8.5.2, 8.5.3 (medium), 8.1.3,
+8.2.1, 8.2.3, 8.3.2, 8.3.4, 8.4.2, 8.4.3 (low).
+
+Not covered: a live gate run, real macOS/Windows/Linux execution, and the native shim internals the
+four sibling lanes hold. One self-correction recorded (8.1.2) and one claim rewritten after re-reading
+the latch in `handshake.ts` (8.1.1).

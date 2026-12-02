@@ -4,10 +4,7 @@
  */
 
 export type ShortcutFailureCode =
-	| "bad-accelerator"
-	| "already-registered"
-	| "not-registered"
-	| "native-failed";
+	"bad-accelerator" | "already-registered" | "not-registered" | "native-failed";
 
 export interface ShortcutFailure {
 	ok: false;

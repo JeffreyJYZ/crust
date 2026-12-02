@@ -4,7 +4,7 @@
  * No FUSE path and no runtime stub of our own: writing a squashfs image by hand would mean shipping a second AppImage runtime.
  */
 
-import { chmod, cp, mkdir, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, open, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { formatBytes } from "./build";
 import { run } from "./exec";
@@ -69,6 +69,22 @@ export function desktopEntry(options: { id: string; name: string; binaryName: st
 	].join("\n");
 }
 
+/** ELF's first four bytes; a Mach-O or PE payload would pack "successfully" and exec-fail on Linux. */
+export const ELF_MAGIC = Buffer.from([0x7f, 0x45, 0x4c, 0x46]);
+
+/** Whether `path` starts with the ELF magic. Reads four bytes, so a huge binary costs one syscall. */
+export async function isElf(path: string): Promise<boolean> {
+	const handle = await open(path, "r").catch(() => undefined);
+	if (handle === undefined) return false;
+	try {
+		const magic = Buffer.alloc(ELF_MAGIC.length);
+		const { bytesRead } = await handle.read(magic, 0, magic.length, 0);
+		return bytesRead === magic.length && magic.equals(ELF_MAGIC);
+	} finally {
+		await handle.close();
+	}
+}
+
 async function toolOnPath(exec: Exec, tool: string): Promise<string | undefined> {
 	const result = await exec(["which", tool]);
 	const found = result.stdout.trim();
@@ -83,6 +99,14 @@ export async function buildAppImage(options: AppImageOptions): Promise<AppImageR
 	const sourceStat = await stat(source).catch(() => undefined);
 	if (!sourceStat?.isFile()) {
 		throw new Error(`binary ${source} does not exist; run the build step first`);
+	}
+	// Existence is not enough: a macOS Mach-O packed into an AppDir builds an image that installs
+	// and then gives exec-format error on every Linux machine. Refuse the payload at the source.
+	if (!(await isElf(source))) {
+		throw new Error(
+			`binary ${source} is not a Linux ELF executable — an AppImage needs a Linux build; ` +
+				`build on Linux rather than packing this host's binary`,
+		);
 	}
 	const iconStat = await stat(options.iconPath).catch(() => undefined);
 	if (!iconStat?.isFile()) {
@@ -152,6 +176,9 @@ export async function buildAppImage(options: AppImageOptions): Promise<AppImageR
 	// no appstream file for; without it the pack fails rather than warns.
 	const packed = await exec([tool, "--no-appstream", appDir, appImagePath]);
 	if (packed.code !== 0) {
+		// A packer killed mid-write (disk full, Ctrl-C, OOM) leaves a truncated `.AppImage` that a
+		// later publish or `package` would treat as the artefact. Remove it before reporting.
+		await rm(appImagePath, { force: true });
 		const detail = (packed.stderr.trim() || packed.stdout.trim() || "no output")
 			.split("\n")
 			.join(" | ");

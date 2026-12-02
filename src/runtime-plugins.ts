@@ -21,7 +21,7 @@ import {
 } from "@/runtime-plugins-other.ts";
 import { darwinWebviews, installTestingAdapter } from "@/runtime-testing.ts";
 import { shellPluginOptions, sidecarPluginOptions } from "@/runtime-plugin-options.ts";
-import { warnUpdaterTrust } from "@/plugins/updater-trust-warning.ts";
+import { warnStartupRisks } from "@/plugins/capability-warning.ts";
 
 export type { NativePluginOptions } from "@/runtime-plugins-other.ts";
 /**
@@ -45,7 +45,8 @@ export async function nativePlugins(
 	options: NativePluginOptions | ShellConfig = {},
 	os: string = process.platform,
 ): Promise<PluginDefinition[]> {
-	const { shell, sidecar, updater, fs, app: appId, pty, preview, browser } = optionsOf(options);
+	const { shell, sidecar, updater, fs, app: appId, pty, preview, browser, security } =
+		optionsOf(options);
 	const features = await featurePlugins({ pty, preview, browser });
 	// One data directory per app id; a static import, because the store is built before any platform.
 	const appRoot = defaultStateRoot(appId ?? "crust");
@@ -66,9 +67,8 @@ export async function nativePlugins(
 	// refuses every spawn, which is the same deny-by-default shape as shell with no allowlist.
 	const sidecarPlugin = createSidecarPlugin(sidecarPluginOptions(sidecar));
 	const updaterPlugins = updater === undefined ? [] : [createUpdaterPlugin(undefined, updater)];
-	// An installed build cannot edit its own config, so a digest-only updater that stops working on
-	// upgrade is otherwise silent until a user clicks update. Named once at startup instead.
-	warnUpdaterTrust(updater);
+	// The two halves of the allow-all-beside-a-config-key pair, named once at startup.
+	warnStartupRisks(updater, security);
 	// `store`, `database` and `stronghold` all own a file; dataPlugins gives them one per-app root
 	// rather than the machine-wide `crust/` path the bare registrations used.
 	const data = await dataPlugins(appRoot);

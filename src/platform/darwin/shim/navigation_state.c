@@ -107,7 +107,12 @@ int crust_nav_load_url(void *web, const char *bytes, long long len) {
 	void *request = ((void *(*)(void *, void *, void *))objc_msgSend)(allocReq,
 	                                                                  sel_registerName("initWithURL:"),
 	                                                                  url);
-	if (!request) return 0;
+	if (!request) {
+		// The alloc'd request is ours on this arm: initWithURL: answered nil, so the object never
+		// became the request the send would release.
+		nav_release(allocReq);
+		return 0;
+	}
 
 	((void (*)(void *, void *, void *))objc_msgSend)(web, sel_registerName("loadRequest:"), request);
 	nav_release(request);

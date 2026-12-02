@@ -47,7 +47,9 @@ export function fakeDialogShim(options: FakeDialogOptions = {}): FakeDialog {
 		},
 		shim: {
 			shim_dialog_open: (title, filters, multiple, directory, owner) => {
-				calls.push(`open:${text(title)}:${text(filters)}:${multiple}:${directory}:${owner}`);
+				calls.push(
+					`open:${text(title)}:${text(filters)}:${multiple}:${directory}:${owner}`,
+				);
 				return status;
 			},
 			shim_dialog_save: (title, suggested, filters, owner) => {

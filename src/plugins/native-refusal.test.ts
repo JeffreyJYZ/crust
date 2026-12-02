@@ -12,15 +12,15 @@ import { join } from "node:path";
 
 import { configureLogger, resetLogger } from "@/logging";
 import { createAccessibilityPlugin } from "./accessibility";
+import { isNotImplemented, type PluginDefinition } from "./define";
 import { createDialogPlugin } from "./dialog";
 import { createDockPlugin } from "./dock";
-import { isNotImplemented, type PluginDefinition } from "./define";
 import { fake as dockFake } from "./dock-fake";
-import { nativeGaps, PluginRegistry } from "./registry";
 import { createMenuPlugin } from "./menu";
 import { createNotificationPlugin } from "./notification";
 import { createPowerPlugin } from "./power";
 import { fakePower } from "./power-fake";
+import { nativeGaps, PluginRegistry } from "./registry";
 import { createScreenPlugin } from "./screen";
 import { createShortcutsPlugin } from "./shortcuts";
 import { createThemePlugin } from "./theme";
@@ -49,7 +49,9 @@ const adapted = (): PluginDefinition[] => [
 		reset: () => {},
 		onSelect: () => () => {},
 	}),
-	createNotificationPlugin({ post: () => ({ status: 1, reason: "not authorized" }) }),
+	createNotificationPlugin({
+		post: () => ({ status: 1, reason: "not authorized" }),
+	}),
 	createTrayPlugin(trayFake()),
 	createShortcutsPlugin({
 		register: () => ({ ok: true, accelerator: "Cmd+A" }),
@@ -88,15 +90,23 @@ describe("missing native adapters", () => {
 		const notification = all[2]!;
 		const shortcuts = all[4]!;
 		const screen = all[7]!;
-		expect(await dialog.commands.openPanel!({}, ctx)).toEqual({ paths: [] });
-		expect(menu.commands.setAppMenu!({ items: [] }, ctx)).toEqual({ ok: true, count: 0 });
+		expect(await dialog.commands.openPanel!({}, ctx)).toEqual({
+			paths: [],
+		});
+		expect(menu.commands.setAppMenu!({ items: [] }, ctx)).toEqual({
+			ok: true,
+			count: 0,
+		});
 		expect(await notification.commands.notify!({ title: "x" }, ctx)).toEqual({
 			delivered: false,
 			reason: "not authorized",
 		});
 		expect(shortcuts.commands.list!({}, ctx)).toEqual([]);
 		expect(shortcuts.commands.isRegistered!({ accelerator: "Cmd+A" }, ctx)).toBe(false);
-		expect(await screen.commands.list!({}, ctx)).toEqual({ ok: true, screens: [] });
+		expect(await screen.commands.list!({}, ctx)).toEqual({
+			ok: true,
+			screens: [],
+		});
 	});
 
 	test("gap report names each missing namespace and its native call", () => {

@@ -68,6 +68,8 @@ describe("five superseded completions", () => {
 			},
 			crust_find_repeat: () => FIND_STATUS.started,
 			crust_find_block_ready: () => 1,
+			crust_find_blocks_drain: () => 1,
+			crust_find_blocks_pending: () => 0,
 		};
 		const adapter = darwinFindAdapter(webviewResolver(twoWindows()), native);
 		const promises = Array.from({ length: 5 }, () =>

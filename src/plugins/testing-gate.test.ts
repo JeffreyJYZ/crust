@@ -38,7 +38,12 @@ describe("the CRUST_TEST gate", () => {
 		const registry = registryFor({ CRUST_TEST: "1" });
 		expect(registry.has("testing")).toBe(true);
 		const answer = await registry.invoke("testing", "click", { selector: "#go" }, ctx);
-		expect(answer).toEqual({ ok: true, clicked: true, verified: true, fake: true });
+		expect(answer).toEqual({
+			ok: true,
+			clicked: true,
+			verified: true,
+			fake: true,
+		});
 		expect(button.clicks).toBe(1);
 	});
 
@@ -82,7 +87,10 @@ describe("testing.hold arguments", () => {
 	test("ttlMs is never clamped: 0, negative, fractional, NaN and over the ceiling are refused", async () => {
 		for (const ttlMs of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 600_001]) {
 			await expect(
-				createTestingPlugin(plain).commands.hold({ label: "main", ttlMs }),
+				createTestingPlugin(plain).commands.hold({
+					label: "main",
+					ttlMs,
+				}),
 			).rejects.toMatchObject({
 				code: "bad-request",
 				message: `crust: testing.hold: "ttlMs" must be an integer in 1..600000, got ${JSON.stringify(ttlMs)}`,

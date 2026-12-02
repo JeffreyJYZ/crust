@@ -7,8 +7,8 @@
  * from `ctx.window`, the page's routing hint.
  */
 import { describe, expect, test } from "bun:test";
-import { ALLOWED, BOUNDS, FakeBrowser, collector } from "./browser-fake.ts";
 import { createBrowserPlugin } from "./browser.ts";
+import { ALLOWED, BOUNDS, collector, FakeBrowser } from "./browser-fake.ts";
 import type { PluginContext } from "./define.ts";
 
 /** Two windows, each with its own credential-bound owner and its own presenting token. */
@@ -25,7 +25,10 @@ const admin: PluginContext = {
 	pageId: "admin-document-token",
 };
 
-function opened(): { fake: FakeBrowser; plugin: ReturnType<typeof createBrowserPlugin> } {
+function opened(): {
+	fake: FakeBrowser;
+	plugin: ReturnType<typeof createBrowserPlugin>;
+} {
 	const fake = new FakeBrowser();
 	const plugin = createBrowserPlugin({ origins: [ALLOWED] }, fake);
 	plugin.commands.open({ label: "docs", url: `${ALLOWED}/page`, bounds: BOUNDS }, admin);
@@ -100,7 +103,10 @@ describe("browser surface ownership", () => {
 	test("an unlabelled credential does not grant every surface", () => {
 		const { plugin } = opened();
 		// A page with a token bound to no label still presented a credential, so it is not the host.
-		const anonymous: PluginContext = { ...collector().ctx, pageId: "unlabelled-credential" };
+		const anonymous: PluginContext = {
+			...collector().ctx,
+			pageId: "unlabelled-credential",
+		};
 		expect(plugin.commands.state({ label: "docs" }, anonymous)).toMatchObject({
 			ok: false,
 			code: "not-found",
@@ -109,12 +115,16 @@ describe("browser surface ownership", () => {
 
 	test("a closed and reopened label belongs to the new opener", () => {
 		const { plugin } = opened();
-		expect(plugin.commands.close({ label: "docs" }, admin)).toMatchObject({ ok: true });
+		expect(plugin.commands.close({ label: "docs" }, admin)).toMatchObject({
+			ok: true,
+		});
 		plugin.commands.open({ label: "docs", url: `${ALLOWED}/page`, bounds: BOUNDS }, worker);
 		expect(plugin.commands.state({ label: "docs" }, admin)).toMatchObject({
 			ok: false,
 			code: "not-found",
 		});
-		expect(plugin.commands.state({ label: "docs" }, worker)).toMatchObject({ ok: true });
+		expect(plugin.commands.state({ label: "docs" }, worker)).toMatchObject({
+			ok: true,
+		});
 	});
 });

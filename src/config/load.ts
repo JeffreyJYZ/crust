@@ -87,7 +87,10 @@ async function readConfig(path: string): Promise<CrustConfig> {
 	) {
 		const info = await stat(path);
 		const specifier = `${pathToFileURL(path).href}?v=${info.mtimeMs}`;
-		const module = (await import(specifier)) as { default?: unknown; config?: unknown };
+		const module = (await import(specifier)) as {
+			default?: unknown;
+			config?: unknown;
+		};
 		const value = module.default ?? module.config;
 		if (value === undefined) {
 			throw new Error(

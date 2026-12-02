@@ -56,18 +56,18 @@ static int panel_has_instance(const char *cls, const char *selname) {
 	return class_getInstanceMethod(c, sel_registerName(selname)) != 0;
 }
 
-// The shared storage above is taken over by a request that is actually going to
-// use it, never on entry: resetting first would clear a live sheet's pointer and
-// done flag, which is exactly how a second request used to wipe the first one's
-// answer. Every call site below sits next to the send it prepares, after every
-// guard that can refuse the request has already answered.
-static void panel_reset(void) {
+// Take the shared storage over for one request, in the order that cannot lose a live answer: the
+// panel pointer and the unanswered flag go in FIRST, so a completion that runs during the send sees
+// a live sheet and refuses a second request, and only then is the path table cleared for this pick.
+// Clearing the pointer first would be the defect: a request landing in that gap wipes the answer of
+// a pick that is still on screen, which is what the old reset-then-assign order did.
+static void panel_take_over(obj_t panel, int is_save) {
+	panel_sheet_panel = panel;
+	panel_sheet_is_save = is_save;
+	panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
+	panel_sheet_done = 0;
 	panel_paths_used = 0;
 	panel_paths[0][0] = 0;
-	panel_sheet_panel = 0;
-	panel_sheet_is_save = 0;
-	panel_sheet_done = 0;
-	panel_sheet_response = SHIM_PANEL_NO_RESPONSE;
 }
 
 // One sheet at a time, which is why a second request is refused instead of

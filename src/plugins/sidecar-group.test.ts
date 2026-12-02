@@ -24,7 +24,11 @@ describe("sidecar.kill signals the process group", () => {
 				`#!/bin/sh\n(trap '' TERM; exec sleep 60) & echo $! > ${JSON.stringify(pidFile)}\nwhile :; do sleep 0.1; done\n`,
 				{ mode: 0o755 },
 			);
-			const plugin = createSidecarPlugin({ dir, names: ["tool"], killGraceMs: 100 });
+			const plugin = createSidecarPlugin({
+				dir,
+				names: ["tool"],
+				killGraceMs: 100,
+			});
 			const ctx = { emit: () => {} };
 			const spawned = await plugin.commands.spawn({ name: "tool" }, ctx as never);
 			if (!spawned.ok) throw new Error(spawned.message);

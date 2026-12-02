@@ -24,7 +24,11 @@ async function writeAt(
 ): Promise<WriteResult> {
 	const root = await mkdtemp(join(tmpdir(), "crust-logging-level-"));
 	try {
-		const plugin = createLoggingPlugin({ root, level: threshold, now: () => 0 });
+		const plugin = createLoggingPlugin({
+			root,
+			level: threshold,
+			now: () => 0,
+		});
 		const table = plugin.commands as unknown as Record<
 			string,
 			(input?: unknown) => Promise<WriteResult>
@@ -39,7 +43,10 @@ async function writeAt(
 
 describe("logging level ordering", () => {
 	test("trace is the chattiest: dropped at info, admitted at trace", async () => {
-		expect(await writeAt("trace", "noise")).toEqual({ written: false, reason: "below-level" });
+		expect(await writeAt("trace", "noise")).toEqual({
+			written: false,
+			reason: "below-level",
+		});
 		expect((await writeAt("trace", "noise", "trace")).written).toBe(true);
 	});
 

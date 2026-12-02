@@ -2,7 +2,7 @@
  * The `loadUrl` command, split from `navigation.ts` so that file stays under the line cap. It is the one command that does not go through the shared `run` path: it carries a URL as well as a window label, so it reads both with `loadArgs` and refuses a bad URL before any native call. An adapter that cannot start a load answers `not-implemented` naming `loadRequest:`; no load is ever silently skipped.
  */
 
-import { notImplemented, type NotImplemented, type PluginContext } from "./define";
+import { type NotImplemented, notImplemented, type PluginContext } from "./define";
 import { failure, loadArgs } from "./navigation-target";
 import type {
 	NavigationAdapter,
@@ -35,7 +35,10 @@ export function loadUrlCommand(
 		);
 	}
 	try {
-		return { ok: true as const, loaded: load.call(native, chosen.url, chosen.label) };
+		return {
+			ok: true as const,
+			loaded: load.call(native, chosen.url, chosen.label),
+		};
 	} catch (error) {
 		return failure(error);
 	}

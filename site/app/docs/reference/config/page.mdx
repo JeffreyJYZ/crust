@@ -153,7 +153,7 @@ Absent, `fs` has no scope and reaches any path the process can. A non-absolute e
 
 `allow` is deny-by-default: with no section every `spawn` is refused. `cwdRoot` must be absolute, because the consumer resolves it against the process cwd — the project under `crust dev`, but `/` in a built app. Allowing an interpreter (`sh`, `node`, `python*`, …) only warns; it stops the allow list bounding what runs. See [Shell](/docs/guides/shell).
 
-A child gets an **explicit** environment, not a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER` and `SystemRoot`, plus whatever `envPassthrough` names. Everything else — `SSH_AUTH_SOCK`, `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*` — is dropped, and so are the bridge token, the dev handshake path and the crash-guard token whatever the list says; naming one of those three is a config error. Name the variables an allowlisted tool needs here.
+A child gets an **explicit** environment, not a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, `USERPROFILE` and `SystemRoot`, plus whatever `envPassthrough` names. Everything else — `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*`, `npm_config_*` — is dropped, and so are the bridge token, the dev handshake path and the crash-guard token whatever the list says; naming one of those three is a config error. Name the variables an allowlisted tool needs here.
 
 ## `sidecar`
 

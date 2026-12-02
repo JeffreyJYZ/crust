@@ -57,10 +57,14 @@ typedef struct {
 
 static int kc_state;
 
-// 1 when advapi32 answers every symbol this part sends.
+// 1 when advapi32 answers every symbol this part sends. **Retryable**: `kc_state` latches to 1 only
+// on a full resolve, so a `LoadLibraryA` that refuses once (a sandbox still starting, a module loaded
+// a moment later) does not report "no keychain" for the life of the process. Linux's keyring already
+// re-binds on retry; this is the same answer. Darwin's twin needs no retry: its pointers are bound at
+// load from a linked framework and cannot change after the process starts.
 int shim_keychain_available(void) {
-	if (kc_state) return kc_state > 0;
-	kc_state = -1;
+	if (kc_state > 0) return 1;
+	kc_state = 0;
 	kc_h kernel = LoadLibraryA("kernel32.dll");
 	if (!kernel) return 0;
 	MultiByteToWideChar = (int (*)(kc_dword, kc_dword, const char *, int, kc_wchar *, int))

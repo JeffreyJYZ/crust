@@ -4,8 +4,8 @@
  * outside the data root. A companion named inside the root still attaches.
  */
 
-import { describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
+import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +25,11 @@ async function call<T>(plugin: Plugin, name: string, args?: unknown): Promise<T>
 }
 
 async function opened(plugin: Plugin, readonly = false): Promise<string> {
-	const answer = await call<{ ok: boolean; handle?: string; message?: string }>(plugin, "open", {
+	const answer = await call<{
+		ok: boolean;
+		handle?: string;
+		message?: string;
+	}>(plugin, "open", {
 		name: "main",
 		readonly,
 	});

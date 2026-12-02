@@ -18,7 +18,10 @@ export async function cleanup(): Promise<void> {
 }
 
 /** A surface that answers like a panel: shown until hidden, with its own visible read. */
-export function fakeSurface(): PreviewSurface & { path?: string; window?: string } {
+export function fakeSurface(): PreviewSurface & {
+	path?: string;
+	window?: string;
+} {
 	const state = {
 		visible: false,
 		path: undefined as string | undefined,

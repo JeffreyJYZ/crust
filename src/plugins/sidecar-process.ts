@@ -3,12 +3,23 @@
  * stubborn child is killed. Kept apart from the command registry so neither file passes the 200-line cap.
  */
 
+import { OUTPUT_MAX_MS, OUTPUT_QUIET_MS } from "./shell-quiet";
+
 /** SIGTERM first; a child that ignores it gets SIGKILL after this long. Injectable in tests. */
 export const KILL_GRACE_MS = 2000;
 
-/** Readers get a short quiet window after exit and a hard ceiling even if a descendant keeps writing. */
-export const SIDECAR_DRAIN_QUIET_MS = 100;
-export const SIDECAR_DRAIN_CEILING_MS = 1000;
+/**
+ * The sidecar drains share the shell's quiet window, not a second copy of it. A separate 100 ms
+ * value was the whole defect: the fix that stopped truncating a slow writer landed on the shell's
+ * window while the sidecar kept its own, so a 150 ms flush still kept 1 of 8 rows there.
+ */
+export const SIDECAR_DRAIN_QUIET_MS = OUTPUT_QUIET_MS;
+
+/**
+ * No default ceiling, for the same reason the shell has none: a fixed bound cuts a live writer whose
+ * total runtime exceeds it, which is the honest batched-emitter case rather than a stuck process.
+ */
+export const SIDECAR_DRAIN_CEILING_MS: number | undefined = OUTPUT_MAX_MS;
 
 export const encoder = new TextEncoder();
 

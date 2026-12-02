@@ -7,7 +7,9 @@ import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { childEnv } from "./child-env";
-import { makeControlCommands, type LiveSidecar } from "./sidecar-commands";
+import { groupAlive, markGrouped, trackGroupedChild } from "./shell-group";
+import { createLineRing, createQuiet, drain } from "./shell-stream";
+import { type LiveSidecar, makeControlCommands } from "./sidecar-commands";
 import { resolveSidecar } from "./sidecar-locate";
 import {
 	bunSpawn,
@@ -22,8 +24,6 @@ import type {
 	SidecarOptions,
 	SidecarStdout,
 } from "./sidecar-types";
-import { groupAlive, markGrouped, trackGroupedChild } from "./shell-group";
-import { createLineRing, createQuiet, drain } from "./shell-stream";
 
 const text = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -40,7 +40,11 @@ export function makeSidecarCommands(config: {
 
 	const spawn: SidecarCommands["spawn"] = async (args, ctx) => {
 		if (typeof args !== "object" || args === null || typeof args.name !== "string") {
-			return { ok: false, code: "invalid-args", message: "sidecar.spawn needs { name }" };
+			return {
+				ok: false,
+				code: "invalid-args",
+				message: "sidecar.spawn needs { name }",
+			};
 		}
 		const name = args.name;
 		if (!names.has(name)) {
@@ -89,7 +93,13 @@ export function makeSidecarCommands(config: {
 			};
 		}
 		const id = `sidecar-${++next}`;
-		const live: LiveSidecar = { id, name, pid: child.pid, startedAt: Date.now(), child };
+		const live: LiveSidecar = {
+			id,
+			name,
+			pid: child.pid,
+			startedAt: Date.now(),
+			child,
+		};
 		running.set(id, live);
 		// A fake spawner owns a made-up pid and is driven by its test; it must not enter the
 		// process-wide reap set, nor receive a negative-pid signal that could hit another group.
@@ -104,13 +114,46 @@ export function makeSidecarCommands(config: {
 			options.drainCeilingMs ?? SIDECAR_DRAIN_CEILING_MS,
 		);
 		const emitStream = (stream: SidecarStdout["stream"]) => (line: string) =>
-			ctx.emit("sidecar-stdout", { id, name, stream, text: line } satisfies SidecarStdout);
+			ctx.emit("sidecar-stdout", {
+				id,
+				name,
+				stream,
+				text: line,
+			} satisfies SidecarStdout);
+		// A sidecar's sink is a page event stream too, so the same budget and the same notice apply.
+		const emitTruncated =
+			(stream: SidecarStdout["stream"]) => (emitted: number, dropped: number) =>
+				ctx.emit("sidecar-truncated", {
+					id,
+					name,
+					stream,
+					emitted,
+					dropped,
+				});
 		void Promise.all([
-			drain(child.stdout, createLineRing(), emitStream("stdout"), quiet),
-			drain(child.stderr, createLineRing(), emitStream("stderr"), quiet),
+			drain(
+				child.stdout,
+				createLineRing(),
+				emitStream("stdout"),
+				quiet,
+				true,
+				emitTruncated("stdout"),
+			),
+			drain(
+				child.stderr,
+				createLineRing(),
+				emitStream("stderr"),
+				quiet,
+				true,
+				emitTruncated("stderr"),
+			),
 		]).then(
 			() => quiet.done(),
 			() => quiet.done(),
+		);
+		void child.exited.then(
+			() => quiet.exited(),
+			() => quiet.exited(),
 		);
 		const finish = () => {
 			// Keep the record for the pending escalation while descendants still hold the group.

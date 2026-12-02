@@ -40,7 +40,10 @@ export function fakeAdapter(): FakeTray {
 	return adapter;
 }
 
-export function recordingContext(): { ctx: PluginContext; events: Array<[string, unknown]> } {
+export function recordingContext(): {
+	ctx: PluginContext;
+	events: Array<[string, unknown]>;
+} {
 	const events: Array<[string, unknown]> = [];
 	return {
 		events,

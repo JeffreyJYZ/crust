@@ -35,7 +35,10 @@ describe("definePlugin", () => {
 	});
 
 	test("is frozen once declared", () => {
-		const plugin = definePlugin({ name: "frozen", commands: { x: () => 1 } });
+		const plugin = definePlugin({
+			name: "frozen",
+			commands: { x: () => 1 },
+		});
 		expect(Object.isFrozen(plugin)).toBe(true);
 		expect(Object.isFrozen(plugin.commands)).toBe(true);
 	});

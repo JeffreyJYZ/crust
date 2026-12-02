@@ -64,7 +64,8 @@ export class NavigationDecisions {
 export interface NavigationParts<S> {
 	find(web: number): S | undefined;
 	labelOf(surface: S): string;
-	urlOf(kind: number): string;
+	/** The URL of the event being decided, named by the surface it came from. */
+	urlOf(kind: number, surface: S): string;
 	decide(label: string): ((url: string) => boolean) | undefined;
 	onPopup(surface: S, url: string): void;
 	setSink(pointer: number): void;
@@ -81,7 +82,7 @@ export function decideNavigation<S>(parts: NavigationParts<S>, kind: number, web
 	// origin decision entirely, so fail closed. `browser.open` registers the surface before it
 	// attaches the handlers, which keeps the normal first load from being cancelled by this rule.
 	if (surface === undefined) return 0;
-	const url = parts.urlOf(kind);
+	const url = parts.urlOf(kind, surface);
 	if (!navigationAllowed(parts.decide(parts.labelOf(surface)), url)) return 0;
 	if (kind === 0) parts.onPopup(surface, url);
 	return 1;

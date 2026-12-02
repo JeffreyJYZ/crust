@@ -12,9 +12,9 @@
  * Recorder failure is `framesDrawn === 0`, not a low fps value.
  */
 
-import { perfCollector, type Collector, type Sinks } from "@/perf/collector";
+import { type Collector, perfCollector, type Sinks } from "@/perf/collector";
 import { buildSample, type FrameStats, type PerfSample } from "@/perf/sample";
-import { definePlugin, notImplemented, type NotImplemented } from "./define";
+import { definePlugin, type NotImplemented, notImplemented } from "./define";
 
 /** The `requires` string a page sees when nobody mounted the plugin. */
 export const PERF_REQUIRES = "perf plugin mounted";

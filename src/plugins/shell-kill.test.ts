@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { type KillOutcome, type ListOutcome } from "./shell";
+import type { KillOutcome, ListOutcome } from "./shell";
 import { ALLOW, shellHarness } from "./shell-fixture";
 
 const sleep = (ms: number): Promise<void> => Bun.sleep(ms);
@@ -50,8 +50,42 @@ describe("shell.kill escalation", () => {
 				id,
 			});
 			expect(await gone(pid, 5000)).toBe(true);
-			expect(await h.call<ListOutcome>("list", {})).toEqual({ ok: true, ids: [] });
+			expect(await h.call<ListOutcome>("list", {})).toEqual({
+				ok: true,
+				ids: [],
+			});
 			expect((await h.settled(id)).signal).toBe("SIGKILL");
+		} finally {
+			await h.stop();
+		}
+	}, 15000);
+
+	test("kill reaches the group after the leader has exited", async () => {
+		// `sh -c 'daemon &'` exits immediately, so the direct child was finished and `kill`
+		// short-circuited to `killed: false` while the daemon kept running. The group is what kill
+		// owns, so it consults `groupAlive` rather than the leader alone.
+		const h = await shellHarness({ allow: [...ALLOW, "/bin/sh"] });
+		const pidFile = join(h.root, "daemon.pid");
+		try {
+			const id = await h.id({
+				program: "/bin/sh",
+				args: ["-c", `(sleep 30 & echo $! > ${JSON.stringify(pidFile)}); exit 0`],
+			});
+			const fileDeadline = Date.now() + 3000;
+			while (!existsSync(pidFile) && Date.now() < fileDeadline) await sleep(10);
+			expect(existsSync(pidFile)).toBe(true);
+			const pid = Number((await readFile(pidFile, "utf8")).trim());
+			expect(pid).toBeGreaterThan(0);
+			// The leader is already gone; only the grandchild holds the group.
+			const out = await h.settled(id);
+			expect(out.exitCode).toBe(0);
+
+			expect(await h.call<KillOutcome>("kill", { id })).toEqual({
+				ok: true,
+				killed: true,
+				id,
+			});
+			expect(await gone(pid, 5000)).toBe(true);
 		} finally {
 			await h.stop();
 		}

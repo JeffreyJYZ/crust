@@ -75,7 +75,12 @@ export function shellRules(options: ShellRuleOptions = {}): ShellRules {
 		advertised.push(entry);
 	}
 	const named = resolve(options.cwdRoot ?? process.cwd());
-	return { allowed, advertised, root: real(named) ?? named, env: options.env === true };
+	return {
+		allowed,
+		advertised,
+		root: real(named) ?? named,
+		env: options.env === true,
+	};
 }
 
 /** The `cwd` a spawn runs in, or the refusal to answer with. */

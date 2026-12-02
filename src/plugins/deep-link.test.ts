@@ -3,13 +3,16 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { isNotImplemented, type PluginContext } from "./define.ts";
 import { createDeepLink, deepLink, parseDeepLink } from "./deep-link.ts";
+import { isNotImplemented, type PluginContext } from "./define.ts";
 
 /** A context that records what a page would receive. */
 function recorder(): { ctx: PluginContext; events: Array<[string, unknown]> } {
 	const events: Array<[string, unknown]> = [];
-	return { ctx: { emit: (event, data) => events.push([event, data]) }, events };
+	return {
+		ctx: { emit: (event, data) => events.push([event, data]) },
+		events,
+	};
 }
 
 describe("parseDeepLink", () => {
@@ -78,7 +81,12 @@ describe("deep-link plugin", () => {
 		const { ctx, events } = recorder();
 		const target = link.launch("crust://open/42", ctx);
 
-		expect(target).toEqual({ scheme: "crust", host: "open", path: "/42", query: {} });
+		expect(target).toEqual({
+			scheme: "crust",
+			host: "open",
+			path: "/42",
+			query: {},
+		});
 		expect(link.url()).toBe("crust://open/42");
 		expect(events).toEqual([["deep-link", { url: "crust://open/42" }]]);
 	});

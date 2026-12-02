@@ -55,7 +55,13 @@ describe("the macOS surface", () => {
 	test("an ownerless panel answers preview-failed instead of outliving every window", () => {
 		const { native } = fakeNative();
 		native.owner = () => 0;
-		expect(darwinSurface(native).show({ path: "/tmp/a.docx", width: 0, height: 0 })).toEqual({
+		expect(
+			darwinSurface(native).show({
+				path: "/tmp/a.docx",
+				width: 0,
+				height: 0,
+			}),
+		).toEqual({
 			ok: false,
 			code: "preview-failed",
 			message: "preview.show needs an open owner window to float over",

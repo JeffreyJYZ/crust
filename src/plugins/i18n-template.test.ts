@@ -51,7 +51,11 @@ describe("leftover template document attributes", () => {
 			markup: "app/layout.tsx",
 			entries: ["app/page.tsx", "app/about/page.tsx"],
 		},
-		{ name: "default", markup: "public/index.html", entries: ["public/app.js"] },
+		{
+			name: "default",
+			markup: "public/index.html",
+			entries: ["public/app.js"],
+		},
 	];
 
 	test('no leftover hardcodes lang="en" or dir="ltr"', () => {

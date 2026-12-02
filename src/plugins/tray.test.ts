@@ -5,8 +5,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { STATUS_BAR_SYMBOL_NAMES, statusBar } from "@/platform/darwin/status-bar.ts";
-import { fakeAdapter, recordingContext } from "./tray-fake.ts";
 import { createTrayPlugin, TRAY_COMMANDS, trayPlugin } from "./tray.ts";
+import { fakeAdapter, recordingContext } from "./tray-fake.ts";
 
 describe("status_bar.c", () => {
 	test("compiles through cc() and links AppKit", () => {
@@ -54,18 +54,28 @@ describe("tray commands with an adapter", () => {
 		const adapter = fakeAdapter();
 		const plugin = createTrayPlugin(adapter);
 
-		expect(plugin.commands.setTitle({ text: "crust" })).toEqual({ ok: true, text: "crust" });
+		expect(plugin.commands.setTitle({ text: "crust" })).toEqual({
+			ok: true,
+			text: "crust",
+		});
 		expect(plugin.commands.setTooltip({ text: "a hover hint" })).toEqual({
 			ok: true,
 			text: "a hover hint",
 		});
-		expect(plugin.commands.setMenu({ items: [{ label: "Open" }, { label: "Quit" }] })).toEqual({
+		expect(
+			plugin.commands.setMenu({
+				items: [{ label: "Open" }, { label: "Quit" }],
+			}),
+		).toEqual({
 			ok: true,
 			labels: ["Open", "Quit"],
 		});
 		expect(plugin.commands.show()).toEqual({ ok: true, active: true });
 		expect(plugin.commands.hide()).toEqual({ ok: true, active: false });
-		expect(plugin.commands.destroy()).toEqual({ ok: true, destroyed: true });
+		expect(plugin.commands.destroy()).toEqual({
+			ok: true,
+			destroyed: true,
+		});
 
 		expect(adapter.calls).toEqual([
 			"setTitle:crust",
@@ -80,7 +90,10 @@ describe("tray commands with an adapter", () => {
 	test("an empty menu detaches, and the answer still names no rows", () => {
 		const adapter = fakeAdapter();
 		const plugin = createTrayPlugin(adapter);
-		expect(plugin.commands.setMenu({ items: [] })).toEqual({ ok: true, labels: [] });
+		expect(plugin.commands.setMenu({ items: [] })).toEqual({
+			ok: true,
+			labels: [],
+		});
 		expect(adapter.calls).toEqual(["setMenu:"]);
 	});
 

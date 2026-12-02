@@ -1,3 +1,9 @@
+/**
+ * `crust:updater` against a signed archive: the real zip is verified, extracted and installed, a tampered
+ * archive is refused, and a tree that changed after download is refused naming the digest it expected. The
+ * archive-receipt and zip-slip refusals live in `updater-archive-integrity.test.ts`.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -7,15 +13,13 @@ import type { DownloadResult, InstallResult, UpdaterFailure } from "@/plugins/up
 import {
 	bundle,
 	executableOf,
-	offlineAdapter,
 	plugin,
 	scratch,
 	shipping,
 	signer,
 	UPDATE_URL,
-	writing,
 } from "@/plugins/updater-fake";
-import { buildZip, bundleZip } from "@/plugins/updater-zip-fixture";
+import { bundleZip } from "@/plugins/updater-zip-fixture";
 
 const MARKER = join("Contents", "marker.txt");
 
@@ -51,7 +55,10 @@ describe("updater with a signed archive", () => {
 				path: download.path,
 				appPath,
 			})) as InstallResult;
-			expect(installed).toMatchObject({ ok: true, backup: `${appPath}.old` });
+			expect(installed).toMatchObject({
+				ok: true,
+				backup: `${appPath}.old`,
+			});
 			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("new");
 			expect(await readFile(join(`${appPath}.old`, MARKER), "utf8")).toBe("old");
 			// The extracted executable is installed, still executable, and byte-identical.
@@ -80,7 +87,10 @@ describe("updater with a signed archive", () => {
 				sha256: digestOf(swapped),
 				signature: await key.sign(signed),
 			})) as UpdaterFailure;
-			expect(result).toMatchObject({ ok: false, code: "signature-mismatch" });
+			expect(result).toMatchObject({
+				ok: false,
+				code: "signature-mismatch",
+			});
 			expect(result.path?.endsWith("Notes.app.zip")).toBe(true);
 			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("old");
 		} finally {
@@ -103,92 +113,13 @@ describe("updater with a signed archive", () => {
 				path: download.path,
 				appPath,
 			})) as UpdaterFailure;
-			expect(result).toMatchObject({ ok: false, code: "hash-mismatch", path: download.path });
+			expect(result).toMatchObject({
+				ok: false,
+				code: "hash-mismatch",
+				path: download.path,
+			});
 			expect(result.message).toContain(`verified ${download.sha256}`);
 			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("old");
-		} finally {
-			await rm(dir, { recursive: true, force: true });
-		}
-	});
-
-	test("the archive half of the receipt is re-checked, so a rewritten zip is refused", async () => {
-		const dir = await scratch();
-		try {
-			const appPath = await bundle(dir, "Notes.app", "old");
-			const zip = bundleZip();
-			const commands = plugin(shipping(zip), {}, executableOf(appPath));
-			const download = (await commands.download({
-				url: UPDATE_URL,
-				sha256: digestOf(zip),
-			})) as DownloadResult;
-			const archive = download.archive?.path ?? "";
-			await writeFile(archive, buildZip([{ name: "Notes.app/", mode: 0o755 }]));
-			const result = (await commands.install({
-				path: download.path,
-				appPath,
-			})) as UpdaterFailure;
-			expect(result).toMatchObject({ ok: false, code: "hash-mismatch", path: archive });
-			expect(result.message).toContain("the archive");
-			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("old");
-		} finally {
-			await rm(dir, { recursive: true, force: true });
-		}
-	});
-
-	test("a zip-slip entry is refused by name, before anything is written", async () => {
-		const dir = await scratch();
-		try {
-			const appPath = await bundle(dir, "Notes.app", "old");
-			const slip = buildZip([
-				{ name: "Notes.app/", mode: 0o755 },
-				{ name: "Notes.app/Contents/marker.txt", body: "new" },
-				{ name: "../evil.txt", body: "pwned" },
-			]);
-			const commands = plugin(shipping(slip), {}, executableOf(appPath));
-			const result = (await commands.download({
-				url: UPDATE_URL,
-				sha256: digestOf(slip),
-			})) as UpdaterFailure;
-			expect(result).toMatchObject({ ok: false, code: "invalid-archive" });
-			expect(result.message).toContain('"../evil.txt" that climbs out with ".."');
-			expect(result.message).toContain("Notes.app.zip");
-		} finally {
-			await rm(dir, { recursive: true, force: true });
-		}
-	});
-
-	test("a bundle no download produced is still unverified-artifact", async () => {
-		const dir = await scratch();
-		try {
-			const appPath = await bundle(dir, "Notes.app", "old");
-			const dropped = await bundle(dir, "Notes-new.app", "new");
-			const result = (await plugin(offlineAdapter(), {}, executableOf(appPath)).install({
-				path: dropped,
-				appPath,
-			})) as UpdaterFailure;
-			expect(result).toMatchObject({ ok: false, code: "unverified-artifact", path: dropped });
-			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("old");
-		} finally {
-			await rm(dir, { recursive: true, force: true });
-		}
-	});
-
-	test("a .zip-named file that is not a zip keeps the file path it always had", async () => {
-		const dir = await scratch();
-		try {
-			const appPath = await bundle(dir, "Notes.app", "old");
-			const payload = "not a zip at all";
-			const commands = plugin(writing(payload), {}, executableOf(appPath));
-			const result = (await commands.download({
-				url: UPDATE_URL,
-				sha256: createHash("sha256").update(payload).digest("hex"),
-			})) as DownloadResult;
-			expect(result.archive).toBeUndefined();
-			expect(result.path.endsWith("Notes.app.zip")).toBe(true);
-			expect(await commands.install({ path: result.path, appPath })).toMatchObject({
-				ok: false,
-				code: "not-an-app-bundle",
-			});
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}

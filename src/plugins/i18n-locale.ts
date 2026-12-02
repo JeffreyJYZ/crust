@@ -29,6 +29,9 @@ export function textDirection(locale: string): TextDirection {
 }
 
 /** The two attributes a document needs to lay out and pronounce a locale correctly. */
-export function localeAttributes(locale: string): { lang: string; dir: TextDirection } {
+export function localeAttributes(locale: string): {
+	lang: string;
+	dir: TextDirection;
+} {
 	return { lang: locale, dir: textDirection(locale) };
 }

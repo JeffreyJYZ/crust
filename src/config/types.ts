@@ -6,7 +6,6 @@
  */
 export type WindowMaterial = "vibrancy" | "mica" | "acrylic" | "tabbed" | "none";
 
-import type { TestingConfig } from "./types-testing.ts";
 import type {
 	BrowserConfig,
 	FsConfig,
@@ -15,8 +14,8 @@ import type {
 	SidecarConfig,
 	SingleInstanceConfig,
 } from "./types-extra.ts";
+import type { TestingConfig } from "./types-testing.ts";
 
-export * from "./types-testing.ts";
 export type {
 	BrowserConfig,
 	FsConfig,
@@ -25,6 +24,7 @@ export type {
 	SidecarConfig,
 	SingleInstanceConfig,
 } from "./types-extra.ts";
+export * from "./types-testing.ts";
 
 /** One window the app opens at startup. `label` is the key `app.window(label)` uses. */
 export interface WindowConfig {

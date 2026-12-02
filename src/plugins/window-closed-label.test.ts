@@ -11,8 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createWindowPlugin } from "./window.ts";
-import { createWindowStatePlugin } from "./window-persist.ts";
 import { fakeAdapter } from "./window-fake.ts";
+import { createWindowStatePlugin } from "./window-persist.ts";
 import type { WindowNative } from "./window-types.ts";
 
 const dirs: string[] = [];

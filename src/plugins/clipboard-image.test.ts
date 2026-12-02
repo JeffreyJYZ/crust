@@ -34,12 +34,18 @@ function fake(overrides: Partial<ClipboardAdapter> = {}): ClipboardAdapter & {
 describe("clipboard readImage", () => {
 	test("hands the pasteboard's PNG bytes through unchanged", async () => {
 		const plugin = createClipboardPlugin(fake({ readImage: () => PNG }));
-		expect(await plugin.commands.readImage()).toEqual({ ok: true, png: PNG });
+		expect(await plugin.commands.readImage()).toEqual({
+			ok: true,
+			png: PNG,
+		});
 	});
 
 	test("zero bytes is an empty pasteboard, which is a null image", async () => {
 		const plugin = createClipboardPlugin(fake());
-		expect(await plugin.commands.readImage()).toEqual({ ok: true, png: null });
+		expect(await plugin.commands.readImage()).toEqual({
+			ok: true,
+			png: null,
+		});
 	});
 
 	test("a native null is not-implemented, because there was no pasteboard", async () => {
@@ -91,14 +97,20 @@ describe("clipboard writeImage", () => {
 	test("writes the exact PNG bytes the caller handed over", async () => {
 		const adapter = fake();
 		const plugin = createClipboardPlugin(adapter);
-		expect(await plugin.commands.writeImage({ png: PNG })).toEqual({ ok: true, written: true });
+		expect(await plugin.commands.writeImage({ png: PNG })).toEqual({
+			ok: true,
+			written: true,
+		});
 		expect(adapter.images).toEqual([PNG]);
 	});
 
 	test("bare bytes are the same request as `{ png }`, because that is how the bridge sends them", async () => {
 		const adapter = fake();
 		const plugin = createClipboardPlugin(adapter);
-		expect(await plugin.commands.writeImage(PNG)).toEqual({ ok: true, written: true });
+		expect(await plugin.commands.writeImage(PNG)).toEqual({
+			ok: true,
+			written: true,
+		});
 		expect(adapter.images).toEqual([PNG]);
 	});
 

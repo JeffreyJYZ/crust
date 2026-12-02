@@ -16,7 +16,11 @@ describe("set, get and delete", () => {
 		const plugin = createKeychainPlugin(native);
 
 		expect(
-			await plugin.commands.set({ service: "app", account: "token", secret: "s3cret" }),
+			await plugin.commands.set({
+				service: "app",
+				account: "token",
+				secret: "s3cret",
+			}),
 		).toEqual({
 			ok: true,
 			stored: true,
@@ -59,19 +63,27 @@ describe("set, get and delete", () => {
 		const native = fakeKeychain();
 		const plugin = createKeychainPlugin(native);
 
-		expect(await plugin.commands.set({ service: "app", account: "blank", secret: "" })).toEqual(
-			{
-				ok: true,
-				stored: true,
-			},
-		);
+		expect(
+			await plugin.commands.set({
+				service: "app",
+				account: "blank",
+				secret: "",
+			}),
+		).toEqual({
+			ok: true,
+			stored: true,
+		});
 		expect(await plugin.commands.get({ service: "app", account: "blank" })).toEqual({
 			ok: true,
 			found: true,
 			secret: "",
 		});
 		expect(
-			await plugin.commands.set({ service: "app", account: "bad", secret: 7 as never }),
+			await plugin.commands.set({
+				service: "app",
+				account: "bad",
+				secret: 7 as never,
+			}),
 		).toEqual({
 			ok: false,
 			code: "bad-request",
@@ -90,7 +102,11 @@ describe("names a caller may not pass", () => {
 		const plugin = createKeychainPlugin(native);
 
 		expect(
-			await plugin.commands.set({ service: "app\0evil", account: "a", secret: "s" }),
+			await plugin.commands.set({
+				service: "app\0evil",
+				account: "a",
+				secret: "s",
+			}),
 		).toEqual({
 			ok: false,
 			code: "bad-request",
@@ -108,7 +124,11 @@ describe("names a caller may not pass", () => {
 			const native = fakeKeychain();
 			const plugin = createKeychainPlugin(native, platform);
 			expect(
-				await plugin.commands.set({ service: "app", account: "a", secret: "a\0b" }),
+				await plugin.commands.set({
+					service: "app",
+					account: "a",
+					secret: "a\0b",
+				}),
 			).toEqual({
 				ok: false,
 				code: "bad-request",
@@ -156,7 +176,10 @@ describe("a native refusal and a missing platform", () => {
 				service: "app",
 				account: "a",
 			} as never);
-			expect(answer).toMatchObject({ ok: false, code: "not-implemented" });
+			expect(answer).toMatchObject({
+				ok: false,
+				code: "not-implemented",
+			});
 			const requires = (answer as { requires?: string }).requires ?? "";
 			// The refusal names what the platform would need, so nobody reads it as "crust is broken".
 			expect(requires.length).toBeGreaterThan(0);
