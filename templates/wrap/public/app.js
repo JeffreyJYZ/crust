@@ -1,0 +1,172 @@
+// The chrome's controller for one wrapped origin: a tab strip over native surfaces.
+//
+// A surface is a native sibling view, not a DOM element, so the page reserves the region and the
+// platform draws the embedded origin inside it. Geometry is `insets` — the header's measured height
+// at the top, zero elsewhere — which the platform re-resolves on a window resize.
+//
+// One tab is one surface at one label: switching hides one and shows another (`browser.update`), so
+// scroll position, form state and history survive. A closed tab is closed for good.
+
+const WRAPPED_URL = "{{url_text}}";
+/** The app's own window; the template config names it `main`. */
+const WINDOW_LABEL = "main";
+/** The page's no-DOM helper: tab model, keyboard intent, popup decision. */
+const page = window.crustTabs;
+
+const tabs = page.create();
+let headerHeight = 0;
+/** A newer state read supersedes an older one, so a stale reply cannot paint the chrome. */
+let readToken = 0;
+
+/** One bridge call, with a refusal as a value: a rejected invoke is a message, never a throw. */
+async function call(plugin, command, args) {
+	try {
+		return await window.crust.invoke(plugin, command, args);
+	} catch (error) {
+		return { ok: false, message: String((error && error.message) || error) };
+	}
+}
+
+function ok(answer) {
+	return answer && answer.ok !== false;
+}
+
+function insets() {
+	return page.insetsFor(headerHeight);
+}
+
+/** Open the wrapped origin in a new tab, place it below the chrome, and read its title. */
+async function openTab(url) {
+	const from = tabs.active();
+	const tab = tabs.open({ url: url || WRAPPED_URL });
+	const answer = await call("browser", "open", {
+		label: tab.label,
+		url: tab.url,
+		insets: insets(),
+	});
+	if (!ok(answer)) {
+		tabs.close(tab.label);
+		view.render();
+		view.say(page.messageOf(answer, "browser.open refused"));
+		return;
+	}
+	// The model activated the new tab on `open`; the surface it replaced must not stay on top.
+	if (from && from !== tab.label) {
+		await call("browser", "update", { label: from, visible: false });
+	}
+	view.render();
+	await readState();
+}
+
+/** Show one tab and hide the outgoing one. Nothing is rebuilt, so nothing reloads. */
+async function showTab(label) {
+	const moved = tabs.activate(label);
+	if (!moved.ok || moved.from === moved.to) return;
+	if (moved.from) await call("browser", "update", { label: moved.from, visible: false });
+	await call("browser", "update", { label: moved.to, visible: true });
+	view.render();
+	await readState();
+}
+
+/** Close one tab's surface, then activate its neighbour; the last close leaves no surface. */
+async function closeTab(label) {
+	if (!tabs.has(label)) return;
+	const wasActive = tabs.active() === label;
+	const answer = await call("browser", "close", { label: label });
+	const after = tabs.close(label);
+	view.render();
+	if (wasActive && after.active) {
+		await call("browser", "update", { label: after.active, visible: true });
+		await readState();
+	} else if (!after.active) {
+		view.empty();
+		view.say("no tab open");
+	}
+	if (!ok(answer)) view.say(page.messageOf(answer, "close refused"));
+}
+
+/** The active surface's address, title and history flags: the title bar's only source. */
+async function readState() {
+	const label = tabs.active();
+	if (!label) return;
+	const token = ++readToken;
+	const answer = await call("browser", "state", { label: label });
+	// The tab may have been closed or switched away while the read was in flight.
+	if (token !== readToken || !tabs.has(label) || tabs.active() !== label) return;
+	if (!ok(answer)) {
+		view.say(page.messageOf(answer, "no surface"));
+		return;
+	}
+	tabs.setState(label, { url: answer.url, title: answer.title });
+	view.state(answer);
+	view.render();
+	call("window", "setTitle", { label: WINDOW_LABEL, title: answer.title || "Untitled" });
+}
+
+/** Navigate the active surface. A refusal is named in the address row and changes no tab URL. */
+async function navigateActive(text) {
+	const target = String(text || "").trim();
+	if (target.length === 0) return;
+	const label = tabs.active();
+	if (!label) {
+		await openTab(target);
+		return;
+	}
+	const answer = await call("browser", "navigate", { label: label, url: target });
+	if (!ok(answer)) {
+		view.refused(page.messageOf(answer, "navigate refused"));
+		return;
+	}
+	view.clean();
+	view.say("loading…");
+	setTimeout(readState, 150);
+}
+
+/** Re-apply the header's height to every live surface after a layout change. */
+function layout() {
+	const height = view.measure();
+	if (height === headerHeight) return;
+	headerHeight = height;
+	for (const tab of tabs.list()) {
+		if (tabs.has(tab.label)) {
+			call("browser", "update", { label: tab.label, insets: insets() });
+		}
+	}
+}
+
+function reload() {
+	const label = tabs.active();
+	const tab = label ? tabs.get(label) : undefined;
+	if (tab) navigateActive(tab.url || WRAPPED_URL);
+}
+
+const view = window.crustChrome.mount(tabs, {
+	newTab: () => {
+		openTab();
+	},
+	closeTab: (label) => {
+		closeTab(label);
+	},
+	selectTab: (label) => {
+		showTab(label);
+	},
+	navigate: (text) => {
+		navigateActive(text);
+	},
+	reload: reload,
+	layout: layout,
+	openExternal: (url) => call("opener", "openUrl", { url: url }),
+});
+
+(async function boot() {
+	await window.crust.ready;
+	// A refused popup arrives on the event stream. The listener decides what to show; the person
+	// decides whether to open it, because remote content can raise this event with any URL.
+	window.crust.listen("browser:popup", (event) => {
+		const decision = page.decidePopup(event);
+		if (decision.show) view.banner(decision);
+	});
+	headerHeight = view.measure();
+	await openTab(WRAPPED_URL);
+	setInterval(readState, 1500);
+})();

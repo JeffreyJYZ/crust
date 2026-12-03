@@ -83,9 +83,12 @@ export function decideNavigation<S>(parts: NavigationParts<S>, kind: number, web
 	// attaches the handlers, which keeps the normal first load from being cancelled by this rule.
 	if (surface === undefined) return 0;
 	const url = parts.urlOf(kind, surface);
-	if (!navigationAllowed(parts.decide(parts.labelOf(surface)), url)) return 0;
-	if (kind === 0) parts.onPopup(surface, url);
-	return 1;
+	// A new window is always reported; the plugin re-checks the origin and decides the opener.
+	if (kind === 0) {
+		parts.onPopup(surface, url);
+		return 1;
+	}
+	return navigationAllowed(parts.decide(parts.labelOf(surface)), url) ? 1 : 0;
 }
 
 /** The JSCallback C calls; its int return is read only for kind 1. */

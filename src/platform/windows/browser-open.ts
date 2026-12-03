@@ -36,13 +36,29 @@ export function openWindowsSurface(
 		const owner = p.owner(input.owner);
 		if (owner === undefined)
 			return asFailure(new Error("browser.open: no open window to host the surface"));
-		const child = p.child(owner.hwnd, input.bounds);
+		// Insets are resolved by the shim against the parent client area, so the child starts at a
+		// placeholder and is placed by `set_insets` below; an absolute open uses its rectangle.
+		const initial = input.bounds ?? { x: 0, y: 0, width: 1, height: 1 };
+		const child = p.child(owner.hwnd, initial);
 		if (child === 0)
 			return asFailure(new Error("browser.open: Win32 refused the child window"));
 		const releaseChild = () => {
 			p?.release(child);
 		};
 		cleanup = releaseChild;
+		if (input.insets) {
+			if (p.insets(child, owner.hwnd, input.insets) !== 1) {
+				releaseChild();
+				cleanup = undefined;
+				return asFailure(
+					new Error("browser.open: the parent window refused the surface insets"),
+				);
+			}
+		} else if (!input.bounds) {
+			releaseChild();
+			cleanup = undefined;
+			return asFailure(new Error("browser.open: one of bounds or insets is required"));
+		}
 		const handle = p.surface(child, input.url);
 		if (handle <= 0) {
 			releaseChild();

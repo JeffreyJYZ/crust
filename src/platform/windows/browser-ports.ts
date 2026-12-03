@@ -8,7 +8,7 @@
  * hands out — 0 is the app's own webview, 1 the first surface, and so on.
  */
 import { CrustError } from "@/bridge/errors";
-import type { BrowserBounds, BrowserState } from "@/plugins/browser";
+import type { BrowserBounds, BrowserInsets, BrowserState } from "@/plugins/browser";
 import { activeWindowsPlatform } from "./active-platform.ts";
 import type { WindowsShim } from "./backend.ts";
 import { windowsOpenerAdapter } from "./opener.ts";
@@ -31,6 +31,10 @@ export interface WindowsBrowserPorts {
 	/** The child window one surface lives in. */
 	child(parent: number, bounds: BrowserBounds): number;
 	move(child: number, bounds: BrowserBounds): number;
+	/** Resolve four margins against the parent's client area; WM_SIZE re-places on resize. */
+	insets(child: number, parent: number, insets: BrowserInsets): number;
+	/** `ShowWindow`: 1 shown, 0 hidden. Hidden is not drawn and not hit-tested. */
+	visible(child: number, visible: boolean): number;
 	/** The whole surface: composite, both policies, first load. -1 when WebView2 refused it. */
 	surface(child: number, url: string): number;
 	/** Point one surface at another allowlisted URL, in place. */
@@ -135,6 +139,19 @@ export function realPorts(): WindowsBrowserPorts {
 					Math.round(bounds.height),
 				) ?? 0,
 			),
+		insets: (child, parent, insets) =>
+			Number(
+				shim().shim_child_set_insets(
+					child,
+					parent,
+					Math.round(insets.top),
+					Math.round(insets.right),
+					Math.round(insets.bottom),
+					Math.round(insets.left),
+				) ?? 0,
+			),
+		visible: (child, visible) =>
+			Number(shim().shim_child_set_visible(child, visible ? 1 : 0) ?? 0),
 		// The composite installs both policy handlers **before** the first load, so a fast
 		// NavigationCompleted cannot land on a surface whose `loading` flag nobody will clear.
 		surface: (child, url) =>

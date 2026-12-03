@@ -63,6 +63,53 @@ void shim_browser_view_set_frame(br_t view, double x, double y, double w, double
 	((void (*)(void *, void *, br_rect))objc_msgSend)(view, sel_registerName("setFrame:"), frame);
 }
 
+// The autoresizing mask: width/height sizable (2 | 16) with every margin fixed. The four margins
+// ARE the insets, so AppKit re-resolves the frame on every superview resize with no observer.
+void shim_browser_view_set_autoresize(br_t view, unsigned long long mask) {
+	if (!view) return;
+	((void (*)(void *, void *, unsigned long long))objc_msgSend)(
+	    view, sel_registerName("setAutoresizingMask:"), mask);
+}
+
+// A hidden view is neither drawn nor hit-tested, and it stays in the hierarchy: show it again and
+// the last frame is still there. This is what a tab strip uses to swap surfaces without rebuilding.
+void shim_browser_view_set_hidden(br_t view, int hidden) {
+	if (!view) return;
+	((void (*)(void *, void *, char))objc_msgSend)(
+	    view, sel_registerName("setHidden:"), hidden ? (char)1 : (char)0);
+}
+
+/**
+ * Resolve four margins against the host content view and frame both the host and the webview
+ * inside it. The content view's `isFlipped` decides whether y grows down or up, so the same call
+ * is correct on an AppKit content view (flipped) and on any plain NSView. 0 when the content view
+ * cannot answer `bounds`.
+ */
+int shim_browser_view_set_insets(br_t view, br_t web, br_t content, double top, double right,
+                                 double bottom, double left) {
+	if (!view || !content || !br_has(content, "bounds")) return 0;
+	br_rect b = ((br_rect (*)(void *, void *))objc_msgSend)(content, sel_registerName("bounds"));
+	double w = b.w - left - right;
+	double h = b.h - top - bottom;
+	if (w < 0) w = 0;
+	if (h < 0) h = 0;
+	double y = top;
+	if (br_has(content, "isFlipped")) {
+		int flipped = (int)(char)((char (*)(void *, void *))objc_msgSend)(
+		    content, sel_registerName("isFlipped"));
+		if (!flipped) y = b.h - top - h;
+	}
+	br_rect frame = {left, y, w, h};
+	((void (*)(void *, void *, br_rect))objc_msgSend)(view, sel_registerName("setFrame:"), frame);
+	shim_browser_view_set_autoresize(view, 18ULL);
+	if (web) {
+		br_rect inner = {0, 0, w, h};
+		((void (*)(void *, void *, br_rect))objc_msgSend)(web, sel_registerName("setFrame:"), inner);
+		shim_browser_view_set_autoresize(web, 18ULL);
+	}
+	return 1;
+}
+
 // NSWindowAbove (1) with no relative sibling: the surface sits over the app's own webview.
 int shim_browser_attach(br_t parent, br_t view) {
 	if (!parent || !view) return 0;

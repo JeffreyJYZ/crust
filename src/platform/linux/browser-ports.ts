@@ -7,7 +7,7 @@
  * table come from, the same registration the window adapter uses.
  */
 import { CrustError } from "@/bridge/errors";
-import type { BrowserBounds, BrowserState } from "@/plugins/browser";
+import type { BrowserBounds, BrowserInsets, BrowserState } from "@/plugins/browser";
 import { activeLinuxPlatform } from "./active-platform.ts";
 import { cstring } from "./cstring.ts";
 import { linuxOpenerAdapter } from "./opener.ts";
@@ -28,6 +28,10 @@ export interface LinuxBrowserPorts {
 	instanceOpen?(win: bigint): boolean;
 	newView(): bigint;
 	place(box: bigint, web: bigint, bounds: BrowserBounds): boolean;
+	/** Place by four margins; the overlay re-resolves on resize. */
+	insets(box: bigint, web: bigint, insets: BrowserInsets): boolean;
+	/** Hidden is not drawn and not hit-tested; the view stays alive. */
+	visible(web: bigint, visible: boolean): boolean;
 	load(web: bigint, url: string): boolean;
 	watch(web: bigint): boolean;
 	denyCapture(web: bigint): boolean;
@@ -110,6 +114,19 @@ export function realPorts(): LinuxBrowserPorts {
 			const [x, y, width, height] = points(bounds);
 			return Number(symbols().shim_webview_place?.(box, web, x, y, width, height) ?? 0) === 1;
 		},
+		insets: (box, web, insets) =>
+			Number(
+				symbols().shim_webview_place_insets?.(
+					box,
+					web,
+					Math.round(insets.top),
+					Math.round(insets.right),
+					Math.round(insets.bottom),
+					Math.round(insets.left),
+				) ?? 0,
+			) === 1,
+		visible: (web, visible) =>
+			Number(symbols().shim_webview_set_visible?.(web, visible ? 1 : 0) ?? 0) === 1,
 		load: (web, url) => Number(symbols().shim_webview_load(web, cstring(url)) ?? 0) === 1,
 		watch: (web) => Number(symbols().shim_browser_watch_popups?.(web) ?? 0) === 1,
 		denyCapture: (web) => Number(symbols().shim_browser_deny_capture?.(web) ?? 0) === 1,

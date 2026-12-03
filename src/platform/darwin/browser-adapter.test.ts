@@ -20,6 +20,8 @@ describe("darwinBrowserAdapter", () => {
 		expect(native.calls).toEqual([
 			"view_new",
 			"attach:300:100",
+			"autoresize:100:0",
+			"autoresize:400:0",
 			"frame:100:10,20,640,400",
 			"frame:400:0,0,640,400",
 			"web:100:400",

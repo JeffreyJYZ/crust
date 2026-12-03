@@ -85,6 +85,8 @@ export const webviewSymbols = {
 	// `58_browser_events.c` adds the navigation and new-window handlers.
 	shim_child_new: { args: [P, I32, I32, I32, I32], returns: P },
 	shim_child_move: { args: [P, I32, I32, I32, I32], returns: I32 },
+	shim_child_set_insets: { args: [P, P, I32, I32, I32, I32], returns: I32 },
+	shim_child_set_visible: { args: [P, I32], returns: I32 },
 	shim_webview_url_text: { args: [I32, P, I32], returns: I32 },
 	shim_webview_title_text: { args: [I32, P, I32], returns: I32 },
 	shim_webview_can_go_back: { args: [I32], returns: I32 },

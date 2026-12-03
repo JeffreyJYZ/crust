@@ -9,11 +9,14 @@ import { isLogLevel } from "@/logging/types.ts";
 import type { CommandName } from "./commands.ts";
 import type { InitOptions } from "./init.ts";
 import { parseFormats } from "./package/format.ts";
+import type { WrapOptions } from "./wrap.ts";
 
 export type RawOptions = Record<string, unknown>;
-export const VALUE_FLAGS = ["dir", "config", "entry", "format"] as const;
+export const VALUE_FLAGS = ["dir", "config", "entry", "format", "name", "icon"] as const;
 const SCAFFOLDS = ["react", "next", "svelte", "vue", "solid"] as const;
 const STAGE_FLAGS = ["sign", "notarize", "dmg"] as const;
+/** The flags only `crust wrap` takes, refused by name on every other command. */
+const WRAP_FLAGS = ["name", "icon"] as const;
 const KNOWN = new Set<string>([
 	"--",
 	...VALUE_FLAGS,
@@ -25,7 +28,7 @@ const KNOWN = new Set<string>([
 	"version",
 	"v",
 ]);
-const POSITIONAL_COMMANDS = new Set<string>(["init", "dev", "build"]);
+const POSITIONAL_COMMANDS = new Set<string>(["init", "wrap", "dev", "build"]);
 
 /**
  * cac/mri accumulates a repeated boolean flag into an array of `true`s. Reading
@@ -53,18 +56,23 @@ export function globalFlags(
 	};
 }
 
-/** cac's parsed options into the CliOptions every handler already receives. */
+/** cac's parsed options into the options every handler already receives. */
 export function translate(
 	name: CommandName,
 	positional: string | undefined,
 	raw: RawOptions,
-): InitOptions {
-	const options: InitOptions = { dir: typeof raw.dir === "string" ? raw.dir : process.cwd() };
+): InitOptions & WrapOptions {
+	const options: InitOptions & WrapOptions = {
+		dir: typeof raw.dir === "string" ? raw.dir : process.cwd(),
+	};
 	if (typeof raw.config === "string") options.config = raw.config;
 	if (typeof raw.entry === "string") options.entry = raw.entry;
+	if (typeof raw.name === "string") options.name = raw.name;
+	if (typeof raw.icon === "string") options.icon = raw.icon;
 	if (positional !== undefined) {
 		if (name === "dev" || name === "build") options.single = positional;
 		else if (name === "init") options.dir = positional;
+		else if (name === "wrap") options.url = positional;
 	}
 	for (const flag of SCAFFOLDS) if (flagValue(raw, flag)) options[flag] = true;
 	for (const flag of STAGE_FLAGS) if (flagValue(raw, flag)) options[flag] = true;
@@ -110,6 +118,9 @@ export function validate(
 	}
 	for (const flag of SCAFFOLDS) {
 		if (flagValue(raw, flag) && command !== "init") return `--${flag} only applies to init`;
+	}
+	for (const flag of WRAP_FLAGS) {
+		if (raw[flag] !== undefined && command !== "wrap") return `--${flag} only applies to wrap`;
 	}
 	for (const flag of STAGE_FLAGS) {
 		if (flagValue(raw, flag) && command !== "build") return `--${flag} only applies to build`;

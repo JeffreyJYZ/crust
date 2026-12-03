@@ -52,6 +52,17 @@ export interface BrowserUnit {
 			width: number,
 			height: number,
 		) => void;
+		shim_browser_view_set_autoresize: (view: number, mask: number) => void;
+		shim_browser_view_set_hidden: (view: number, hidden: number) => void;
+		shim_browser_view_set_insets: (
+			view: number,
+			web: number,
+			content: number,
+			top: number,
+			right: number,
+			bottom: number,
+			left: number,
+		) => number;
 		shim_browser_attach: (parent: number, view: number) => number;
 		shim_browser_detach: (view: number) => void;
 		shim_browser_view_release: (view: number) => void;
@@ -82,6 +93,9 @@ function compile(): BrowserUnit {
 		symbols: {
 			shim_browser_view_new: { args: [], returns: P },
 			shim_browser_view_set_frame: { args: [P, F64, F64, F64, F64], returns: V },
+			shim_browser_view_set_autoresize: { args: [P, I64], returns: V },
+			shim_browser_view_set_hidden: { args: [P, I32], returns: V },
+			shim_browser_view_set_insets: { args: [P, P, P, F64, F64, F64, F64], returns: I32 },
 			shim_browser_attach: { args: [P, P], returns: I32 },
 			shim_browser_detach: { args: [P], returns: V },
 			shim_browser_view_release: { args: [P], returns: V },

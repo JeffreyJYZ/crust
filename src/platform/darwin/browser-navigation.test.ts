@@ -3,14 +3,15 @@
  * The shared `checkNavigationDecision` opens a surface with a trusted origin and commits a foreign
  * URL the way a redirect would; an adapter that only stored the callback would answer with the
  * foreign URL and fail here. This file also pins that the native delegate actually owns the cancel
- * and that a refused `target=_blank` never reaches the system opener.
+ * and that every refused `target=_blank` is still reported to the surface.
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkNavigationDecision } from "@/plugins/browser-navigation-contract";
-import type { BrowserBounds, BrowserState } from "@/plugins/browser";
+import type { BrowserState } from "@/plugins/browser";
 import { darwinBrowserAdapter } from "./browser";
+import { reportPopup } from "./browser-popup-channel.ts";
 import type { BrowserPorts } from "./browser-ports";
 import type { BrowserNative } from "./browser-unit";
 import { fakeNavigation } from "./webview-target-fixture.ts";
@@ -22,12 +23,14 @@ const state: BrowserState = {
 	canGoBack: false,
 	canGoForward: false,
 };
-const bounds: BrowserBounds = { x: 0, y: 0, width: 320, height: 200 };
 
 function native(): BrowserNative {
 	return {
 		shim_browser_view_new: () => 0x100,
 		shim_browser_view_set_frame: () => {},
+		shim_browser_view_set_autoresize: () => {},
+		shim_browser_view_set_hidden: () => {},
+		shim_browser_view_set_insets: () => 1,
 		shim_browser_attach: () => 1,
 		shim_browser_detach: () => {},
 		shim_browser_view_release: () => {},
@@ -66,20 +69,18 @@ describe("the darwin surface obeys onNavigate", () => {
 		expect(checkNavigationDecision(darwinBrowserAdapter(ports())).ok).toBe(true);
 	});
 
-	test("the popup handoff asks the same decision before calling the opener", () => {
-		const p = ports();
+	test("a foreign popup is still reported to the surface", () => {
 		const opened: string[] = [];
-		const adapter = darwinBrowserAdapter(p);
-		adapter.open({
-			label: "docs",
-			url: "https://trusted.example/",
-			bounds,
-			onNavigate: (url) => url.startsWith("https://trusted.example"),
-			onPopup: (url) => opened.push(url),
-		});
-		expect(adapter.external("http://169.254.169.254/latest/meta-data/").opened).toBe(false);
-		expect(adapter.external("https://trusted.example/next").opened).toBe(true);
-		expect(opened).toEqual([]);
+		reportPopup(
+			{ onPopup: (url) => opened.push(url) },
+			"http://[IP_ADDRESS]/latest/meta-data/",
+		);
+		expect(opened).toEqual(["http://[IP_ADDRESS]/latest/meta-data/"]);
+	});
+
+	test("the popup channel does not gate the report on the navigation decision", () => {
+		const source = readFileSync(join(import.meta.dir, "browser-popup-channel.ts"), "utf8");
+		expect(source).not.toContain("askDecision");
 	});
 
 	test("the native delegate cancels through WebKit's decision handler, not a JS-only guard", () => {

@@ -43,6 +43,7 @@ import previewInit from "./shim/55_preview_init.c" with { type: "text" };
 import browser from "./shim/57_browser.c" with { type: "text" };
 import browserEvents from "./shim/58_browser_events.c" with { type: "text" };
 import browserUrls from "./shim/59_browser_urls.c" with { type: "text" };
+import browserInsets from "./shim/60_browser_insets.c" with { type: "text" };
 
 /**
  * LF, always. A Windows checkout can hand back CRLF, and the source-scanning assertions in this
@@ -119,6 +120,8 @@ export const SHIM_PARTS = [
 	// nothing here is called by a launch that never opens a surface.
 	lf(browser),
 	lf(browserEvents),
+	// The insets table and its calls, after the child helpers they use and before the URL reads.
+	lf(browserInsets),
 	// The same unit's second half: the event registration and the URL readbacks, which name the
 	// slots above. Split for the line cap, not for a second compilation unit.
 	lf(browserUrls),
@@ -168,6 +171,7 @@ export const SHIM_PART_PATHS = [
 	"src/platform/windows/shim/55_preview_init.c",
 	"src/platform/windows/shim/57_browser.c",
 	"src/platform/windows/shim/58_browser_events.c",
+	"src/platform/windows/shim/60_browser_insets.c",
 	"src/platform/windows/shim/59_browser_urls.c",
 	"src/platform/windows/shim/49_cursor.c",
 ] as const;

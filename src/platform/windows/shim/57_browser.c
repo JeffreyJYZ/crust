@@ -19,6 +19,11 @@ int shim_webview_refuse_popups(int handle);
 // costs the human no focus the moment it opens.
 #define SHIM_WS_CHILD 0x40000000u
 #define SHIM_WS_VISIBLE 0x10000000u
+// SW_HIDE is 0; SW_SHOW is 5 (`10_prelude.c`). A hidden child is not drawn and not hit-tested.
+#define SHIM_SW_HIDE 0
+
+// Defined below with the insets table; `shim_child_move` clears an entry when the app takes over.
+static void shim_child_insets_forget(shim_h child);
 
 // The child that holds one surface, of the app's own window class so WM_SIZE and WM_DESTROY are the
 // handlers `20_class.c` already implements. 0 when Windows refused the window.
@@ -60,8 +65,14 @@ int shim_browser_surface_new(shim_h child, const char *url, const char *userData
 // controller resize, so this is the only geometry call the browser adapter needs.
 int shim_child_move(shim_h child, int x, int y, int w, int h) {
 	if (!child || w <= 0 || h <= 0) return 0;
+	// An absolute rectangle owns the child: forget any margins, or a later parent resize would
+	// re-place a surface the app positioned itself.
+	shim_child_insets_forget(child);
 	return SetWindowPos(child, 0, x, y, w, h, SHIM_SWP_GEOMETRY) ? 1 : 0;
 }
+
+// The insets table and its calls live in `60_browser_insets.c`, split for the line cap. The
+// forward declaration above is what lets `shim_child_move` clear an entry the later part owns.
 
 // `48_dialog.c` declares and binds ole32's allocator for the PIDL it releases; this part compiles after
 // it, so the same static is in scope here. A launch that never opened a panel has not resolved it yet,

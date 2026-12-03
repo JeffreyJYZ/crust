@@ -92,7 +92,7 @@ describe("the Windows committed-navigation gate", () => {
 		expect(adapter.state("docs")).toMatchObject({ url: "http://127.0.0.1:4321/" });
 	});
 
-	test("a refused new window is not handed to the opener", () => {
+	test("a refused new window is still reported to the surface", () => {
 		const { decide, popups } = harness();
 		const decisions = new NavigationDecisions();
 		decisions.set("docs", decide);
@@ -105,8 +105,8 @@ describe("the Windows committed-navigation gate", () => {
 			onPopup: (entry, url) => entry.onPopup(url),
 			setSink: () => {},
 		};
-		expect(decideNavigation(parts, 0, 0x900 + 1)).toBe(0);
-		expect(popups).toEqual([]);
+		expect(decideNavigation(parts, 0, 0x900 + 1)).toBe(1);
+		expect(popups).toEqual([FOREIGN]);
 	});
 
 	test("an unmatched web pointer cancels instead of committing past the gate", () => {

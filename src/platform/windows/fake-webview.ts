@@ -36,6 +36,8 @@ export type FakeWebViewShim = Pick<
 	| "shim_webview_attach"
 	| "shim_child_new"
 	| "shim_child_move"
+	| "shim_child_set_insets"
+	| "shim_child_set_visible"
 	| "shim_webview_url_text"
 	| "shim_webview_title_text"
 	| "shim_webview_can_go_back"
@@ -147,6 +149,14 @@ export function fakeWebView(calls: string[], options: FakeOptions = {}): FakeWeb
 		shim_child_move: (_child, x, y, width, height) => {
 			calls.push(`child_move:${x},${y},${width}x${height}`);
 			return options.failChildMove ? 0 : 1;
+		},
+		shim_child_set_insets: (_child, parent, top, right, bottom, left) => {
+			calls.push(`child_insets:${Number(parent)}:${top},${right},${bottom},${left}`);
+			return options.failChildMove ? 0 : 1;
+		},
+		shim_child_set_visible: (_child, visible) => {
+			calls.push(`child_visible:${visible ? 1 : 0}`);
+			return 1;
 		},
 		shim_webview_url_text: (handle, dst) => writeText(dst, stateUrl[Number(handle)] ?? ""),
 		shim_webview_title_text: (handle, dst) => writeText(dst, stateTitle[Number(handle)] ?? ""),

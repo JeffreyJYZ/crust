@@ -14,11 +14,13 @@
  * Nothing here throws: a bad argument or a refused send is a plain object the page can read.
  */
 import type { BrowserConfig } from "@/config";
-import { readBounds, readText } from "./browser-args";
+import { readBounds, readGeometry, readText } from "./browser-args";
 import { absent, guarded } from "./browser-failures";
 import { originPolicy } from "./browser-origin";
 import { surfaceOwnership } from "./browser-ownership";
 import { popupReporter } from "./browser-popup";
+import { type Captured, captureCommand } from "./browser-capture";
+import { type Updated, updateCommand } from "./browser-update";
 import type {
 	BrowserAdapter,
 	BrowserBounds,
@@ -42,8 +44,10 @@ export type {
 	BrowserCapture,
 	BrowserExternalOutcome,
 	BrowserFailure,
+	BrowserInsets,
 	BrowserOpenInput,
 	BrowserState,
+	BrowserUpdate,
 } from "./browser-types";
 
 type Opened = { ok: true; label: string } | BrowserFailure;
@@ -51,7 +55,6 @@ type Navigated = { ok: true; loaded: boolean } | BrowserFailure;
 type Stated = (BrowserState & { ok: true }) | BrowserFailure;
 type BoundsAnswer = { ok: true } | BrowserFailure;
 type Closed = { ok: true; closed: true } | BrowserFailure;
-type Captured = (BrowserCapture & { ok: true }) | BrowserFailure;
 
 export function createBrowserPlugin(
 	config?: BrowserConfig,
@@ -63,6 +66,7 @@ export function createBrowserPlugin(
 		navigate: (args: unknown, ctx: PluginContext) => Navigated | NotImplemented;
 		state: (args: unknown, ctx: PluginContext) => Stated | NotImplemented;
 		setBounds: (args: unknown, ctx: PluginContext) => BoundsAnswer | NotImplemented;
+		update: (args: unknown, ctx: PluginContext) => Updated | NotImplemented;
 		close: (args: unknown, ctx: PluginContext) => Closed | NotImplemented;
 		capture: (args: unknown, ctx: PluginContext) => Promise<Captured | NotImplemented>;
 	}
@@ -96,8 +100,8 @@ export function createBrowserPlugin(
 				if (typeof url !== "string") return url;
 				const refused = policy.refusal(url, "open");
 				if (refused) return refused;
-				const bounds = readBounds(args, "open");
-				if ("ok" in bounds) return bounds;
+				const geometry = readGeometry(args, "open");
+				if ("ok" in geometry) return geometry;
 
 				const onPopup = popupReporter(label, ctx, adapter, policy);
 				// One decision per surface, bound to the same policy the entry checks used. A page can
@@ -109,7 +113,7 @@ export function createBrowserPlugin(
 				const input: BrowserOpenInput = {
 					label,
 					url,
-					bounds,
+					...geometry,
 					// `ctx.owner` is the label bound to the presenting credential and the only source
 					// for ownership. `ctx.window` is the page's routing hint, so a body can name any
 					// open window; falling back to it let a page place a surface over a window it does
@@ -160,6 +164,8 @@ export function createBrowserPlugin(
 				if (!adapter) return missing("setBounds");
 				return guarded(() => adapter.setBounds(label, bounds));
 			},
+			/** Change one surface in place: either geometry form, and whether it is drawn. */
+			update: updateCommand({ adapter, mine, missing }),
 			/** Tear the surface down; the app's own window stays. */
 			close: (args: unknown, ctx: PluginContext): Closed | NotImplemented => {
 				const label = readText(args, "label", "close");
@@ -176,25 +182,7 @@ export function createBrowserPlugin(
 			 * a native sibling, so this is the picture of what was embedded — and its width/height are
 			 * what `setBounds` changed.
 			 */
-			capture: async (
-				args: unknown,
-				ctx: PluginContext,
-			): Promise<Captured | NotImplemented> => {
-				const label = readText(args, "label", "capture");
-				if (typeof label !== "string") return label;
-				const refusal = mine(label, ctx, "capture");
-				if (refusal) return refusal;
-				if (!adapter) return missing("capture");
-				try {
-					return await adapter.capture(label);
-				} catch (error) {
-					return {
-						ok: false,
-						code: "handler-error",
-						message: error instanceof Error ? error.message : String(error),
-					};
-				}
-			},
+			capture: captureCommand({ adapter, mine, missing }),
 		},
 	});
 }

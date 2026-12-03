@@ -34,6 +34,11 @@ export const shimSymbols = {
 	shim_webview_load: { args: [P, CS], returns: I32 },
 	// A surface is placed into a window's container at a rectangle in points: box, view, x, y, w, h.
 	shim_webview_place: { args: [P, P, I32, I32, I32, I32], returns: I32 },
+	// The same surface placed by four margins: the overlay allocates box minus margins, so a
+	// resize re-resolves it with no handler in C.
+	shim_webview_place_insets: { args: [P, P, I32, I32, I32, I32], returns: I32 },
+	// Hidden is not drawn and not hit-tested; the view stays alive.
+	shim_webview_set_visible: { args: [P, I32], returns: I32 },
 	// The allocation a placed widget received, so a proof can say the rectangle took: 0 width,
 	// 1 height.
 	shim_webview_allocated: { args: [P, I32], returns: I32 },

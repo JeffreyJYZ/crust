@@ -9,6 +9,7 @@ import type {
 	BrowserExternalOutcome,
 	BrowserOpenInput,
 	BrowserState,
+	BrowserUpdate,
 } from "./browser-types";
 
 export const ALLOWED = "http://127.0.0.1:4321";
@@ -19,6 +20,8 @@ export class FakeBrowser implements BrowserAdapter {
 	extended: string[] = [];
 	state_: Record<string, BrowserState> = {};
 	frames: Array<{ label: string; bounds: BrowserBounds }> = [];
+	updates: Array<{ label: string; patch: BrowserUpdate }> = [];
+	hidden: string[] = [];
 	closed: string[] = [];
 	externalAnswer: BrowserExternalOutcome = { opened: true };
 	/** The decision each surface carries, keyed by label; what a platform would install on commit. */
@@ -50,6 +53,22 @@ export class FakeBrowser implements BrowserAdapter {
 	}
 	setBounds(label: string, bounds: BrowserBounds) {
 		this.frames.push({ label, bounds });
+		return { ok: true as const };
+	}
+	update(label: string, patch: BrowserUpdate) {
+		if (this.state_[label] === undefined) {
+			return {
+				ok: false as const,
+				code: "not-found" as const,
+				message: `browser.update: no surface called ${JSON.stringify(label)} is open`,
+			};
+		}
+		this.updates.push({ label, patch });
+		if (patch.visible !== undefined) {
+			const at = this.hidden.indexOf(label);
+			if (!patch.visible && at < 0) this.hidden.push(label);
+			if (patch.visible && at >= 0) this.hidden.splice(at, 1);
+		}
 		return { ok: true as const };
 	}
 	close(label: string) {

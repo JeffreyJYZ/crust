@@ -151,9 +151,7 @@ describe("native contracts", () => {
 		// the webview inside it is allocated at the requested size rather than the overlay's leftovers.
 		expect(container).toContain('shim_sym(h, "gtk_fixed_new"');
 		expect(host).toContain("if (shim_widget_parent(host) != box) shim_overlay_add(box, host);");
-		expect(host).toContain(
-			"if (shim_widget_parent(web) != host) shim_container_add(host, web);",
-		);
+		expect(host).toContain("if (parent && shim_container_remove) shim_container_remove(parent, web);");
 		expect(host).toContain("shim_set_margin_start(host, x > 0 ? x : 0)");
 		expect(host).toContain("shim_set_size_request(web, w, h)");
 		// Six arguments, in the order the shim's prototype takes them.

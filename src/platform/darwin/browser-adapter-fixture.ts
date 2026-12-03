@@ -23,6 +23,28 @@ export class FakeNative implements BrowserNative {
 	shim_browser_view_set_frame(view: number, x: number, y: number, width: number, height: number) {
 		this.calls.push(`frame:${view.toString(16)}:${x},${y},${width},${height}`);
 	}
+	shim_browser_view_set_autoresize(view: number, mask: number) {
+		this.calls.push(`autoresize:${view.toString(16)}:${mask}`);
+	}
+	shim_browser_view_set_hidden(view: number, hidden: number) {
+		this.calls.push(`hidden:${view.toString(16)}:${hidden}`);
+	}
+	shim_browser_view_set_insets(
+		view: number,
+		web: number,
+		_content: number,
+		top: number,
+		right: number,
+		bottom: number,
+		left: number,
+	) {
+		this.calls.push(
+			`insets:${view.toString(16)}:${web.toString(16)}:${_content.toString(16)}:${top},${right},${bottom},${left}`,
+		);
+		this.shim_browser_view_set_autoresize(view, 18);
+		this.shim_browser_view_set_autoresize(web, 18);
+		return 1;
+	}
 	shim_browser_attach(parent: number, view: number): number {
 		this.calls.push(`attach:${parent.toString(16)}:${view.toString(16)}`);
 		return this.attachStatus;

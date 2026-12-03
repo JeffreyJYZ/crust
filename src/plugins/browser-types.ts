@@ -17,6 +17,25 @@ export interface BrowserBounds {
 	height: number;
 }
 
+/**
+ * The four margins around the host content view, in window points. The platform resolves them
+ * against that view and re-resolves them when the window resizes, so a surface keeps its distance
+ * from every edge instead of going stale with an absolute frame.
+ */
+export interface BrowserInsets {
+	top: number;
+	right: number;
+	bottom: number;
+	left: number;
+}
+
+/** A geometry change `browser.update` applies. Either form, or both; `visible` is independent. */
+export interface BrowserUpdate {
+	insets?: BrowserInsets;
+	bounds?: BrowserBounds;
+	visible?: boolean;
+}
+
 /** What the surface is doing now; an empty `url` means it has not committed a load yet. */
 export interface BrowserState {
 	url: string;
@@ -48,7 +67,10 @@ export interface BrowserFailure {
 export interface BrowserOpenInput {
 	label: string;
 	url: string;
-	bounds: BrowserBounds;
+	/** The absolute rectangle; present when `insets` is absent. */
+	bounds?: BrowserBounds;
+	/** Four margins the platform resolves against the host content view; present when `bounds` is. */
+	insets?: BrowserInsets;
 	/** The window label the calling page named; an absent one is the app's first open window. */
 	owner?: string;
 	onPopup?: (url: string) => void;
@@ -95,6 +117,12 @@ export interface BrowserAdapter {
 	/** The state now, or `null` when no surface carries that label. */
 	state(label: string): (BrowserState & { ok: true }) | BrowserFailure | null;
 	setBounds(label: string, bounds: BrowserBounds): { ok: true } | BrowserFailure;
+	/**
+	 * Change one surface without rebuilding it: either geometry form, and whether it is drawn.
+	 * `visible: false` is not a close — the surface stays alive, keeps its state, and is shown
+	 * again at the last geometry. A hidden surface is not drawn and not hit-tested.
+	 */
+	update(label: string, patch: BrowserUpdate): { ok: true } | BrowserFailure;
 	close(label: string): { ok: true; closed: true } | BrowserFailure;
 	/** The surface's own webview render, so a caller can see what it embedded. */
 	capture(
