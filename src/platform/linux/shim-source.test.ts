@@ -5,7 +5,7 @@ import { SHIM_PART_NAMES, SHIM_PART_PATHS, SHIM_PARTS, shimSource } from "./inde
 
 describe("shim assembly", () => {
 	test("every part is present and non-empty", () => {
-		expect(SHIM_PARTS).toHaveLength(19);
+		expect(SHIM_PARTS).toHaveLength(20);
 		for (const part of SHIM_PARTS) expect(part.trim().length).toBeGreaterThan(0);
 	});
 
@@ -44,6 +44,7 @@ describe("shim assembly", () => {
 			"32_view_state.c",
 			"40_window.c",
 			"41_container.c",
+			"42_container_boxes.c",
 			"42_host.c",
 			"45_window_api.c",
 			"46_window_state_api.c",
@@ -72,7 +73,7 @@ describe("shim assembly", () => {
  * original shim and is the guard that stops the defect from being reintroduced.
  */
 describe("native contracts", () => {
-	const [prelude, webview, browser, viewState, windowPart, container, host, , , pump] =
+	const [prelude, webview, browser, viewState, windowPart, container, , host, , , pump] =
 		SHIM_PARTS;
 	void host;
 	void browser;
@@ -145,8 +146,9 @@ describe("native contracts", () => {
 		expect(windowPart).toContain("shim_container_add(box, child);");
 		expect(container).toContain('shim_sym(h, "gtk_overlay_new"');
 		// The overlay, not a fixed container: its main child follows the allocation, so the app's
-		// page resizes with the window without a handler in C.
-		expect(container).toContain("shim_container_add(win, box);");
+		// page resizes with the window without a handler in C. The table that calls it is the
+		// container-boxes part, split from the resolver part at the line cap.
+		expect(shimSource).toContain("shim_container_add(win, box);");
 		// A surface gets its own GtkFixed inside the overlay: the wrapper carries the rectangle, and
 		// the webview inside it is allocated at the requested size rather than the overlay's leftovers.
 		expect(container).toContain('shim_sym(h, "gtk_fixed_new"');
@@ -165,7 +167,7 @@ describe("native contracts", () => {
 	});
 
 	test("the keychain binds the synchronous API and never hands GLib memory to Bun", () => {
-		const keyring = SHIM_PARTS[11];
+		const keyring = SHIM_PARTS[12];
 		expect(keyring).toContain('shim_open("libsecret-1.so.0")');
 		expect(keyring).toContain('shim_sym(shim_secret, "secret_password_storev_sync"');
 		expect(keyring).toContain('shim_sym(shim_secret, "secret_password_lookupv_sync"');
@@ -176,7 +178,7 @@ describe("native contracts", () => {
 	});
 
 	test("the snapshot is WebKitGTK's async view render, not a display grab", () => {
-		const snapshot = SHIM_PARTS[17];
+		const snapshot = SHIM_PARTS[18];
 		expect(snapshot).toContain('shim_sym_or_null(w, "webkit_web_view_get_snapshot")');
 		expect(snapshot).toContain('shim_open("libcairo.so.2")');
 		expect(snapshot).toContain(
@@ -193,6 +195,6 @@ describe("native contracts", () => {
 		expect(snapshot).not.toContain("gdk_pixbuf_get_from_window");
 		const ffi = readFileSync(join(import.meta.dir, "shim-symbols.ts"), "utf8");
 		expect(ffi).toContain("shim_snapshot_take: { args: [P], returns: I32 }");
-		expect(ffi).toContain("shim_snapshot_read: { args: [P, I64], returns: I64 }");
+		expect(ffi).toContain("shim_snapshot_read: { args: [I64, P, I64], returns: I64 }");
 	});
 });

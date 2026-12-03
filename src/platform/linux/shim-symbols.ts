@@ -127,5 +127,5 @@ export const shimSymbols = {
 	shim_snapshot_height: { args: [], returns: I64 },
 	shim_snapshot_scale: { args: [], returns: FFIType.f64 },
 	shim_snapshot_length: { args: [], returns: I64 },
-	shim_snapshot_read: { args: [P, I64], returns: I64 },
+	shim_snapshot_read: { args: [I64, P, I64], returns: I64 },
 };

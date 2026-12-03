@@ -48,12 +48,20 @@ export async function captureStep(shim: LinuxShim & LinuxProofShim, web: bigint)
 	const height = Number(shim.shim_snapshot_height?.() ?? 0);
 	const scale = Number(shim.shim_snapshot_scale?.() ?? 0);
 	const length = Number(shim.shim_snapshot_length?.() ?? 0);
+	// The generation this take owns: a mismatch is the shim's own answer, not a short copy.
+	const generation = Number(shim.shim_snapshot_generation?.() ?? 0);
 	if (!(width > 0) || !(height > 0) || !(scale > 0))
 		return { ok: false, detail: `not a picture: ${width}x${height} at scale ${scale}` };
 	if (length <= 0) return { ok: false, detail: "the snapshot produced no PNG bytes" };
 	const png = new Uint8Array(length);
-	const copied = Number(shim.shim_snapshot_read?.(png, length) ?? -1);
-	if (copied !== length) return { ok: false, detail: `read ${copied} of ${length} PNG bytes` };
+	const copied = Number(shim.shim_snapshot_read?.(generation, png, length) ?? -1);
+	if (copied === -2)
+		return {
+			ok: false,
+			detail: `generation ${generation} was superseded by a later render before its bytes could be read`,
+		};
+	if (copied !== length)
+		return { ok: false, detail: `read ${copied} of ${length} PNG bytes for generation ${generation}` };
 	const signature = Array.from(png.slice(0, PNG_SIGNATURE.length))
 		.map((byte) => byte.toString(16).padStart(2, "0"))
 		.join("");

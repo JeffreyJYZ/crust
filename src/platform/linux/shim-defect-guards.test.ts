@@ -4,9 +4,9 @@
  * Runtime proof stays with the ubuntu smoke; these fail in CI on any checkout that regresses.
  */
 import { describe, expect, test } from "bun:test";
-import { SHIM_PARTS } from "./shim-source.ts";
+import { SHIM_PARTS, shimSource } from "./shim-source.ts";
 
-const [prelude, webview, browser, viewState, windowPart, container, host] = SHIM_PARTS;
+const [prelude, webview, browser, viewState, windowPart, container, , host] = SHIM_PARTS;
 void prelude;
 void webview;
 void browser;
@@ -30,7 +30,7 @@ describe("native defect guards (read source, no GTK)", () => {
 	});
 
 	test("destroying a host window frees its surface slots and view records", () => {
-		expect(container).toContain("void *shim_box_window(void *box)");
+		expect(shimSource).toContain("void *shim_box_window(void *box)");
 		expect(host).toContain("static void *shim_host_win[SHIM_BOX_MAX]");
 		expect(host).toContain("void shim_host_forget_window(void *win)");
 		expect(host).toContain("shim_state_forget(shim_host_view[i])");
