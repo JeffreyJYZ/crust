@@ -156,7 +156,7 @@ function native(over: Partial<LinuxShim> = {}): LinuxShim {
 	return {
 		shim_snapshot_ready: () => 1,
 		shim_snapshot_length: () => PNG.length,
-		shim_snapshot_read: (dst) => {
+		shim_snapshot_read: (_generation, dst) => {
 			for (let i = 0; i < PNG.length; i++) dst[i] = PNG[i] as number;
 			return PNG.length;
 		},
@@ -169,7 +169,7 @@ function native(over: Partial<LinuxShim> = {}): LinuxShim {
 
 describe("the byte seam", () => {
 	test("a finished picture copies every byte and reports the real numbers", () => {
-		expect(linuxSnapshotShim(native()).read()).toEqual({
+		expect(linuxSnapshotShim(native()).read(1)).toEqual({
 			width: 320,
 			height: 200,
 			scale: 1,
@@ -179,11 +179,18 @@ describe("the byte seam", () => {
 
 	test("a short copy is a named error, never a partial PNG", () => {
 		const short = native({ shim_snapshot_read: () => 2 });
-		expect(() => linuxSnapshotShim(short).read()).toThrow("read 2 of 11 PNG bytes");
+		expect(() => linuxSnapshotShim(short).read(1)).toThrow("read 2 of 11 PNG bytes");
+	});
+
+	test("K8: a superseded generation is its own error, not a short copy", () => {
+		const stale = native({ shim_snapshot_read: () => -2 });
+		expect(() => linuxSnapshotShim(stale).read(7)).toThrow(
+			/capture for generation 7 was superseded by a later render/,
+		);
 	});
 
 	test("no bytes at all is a named error", () => {
 		const empty = native({ shim_snapshot_length: () => 0 });
-		expect(() => linuxSnapshotShim(empty).read()).toThrow("no PNG bytes");
+		expect(() => linuxSnapshotShim(empty).read(1)).toThrow("no PNG bytes");
 	});
 });

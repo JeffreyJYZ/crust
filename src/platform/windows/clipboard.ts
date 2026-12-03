@@ -25,6 +25,17 @@ export const READ_CHUNK = 64 * 1024;
 const UNOPENED =
 	"crust: OpenClipboard refused, so the clipboard could not be read — another process may hold it";
 
+/** Text this build could not encode is its own answer, never an empty clipboard. */
+const UNENCODABLE =
+	"crust: the clipboard holds text this build could not encode as UTF-8, so it was not read";
+
+/** The C read's three answers, named so no caller collapses them into one. */
+export const CLIPBOARD_READ = {
+	text: 0,
+	locked: -1,
+	unencodable: -2,
+} as const;
+
 /** `1` written, `-1` the clipboard could not be opened — the C status as the plugin's verdict. */
 function verdict(status: number): ClipboardWriteVerdict {
 	if (status === 1) return "written";
@@ -45,12 +56,22 @@ export function windowsClipboardAdapter(
 		}
 		let buffer = new Uint8Array(READ_CHUNK);
 		let length = Number(shim.shim_clipboard_read(ptr(buffer), buffer.length));
-		if (length < 0) throw new Error(UNOPENED);
+		if (length === CLIPBOARD_READ.locked) throw new Error(UNOPENED);
+		if (length === CLIPBOARD_READ.unencodable) throw new Error(UNENCODABLE);
+		if (length < 0) {
+			throw new Error(`crust: the clipboard read answered ${length}, which is not a length`);
+		}
 		// The buffer was too small, so ask again at the exact size rather than truncating.
 		if (length > buffer.length - 1) {
 			buffer = new Uint8Array(length + 1);
 			length = Number(shim.shim_clipboard_read(ptr(buffer), buffer.length));
-			if (length < 0) throw new Error(UNOPENED);
+			if (length === CLIPBOARD_READ.locked) throw new Error(UNOPENED);
+			if (length === CLIPBOARD_READ.unencodable) throw new Error(UNENCODABLE);
+			if (length < 0) {
+				throw new Error(
+					`crust: the clipboard re-read answered ${length}, which is not a length`,
+				);
+			}
 		}
 		// A clipboard edited between the two calls can still overrun the second buffer; the clamp is
 		// a race guard, not the normal path.

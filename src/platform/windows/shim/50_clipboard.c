@@ -8,20 +8,26 @@
 // OpenClipboard blocks the entire session from copying, which is worse than the refusal it would be
 // reporting. `shim_clipboard_read` copies into a caller-sized buffer and reports the length the
 // whole string needs, so a long copy is re-read at its exact size instead of being truncated.
+//
+// **Three different answers, never one.** `0` is empty text, `-1` is a clipboard that would not
+// open (another process holds it), `-2` is text this unit could not encode. A page that cannot tell
+// "locked" from "empty" retries a refusal forever, and one that cannot tell an encode failure from
+// empty reports a copy that does not exist.
 
 #define SHIM_CF_UNICODETEXT 13u
 #define SHIM_GMEM_MOVEABLE 0x0002u
 // 64 KiB of UTF-16 is far past any real copy and still bounds the NUL scan below.
 #define SHIM_CLIPBOARD_CHARS 0x10000
 
-// UTF-16 in, UTF-8 out: the byte length the whole string needs, or -1. Defined here rather than in
-// the prelude because the prelude is at the line cap; `52_osinfo.c` calls it too, and both parts
-// compile after this one, which is why `shim-source.ts`'s order is load-bearing.
+// UTF-16 in, UTF-8 out: the byte length the whole string needs, `0` for no text, or `-2` when
+// WideCharToMultiByte refused the string. Defined here rather than in the prelude because the
+// prelude is at the line cap; `52_osinfo.c` calls it too, and both parts compile after this one,
+// which is why `shim-source.ts`'s order is load-bearing.
 static int shim_utf8(const shim_wchar *src, int srclen, char *dst, int cap) {
-	if (!src || srclen < 0) return -1;
-	if (!shim_win32_load() || !WideCharToMultiByte) return -1;
+	if (!src || srclen < 0) return -2;
+	if (!shim_win32_load() || !WideCharToMultiByte) return -2;
 	int need = WideCharToMultiByte(65001u, 0u, src, srclen, 0, 0, 0, 0);
-	if (need <= 0) return 0;
+	if (need <= 0) return -2;
 	if (dst && cap > 0) {
 		// Leave room for the terminator: bun:ffi reads this buffer as a cstring.
 		int take = need < cap - 1 ? need : cap - 1;
@@ -31,21 +37,18 @@ static int shim_utf8(const shim_wchar *src, int srclen, char *dst, int cap) {
 	return need;
 }
 
-// The clipboard's text as UTF-8 into a caller buffer: the full byte length, 0 for no text, -1 when
-// the clipboard could not be opened (another process holds it, which is a real state).
+// The clipboard's text as UTF-8 into a caller buffer: the full byte length, `0` for no text, `-1`
+// when the clipboard could not be opened (another process holds it, a real state), `-2` when the
+// text could not be encoded. The three are never collapsed: a page must be able to retry a lock,
+// report an encode failure, and treat empty as empty.
 int shim_clipboard_read(char *dst, int cap) {
-	if (!shim_win32_load() || !OpenClipboard) return -1;
+	if (!shim_win32_load() || !OpenClipboard) return -2;
 	if (!OpenClipboard(0)) return -1;
-	int result = -1;
+	int result = 0;
 	shim_h block = GetClipboardData(SHIM_CF_UNICODETEXT);
-	if (!block) {
-		// No CF_UNICODETEXT on the clipboard is empty text, not a broken clipboard.
-		result = 0;
-	} else {
+	if (block) {
 		const shim_wchar *text = (const shim_wchar *)GlobalLock(block);
-		if (!text) {
-			result = 0;
-		} else {
+		if (text) {
 			int chars = 0;
 			while (chars < SHIM_CLIPBOARD_CHARS && text[chars]) chars++;
 			result = shim_utf8(text, chars, dst, cap);

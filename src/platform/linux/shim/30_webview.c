@@ -93,6 +93,26 @@ int shim_webkit_resolve(void) {
 	return core;
 }
 
+// Zero every pointer this part resolved, so a retry that re-opens only one library cannot
+// leave a pointer naming the unloaded image (S1/S21). Called by `shim_close_libraries`.
+void shim_webkit_reset(void) {
+	shim_view_new = 0;
+	shim_view_load = 0;
+	shim_view_title = 0;
+	shim_view_uri = 0;
+	shim_view_loading = 0;
+	shim_view_can_back = 0;
+	shim_view_can_forward = 0;
+	shim_widget_destroy = 0;
+	shim_view_eval = 0;
+	shim_view_eval_finish = 0;
+	shim_jsc_to_string = 0;
+	shim_object_unref = 0;
+	shim_g_free = 0;
+	shim_g_error_free = 0;
+	shim_view_connect = 0;
+}
+
 WebKitWebView *shim_webview_new(void) {
 	if (!shim_view_new) return 0;
 	WebKitWebView *view = shim_view_new();

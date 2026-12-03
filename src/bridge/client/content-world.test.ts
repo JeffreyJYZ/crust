@@ -22,7 +22,14 @@ import {
 
 const ping = definePlugin({
 	name: "test",
-	commands: { echo: (args: unknown) => args },
+	commands: {
+		echo: (args: unknown) => args,
+		measure: (args: unknown) => ({
+			isBytes: args instanceof Uint8Array,
+			length: args instanceof Uint8Array ? args.byteLength : 0,
+			first: args instanceof Uint8Array ? Array.from(args.subarray(0, 4)) : [],
+		}),
+	},
 });
 
 const running: BridgeHandle[] = [];
@@ -161,6 +168,19 @@ describe("the credential lives in a content world", () => {
 		await expect((api.invoke as any)("test", "missing")).rejects.toMatchObject({
 			name: "CrustInvokeError",
 			message: "test.missing",
+		});
+	});
+
+	test("a Uint8Array argument reaches the handler as bytes through the worlds", async () => {
+		const bridge = start();
+		const { api } = installBoth(bridge);
+		const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+		// Before the relay decoded the envelope, the JSON string reached the handler and this
+		// answered isBytes:false with length 0 — the clipboard.writeImage shape from finding 9.
+		expect(await (api.invoke as any)("test", "measure", png)).toEqual({
+			isBytes: true,
+			length: 7,
+			first: [0x89, 0x50, 0x4e, 0x47],
 		});
 	});
 

@@ -19,5 +19,5 @@ export interface SnapshotSymbols {
 	shim_snapshot_scale?(): number;
 	shim_snapshot_length?(): number;
 	/** Length first, then an exact-size copy into `dst`. */
-	shim_snapshot_read?(dst: Uint8Array, cap: number): number;
+	shim_snapshot_read?(generation: number, dst: Uint8Array, cap: number): number;
 }
