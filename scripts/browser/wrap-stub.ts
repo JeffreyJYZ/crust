@@ -58,7 +58,9 @@ export const STUB = `<script>(function () {
 		ready: Promise.resolve(),
 		invoke: function (plugin, command, args) {
 			var call = { plugin: plugin, command: command, args: args || {} };
-			if (plugin === "browser" && command === "open") call.header = chromeHeight();
+			// The header's height at the instant of the call: an insets value that disagrees with
+			// it was measured from a layout a person never saw.
+			call.header = chromeHeight();
 			call.answer = answer(plugin, command, args || {});
 			records.push(call);
 			return Promise.resolve(call.answer);

@@ -35,14 +35,27 @@ function insets() {
 	return page.insetsFor(headerHeight);
 }
 
+/**
+ * Read the header's height in the order the page paints it — after the strip shows the tab the
+ * surface belongs to, never from the height of the strip before that row existed. The header a
+ * person sees when the surface appears is the one it must be placed at.
+ */
+function place() {
+	headerHeight = view.measure();
+	return insets();
+}
+
 /** Open the wrapped origin in a new tab, place it below the chrome, and read its title. */
 async function openTab(url) {
 	const from = tabs.active();
 	const tab = tabs.open({ url: url || WRAPPED_URL });
+	// Draw the strip first: the new row is part of the header, so measuring before it exists
+	// would place the surface tens of points too high until an observer caught up.
+	view.render();
 	const answer = await call("browser", "open", {
 		label: tab.label,
 		url: tab.url,
-		insets: insets(),
+		insets: place(),
 	});
 	if (!ok(answer)) {
 		tabs.close(tab.label);
@@ -62,6 +75,8 @@ async function openTab(url) {
 async function showTab(label) {
 	const moved = tabs.activate(label);
 	if (!moved.ok || moved.from === moved.to) return;
+	// The address row now shows another tab, so a refusal about the old one is no longer true.
+	view.clean();
 	if (moved.from) await call("browser", "update", { label: moved.from, visible: false });
 	await call("browser", "update", { label: moved.to, visible: true });
 	view.render();
@@ -74,6 +89,9 @@ async function closeTab(label) {
 	const wasActive = tabs.active() === label;
 	const answer = await call("browser", "close", { label: label });
 	const after = tabs.close(label);
+	// The refusal was about the row's subject, and the strip just changed it: forget it here so
+	// no path inherits a red border, or a sentence, for a tab that is no longer the row's page.
+	view.clean();
 	view.render();
 	if (wasActive && after.active) {
 		await call("browser", "update", { label: after.active, visible: true });
@@ -122,15 +140,17 @@ async function navigateActive(text) {
 	setTimeout(readState, 150);
 }
 
-/** Re-apply the header's height to every live surface after a layout change. */
-function layout() {
+/**
+ * Push the header's height to every live surface. `force` re-applies it even when the number did
+ * not change, which is what the banner needs: a row appearing or leaving is a deterministic
+ * height change, not something to wait for an observer to notice.
+ */
+function layout(force) {
 	const height = view.measure();
-	if (height === headerHeight) return;
+	if (!force && height === headerHeight) return;
 	headerHeight = height;
 	for (const tab of tabs.list()) {
-		if (tabs.has(tab.label)) {
-			call("browser", "update", { label: tab.label, insets: insets() });
-		}
+		call("browser", "update", { label: tab.label, insets: insets() });
 	}
 }
 
@@ -154,7 +174,13 @@ const view = window.crustChrome.mount(tabs, {
 		navigateActive(text);
 	},
 	reload: reload,
-	layout: layout,
+	layout: () => {
+		layout(false);
+	},
+	// The banner is a chrome row of its own, so its show or hide re-applies insets right now.
+	relayout: () => {
+		layout(true);
+	},
 	openExternal: (url) => call("opener", "openUrl", { url: url }),
 });
 
@@ -166,7 +192,6 @@ const view = window.crustChrome.mount(tabs, {
 		const decision = page.decidePopup(event);
 		if (decision.show) view.banner(decision);
 	});
-	headerHeight = view.measure();
 	await openTab(WRAPPED_URL);
 	setInterval(readState, 1500);
 })();

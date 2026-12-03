@@ -1,7 +1,6 @@
 /*
- * The chrome's view: every DOM node the page owns, and nothing else. No surface command lives
- * here — a click turns into a callback the controller runs, so this file never decides what a
- * tab means.
+ * The chrome's view: every DOM node the page owns, and nothing else — a click turns into a
+ * callback the controller runs.
  *
  * Plain script on purpose: the bridge serves the page with no bundler, so this is loaded with
  * `<script src="/chrome.js">` after `tabs.js` (the model) and before `app.js` (the controller).
@@ -24,33 +23,54 @@
 	function mount(model, actions) {
 		const chrome = node("chrome");
 		const strip = node("tabs");
+		const tablist = node("tablist");
 		const address = node("address");
 		const stateLine = node("state");
 		const back = node("back");
 		const forward = node("forward");
 		const popupBar = node("popup");
 		const popupText = node("popup-text");
-		/** The URL a person has not yet decided to open; the banner is its only holder. */
+		/** The URL the banner holds, and the refusal sentence that owns the status line. */
 		let pending = "";
+		let refusal = "";
+		let drawn = "";
 
+		/** The status line's only writer, so "the sentence survives" has one place to hold. */
 		function say(text) {
 			stateLine.textContent = text;
 		}
 
+		/** A tab's accessible name: its title, plus the label that tells two same titles apart. */
+		function named(row, at) {
+			return row.title + " (tab " + (at + 1) + ")";
+		}
+
 		function render() {
-			strip.textContent = "";
-			for (const row of global.crustTabs.rows(model)) {
-				const button = element("button", row.active ? "tab active" : "tab");
-				button.type = "button";
-				button.dataset.label = row.label;
-				button.setAttribute("role", "tab");
-				button.setAttribute("aria-selected", row.active ? "true" : "false");
-				const close = element("span", "close", "×");
+			const rows = global.crustTabs.rows(model);
+			// Same strip, same nodes: the 1.5s poll must not rebuild what a person is focused on.
+			const signature = rows.map((row) => row.label + row.title + row.active).join("|");
+			if (signature === drawn) return;
+			drawn = signature;
+			tablist.textContent = "";
+			for (let at = 0; at < rows.length; at++) {
+				const row = rows[at];
+				const name = named(row, at);
+				const slot = element("div", "tab-slot");
+				slot.setAttribute("role", "presentation");
+				const tab = element("button", row.active ? "tab active" : "tab");
+				tab.type = "button";
+				tab.dataset.label = row.label;
+				tab.setAttribute("role", "tab");
+				tab.setAttribute("aria-selected", row.active ? "true" : "false");
+				tab.setAttribute("aria-label", name);
+				tab.append(element("span", "name", row.title));
+				// The close is the tab's SIBLING, never its child: a button inside a button is invalid, takes no focus and folds its name in.
+				const close = element("button", "close", "×");
+				close.type = "button";
 				close.dataset.close = row.label;
-				close.setAttribute("role", "button");
-				close.setAttribute("aria-label", "Close " + row.title);
-				button.append(element("span", "name", row.title), close);
-				strip.append(button);
+				close.setAttribute("aria-label", "Close " + name);
+				slot.append(tab, close);
+				tablist.append(slot);
 			}
 		}
 
@@ -60,6 +80,9 @@
 			popupBar.hidden = pending.length === 0;
 			popupText.textContent =
 				decision && decision.show ? "link leaves this app: " + decision.text : "";
+			// The banner is another row of the chrome, so the header just changed height: apply it
+			// now rather than when an observer happens to run, shown or hidden by any path.
+			actions.relayout();
 		}
 
 		/** Paint one state read: address, history flags and the one-line status. */
@@ -67,23 +90,29 @@
 			address.value = answer.url || "";
 			back.disabled = !answer.canGoBack;
 			forward.disabled = !answer.canGoForward;
+			// A refusal owns the line until forgotten, so a poll cannot replace its sentence with the URL.
+			if (refusal.length > 0) return;
 			say(answer.loading ? "loading…" : answer.url || "ready");
 		}
 
 		/** A refused navigate: named in the address row, with no tab URL changed. */
 		function refused(message) {
+			refusal = message;
 			address.classList.add("refused");
 			address.title = message;
 			say(message);
 		}
 
+		/** Forget a refusal: the marker and its sentence go together, on every path that leaves it. */
 		function clean() {
+			refusal = "";
 			address.classList.remove("refused");
 			address.title = "";
 		}
 
-		/** No tab is left: the address bar stays usable and stops claiming the closed page. */
+		/** No tab is left: the address bar stops claiming the closed page, refusal included. */
 		function empty() {
+			clean();
 			address.value = "";
 			back.disabled = true;
 			forward.disabled = true;
@@ -96,6 +125,10 @@
 
 		strip.addEventListener("click", (event) => {
 			if (!(event.target instanceof Element)) return;
+			if (event.target.closest("[data-new]")) {
+				actions.newTab();
+				return;
+			}
 			const close = event.target.closest("[data-close]");
 			if (close) {
 				event.stopPropagation();
@@ -150,24 +183,15 @@
 			}
 		});
 
-		// A wider window can wrap the strip to a second row, which makes the header taller. The
-		// surface must move down with it; the controller decides whether the height changed.
+		// A wider window can wrap the strip to a second row, which makes the header taller; the
+		// surface must move down with it, and the controller decides whether the height changed.
 		if (typeof ResizeObserver === "function") {
 			new ResizeObserver(() => {
 				actions.layout();
 			}).observe(chrome);
 		}
 
-		return {
-			say: say,
-			render: render,
-			banner: banner,
-			state: state,
-			refused: refused,
-			clean: clean,
-			empty: empty,
-			measure: measure,
-		};
+		return { say, render, banner, state, refused, clean, empty, measure };
 	}
 
 	global.crustChrome = { mount: mount };

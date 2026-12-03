@@ -13,12 +13,28 @@
 		  measured height is the top inset every surface is placed with.
 		-->
 		<header id="chrome">
-			<div id="tabs" role="tablist" aria-label="Tabs"></div>
+			<!-- The strip: the tab list, plus one visible control that opens a tab, so a person
+			     who does not know the shortcut still has a way in. It sits beside the list
+			     rather than inside it: a tablist owns tabs, not buttons. -->
+			<div id="tabs">
+				<div id="tablist" role="tablist" aria-label="Tabs"></div>
+				<button
+					id="new-tab"
+					type="button"
+					data-new
+					aria-label="New tab"
+					title="New tab (⌘T)"
+				>
+					+
+				</button>
+			</div>
 			<div id="bar">
 				<!-- No history command exists on the surface yet, so these two stay disabled
 				     and say why rather than pretending a click did something. -->
 				<button id="back" type="button" disabled title="no history command yet">‹</button>
-				<button id="forward" type="button" disabled title="no history command yet">›</button>
+				<button id="forward" type="button" disabled title="no history command yet">
+					›
+				</button>
 				<button id="reload" type="button" title="Reload">⟳</button>
 				<input
 					id="address"
@@ -31,7 +47,12 @@
 				<!-- The plugin has no bridge command that hands a URL to the system opener
 				     without a click, so this stays disabled in the toolbar. A refused popup
 				     gets its own line and button below. -->
-				<button id="external" type="button" disabled title="open a refused popup from its banner">
+				<button
+					id="external"
+					type="button"
+					disabled
+					title="open a refused popup from its banner"
+				>
 					↗
 				</button>
 				<span id="state">opening…</span>

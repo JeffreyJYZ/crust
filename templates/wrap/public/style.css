@@ -28,18 +28,34 @@ body {
 #tabs {
 	display: flex;
 	gap: 4px;
-	flex-wrap: wrap;
+	align-items: center;
 }
 
-#tabs:empty {
+/* The tabs themselves wrap; the new-tab control keeps its own place at the end of the strip. */
+#tablist {
+	display: flex;
+	gap: 4px;
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+#tablist:empty {
 	display: none;
+}
+
+/* The tab and its close control are siblings in one slot, never nested buttons. */
+.tab-slot {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	max-width: 240px;
 }
 
 .tab {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	max-width: 220px;
+	max-width: 200px;
 	padding: 3px 8px;
 	border: 1px solid #26262b;
 	border-radius: 6px;
@@ -61,15 +77,39 @@ body {
 	white-space: nowrap;
 }
 
-.tab .close {
-	padding: 0 2px;
+.tab-slot .close {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: 0;
 	border-radius: 4px;
+	background: transparent;
 	color: #8a8a93;
+	font: inherit;
+	line-height: 1;
+	cursor: default;
 }
 
-.tab .close:hover {
+.tab-slot .close:hover,
+.tab-slot .close:focus-visible {
 	background: #2a2a30;
 	color: #e7e7ea;
+}
+
+#new-tab {
+	width: 26px;
+	height: 24px;
+	border: 1px solid #26262b;
+	border-radius: 5px;
+	background: #17171a;
+	color: #b9b9c2;
+	font: inherit;
+}
+
+#new-tab:hover,
+#new-tab:focus-visible {
+	border-color: #3c5bd6;
+	color: #eef1ff;
 }
 
 #bar {

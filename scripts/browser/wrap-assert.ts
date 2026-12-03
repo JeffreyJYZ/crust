@@ -7,6 +7,7 @@
 import type { Verdict } from "../e2e-harness.ts";
 import { POPUP_URL } from "./wrap-driver.ts";
 import type { Report } from "./wrap-report.ts";
+import { checkChrome } from "./wrap-assert-chrome.ts";
 import { WRAPPED_URL } from "./wrap-template.ts";
 
 /** Every assertion the page's own report can answer. */
@@ -159,7 +160,7 @@ export function checkReport(verdict: Verdict, report: Report | undefined): void 
 			? "no reopen phase"
 			: `strip ${reopened.tabs.length}, label ${third?.args.label}, ` +
 					`labels ${opens.map((record) => record.args.label).join(",")}; ` +
-					`${report?.newTabButtons} control(s) named New tab (Cmd+T is the only path)`,
+					`${report?.newTabButtons} control(s) named New tab`,
 	);
 	const bootHeader = phases.boot?.header;
 	const corrected = records.some(
@@ -171,4 +172,5 @@ export function checkReport(verdict: Verdict, report: Report | undefined): void 
 		`header at open ${first?.header}, after the first tab ${bootHeader}; ` +
 			`insets update with the grown height: ${corrected}`,
 	);
+	checkChrome(verdict, report);
 }

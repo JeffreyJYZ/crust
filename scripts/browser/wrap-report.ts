@@ -22,15 +22,35 @@ export interface Phase {
 	state: string;
 	address: string;
 	addressTitle: string;
+	/** Whether the address row still carries a refusal marker at that moment. */
+	refused: boolean;
 	header: number;
 	popupHidden: boolean;
 	popupText: string;
 }
 
+/** One tab's controls as the driver found them: the tab itself and its close control, apart. */
+export interface TabStructure {
+	name: string;
+	tabTag: string;
+	tabFocusable: boolean;
+	/** A close control nested inside the tab, which is the invalid shape this proof rejects. */
+	nested: boolean;
+	closeName: string;
+	closeTag: string;
+	closeFocusable: boolean;
+	closeSibling: boolean;
+}
+
 export interface Report {
 	records: Recorded[];
 	phases: Record<string, Phase>;
+	/** The call index each step started at, so an update can be read as "after the banner". */
+	marks: Record<string, number>;
+	structure: TabStructure[];
 	newTabButtons: number;
+	newTabName: string;
+	newTabFocusable: boolean;
 	openerBeforeClick: number;
 	error: string | null;
 }
