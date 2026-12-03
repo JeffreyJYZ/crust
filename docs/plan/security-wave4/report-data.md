@@ -41,7 +41,7 @@ Tree `main` at `eef278f`. One tree, no worktree, no commit, no GUI, no e2e. File
 ## Behaviour changes (for the changelog)
 
 - `invoke(plugin, command, new Uint8Array(bytes))` now sends the bridge's binary route; before it serialised the array to numeric keys and a handler such as `clipboard.writeImage` answered `bad-request`. All other arguments are unchanged.
-- On a content-world page, binary arguments are forwarded as `{ __crustInvokeBinary: base64 }`. The relay must learn that tag before the darwin built-app path works (see below).
+- On a content-world page, binary arguments are forwarded as `{ __crustInvokeBinary: base64 }`, and the darwin relay decodes that envelope and POSTs real bytes to the binary invoke route.
 - Nested `Uint8Array` results, including SQLite BLOBs in `rows[n][column]` and `row[column]`, now arrive as `Uint8Array` instead of numeric-key objects.
 - Cyclic result values are replaced with `null`; walks stop at depth 32 or 20,000 visited values. Neither shape could previously cross JSON intact.
 - Persisted `fs.scopeAllow` grants are now read from and written to each app's own state root. An existing bare `crust/scope.json` is not migrated or read; re-grant paths through the host's `fs.scope` config if an app relied on it.
@@ -50,15 +50,26 @@ Tree `main` at `eef278f`. One tree, no worktree, no commit, no GUI, no e2e. File
 
 ## Not fixed, needs a decision
 
-- **Finding 9, darwin relay:** `src/platform/darwin/content-world-source.ts` (`CONTENT_WORLD_SOURCE`) still JSON-stringifies every `crust:req` and POSTs `application/json`. It must detect `__crustInvokeBinary`, base64-decode it, and POST the bytes to `/_crust/invoke?plugin=…&command=…&window=…` with a non-JSON content type. That file is outside my ownership, so I did not edit it; the browser fetch path and the page-client forwarding shape are done and tested. The server binary route needs no change.
-- No other finding is blocked.
+- None. The darwin relay gap named in the first draft is fixed (see below).
+
+## Addendum — darwin content-world relay decodes the binary envelope
+
+**Changed:** `src/platform/darwin/content-world-isolated-source.ts` (new; the isolated-world script moved out of `content-world-source.ts` at the 200-line cap, which re-exports it so every existing import path still resolves). The relay now detects `{ __crustInvokeBinary: base64 }` in a `crust:req`, decodes it to a `Uint8Array`, and POSTs the bytes to `/_crust/invoke?plugin=…&command=…&window=…` with `content-type: application/octet-stream`. Every other request keeps the JSON body unchanged.
+
+**Test:** `src/bridge/client/content-world.test.ts` — `a Uint8Array argument reaches the handler as bytes through the worlds` installs both injected scripts and the page client against a real bridge and asserts the handler sees `args instanceof Uint8Array` with the PNG magic. Verified failing-first by stashing only the relay source: `isBytes:false, length:0` before, pass after.
+
+**What a GUI run must still prove:** that a real `WKWebView` on macOS delivers the page-world `crustInvoke` call to the isolated world with the tagged envelope intact, and that `clipboard.writeImage` puts the PNG on the pasteboard from a page call. The suite proves the scripts' text and their two-world round trip in a stub DOM; only a built app proves WebKit's own world isolation and the AppKit pasteboard step. Command: `bun run e2e:dogear` (or an app that grants `clipboard:writeImage`) launched directly as `X.app/Contents/MacOS/<bin>`, never `open`.
 
 ## Gate lines
 
 ```
-✓ No type errors in 517 files [89.60ms]
- 76 pass
+✓ No type errors in 436 files [88.49ms]
+ 45 pass
  0 fail
-Ran 76 tests across 16 files. [3.69s]
+Ran 45 tests across 6 files. [399.00ms]
 check:lines  PASS  no file exceeds 200 lines under src, scripts, examples, site, templates
 ```
+
+Earlier full-lane run before the relay addendum: `✓ No type errors in 517 files`; `76 pass / 0 fail`, `Ran 76 tests across 16 files`; `check:lines PASS`.
+
+Full lane set after the relay addendum: `84 pass / 0 fail`, `Ran 84 tests across 18 files. [3.30s]`.
