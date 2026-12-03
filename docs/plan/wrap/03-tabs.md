@@ -34,8 +34,10 @@ wave 4 applies unchanged: a page cannot aim a command at another window's surfac
 
 ```
 header
-  tabstrip   one button per tab: title, close affordance, active state
-  toolbar    back, forward, reload, address field, open-in-browser
+  tabstrip   a New tab button, then one role=tab button per tab, each with a
+             sibling Close button named after that tab, and an active state
+  toolbar    reload, address field, open-in-browser, all three disabled where the
+             plugin has no command behind them (back and forward)
 main         empty: the surfaces draw over this region, sized by insets
 ```
 
@@ -46,21 +48,25 @@ resolves insets natively.
 
 ## Behaviour
 
-- **New tab** opens the wrapped origin at `/`, then activates it.
+- **New tab** is the strip's New tab button, and `Cmd/Ctrl+T` does the same thing. Both open the
+  wrapped origin again and activate the new tab.
 - **Close tab** closes the surface, removes the strip entry, and activates its neighbour. Closing
   the last tab leaves the chrome with no surface rather than quitting, so the address bar still
   works.
 - **Switch tab** hides the outgoing surface and shows the incoming one, both by label.
 - **Address bar** navigates the active surface. A URL outside the allowlisted origin is refused by
-  the plugin with its own code; the page shows that refusal in the address field and does not
-  pretend it loaded.
+  the plugin with its own code; the page keeps that refusal as one value (border, tooltip and
+  sentence) and clears it together on an edit, a successful navigation, a switch or a close. The
+  slow state poll does not overwrite the sentence.
 - **Title** comes from `browser.state` on navigation and on a slow poll, because a page can change
   its own title without telling anyone.
-- **Keyboard**: `Cmd/Ctrl+T` new tab, `Cmd/Ctrl+W` close tab, `Cmd/Ctrl+L` focus the address field,
-  `Cmd/Ctrl+1..9` select a tab. Handled in the page, no native menu entry needed for the demo.
-- **Links with `target=_blank`** are already refused as a second webview and handed to the system
-  opener by the plugin. The tab strip does not open them, and the demo says why: the app decides
-  what a click means.
+- **Keyboard** is a shortcut for what the strip already offers: `Cmd/Ctrl+T` new tab, `Cmd/Ctrl+W`
+  close tab, `Cmd/Ctrl+L` focus the address field, `Cmd/Ctrl+1..9` select a tab. No native menu
+  entry is needed for the demo.
+- **Links with `target=_blank`** never become a second webview. A target outside `browser.origins`
+  is refused and reported as a popup event; the page shows a banner naming the host and open it only
+  when the person clicks, because remote content can raise that event with any URL. Only the banner
+  button calls `opener.openUrl`.
 
 ## Persistence, and what is deliberately absent
 

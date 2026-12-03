@@ -10,9 +10,9 @@ crust wrap https://news.ycombinator.com --name hn
 
 The app has two surfaces, and they are not the same thing.
 
-**The chrome is local.** It is `public/index.html`, served by the bridge at `http://127.0.0.1:<port>/`, and it is the document that receives `window.crust`. It owns the tab strip and the window title.
+**The chrome is local.** It is `public/index.html`, served by the bridge at `http://127.0.0.1:<port>/`, and it is the document that receives `window.crust`. It owns the tab strip, the address field and the window title. Three plain scripts share the work: `tabs.js` holds the tab state, `chrome.js` draws the controls, and `app.js` calls the bridge.
 
-**The page you named is remote.** It loads in a native browser surface, drawn in the rectangle the chrome reserves, below the header. The surface is a sibling view, not a DOM element, so nothing in `public/index.html` is inside it and the page cannot reach into it.
+**The page you named is remote.** It loads in a native browser surface placed below the chrome, with the header's measured height as its top inset. The surface is a sibling view, not a DOM element, so nothing in `public/index.html` is inside it and the page cannot reach into it.
 
 The split exists because the remote page never receives a bridge credential. It has no `window.crust`, no token and no capability. What you see inside the surface is untrusted from the app's point of view. Every command reaches it because the chrome asked for that command. The page cannot read the embedded document either, so `browser.state` is the only source for the title bar, and `public/app.js` uses it to set the window title.
 
@@ -60,16 +60,18 @@ An icon that cannot be fetched, is not a PNG, or is smaller than 1024x1024 is sk
 
 | file                | what it is                                                                                                      |
 | ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `crust.config.ts`   | app id, name and version, one window, `browser.origins` with the one origin, and the capability table            |
+| `crust.config.ts`   | app id, name, version, one window, `browser.origins` with the one origin, and capabilities derived from `public/*.js` |
 | `main.ts`           | the backend: `ready` and `window-all-closed` only, with no app command, because the chrome talks to plugins      |
 | `package.json`      | the package name, `dev` and `build` scripts, and the crust dependency pin                                        |
 | `.gitignore`        | `node_modules/`, `dist/`, `*.app`, `.DS_Store`                                                                   |
-| `public/index.html` | the chrome: `#chrome` with an empty `#tabs` and a `#bar`, above `#surface`, the rectangle the native view fills   |
-| `public/app.js`     | opens the surface on load, applies its bounds, reads `browser.state`, and sets the window title                  |
+| `public/index.html` | the chrome: `#tablist` beside a New tab button, `#bar` with address and buttons, and a `#popup` banner           |
+| `public/tabs.js`    | the tab model: labels that are never reused, keyboard intent, insets, and the refused-popup decision              |
+| `public/chrome.js`  | the view: tab buttons, sibling Close buttons, address field, status line and popup banner                       |
+| `public/app.js`     | the controller: one surface per tab, visibility switches, `browser.state`, the window title, and insets          |
 | `public/style.css`  | two grid rows, `auto 1fr`, so a taller chrome shrinks the surface row without another rule                       |
 | `icon.png`          | only when an icon was found and it was at least 1024x1024                                                       |
 
-Edit `crust.config.ts` first. It is the file that names the app, sets the window size and allows the origin, and the chrome already works with those values. After that, `public/index.html` is the layout and `public/app.js` is the behaviour.
+Edit `crust.config.ts` first. It is the file that names the app, sets the window size and allows the origin. Its capability table is derived from the page scripts at scaffold time, so adding a bridge call does not need an edit there. After that, `public/index.html` is the layout and `public/app.js` is the behaviour.
 
 ## One origin, never a path
 
@@ -81,23 +83,27 @@ browser: { origins: ["https://news.ycombinator.com"] },
 
 An entry is scheme, host and port. `parseWrappedUrl` returns the full URL, with its path and query, separately from the origin, so the page opens the address you named while the allow list gets the origin. A path in an entry would authorise nothing, because the load check compares `url.origin`, and config validation refuses one.
 
-That has a visible consequence. A link to another site does not load in the tab. A same-tab navigation to an origin outside the list is refused in place by the plugin. `target=_blank` and `window.open` never create a second webview either: the URL is re-checked against the same list, an allowed one is handed to the system browser, and the page is told on `browser:popup`.
+That has a visible consequence. A link to another site does not load in the tab. A same-tab navigation to an origin outside the list is refused in place by the plugin. `target=_blank` and `window.open` never create a second webview either: the URL is re-checked against the same list and the page is told on `browser:popup`.
 
-So a link to another site is refused, and only a new-window request for an origin you listed reaches the system browser. This is a security property, not a missing feature. One scaffold authorises one origin, and the app decides what a click means rather than the embedded page.
+When the plugin has handed an allowed URL to the system opener, the event says so and the chrome shows nothing. A refused popup instead shows a banner naming the host and path, with an Open button. Only a click on that button calls `opener.openUrl`. The event alone never opens anything, because remote content can raise it with any URL.
+
+This is a security property, not a missing feature. One scaffold authorises one origin, and the app decides what a click means rather than the embedded page.
 
 ## The tab strip
 
-The chrome owns the strip and the address field; a tab is a browser surface with its own label.
+The chrome owns the strip, the address field and the refused-link banner. A tab is a browser surface with its own label.
 
-- **One tab per page.** A tab is `browser.open({ label, url, bounds })` with a label of its own. A label is never reused, so a late reply from a closed tab cannot be mistaken for a live one.
-- **Switch without reload.** Switching is `browser.update({ label, visible })`: the outgoing surface is hidden, not destroyed, so scroll position, form state and history survive.
-- **Close.** Closing is `browser.close`, which releases the surface and removes the strip entry. Closing the last tab leaves the chrome with no surface rather than quitting, so the address field still works.
-- **New tab** opens the wrapped origin at `/`. The address field navigates the active surface, and a URL outside the origin is refused by the plugin and shown in the field rather than pretended to load.
-- **Keyboard.** `Cmd/Ctrl+T` opens a tab, `Cmd/Ctrl+W` closes it, `Cmd/Ctrl+L` focuses the address field, and `Cmd/Ctrl+1..9` selects a tab.
+- **One tab per page.** A tab is `browser.open({ label, url, insets })` with a label of its own, `tab-1`, `tab-2` and so on. A label is never reused, so a late reply from a closed tab cannot be mistaken for a live one.
+- **New tab.** A visible button named `New tab` sits beside the tab list. `Cmd/Ctrl+T` does the same thing. Both open the wrapped URL again in a new surface and activate it.
+- **Tabs and Close controls.** Each tab is a button with `role="tab"` and `aria-selected`. Its close control is a sibling button named `Close <title> (tab N)`, focusable on its own rather than nested inside the tab. `Cmd/Ctrl+W` closes the active tab.
+- **Switch without reload.** Switching is `browser.update({ label, visible })`: the outgoing surface is hidden, not destroyed, so scroll position, form state and history survive. `Cmd/Ctrl+1..9` selects a tab.
+- **Close.** Closing is `browser.close`, which releases the surface and removes the strip entry. Closing the last tab leaves the chrome with no surface rather than quitting, and the status line says `no tab open`.
+- **Address field.** Enter navigates the active surface, and `Cmd/Ctrl+L` focuses and selects the field. A refused navigate puts a red border and a `title` on the field and its sentence in the status line. Those three clear together when the field is edited, a navigation succeeds, another tab is selected, or the tab is closed. The 1.5 second state poll no longer overwrites the refusal sentence.
+- **Keyboard and buttons together.** `Cmd/Ctrl+T`, `Cmd/Ctrl+W`, `Cmd/Ctrl+L` and `Cmd/Ctrl+1..9` are all handled in the page. The New tab and Close controls give a person who does not know them the same actions.
 
-The surface is not in the page's DOM, so the chrome measures its header and passes that height as the surface's top inset. A layout change re-applies it. A window resize is resolved by the surface itself, so the page does no work for it.
+The surface is not in the page's DOM. The controller measures the header after drawing the new tab row and passes that height as the top inset, zero on the other three sides. `ResizeObserver` re-applies it when the header changes, and a window resize is resolved by the surface itself. Showing or dismissing the refused-link banner changes the header too, and the controller pushes the new insets to every live surface at once instead of waiting for the observer.
 
-Two things are deliberately absent. Tabs are not restored across launches, because a restored tab is a surface opened before the page had a chance to fail, and a URL that no longer resolves would leave a blank tab with no explanation. Per-site cookie isolation is absent too: a wrap app names one origin, so a second cookie store has nothing to separate it from, and the app's default persistent store is what keeps a wrapped site logged in.
+Several things are absent. Tabs are not restored across launches, because a restored tab is a surface opened before the page had a chance to fail, and a URL that no longer resolves would leave a blank tab with no explanation. Per-site cookie isolation is absent too: a wrap app names one origin, so a second cookie store has nothing to separate it from, and the app's default persistent store is what keeps a wrapped site logged in. The back and forward buttons stay disabled because the surface has no history command yet, and the toolbar's external button stays disabled because no command hands a URL to the opener. The banner's Open button is that path.
 
 The wrapper also does not strip ads or paywalls, and it does not imitate the site. It shows the page the site serves.
 
