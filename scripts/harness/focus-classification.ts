@@ -26,6 +26,7 @@ export const LAUNCHERS = [
 	"e2e-preview.ts",
 	"e2e-single.ts",
 	"e2e-window.ts",
+	"e2e-wrap-page.ts",
 	"e2e.ts",
 	"capture-occlusion-probe.ts",
 	"capture-prime-probe.ts",
