@@ -14,8 +14,6 @@
 
 // GtkAlign: FILL is 0, START is 1.
 #define SHIM_ALIGN_START 1
-// The same ceiling as the window slots below, because a box exists per window.
-#define SHIM_BOX_MAX 32
 
 static void *(*shim_overlay_new)(void);
 static void *(*shim_fixed_new)(void);
@@ -87,6 +85,31 @@ static void shim_container_resolve_reads(void) {
 		shim_get_margin_start = (int (*)(void *))shim_sym_or_null(h, "gtk_widget_get_margin_start");
 }
 
+// Zero every pointer this part resolved, including the lazily-bound reads; `shim_close_libraries`
+// calls it so a retry cannot leave a pointer naming an unloaded image (S1/S21).
+void shim_container_reset(void) {
+	shim_overlay_new = 0;
+	shim_fixed_new = 0;
+	shim_overlay_add = 0;
+	shim_widget_show = 0;
+	shim_set_halign = 0;
+	shim_set_valign = 0;
+	shim_set_hexpand = 0;
+	shim_set_vexpand = 0;
+	shim_set_margin_start = 0;
+	shim_set_margin_top = 0;
+	shim_widget_parent = 0;
+	shim_widget_allocated_width = 0;
+	shim_widget_allocated_height = 0;
+	shim_queue_resize = 0;
+	shim_get_size_request = 0;
+	shim_get_hexpand = 0;
+	shim_get_vexpand = 0;
+	shim_get_halign = 0;
+	shim_get_valign = 0;
+	shim_get_margin_start = 0;
+}
+
 /** What GTK actually holds for a placed view: 0 hexpand, 1 vexpand, 2 halign, 3 valign, 4 margin. */
 int shim_webview_layout(void *web, int which) {
 	shim_container_resolve_reads();
@@ -121,62 +144,3 @@ int shim_webview_allocated(void *web, int which) {
 	if (which == 0) return shim_widget_allocated_width ? shim_widget_allocated_width(web) : 0;
 	return shim_widget_allocated_height ? shim_widget_allocated_height(web) : 0;
 }
-
-typedef struct {
-	void *win;
-	void *box;
-} shim_box;
-
-static shim_box shim_boxes[SHIM_BOX_MAX];
-static int shim_box_count;
-
-// One box per window, created on first use and returned again after: attaching
-// the app's webview and opening a surface later must reach the same container,
-// or the surface lands in a box nothing sized.
-void *shim_window_container(void *win) {
-	if (!win) return 0;
-	for (int i = 0; i < shim_box_count; i++)
-		if (shim_boxes[i].win == win) return shim_boxes[i].box;
-	if (!shim_overlay_new || !shim_container_add) return 0;
-	void *box = shim_overlay_new();
-	if (!box) return 0;
-	// `gtk_container_add` on a GtkOverlay sets its main child, which is the one
-	// that fills the window.
-	shim_container_add(win, box);
-	int slot = -1;
-	for (int i = 0; i < shim_box_count; i++) {
-		if (!shim_boxes[i].win) {
-			slot = i;
-			break;
-		}
-	}
-	// The window table caps live windows at 32 and this caps boxes at 32, so no
-	// window can exist whose box has nowhere to be recorded.
-	if (slot < 0 && shim_box_count < SHIM_BOX_MAX) slot = shim_box_count++;
-	if (slot < 0) return 0;
-	shim_boxes[slot].win = win;
-	shim_boxes[slot].box = box;
-	return box;
-}
-
-/** The window that owns one positioned container, so a surface's records can follow its host. */
-void *shim_box_window(void *box) {
-	if (!box) return 0;
-	for (int i = 0; i < shim_box_count; i++)
-		if (shim_boxes[i].box == box) return shim_boxes[i].win;
-	return 0;
-}
-
-// A destroyed window frees its box with it, so the entry must go too: a new
-// window can land on the same address, and it needs a box of its own.
-void shim_container_forget(void *win) {
-	if (!win) return;
-	for (int i = 0; i < shim_box_count; i++) {
-		if (shim_boxes[i].win == win) {
-			shim_boxes[i].win = 0;
-			shim_boxes[i].box = 0;
-			return;
-		}
-	}
-}
-

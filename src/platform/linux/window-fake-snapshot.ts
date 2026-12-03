@@ -38,7 +38,7 @@ export function snapshotFake(realised: boolean, captures: number[]): SnapshotFak
 		shim_snapshot_height: () => 200,
 		shim_snapshot_scale: () => 1,
 		shim_snapshot_length: () => SNAP_PNG.length,
-		shim_snapshot_read: (dst, cap) => {
+		shim_snapshot_read: (_generation, dst, cap) => {
 			const n = Math.min(cap, SNAP_PNG.length);
 			for (let i = 0; i < n; i++) dst[i] = SNAP_PNG[i] as number;
 			return SNAP_PNG.length;

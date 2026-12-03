@@ -24,13 +24,9 @@ import type {
 } from "@/plugins/dialog";
 import { filterSpec } from "@/plugins/dialog-transport";
 import { cstring } from "./cstring.ts";
-import { readDialogPaths } from "./dialog-answer.ts";
 import { createDialogSlot } from "./dialog-slot.ts";
-import {
-	DIALOG_POLL_INTERVAL_MS,
-	LINUX_DIALOG_START,
-	LINUX_DIALOG_STATUS,
-} from "./dialog-status.ts";
+import { awaitDialogAnswer, type DialogWait } from "./dialog-wait.ts";
+import { LINUX_DIALOG_START } from "./dialog-status.ts";
 import type { LinuxPlatform } from "./platform.ts";
 import { type LinuxShim, shim } from "./shim-ffi.ts";
 
@@ -49,9 +45,16 @@ export interface LinuxDialogAdapter extends DialogNative {
 	cancel(): Promise<CancelPanelResult>;
 }
 
+/**
+ * How long a panel may stay unanswered before the wait gives up and releases it. Long enough for a
+ * person to pick a file, short enough that a stopped pump is reported rather than hung on.
+ */
+export const DIALOG_TIMEOUT_MS = 120_000;
+
 export function linuxDialogAdapter(
 	platform?: LinuxPlatform,
 	native: LinuxShim = shim().symbols,
+	timeoutMs: number = DIALOG_TIMEOUT_MS,
 ): LinuxDialogAdapter {
 	/** The one gate: GTK 3.20 carries GtkFileChooserNative, an older GTK does not, and that is a name. */
 	const gate = (command: string): void => {
@@ -62,6 +65,9 @@ export function linuxDialogAdapter(
 			`crust: ${command} needs GtkFileChooserNative (GTK 3.20+): ${absent} did not resolve`,
 		);
 	};
+
+	/** The bound on the poll below, clamped so a test can shorten it and a caller cannot remove it. */
+	const dialogTimeoutMs = timeoutMs > 0 ? timeoutMs : DIALOG_TIMEOUT_MS;
 
 	/** The `GtkWindow *` the panel is transient for: the first open window, or none. */
 	const parent = (): bigint => {
@@ -74,48 +80,8 @@ export function linuxDialogAdapter(
 	};
 
 	/** The page's way out of the panel it has in flight, if any. */
-	let pending: { abandon(): void } | null = null;
+	const pending: { current: DialogWait | null } = { current: null };
 	const slot = createDialogSlot();
-
-	/**
-	 * Await the answer without blocking: the status is re-read on a timer, so the pump slice that
-	 * runs the response signal is never held up by this wait. `abandoned` is the page's own cancel
-	 * reaching the wait, checked before every read, so a cancelled panel replaced by a new one can
-	 * never report the replacement's answer as its own.
-	 */
-	const awaitAnswer = async (command: string): Promise<OpenPanelResult> => {
-		const request = { abandoned: false };
-		const abandon = (): void => {
-			request.abandoned = true;
-		};
-		pending = { abandon };
-		try {
-			for (;;) {
-				if (request.abandoned) return { paths: [] };
-				const status = Number(native.shim_dialog_status?.() ?? 0);
-				if (status === LINUX_DIALOG_STATUS.accepted) {
-					let paths: string[];
-					try {
-						paths = readDialogPaths(native, command);
-					} finally {
-						// A malformed or truncated answer is still a panel that must be released.
-						native.shim_dialog_release?.();
-					}
-					return { paths };
-				}
-				if (status === LINUX_DIALOG_STATUS.cancelled) {
-					native.shim_dialog_release?.();
-					return { paths: [] };
-				}
-				if (status !== LINUX_DIALOG_STATUS.pending) {
-					throw new Error(`crust: ${command} lost its panel (status ${status})`);
-				}
-				await new Promise<void>((resolve) => setTimeout(resolve, DIALOG_POLL_INTERVAL_MS));
-			}
-		} finally {
-			if (pending?.abandon === abandon) pending = null;
-		}
-	};
 
 	const started = (status: number, command: string): void => {
 		if (status === LINUX_DIALOG_START.started) return;
@@ -145,7 +111,11 @@ export function linuxDialogAdapter(
 			);
 			started(status, "openPanel");
 			// `await`, not a bare return: the slot must stay held until the panel answers.
-			return await awaitAnswer("openPanel");
+			return await awaitDialogAnswer("openPanel", {
+				native,
+				timeoutMs: dialogTimeoutMs,
+				pending,
+			});
 		} finally {
 			turn.release();
 		}
@@ -165,7 +135,11 @@ export function linuxDialogAdapter(
 				) ?? LINUX_DIALOG_START.refused,
 			);
 			started(status, "savePanel");
-			return await awaitAnswer("savePanel");
+			return await awaitDialogAnswer("savePanel", {
+				native,
+				timeoutMs: dialogTimeoutMs,
+				pending,
+			});
 		} finally {
 			turn.release();
 		}
@@ -179,7 +153,7 @@ export function linuxDialogAdapter(
 	const cancel = async (): Promise<CancelPanelResult> => {
 		if (Number(native.shim_dialog_cancel?.() ?? 0) !== 1)
 			return { cancelled: false, paths: [] };
-		pending?.abandon();
+		pending.current?.abandon();
 		native.shim_dialog_release?.();
 		return { cancelled: true, paths: [] };
 	};

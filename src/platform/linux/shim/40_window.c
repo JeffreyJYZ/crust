@@ -31,6 +31,19 @@ int shim_gtk_resolve(void) {
 	       shim_sym(h, "g_signal_connect_data", (void **)&shim_connect);
 }
 
+// Zero every pointer this part resolved; `shim_close_libraries` calls it so a retry cannot
+// leave a pointer naming an unloaded image (S1/S21).
+void shim_gtk_reset(void) {
+	shim_window_new_fn = 0;
+	shim_set_title = 0;
+	shim_set_default_size = 0;
+	shim_set_size_request = 0;
+	shim_container_add = 0;
+	shim_show_all = 0;
+	shim_destroy = 0;
+	shim_connect = 0;
+}
+
 // A closed window's widget is freed by GTK, so liveness must never read it: the
 // destroy signal clears its slot here, and `window(label)` reads the table.
 // 32 slots is the ceiling on *simultaneous* windows. A window with no free slot is destroyed and

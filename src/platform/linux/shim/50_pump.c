@@ -12,6 +12,12 @@ int shim_pump_resolve(void) {
 	       shim_sym(h, "g_main_context_iteration", (void **)&shim_context_iterate);
 }
 
+// Zero this part's pointers; `shim_close_libraries` calls it (S1/S21).
+void shim_pump_reset(void) {
+	shim_init_check = 0;
+	shim_context_iterate = 0;
+}
+
 int shim_gtk_init(void) {
 	if (!shim_init_check) return 0;
 	// NULL argc/argv: crust takes no GTK command line, and passing our own would
