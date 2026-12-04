@@ -92,6 +92,35 @@ describe("document", () => {
 		const body = await readJson(response);
 		expect(body.error.code).toBe("not-found");
 	});
+
+	test("an unbundled page is HTML for a document and JSON for a fetch", async () => {
+		const bridge = start({
+			handlers: [testPlugin],
+			assets: {
+				"/index.html": "<html><body>app</body></html>",
+				"/site/index.html": "<html><body>site</body></html>",
+			},
+		});
+		const htmlResponse = await fetch(`${bridge.url}/site/item`, {
+			headers: { accept: "text/html" },
+		});
+		expect(htmlResponse.status).toBe(404);
+		expect(htmlResponse.headers.get("content-type")).toBe("text/html; charset=utf-8");
+		expect(htmlResponse.headers.get("cache-control")).toBe("no-store");
+		expect(htmlResponse.headers.get("x-content-type-options")).toBe("nosniff");
+		const html = await htmlResponse.text();
+		expect(html).toContain("/site/item");
+		expect(html).toContain("offline copy");
+		expect(html).toContain("history.back()");
+		expect(html).not.toContain('"unauthorized"');
+
+		const fetchResponse = await fetch(`${bridge.url}/site/item`, {
+			headers: { accept: "*/*" },
+		});
+		expect(fetchResponse.status).toBe(404);
+		const body = await readJson(fetchResponse);
+		expect(body.error.code).toBe("not-found");
+	});
 });
 
 const DEV_ORIGIN = "http://localhost:5173";
