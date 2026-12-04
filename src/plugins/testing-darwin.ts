@@ -16,9 +16,11 @@ import { materialiseNativeSource } from "@/native-source.ts";
 
 import { pumpProgressMs } from "@/platform/darwin/pump.ts";
 import type { WebviewFor } from "@/platform/darwin/webview-target";
-import { CrustError } from "../bridge/errors";
+
 import { createHoldMethods, defaultHoldSupport } from "./testing.ts";
 import { clickMethods } from "./testing-click-darwin";
+import { resolveTestingWebview } from "./testing-resolve";
+export { resolveTestingWebview } from "./testing-resolve";
 import source from "./testing-eval.c" with { type: "text" };
 import {
 	createEvalQueue,
@@ -169,24 +171,8 @@ export function darwinTestingAdapter(
 	const holds = (): Promise<ReturnType<typeof createHoldMethods>> =>
 		defaultHoldSupport().then((support) => createHoldMethods(web, support));
 	const evaluate = async (label: string | undefined, script: string): Promise<unknown> => {
-		let view: number | null;
-		try {
-			view = web(label);
-		} catch (error) {
-			if (error instanceof CrustError && error.code === "bad-request") {
-				throw Object.assign(new Error(error.message), {
-					code: "unknown-window",
-				});
-			}
-			throw error;
-		}
-		if (view === null || view === 0) {
-			throw Object.assign(
-				new Error("crust: testing needs a WKWebView and this window has none"),
-				{ code: "unknown-window" },
-			);
-		}
-		return labeled.run(label, () => queue.run(view as number, script));
+		const view = resolveTestingWebview(web, surfaces, label);
+		return labeled.run(label, () => queue.run(view, script));
 	};
 	return {
 		evaluate,
