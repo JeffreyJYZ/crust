@@ -128,4 +128,8 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 		reason: "every window is off every display or alpha 0 with activate never, so no window can take the screen, and its own finally restores the frontmost app it captured",
 		files: ["probe-eval-visibility-fixture.ts", "probe-eval-visibility.ts"],
 	},
+	{
+		reason: "launches a built app with testing.activation none and asserts the frontmost app is unchanged; it never activates, so arming the guard would be the focus theft this probe exists to avoid",
+		files: ["e2e-first-click.ts"],
+	},
 ];
