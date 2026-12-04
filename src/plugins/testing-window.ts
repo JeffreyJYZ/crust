@@ -12,18 +12,29 @@ import { notImplemented } from "./define";
 import type {
 	TestingAdapter,
 	TestingFailure,
+	TestingMakeKeyArgs,
 	TestingWindowClickArgs,
 	WindowClickResult,
 } from "./testing-types";
+import type { MakeKeyResult } from "./testing-click-types";
 
 /** The native calls the command needs; a platform without them refuses by name. */
 export const CLICK_REQUIRES = "testing.clickWindow: windowBounds + clickWindow";
+export const MAKE_KEY_REQUIRES = "testing.makeKey: crust_click_make_key + crust_click_is_key";
 
 export function missingClick() {
 	return notImplemented(
 		`crust: testing.clickWindow needs ${CLICK_REQUIRES}. ` +
 			"Pass a TestingAdapter with both, or install the darwin adapter with setTestingAdapter.",
 		CLICK_REQUIRES,
+	);
+}
+
+export function missingMakeKey() {
+	return notImplemented(
+		`crust: testing.makeKey needs ${MAKE_KEY_REQUIRES}. ` +
+			"Pass a TestingAdapter with makeKey, or install the darwin adapter with setTestingAdapter.",
+		MAKE_KEY_REQUIRES,
 	);
 }
 
@@ -79,6 +90,21 @@ export function windowCommands(native: () => TestingAdapter | undefined) {
 				};
 			}
 			return adapter.clickWindow(args?.label, x, y);
+		},
+		makeKey: async (
+			args: TestingMakeKeyArgs,
+		): Promise<MakeKeyResult | TestingFailure | ReturnType<typeof notImplemented>> => {
+			const adapter = native();
+			if (!adapter || typeof adapter.makeKey !== "function") return missingMakeKey();
+			try {
+				return await adapter.makeKey(args?.label);
+			} catch (error) {
+				return {
+					ok: false,
+					code: "unknown-window",
+					message: error instanceof Error ? error.message : String(error),
+				};
+			}
 		},
 	};
 }

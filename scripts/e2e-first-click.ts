@@ -141,6 +141,7 @@ async function main(): Promise<number> {
 			}
 		}
 		const clickResult = (report.clickResult ?? {}) as Record<string, unknown>;
+		const keyResult = (report.keyResult ?? {}) as Record<string, unknown>;
 		const before = (report.before ?? {}) as Record<string, unknown>;
 		const after = (report.after ?? {}) as Record<string, unknown>;
 		const pageHasFocusBefore = report.pageHasFocusBefore;
@@ -153,6 +154,11 @@ async function main(): Promise<number> {
 			clickResult.ok === true
 				? "the command answered ok"
 				: `answer ${JSON.stringify(clickResult)}`,
+		);
+		verdict.check(
+			"window became key",
+			keyResult.isKey === true,
+			`wasKey=${String(keyResult.wasKey)} isKey=${String(keyResult.isKey)}`,
 		);
 		verdict.check(
 			"surface navigated",

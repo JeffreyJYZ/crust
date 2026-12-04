@@ -43,6 +43,7 @@ export function driverJs(): string {
 		var pageHasFocusBefore = document.hasFocus();
 		var x = 20 + 5;
 		var y = surfaceHeight - (20 + 5);
+		var keyResult = await window.crust.invoke("testing", "makeKey", { label: "proof" });
 		var clickResult = await window.crust.invoke("testing", "clickWindow", { label: "proof", x: x, y: y });
 		var after = before;
 		for (var i = 0; i < 20; i++) {
@@ -54,6 +55,7 @@ export function driverJs(): string {
 		var pageHasFocusAfter = document.hasFocus();
 		post({
 			stage: "answer",
+			keyResult: keyResult,
 			clickResult: clickResult,
 			before: before,
 			after: after,

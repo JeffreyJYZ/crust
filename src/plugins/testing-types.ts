@@ -183,12 +183,9 @@ export type PageAnswer = (
 ) & { readonly fake?: true };
 
 /** The namespace's command map, so a caller reads `commands.query` as a command rather than an index. */
-export interface TestingCommands extends CommandMap {
+export interface TestingCommands extends CommandMap, ClickTypes.TestingWindowCommands {
 	click: (args: TestingSelectorArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	clickAt: (args: TestingPointArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
-	clickWindow: (
-		args: ClickTypes.TestingWindowClickArgs,
-	) => Promise<ClickTypes.WindowClickResult | TestingFailure | NotImplemented>;
 	type: (args: TestingTypeArgs) => Promise<TypedResult | TestingFailure | NotImplemented>;
 	key: (args: TestingKeyArgs) => Promise<KeyResult | TestingFailure | NotImplemented>;
 	hover: (args: TestingSelectorArgs) => Promise<HoveredResult | TestingFailure | NotImplemented>;
