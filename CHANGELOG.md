@@ -23,7 +23,7 @@ A page becomes an app. `crust wrap <url>` scaffolds one origin into a small crus
 - **Windows: a locked clipboard, an empty clipboard and an encoding failure are three different answers.** They all read as empty before, so a caller could not tell a retry from a loss.
 - **Linux: a snapshot read that raced a later render says so.** A generation mismatch was reported as a short copy, which reads as a truncated picture.
 - **Linux: the dialog wait has a wall clock.** A dismissed panel could hold a command open forever; it now times out by name, and the panel is released before the refusal.
-- **Linux: closing libraries clears the pointers their resolvers wrote**, not only the handles, so a stale pointer cannot outlive the close.
+- **Linux: closing libraries clears every pointer its resolvers wrote, not only the handles.** The first pass covered the container part and missed the rest, so `shim_set_margin_end` and pointers in ten other parts could outlive the image they named. Eleven parts now have a reset, called before each `dlclose`, and a test derives the set from the resolver source so a part that resolves without clearing fails instead of shrinking the check.
 - **macOS: `window_chrome.c` has a test.** It compiles the real part against a stub runtime and asserts the null guards and the three selectors it sends, where before every send was an uncaught abort if a selector was wrong.
 
 ## [0.2.33] — 2026-12-02
