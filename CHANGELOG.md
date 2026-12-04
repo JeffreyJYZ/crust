@@ -4,6 +4,12 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.39] - 2026-12-04
+
+### Fixed
+
+- **An unbundled page in an offline `crust wrap` app shows a page, not the machine envelope.** Clicking a link the offline snapshot never saved used to land on `{"ok":false,"error":{"code":"not-found","message":"/site/item"}}`. A document navigation now gets a 404 HTML page that names the path, says the offline copy never saved it, and offers a way back; a `fetch` from a page still gets the JSON envelope, because that caller asked for a machine answer. `bun run e2e:wrap-offline` holds the response shape.
+
 ## [0.2.38] - 2026-12-04
 
 ### Fixed
