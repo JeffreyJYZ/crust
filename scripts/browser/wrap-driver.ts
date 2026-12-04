@@ -79,6 +79,15 @@ const SEQUENCE = `	var out = {
 			return (document.getElementById("address") || {}).value === WRAPPED;
 		});
 		out.phases.refusedAfterPoll = snap();
+		var field = document.getElementById("address");
+		field.focus();
+		field.value = "typed-text";
+		field.dispatchEvent(new Event("input", { bubbles: true }));
+		await poll();
+		out.phases.addressTyped = snap();
+		field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+		await poll();
+		out.phases.addressCommitted = snap();
 		address(WRAPPED);
 		await until(function () {
 			var field = document.getElementById("address") || {};

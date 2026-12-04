@@ -28,6 +28,9 @@
 		/** The URL the banner holds, and the refusal sentence that owns the status line. */
 		let pending = "";
 		let refusal = "";
+		// A person is editing the address field: while true, a state poll must not overwrite the
+		// text they are typing, because the field is theirs until they commit it.
+		let editing = false;
 
 		/** The status line's only writer, so "the sentence survives" has one place to hold. */
 		function say(text) {
@@ -51,7 +54,8 @@
 
 		/** Paint one state read: address, history flags, the loading shimmer and the one-line status. */
 		function state(answer) {
-			address.value = answer.url || "";
+			// Never clobber text a person is still typing: the field is theirs until commit.
+			if (!editing) address.value = answer.url || "";
 			back.disabled = !answer.canGoBack;
 			forward.disabled = !answer.canGoForward;
 			chrome.classList.toggle("is-loading", answer.loading === true);
@@ -73,6 +77,8 @@
 			refusal = "";
 			address.classList.remove("refused");
 			address.title = "";
+			// A refusal reset also ends any in-progress edit, so a later poll paints normally.
+			editing = false;
 		}
 
 		/** No tab is left: the address bar stops claiming the closed page, refusal included. */
@@ -132,10 +138,21 @@
 		address.addEventListener("keydown", (event) => {
 			if (event.key !== "Enter") return;
 			event.preventDefault();
+			// Committing ends the edit: the field now follows the surface again.
+			editing = false;
 			actions.navigate(address.value);
 		});
 
-		address.addEventListener("input", clean);
+		// Typing marks the field as theirs; the refusal marker still clears on every keystroke.
+		address.addEventListener("input", () => {
+			clean();
+			editing = true;
+		});
+
+		// Leaving the field without committing ends the edit, so the next poll reconciles it.
+		address.addEventListener("blur", () => {
+			editing = false;
+		});
 
 		document.addEventListener("keydown", (event) => {
 			const action = global.crustTabs.actionFor(event);
