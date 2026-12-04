@@ -1,0 +1,150 @@
+/**
+ * The build half of docs/plan/shim-dylib/00-contract.md: one plan per release target, so the
+ * compiler, the artefact name and the cross-compile boundary are written down once.
+ *
+ * This module is deliberately independent of `src/platform/<platform>/shim-loader.ts`: that lane is
+ * still landing in a separate PR, and a build step that imports an unshipped file cannot build a release.
+ * The names and commands here are the contract's; a test checks them against the loader once both
+ * sides are on main.
+ */
+import { TARGETS, type Target } from "../release/targets.ts";
+
+export type Platform = "darwin" | "linux" | "windows";
+export type Arch = "arm64" | "x64";
+
+export interface BuildPlan {
+	target: Target;
+	platform: Platform;
+	arch: Arch;
+	/** Contract name; the loader looks for exactly this in dist/native/. */
+	name: string;
+	compiler: string;
+	/** Compiler flags before `-o`; the caller appends source and output. */
+	flags: string[];
+	/** A `.def` is written for MSVC, which exports nothing by default. */
+	def: boolean;
+	/** Cross-compiled: dlopen of the result is impossible, so the symbol table is read instead. */
+	cross: boolean;
+	/** What to install when the compiler is absent. */
+	install: string;
+}
+
+/** Names from the contract table, not from a platform string plus a guessed suffix. */
+export const ARTEFACTS: Record<Target, string> = {
+	"bun-darwin-arm64": "libcrust-shim-darwin-arm64.dylib",
+	"bun-darwin-x64": "libcrust-shim-darwin-x64.dylib",
+	"bun-linux-x64": "libcrust-shim-linux-x64.so",
+	"bun-linux-arm64": "libcrust-shim-linux-arm64.so",
+	"bun-windows-x64": "crust-shim-windows-x64.dll",
+	"bun-windows-arm64": "crust-shim-windows-arm64.dll",
+} as const;
+
+/** Only Bun's two architecture tokens have a contract artefact. */
+export function artefactName(platform: Platform, arch: string): string {
+	if (arch !== "arm64" && arch !== "x64")
+		throw new Error(`crust: no prebuilt shim for architecture ${arch}`);
+	const target = `bun-${platform}-${arch}` as Target;
+	const name = ARTEFACTS[target];
+	if (name === undefined) throw new Error(`crust: no prebuilt shim for ${platform}-${arch}`);
+	return name;
+}
+
+/**
+ * Every release runner builds its own OS and arch. The two cross cases are deliberate: the
+ * macOS arm64 runner still emits an x86_64 dylib through the universal SDK, and the ubuntu x64
+ * runner emits an aarch64 object through the cross compiler installed by the workflow.
+ */
+export function planFor(
+	target: Target,
+	hostPlatform = process.platform,
+	hostArch = process.arch,
+): BuildPlan {
+	const entry = TARGETS[target];
+	if (entry === undefined) throw new Error(`crust: unknown release target ${target}`);
+	const platform = entry.os as Platform;
+	const arch = entry.arch as Arch;
+	const name = ARTEFACTS[target];
+	if (name === undefined) throw new Error(`crust: no shim artefact for ${target}`);
+	const cross = platform === "darwin" ? arch !== hostArch : platform === "linux" && hostArch !== arch;
+
+	if (platform === "darwin")
+		return {
+			target,
+			platform,
+			arch,
+			name,
+			compiler: "clang",
+			flags: [
+				"-dynamiclib",
+				"-O2",
+				"-framework",
+				"AppKit",
+				"-framework",
+				"Foundation",
+				"-framework",
+				"WebKit",
+				"-framework",
+				"CoreFoundation",
+				"-arch",
+				arch === "x64" ? "x86_64" : arch,
+			],
+			def: false,
+			cross,
+			install: "install the Xcode Command Line Tools: xcode-select --install",
+		};
+	if (platform === "linux") {
+		const compiler = cross ? `aarch64-linux-gnu-gcc` : "cc";
+		return {
+			target,
+			platform,
+			arch,
+			name,
+			compiler,
+			flags: ["-shared", "-fPIC", "-O2"],
+			def: false,
+			cross,
+			install:
+				compiler === "cc"
+					? "install a C compiler and libc headers (gcc, libc6-dev)"
+					: "install the cross compiler: sudo apt install gcc-aarch64-linux-gnu",
+		};
+	}
+	return {
+		target,
+		platform,
+		arch,
+		name,
+		compiler: "cl",
+		flags: ["/nologo", "/TC", "/LD", "/O2", "/D_CRT_SECURE_NO_WARNINGS"],
+		def: true,
+		cross: false,
+		install: "run inside a Visual Studio Developer Command Prompt (msvc-dev-cmd on CI)",
+	};
+}
+
+/** The exact command printed in CI logs, with paths quoted only when they contain spaces. */
+export function compileCommand(
+	plan: BuildPlan,
+	compiler: string,
+	source: string,
+	out: string,
+	def?: string,
+): string[] {
+	const quote = (path: string) => (/\s/.test(path) ? JSON.stringify(path) : path);
+	const argv = [compiler, ...plan.flags];
+	if (def !== undefined) argv.push(`/DEF:${quote(def)}`);
+	argv.push(`/Fe:${quote(out)}`, quote(source));
+	if (plan.platform === "darwin" || plan.platform === "linux") {
+		const o = argv.indexOf(`/Fe:${quote(out)}`);
+		argv.splice(o, 1, "-o", quote(out));
+	}
+	return argv;
+}
+
+/** Bun.which is injectable so the missing-compiler error is testable on any host. */
+export function locateCompiler(plan: BuildPlan, which: typeof Bun.which = Bun.which): string {
+	const found = which(plan.compiler);
+	if (found === null)
+		throw new Error(`crust: ${plan.compiler} not found for ${plan.target} — ${plan.install}`);
+	return found;
+}

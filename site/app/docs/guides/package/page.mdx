@@ -1,10 +1,11 @@
 # Packaging
 
 One command with ordered stages: on macOS `crust build` assembles and ad-hoc signs an app, then
-`--sign` replaces that signature with a Developer ID, `--notarize` submits the app and staples its
-ticket, and `--dmg` wraps the already-stapled app for handing over. `crust dmg`, `crust sign` and
-`crust notarize` are no longer commands. On Linux and Windows `build` produces the flat compiled
-binary only — no bundle, no signing — and the stages below do not apply.
+`--sign` replaces that signature with a hardened-runtime signature using the identity in
+`CRUST_SIGNING_IDENTITY`, `--notarize` submits the app and staples its ticket, and `--dmg` wraps
+the already-stapled app for handing over. `crust dmg`, `crust sign` and `crust notarize` are no
+longer commands. On Linux and Windows `build` produces the flat compiled binary only — no bundle,
+no signing — and the stages below do not apply.
 
 ## `crust build`
 
@@ -55,7 +56,21 @@ CRUST_SIGNING_IDENTITY="Developer ID Application: Name (TEAMID)" crust build --s
 
 Reads the identity from the environment and fails naming it when unset. Signs with
 `--options runtime`, seals the entitlements below, verifies with `codesign --verify --strict`, and
-prints what `spctl` says. It replaces the ad-hoc signature `crust build` just applied. Declared `build.sidecars` are re-signed first, deepest path first, with the same identity, hardened-runtime options and entitlements; an ad-hoc sidecar left inside a Developer ID bundle is a notarization rejection. Developer ID signatures carry a secure `--timestamp`, while ad-hoc builds keep `--timestamp=none`. Local verification uses `codesign --verify --strict --deep`, so nested code is checked instead of reading as clean under a shallow verify. On Windows `crust package --format nsis` creates each sidecar's parent directory before installing the file.
+prints what `spctl` says. It replaces the ad-hoc signature `crust build` just applied. Declared `build.sidecars` are re-signed first, deepest path first, with the same identity, hardened-runtime options and entitlements; an ad-hoc sidecar left inside a Developer ID bundle is a notarization rejection. `--sign` signatures carry a secure `--timestamp`, while ad-hoc builds keep `--timestamp=none`. Local verification uses `codesign --verify --strict --deep`, so nested code is checked instead of reading as clean under a shallow verify. On Windows `crust package --format nsis` creates each sidecar's parent directory before installing the file.
+
+What this proves is the signature and the sealed entitlements, not that the app opens on another
+Mac. With an Apple Development certificate in `CRUST_SIGNING_IDENTITY`, the signature on disk reads
+`flags=0x10000(runtime)` and passes `codesign --verify --strict --deep`; that is an observation
+about the local bundle. An Apple Development certificate signs for development, not for
+distribution. Distribution needs a **Developer ID Application** identity and a notarised ticket,
+and neither ships with crust. Notarisation needs a `notarytool` keychain profile made with
+`xcrun notarytool store-credentials`; without both pieces Gatekeeper refuses the bundle on the
+recipient's Mac exactly as it refuses an ad-hoc build.
+
+**One line:** a build that stays on your machine is fine with an Apple Development identity or an
+ad-hoc signature; a build you hand to someone else needs `CRUST_SIGNING_IDENTITY` set to a
+*Developer ID Application* identity, a notarisation submission (`crust build --sign --notarize`,
+with a `notarytool` profile), and a stapled ticket.
 
 It does **not** notarise: that needs `notarytool` credentials and a `stapler staple` afterwards,
 and until the ticket is stapled `spctl` still refuses the bundle. Add `--notarize` for that; it
@@ -83,15 +98,19 @@ Developer ID gives the bundle a stable requirement.
 
 ## Entitlements
 
-The hardened runtime is off by default. With the `--sign` stage it is on, and two entitlements are
-sealed:
+The hardened runtime is off by default. With the `--sign` stage it is on, and the entitlement pair
+is conditional on how the app gets its shim:
 
-| entitlement                                              | why                                                                                                                         |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `com.apple.security.cs.allow-jit`                        | the one Apple documents; it permits `MAP_JIT` pages                                                                         |
-| `com.apple.security.cs.allow-unsigned-executable-memory` | the TinyCC inside Bun writes machine code into ordinary unsigned executable memory, which `allow-jit` alone does not permit |
+| entitlement                                              | when it is sealed                                                                                                                     |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `com.apple.security.cs.allow-jit`                        | always with the hardened runtime — the one Apple documents; it permits `MAP_JIT` pages                                                 |
+| `com.apple.security.cs.allow-unsigned-executable-memory` | only when the app compiles its shim at launch — TinyCC writes machine code into ordinary unsigned executable memory, which `allow-jit` alone does not permit |
 
-Both are required, and the second is easy to miss. Sealed with `allow-jit` only, a signed app
-launches, creates no page, prints nothing and exits 0 — which reads as a packaging bug for as long
-as you look in the wrong place. `crust build`'s ad-hoc signature carries no entitlements, because
-it does not enable the hardened runtime.
+An app that ships a prebuilt shim in `Contents/Frameworks` gets `allow-jit` only: no `cc()` runs at
+launch, so there is no unsigned executable memory to permit. The second key is added only when no
+shim is bundled and the TinyCC fallback will compile at launch. Sealed with `allow-jit` only on that
+path, a signed app launches, creates no page, prints nothing and exits 0 — which reads as a
+packaging bug for as long as you look in the wrong place. Both keys were measured on disk with an
+Apple Development certificate alongside `flags=0x10000(runtime)` and a passing
+`codesign --verify --strict --deep`. `crust build`'s ad-hoc signature carries no entitlements,
+because it does not enable the hardened runtime.

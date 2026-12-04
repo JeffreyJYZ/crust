@@ -16,12 +16,16 @@ import { shimSymbols } from "./shim-symbols.ts";
 /** The symbol table both a prebuilt library and a TinyCC build must supply. */
 export type LinuxShimTable = LinuxShim & LinuxProofShim;
 
+/** What `cc()` and `dlopen()` hand back. Their `symbols` is not an enumerable own property. */
+export interface NativeShimLibrary {
+	symbols: LinuxShimTable;
+}
+
 /**
  * A loaded library and its table. The handle is carried through to the caller, which keeps it for
  * the process lifetime: the original `cc()` path held the whole library object for that reason.
  */
-export interface ShimLibrary {
-	symbols: LinuxShimTable;
+export interface ShimLibrary extends NativeShimLibrary {
 	handle?: unknown;
 }
 
@@ -30,11 +34,11 @@ export type ShimOrigin = "beside-executable" | "dist-native" | "tcc";
 
 export interface ShimLoadDeps {
 	/** The last resort: compile the assembled source with TinyCC. Supplied by `shim-ffi.ts`. */
-	compile: () => ShimLibrary;
+	compile: () => NativeShimLibrary;
 	execPath?: string;
 	arch?: string;
 	exists?: (path: string) => boolean;
-	open?: (path: string) => ShimLibrary;
+	open?: (path: string) => NativeShimLibrary;
 	/** At most one line per lookup; silent by default. */
 	debug?: (line: string) => void;
 }
@@ -69,7 +73,7 @@ export function loadShim(deps: ShimLoadDeps): ShimLoadResult {
 	const name = shimLibraryName(deps.arch ?? process.arch);
 	const exists = deps.exists ?? existsSync;
 	const open =
-		deps.open ?? ((path: string) => dlopen(path, shimSymbols) as unknown as ShimLibrary);
+		deps.open ?? ((path: string) => dlopen(path, shimSymbols) as unknown as NativeShimLibrary);
 	const candidates = [
 		{
 			origin: "beside-executable" as const,
@@ -80,7 +84,7 @@ export function loadShim(deps: ShimLoadDeps): ShimLoadResult {
 
 	for (const candidate of candidates) {
 		if (!exists(candidate.path)) continue;
-		let library: ShimLibrary;
+		let library: NativeShimLibrary;
 		try {
 			library = open(candidate.path);
 		} catch (error) {
@@ -91,9 +95,17 @@ export function loadShim(deps: ShimLoadDeps): ShimLoadResult {
 			);
 		}
 		deps.debug?.(`crust: loaded shim ${candidate.path}`);
-		return { ...library, origin: candidate.origin, path: candidate.path };
+		// Copy the two fields explicitly. Spreading a bun:ffi library drops `symbols`: it is not an
+		// enumerable own key, and the resulting undefined table broke every GTK command in CI.
+		return {
+			symbols: library.symbols,
+			handle: library,
+			origin: candidate.origin,
+			path: candidate.path,
+		};
 	}
 
 	deps.debug?.("crust: no prebuilt shim found; compiling with TinyCC");
-	return { ...deps.compile(), origin: "tcc" };
+	const compiled = deps.compile();
+	return { symbols: compiled.symbols, handle: compiled, origin: "tcc" };
 }

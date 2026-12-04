@@ -13,7 +13,7 @@ import { materialiseNativeSource } from "@/native-source.ts";
 import type { LinuxBrowserShim } from "./shim-browser.ts";
 import type { LinuxDialogShim } from "./dialog-ffi.ts";
 import { linkError } from "./preflight.ts";
-import { loadShim, type ShimLibrary } from "./shim-loader.ts";
+import { loadShim, type NativeShimLibrary, type ShimLibrary } from "./shim-loader.ts";
 import { shimSource } from "./shim-source.ts";
 import { shimSymbols } from "./shim-symbols.ts";
 import type { SnapshotSymbols } from "./snapshot-ffi.ts";
@@ -161,7 +161,7 @@ export interface LinuxProofShim {
 }
 
 /** Compile the embedded shim and declare every entry point it exports. */
-function compile(): ShimLibrary {
+function compile(): NativeShimLibrary {
 	// Content-hashed inside a private cache, so a second launch reuses TinyCC's per-path cache
 	// without ever compiling a file a local user planted at a predictable /tmp path.
 	const path = materialiseNativeSource("crust-linux-shim", shimSource);
@@ -169,7 +169,7 @@ function compile(): ShimLibrary {
 	const options = { source: path, symbols: shimSymbols };
 
 	try {
-		return cc(options) as unknown as ShimLibrary;
+		return cc(options) as unknown as NativeShimLibrary;
 	} catch (error) {
 		// TinyCC's own message names a library nobody installed and not the package that ships it,
 		// so a missing linker script becomes the install line here, where the compile failed.

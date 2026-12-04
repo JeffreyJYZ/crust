@@ -52,7 +52,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	},
 	{
 		reason: "builds or packages only: a bundle, a dmg or an extension is produced, never launched",
-		files: ["build-standalone.ts", "e2e-package.ts", "native-extensions.ts"],
+		files: ["build-native.ts", "build-standalone.ts", "e2e-package.ts", "native-extensions.ts"],
 	},
 	{
 		reason: "reads a registry, a tarball, a page or the tree; it launches no app",
@@ -79,6 +79,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 		files: [
 			"butter-sweep-commands.ts",
 			"butter-sweep-helpers.ts",
+			"build-native.test.ts",
 			"check-links.test.ts",
 			"docs-reference.test.ts",
 			"e2e-detail.test.ts",
