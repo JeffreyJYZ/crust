@@ -4,6 +4,16 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.40] - 2026-12-04
+
+### Fixed
+
+- **`testing` can reach a browser surface by its label.** Every page command resolved labels through the window table only, so `testing.click({ label: "tab-1" })` answered `unknown-window` for a label `browser.state` resolved fine, and no test could click inside a wrapped page. A window label still wins; a surface-only label now resolves to that surface's web view; a label naming neither keeps the old refusal.
+
+### Added
+
+- **The offline wrap proof now clicks.** `bun run e2e:wrap-offline` launches a real app, opens a surface on a bundled page, clicks its link, and reads the body the surface rendered: 18 assertions, including the click answering `ok`, the URL becoming `/site/item?id=1`, and the text naming the offline copy instead of showing the JSON envelope.
+
 ## [0.2.39] - 2026-12-04
 
 ### Fixed
