@@ -150,6 +150,10 @@ A green gate is the only proof a landing is safe.
   switch: 3 s in passed, 0.4 s in failed. Reproduce that before calling it a defect, and make the
   harness independent of who is frontmost rather than tolerating a flaky local gate.
 
+## Demo apps
+
+- **Bun's site is `bun.com`, never `bun.sh`** — `bun.sh` redirects to it, so an offline `crust wrap` of `bun.sh` logs a cross-origin hop and leaves every `https://bun.com/` asset out of the bundle; wrap `https://bun.com` directly (user, 2026-12-04).
+
 ## Docs site (`site/`)
 
 - **The UI is built on `@ui-sdk/react`** — read `site/node_modules/@ui-sdk/react/docs/llms.txt` first
