@@ -29,6 +29,8 @@ export async function invokeRequest(
 	limiter: RequestLimiter = UNLIMITED,
 	/** How long the body may stall before its admission slot is released (B4). */
 	bodyIdleMs: number = BODY_IDLE_TIMEOUT_MS,
+	/** The validated origin of the calling document, forwarded to the handler as `ctx.origin`. */
+	origin?: string,
 ): Promise<Response> {
 	try {
 		// Take the permit before reading a byte: the capability gate stays after parsing, because
@@ -66,6 +68,7 @@ export async function invokeRequest(
 					authority,
 					bytes.byteLength,
 					credential,
+					origin,
 				);
 				return jsonResponse(
 					{ ok: true, result: encodeResult(result) },
@@ -98,6 +101,7 @@ export async function invokeRequest(
 				authority,
 				sizeIn,
 				credential,
+				origin,
 			);
 			return jsonResponse(
 				{ ok: true, result: encodeResult(result) },

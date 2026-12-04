@@ -51,6 +51,9 @@ export function validateBrowser(v: Validator, value: unknown): void {
 			v.fail(path, "an http(s) origin", item);
 			return;
 		}
+		// The literal `"self"` names the origin the calling document was served from. It is
+		// the one non-http entry the list accepts, and it authorises that origin alone.
+		if (item.trim() === "self") return;
 		let url: URL;
 		try {
 			url = new URL(item);

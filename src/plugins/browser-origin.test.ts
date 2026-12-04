@@ -43,3 +43,32 @@ describe("originPolicy.refusal", () => {
 		expect(answer?.message).toContain("https://example.com");
 	});
 });
+
+describe('"self"', () => {
+	const self = "http://localhost:5555";
+	const policy = originPolicy({ origins: ["self"] });
+
+	test("matches only the validated origin — not a second origin, port or lookalike host", () => {
+		expect(policy.refusal("/site/index.html", "open", self)).toBeUndefined();
+		expect(policy.refusal("http://evil.test/x", "open", self)).toMatchObject({
+			code: "bad-request",
+		});
+		expect(policy.refusal("http://localhost:6666/x", "open", self)).toMatchObject({
+			code: "bad-request",
+		});
+		expect(policy.refusal("http://localhost.evil.test/x", "open", self)).toMatchObject({
+			code: "bad-request",
+		});
+	});
+
+	test("a relative URL cannot escape through //evil.test/x or a backslash", () => {
+		expect(policy.refusal("//evil.test/x", "open", self)).toMatchObject({ code: "bad-request" });
+		expect(policy.refusal("\\\\evil.test\\x", "open", self)).toMatchObject({ code: "bad-request" });
+		// A same-origin relative path resolves, and the resolution is the allowed URL.
+		expect(policy.resolve("/site/index.html", "open", self)).toMatchObject({ ok: true });
+	});
+
+	test("a relative URL with no validated origin is refused", () => {
+		expect(policy.refusal("/site/index.html", "open")).toMatchObject({ code: "bad-request" });
+	});
+});

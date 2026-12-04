@@ -340,7 +340,7 @@ Linux build imports `crust/native/linux` and carries no AppKit or Win32 code. Th
 | command | does |
 | --- | --- |
 | `crust init <dir> [--react\|--next\|--svelte\|--vue\|--solid]` | scaffold into an empty directory |
-| `crust wrap <url> [--name <name>] [--icon <file>]` | scaffold an app that shows one page: reads the page's `<title>` and icon, writes `browser.origins` for that origin and a chrome page that opens it. A bare host is read as `https://`; `http:` and `https:` are the only schemes. A failed page read is a note, not a failure |
+| `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]` | scaffold an app that shows one page: reads the page's `<title>` and icon, writes `browser.origins` for that origin, and a chrome page that opens it. A bare host is read as `https://`; `http:` and `https:` are the only schemes. A failed page read is a note, not a failure. `--offline` bundles the page and its assets under `public/site/`, embedded by `crust build` and served from the app's own origin; it is the one mode that can refuse, and a page longer than its 8 MiB page cap is refused rather than bundled as a truncated document |
 | `crust dev [file]` | watch the backend, restart on change, keep the frontend's own dev server |
 | `crust build [file]` | compile; **macOS** assembles `X.app` in `dist/` and ad-hoc signs it. Linux/Windows produce the flat binary. `--sign --notarize --dmg` add the release stages in that order |
 | `crust package [--format <fmt>]` | release artefact for **this** host: `dmg` on macOS, `appimage` on Linux, `nsis` on Windows. No flag means the host's own format; naming another platform's format is a usage error, so build each installer on its platform |

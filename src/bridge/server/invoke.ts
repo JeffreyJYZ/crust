@@ -40,6 +40,8 @@ export type Run = (
 	bytesIn?: number,
 	/** The presenting document token, forwarded as `ctx.pageId` for per-page listener bookkeeping. */
 	credential?: string,
+	/** The validated origin of the calling document, forwarded as `ctx.origin`. */
+	origin?: string,
 ) => Promise<unknown>;
 
 /**
@@ -59,7 +61,7 @@ export function createRunner(
 	capabilities: CompiledCapabilities = compileCapabilities(undefined),
 	windowPolicy?: WindowCreatePolicy,
 ): Run {
-	return async function run(plugin, command, args, routing, authority, bytesIn, credential) {
+	return async function run(plugin, command, args, routing, authority, bytesIn, credential, origin) {
 		const key = `${plugin}.${command}`;
 		const started = performance.now();
 		perfCollector.beforeInvoke(plugin); // perf-hook
@@ -107,6 +109,9 @@ export function createRunner(
 				// to the credential, so ownership checks cannot be redirected by the body.
 				owner: authority,
 				pageId: credential,
+				// The validated origin of the calling document. The bridge computed it from the
+				// request's own `Origin` after the origin gate accepted it, so a page cannot set it.
+				...(origin === undefined ? {} : { origin }),
 				emit: (event, data) => scopedEmit(ctx, event, data, authority),
 			};
 			// Only `window.create` sees the authority to create another window. Giving every plugin the

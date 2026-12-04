@@ -9,10 +9,9 @@ export default {
 	// An origin, never a path: the load check compares origins, so a path here would
 	// authorise nothing. The wrapped page keeps its own path in the URL the page opens.
 	//
-	// Offline, this is the app's own loopback bundle origin — the fixed port
-	// `site-server.ts` binds, derived from app.id. It cannot be the bridge's port:
-	// the bridge walks upward when its preferred port is taken, and an origin that
-	// moves is an origin this list no longer authorises.
+	// Offline, `"self"` is the app's own origin — the bridge serves the embedded bundle
+	// from it, so the surface loads `/site/index.html` relative to it and no port is fixed.
+	// Remote mode names the wrapped origin instead.
 	browser: { origins: ["{{origin}}"] },
 	// The actions below are derived from public/*.js at scaffold time, so the grant is
 	// exactly what the page calls — no more, no less. Declaring any capability turns the

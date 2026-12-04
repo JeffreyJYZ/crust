@@ -75,7 +75,7 @@ describe("origin gate", () => {
 			bridge,
 			headers(bridge, {
 				authorization: `Bearer ${bridge.token}`,
-				origin: "http://127.0.0.2:1",
+				origin: "http://[IP_ADDRESS]:1",
 			}),
 		);
 		expect(response.status).toBe(403);

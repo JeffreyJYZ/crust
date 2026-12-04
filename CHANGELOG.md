@@ -4,6 +4,27 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.35] - 2026-12-04
+
+The scaffolded app starts, looks like an app, and can run with the network off. The release before this one shipped a `crust wrap` whose every app died at its first statement, because packaging never runs the entry.
+
+### Added
+
+- **`crust wrap --offline <url>` bundles the page into the app.** It fetches the page and its same-origin assets at scaffold time into `public/site/`, writes them at their own paths so no reference needs rewriting, and serves them from the app's own origin. Caps are 60 assets, 4 MiB each and 32 MiB total, every skip is named, and a cross-origin asset is reported rather than fetched. A page longer than 8 MiB is refused before anything is written, because a bundle of half a document renders wrong silently.
+- **`browser.origins` accepts `"self"`, and a surface URL may be relative to it.** `"self"` means only the origin the bridge validated for the calling document, so a surface can load an app's own bundled page without a second server and without ever being handed a port that another process could take.
+
+### Changed
+
+- **The wrapped app's chrome has a visual identity.** A violet-to-indigo panel, one citrus accent for focus, the New tab control and loading, the active tab as a raised capsule with a coloured glow, spring easing on open, close and switch, a loading shimmer, a banner that slides in, and a click pulse that shows input arriving. `prefers-reduced-motion` keeps the colour and the state changes and drops the movement.
+
+### Fixed
+
+- **A scaffolded app starts.** The template entry used `app` without importing it, so every generated app died with `ReferenceError: app is not defined`, while `crust build` reported success because packaging never executes the entry. Two tests now hold it: one fails naming any template entry that uses a crust export without importing it, and one scaffolds with the real CLI and requires the runtime's window-ready line.
+- **A built offline app serves its bundle.** The first design served `public/site` from the working directory, which a compiled app does not have, so it answered 404 for every request and showed a blank surface with exit 0. The bundle is now read from the embedded assets at the app's own origin, proven by launching a built binary from `/` and reading `/site/index.html`.
+- **A page over the read cap is no longer half-bundled.** The metadata read keeps its 256 KiB cap and now says the title may be missing when it stops there; the bundle read has its own 8 MiB cap and refuses rather than writing a truncated document.
+- **Offline mode fetches the page once**, not twice, so the second read cannot fail after the first succeeded.
+- **A probe no longer takes the screen.** Both wrap probes set `testing.activation` to `none`, assert the frontmost app is unchanged, and capture with `window.capture`, which needs no activation.
+
 ## [0.2.34] - 2026-12-03
 
 A page becomes an app. `crust wrap <url>` scaffolds one origin into a small crust app with a tab strip, and two surface features make that strip possible: geometry that follows the window, and a way to hide a surface without destroying it. The rest of the release is the native work the previous wave reported but left open, and a popup fix that made the plugin's own refusal unreachable.

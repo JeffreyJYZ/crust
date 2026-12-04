@@ -27,6 +27,14 @@ export interface PluginContext {
 	 * per-page listener bookkeeping (navigation, deep links) key on this when it is present.
 	 */
 	pageId?: string;
+	/**
+	 * The validated origin of the calling document — scheme, host, port, never a path. The bridge
+	 * sets it from the request's own `Origin` after the origin gate has accepted it, so it is the
+	 * bridge's own origin or a configured dev origin, never a value the page chose. Absent outside a
+	 * bridge invocation (a host call, a unit test) and for a same-origin request that carried no
+	 * `Origin` at all.
+	 */
+	origin?: string;
 }
 
 export type CommandHandler<Args = any, Result = any> = (

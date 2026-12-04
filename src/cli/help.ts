@@ -17,7 +17,7 @@ export const TAGLINE = "crust — a Bun-native desktop app framework. No Rust. J
 export const BASIC_EXAMPLES =
 	`${TAGLINE}\n\n` +
 	"  $ crust init my-app    # usage: crust init <dir>\n" +
-	"  $ crust wrap https://news.ycombinator.com --name hn  # usage: crust wrap <url>\n" +
+	"  $ crust wrap https://news.ycombinator.com --name hn  # usage: crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]\n" +
 	"  $ crust wrap https://news.ycombinator.com --name hn --offline  # bundle it; no network\n" +
 	"  $ crust dev            # usage: crust dev [file]\n" +
 	"  $ crust build          # usage: crust build [file]\n" +

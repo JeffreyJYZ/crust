@@ -17,6 +17,9 @@ import { join } from "node:path";
 import {
 	ASSET_BYTE_CAP,
 	ASSET_COUNT_CAP,
+	type BundleNote,
+	type BundleResult,
+	BUNDLE_PAGE_BYTE_CAP,
 	type Fetched,
 	fetchCapped,
 	isHtml,
@@ -26,51 +29,54 @@ import {
 	TOTAL_BYTE_CAP,
 	write,
 } from "./wrap-bundle-fetch.ts";
-import { PAGE_BYTE_CAP } from "./wrap-page.ts";
+import type { PageRead } from "./wrap-page.ts";
 import { mirrorPath, pageBundlePath, refsInCss, refsInHtml } from "./wrap-refs.ts";
 
-export interface BundleNote {
-	/** The URL the note is about, when it is about one. */
-	url?: string;
-	/** What happened, in the scaffold's own voice. */
-	text: string;
-}
-
-export interface BundleResult {
-	/** Files written, relative to the project, in the order they were fetched. */
-	files: string[];
-	/** Every skip, cap and cross-origin report. Never empty on a successful bundle. */
-	notes: BundleNote[];
-	/** The bundled entry document, relative to the project. */
-	entry: string;
-	/** Bytes written in total. */
-	bytes: number;
-}
+export type { BundleNote, BundleResult } from "./wrap-bundle-fetch.ts";
 
 export type BundleOutcome = { ok: true; value: BundleResult } | { ok: false; message: string };
 
 /**
  * Bundle `url` into `root` (the scaffold directory), writing under `public/site/`.
  *
+ * Pass `page` when the caller has already read the document (the command reads it once for the
+ * title and icon and hands it here); without it the page is fetched here. Either way the bytes come
+ * from one GET.
+ *
  * Refuses — `ok: false`, so the command exits non-zero — when the response is not HTML, when the
- * page cannot be read at all, or when it names no same-origin asset: an app that loads nothing is
- * worse than no app, because it looks like it worked.
+ * page cannot be read at all, when it is longer than the bundle's own page cap, or when it names no
+ * same-origin asset: an app that loads nothing is worse than no app, because it looks like it worked.
  */
-export async function bundlePage(url: string, root: string): Promise<BundleOutcome> {
+export async function bundlePage(
+	url: string,
+	root: string,
+	page?: PageRead,
+): Promise<BundleOutcome> {
 	const site = join(root, SITE_DIR);
 	const notes: BundleNote[] = [];
 	const files: string[] = [];
 	let bytes = 0;
 	let assets = 0;
 
-	let page: Fetched;
-	try {
-		page = await fetchCapped(url, PAGE_BYTE_CAP);
-	} catch (caught) {
-		return { ok: false, message: `cannot bundle ${url} — ${reason(caught)}` };
+	let fetched: Fetched;
+	if (page?.bytes !== undefined) {
+		fetched = {
+			bytes: page.bytes,
+			contentType: page.contentType ?? "",
+			truncated: page.truncated === true,
+		};
+	} else if (page?.skipped !== undefined) {
+		// The caller's one read failed; a second GET is the failure mode this avoids.
+		return { ok: false, message: `cannot bundle ${url} — ${page.skipped}` };
+	} else {
+		try {
+			fetched = await fetchCapped(url, BUNDLE_PAGE_BYTE_CAP);
+		} catch (caught) {
+			return { ok: false, message: `cannot bundle ${url} — ${reason(caught)}` };
+		}
 	}
-	if (!isHtml(page.contentType, url)) {
-		const type = page.contentType || "no content type";
+	if (!isHtml(fetched.contentType, url)) {
+		const type = fetched.contentType || "no content type";
 		return {
 			ok: false,
 			message:
@@ -80,9 +86,21 @@ export async function bundlePage(url: string, root: string): Promise<BundleOutco
 	}
 
 	const entry = pageBundlePath(new URL(url).pathname);
+	// A truncated document is the one thing that must never be written: it renders wrong and
+	// nothing in the scaffold says why. Refuse before the first byte reaches disk, and name the
+	// cap that would have to rise.
+	if (fetched.truncated) {
+		return {
+			ok: false,
+			message:
+				`cannot bundle ${url} — it is longer than the ${BUNDLE_PAGE_BYTE_CAP} byte page ` +
+				"cap, so the bundle would be a truncated document that renders wrong. Nothing " +
+				"was written; raise the cap or bundle a smaller page",
+		};
+	}
 	await mkdir(site, { recursive: true });
-	files.push(await write(root, `${SITE_DIR}/${entry}`, page.bytes));
-	bytes += page.bytes.byteLength;
+	files.push(await write(root, `${SITE_DIR}/${entry}`, fetched.bytes));
+	bytes += fetched.bytes.byteLength;
 
 	// One asset, every cap applied, every skip named. Returns the URL when it was a stylesheet,
 	// so the caller can queue its own `url(...)` targets for a second pass.
@@ -97,22 +115,34 @@ export async function bundlePage(url: string, root: string): Promise<BundleOutco
 			return undefined;
 		}
 		if (assets >= ASSET_COUNT_CAP) {
-			notes.push({ url: target, text: `asset cap ${ASSET_COUNT_CAP} reached, skipped — ${target}` });
+			notes.push({
+				url: target,
+				text: `asset cap ${ASSET_COUNT_CAP} reached, skipped — ${target}`,
+			});
 			return undefined;
 		}
 		let fetched: Fetched;
 		try {
 			fetched = await fetchCapped(target, ASSET_BYTE_CAP);
 		} catch (caught) {
-			notes.push({ url: target, text: `fetch failed, skipped — ${target} (${reason(caught)})` });
+			notes.push({
+				url: target,
+				text: `fetch failed, skipped — ${target} (${reason(caught)})`,
+			});
 			return undefined;
 		}
 		if (fetched.bytes.byteLength >= ASSET_BYTE_CAP) {
-			notes.push({ url: target, text: `asset cap ${ASSET_BYTE_CAP} bytes reached, skipped — ${target}` });
+			notes.push({
+				url: target,
+				text: `asset cap ${ASSET_BYTE_CAP} bytes reached, skipped — ${target}`,
+			});
 			return undefined;
 		}
 		if (bytes + fetched.bytes.byteLength > TOTAL_BYTE_CAP) {
-			notes.push({ url: target, text: `total cap ${TOTAL_BYTE_CAP} bytes reached, skipped — ${target}` });
+			notes.push({
+				url: target,
+				text: `total cap ${TOTAL_BYTE_CAP} bytes reached, skipped — ${target}`,
+			});
 			return undefined;
 		}
 		files.push(await write(root, `${SITE_DIR}/${relative}`, fetched.bytes));
@@ -122,7 +152,7 @@ export async function bundlePage(url: string, root: string): Promise<BundleOutco
 		return type.includes("css") || target.toLowerCase().endsWith(".css") ? target : undefined;
 	};
 
-	const queue = refsInHtml(new TextDecoder().decode(page.bytes), url);
+	const queue = refsInHtml(new TextDecoder().decode(fetched.bytes), url);
 	const seen = new Set<string>([url]);
 	const css: string[] = [];
 	while (queue.length > 0) {

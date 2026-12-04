@@ -15,15 +15,16 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { requireEmpty } from "./init.ts";
-import { nameTokens, packageName, templateAssets, writeTemplate } from "./scaffold.ts";
+import { nameTokens, templateAssets, writeTemplate } from "./scaffold.ts";
 import type { CliOptions } from "./util.ts";
 import { fail, line } from "./util.ts";
 import { actionsOf, grantNames, renderCapabilities } from "./wrap-actions.ts";
 import { bundlePage } from "./wrap-bundle.ts";
-import { SITE_DIR } from "./wrap-bundle-fetch.ts";
-import { appIdFor, siteOrigin, sitePortFor, sitePortRefusal } from "./wrap-port.ts";
+import { BUNDLE_PAGE_BYTE_CAP, SITE_DIR } from "./wrap-bundle-fetch.ts";
 import { nameRefusal, parseWrappedUrl, scaffoldName } from "./wrap-url.ts";
-import { pngDimensions, readIcon, readPage } from "./wrap-page.ts";
+import { readIcon } from "./wrap-icon.ts";
+import { PAGE_BYTE_CAP, readPage } from "./wrap-page.ts";
+import { pngDimensions } from "./wrap-png.ts";
 
 /** `crust wrap` options: the shared CLI options plus the two the command adds. */
 export interface WrapOptions extends CliOptions {
@@ -41,7 +42,8 @@ export interface WrapOptions extends CliOptions {
 const ICON_FILE = "icon.png";
 
 /**
- * `crust wrap <url> [--name <name>] [--icon <file>]` — write an app that loads one page.
+ * `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]` — write an app
+ * that loads one page.
  *
  * A bare host is accepted as `https://`; every other scheme must be `http:` or `https:`,
  * and the refusal names both. `--name` is refused when it contains a path separator rather
@@ -65,24 +67,18 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	console.log(`crust wrap — ${url}`);
 	line("target", target);
 
-	// The page read is best-effort: every failure is a note, never a refusal.
-	const page = await readPage(url);
+	// The page read is best-effort: every failure is a note, never a refusal. Offline it reads at
+	// the bundle's own cap and hands the bytes on, so the document is fetched once, not twice.
+	const page = await readPage(url, options.offline ? BUNDLE_PAGE_BYTE_CAP : PAGE_BYTE_CAP);
 	if (page.skipped) line("note", page.skipped);
 	const name = scaffoldName(options.name, page.metadata.title, host);
 	line("name", name);
 
 	// Offline is the one mode that can refuse: an app whose bundle is empty loads nothing, and a
 	// scaffold that looks fine and shows a blank surface is the failure this command exists to avoid.
-	//
-	// The port is derived from the app id and refused when taken rather than moved: the surface
-	// origin is config-time, so a port that shifted would authorise nothing.
-	const port = sitePortFor(appIdFor(packageName(name)));
-	const bundleOrigin = siteOrigin(port);
-	if (options.offline) {
-		const taken = await sitePortRefusal(port);
-		if (taken !== undefined) return fail("wrap", taken);
-	}
-	const bundle = options.offline ? await bundlePage(url, target) : undefined;
+	// The bundle is embedded by `crust build` and served from the app's own origin, so no port is
+	// fixed and the surface origin is the literal `"self"`.
+	const bundle = options.offline ? await bundlePage(url, target, page) : undefined;
 	if (bundle !== undefined && !bundle.ok) return fail("wrap", bundle.message);
 	const site = bundle?.ok ? bundle.value : undefined;
 
@@ -90,15 +86,13 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	const actions = await actionsOf(found.assets!);
 	const tokens: Record<string, string> = {
 		...nameTokens(name),
-		// Offline, the surface origin is the app's own bundle port, not the page's.
-		"{{origin}}": site === undefined ? origin : bundleOrigin,
+		// Offline, the surface origin is the app's own origin, named `"self"`.
+		"{{origin}}": site === undefined ? origin : "self",
 		// The URL body for the page's JS string: JSON.stringify escaped, quotes stripped.
-		// Offline, the surface loads the bundled entry instead of the remote page.
+		// Offline, the surface loads the bundled entry relative to the app's own origin.
 		"{{url_text}}": JSON.stringify(
-			site === undefined ? page.finalUrl : `${bundleOrigin}/${site.entry}`,
+			site === undefined ? page.finalUrl : `/site/${site.entry}`,
 		).slice(1, -1),
-		"{{site_port}}": site === undefined ? "0" : String(port),
-		"{{site_dir}}": site === undefined ? "" : SITE_DIR,
 		"{{icon_line}}": "",
 		"{{capabilities}}": renderCapabilities(actions),
 		"{{grant_names}}": grantNames(actions),
