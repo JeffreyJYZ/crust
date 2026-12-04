@@ -41,6 +41,24 @@ int crust_click_available(void *web) {
 	return click_has(web, "window") && click_has(web, "sendEvent:");
 }
 
+// Returns the view that hitTest: answers for the point, or 0. The point is in the window's
+// bottom-left coordinate system, the same one sendEvent: uses. The class name of the result
+// tells which view swallowed the click: the page web view, the surface host, or the surface
+// web view.
+void *crust_click_hit_test(void *web, double x, double y) {
+	void *win;
+	void *content;
+	click_point at;
+	if (!crust_click_available(web)) return 0;
+	win = ((void *(*)(void *, void *))objc_msgSend)(web, sel_registerName("window"));
+	if (!win) return 0;
+	content = ((void *(*)(void *, void *))objc_msgSend)(win, sel_registerName("contentView"));
+	if (!content) return 0;
+	at.x = x;
+	at.y = y;
+	return ((void *(*)(void *, void *, click_point))objc_msgSend)(content, sel_registerName("hitTest:"), at);
+}
+
 // 1 when both events were posted, 0 when the webview has no window or NSEvent is missing.
 int crust_click_post(void *web, double x, double y) {
 	void *win;

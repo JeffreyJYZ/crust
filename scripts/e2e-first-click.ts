@@ -157,7 +157,7 @@ async function main(): Promise<number> {
 		verdict.check(
 			"surface navigated",
 			after.url !== undefined && after.url !== before.url,
-			`before ${String(before.url)} after ${String(after.url)} (clickResult.changed=${String(clickResult.changed)})`,
+			`before ${String(before.url)} after ${String(after.url)} (clickResult.changed=${String(clickResult.changed)}, hitView=${String(clickResult.hitView)}, hitIsTarget=${String(clickResult.hitIsTarget)})`,
 		);
 		verdict.check(
 			"app page URL unchanged",

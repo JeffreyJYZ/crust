@@ -86,6 +86,9 @@ export function clickMethods(
 			}
 			const nav = navigationUnit().symbols;
 			const before = webviewText(nav.crust_nav_url, view);
+			const hit = Number(darwinClickNative().crust_click_hit_test(view, x, y) ?? 0);
+			const hitView = hit ? String(shim().symbols.shim_class_name(hit) ?? "") : "";
+			const hitIsTarget = hit === view;
 			const posted = Number(darwinClickNative().crust_click_post(view, x, y) ?? 0) === 1;
 			let after = before;
 			if (posted) {
@@ -102,6 +105,8 @@ export function clickMethods(
 				after,
 				changed: posted && after !== before,
 				hasFocus: await hasFocus(evaluate, label),
+				hitView,
+				hitIsTarget,
 			};
 		},
 	};

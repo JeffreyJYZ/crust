@@ -24,6 +24,10 @@ export interface WindowClickResult {
 	readonly changed: boolean;
 	/** The page's own `document.hasFocus()`, read after the event. */
 	readonly hasFocus: boolean;
+	/** The class name of the view `hitTest:` returned for the posted point. */
+	readonly hitView: string;
+	/** True when that view is the webview the command targeted. */
+	readonly hitIsTarget: boolean;
 	readonly fake?: true;
 }
 

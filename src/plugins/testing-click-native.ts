@@ -14,6 +14,7 @@ const F64 = FFIType.f64;
 /** The two exports, as `bun:ffi` hands them back. */
 export interface ClickNative {
 	crust_click_available: (web: number) => number;
+	crust_click_hit_test: (web: number, x: number, y: number) => number;
 	crust_click_post: (web: number, x: number, y: number) => number;
 }
 
@@ -28,6 +29,7 @@ export function darwinClickNative(): ClickNative {
 		flags: ["-framework", "AppKit", "-framework", "Foundation"],
 		symbols: {
 			crust_click_available: { args: [P], returns: I32 },
+			crust_click_hit_test: { args: [P, F64, F64], returns: P },
 			crust_click_post: { args: [P, F64, F64], returns: I32 },
 		},
 	}).symbols as unknown as ClickNative;
