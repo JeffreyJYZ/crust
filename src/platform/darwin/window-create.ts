@@ -10,7 +10,7 @@ import { devInspectEnabled } from "./devtools.ts";
 import { shim } from "./index.ts";
 import { installWindowMediaCapture } from "./media-capture.ts";
 import { withWindowCleanup } from "./window-cleanup.ts";
-import { cstr, ptrValue, S } from "./objc.ts";
+import { cls, cstr, ptrValue, S } from "./objc.ts";
 import { webviewConfiguration } from "./webview-configuration.ts";
 import { createActivation, raiseWindow, windowOrderSends } from "./window-order.ts";
 import type { NativeWindowPointers } from "./windows.ts";
@@ -85,6 +85,9 @@ export function createNativeWindow(
 			"-[WKWebView initWithFrame:configuration:]",
 		);
 		if (!web) throw new Error("-[WKWebView initWithFrame:configuration:] returned null");
+		// The first click on a window that is not key is otherwise swallowed. The app's page
+		// webview is a WKWebView, so the class-level IMP is the one the surface webview shares.
+		shim().symbols.shim_install_accepts_first_mouse(cls("WKWebView"));
 		if (material) {
 			// Without drawsBackground=NO WebKit paints over the effect view, so a material that was
 			// inserted but never shows is worse than no material at all.

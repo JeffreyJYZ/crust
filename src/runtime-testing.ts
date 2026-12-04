@@ -5,6 +5,7 @@
 
 import type { DarwinPlatform } from "@/platform/darwin";
 import { type WebviewFor, webviewResolver } from "@/platform/darwin/webview-target";
+import { surfaceWebview } from "@/platform/darwin/browser-surface";
 
 /**
  * The `WKWebView` of one window, chosen by label and resolved per call so a window created after
@@ -25,5 +26,5 @@ export async function installTestingAdapter(webviewFor: WebviewFor): Promise<voi
 	if (!(await import("@/plugins/core")).testingEnabled()) return;
 	const { setTestingAdapter } = await import("@/plugins/testing");
 	const { darwinTestingAdapter } = await import("@/plugins/testing-darwin");
-	setTestingAdapter(darwinTestingAdapter(webviewFor));
+	setTestingAdapter(darwinTestingAdapter(webviewFor, undefined, surfaceWebview));
 }

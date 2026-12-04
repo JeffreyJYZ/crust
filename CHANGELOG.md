@@ -4,6 +4,16 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.36] - 2026-12-04
+
+### Fixed
+
+- **The first click on a window that never became key is no longer swallowed.** macOS refuses activation for a process LaunchServices did not start, so a `crust dev` window stays inactive, and a click on it only attempted activation because a web view does not accept first mouse. The macOS shim now installs `acceptsFirstMouse:` returning yes on the app's page web view and on every surface web view, so that click is delivered instead of discarded. Measured: a posted click arrives while `document.hasFocus()` is false and changes the page's URL.
+
+### Known limit
+
+- **A posted event cannot stand in for a real click inside a browser surface.** With the window not key, `-[NSWindow sendEvent:]` hit-tests the surface web view and the event is still swallowed (measured: `hitView NSKVONotifying_WKWebView`, navigation unchanged), so `scripts/e2e-first-click.ts` reports that case as a failure while its page assertion passes. A real click works once the window is key, which a bundled app gets from LaunchServices and a `crust dev` window gets on its second click. Proving the surface case in CI needs a way to key a window without taking the screen.
+
 ## [0.2.35] - 2026-12-04
 
 The scaffolded app starts, looks like an app, and can run with the network off. The release before this one shipped a `crust wrap` whose every app died at its first statement, because packaging never runs the entry.

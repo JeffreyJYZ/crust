@@ -9,6 +9,8 @@ extern obj_t objc_getClass(const char *name);
 extern obj_t sel_registerName(const char *name);
 extern void *class_getInstanceMethod(void *cls, void *sel);
 extern void *object_getClass(void *obj);
+extern int class_addMethod(void *cls, void *sel, void *imp, const char *types);
+extern void *method_setImplementation(void *method, void *imp);
 extern const char *class_getName(void *cls);
 extern int NSApplicationLoad(void);
 extern int CFRunLoopRunInMode(void *mode, double seconds, int returnAfterSourceHandled);

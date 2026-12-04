@@ -38,6 +38,7 @@ import { driveCommands } from "./testing-drive";
 import type { HoldMethods } from "./testing-hold-types.ts";
 import { observeCommands } from "./testing-observe";
 import { createRunner } from "./testing-run";
+import { windowCommands } from "./testing-window";
 import type {
 	TestingAdapter,
 	TestingCommands,
@@ -161,6 +162,7 @@ export function createTestingPlugin(
 		commands: {
 			...driveCommands(run),
 			...observeCommands(run),
+			...windowCommands(native),
 			...holdCommands(native),
 		},
 	}) as PluginDefinition<"testing", TestingCommands>;

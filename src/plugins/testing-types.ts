@@ -10,13 +10,14 @@
  */
 
 import type { CommandMap, NotImplemented } from "./define";
+import type * as ClickTypes from "./testing-click-types.ts";
 import type {
 	HoldResult,
 	ReleaseResult,
 	TestingHoldArgs,
 	TestingReleaseArgs,
 } from "./testing-hold-types.ts";
-
+export type * from "./testing-click-types.ts";
 export type {
 	HoldMethods,
 	HoldResult,
@@ -26,7 +27,7 @@ export type {
 } from "./testing-hold-types.ts";
 
 /** What the platform supplies: run one script in one window's page, and answer its result. */
-export interface TestingAdapter {
+export interface TestingAdapter extends ClickTypes.ClickAdapter {
 	/**
 	 * Run `source` as an expression in the page named by `label`, and answer what it evaluated to.
 	 * A label that names no open window must throw an error whose `code` is `"unknown-window"`;
@@ -185,6 +186,9 @@ export type PageAnswer = (
 export interface TestingCommands extends CommandMap {
 	click: (args: TestingSelectorArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	clickAt: (args: TestingPointArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
+	clickWindow: (
+		args: ClickTypes.TestingWindowClickArgs,
+	) => Promise<ClickTypes.WindowClickResult | TestingFailure | NotImplemented>;
 	type: (args: TestingTypeArgs) => Promise<TypedResult | TestingFailure | NotImplemented>;
 	key: (args: TestingKeyArgs) => Promise<KeyResult | TestingFailure | NotImplemented>;
 	hover: (args: TestingSelectorArgs) => Promise<HoveredResult | TestingFailure | NotImplemented>;

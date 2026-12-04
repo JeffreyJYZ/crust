@@ -148,3 +148,41 @@ double shim_frame_num(obj_t view, int component) {
 	return rect[component];
 }
 
+
+// --- first mouse ----------------------------------------------------------
+// A window that is not key swallows the first click: AppKit asks the hit view
+// `-acceptsFirstMouse:` and, when it answers 0, the click only attempts to make
+// the window key. A WKWebView answers 0, so a directly-exec'd process — where
+// macOS refuses activation — needs this replaced with an implementation that
+// answers 1. The selector is already implemented by NSView, so `class_addMethod`
+// would fail; the existing IMP is swapped with `method_setImplementation` so
+// every WKWebView in the process inherits the one answer. A class that does not
+// implement it at all (a test double, or a future class) gets the method added.
+static char first_mouse_imp(void *self, void *cmd) {
+	(void)self;
+	(void)cmd;
+	return 1;
+}
+
+int shim_install_accepts_first_mouse(void *cls) {
+	void *sel;
+	void *method;
+	if (!cls) return 0;
+	sel = sel_registerName("acceptsFirstMouse:");
+	if (!sel) return 0;
+	method = class_getInstanceMethod(cls, sel);
+	if (method) {
+		method_setImplementation(method, (void *)first_mouse_imp);
+		return 1;
+	}
+	return class_addMethod(cls, sel, (void *)first_mouse_imp, "c@:") ? 1 : 0;
+}
+
+// Read the answer back, so a test proves the installed IMP rather than the call.
+int shim_accepts_first_mouse(void *view) {
+	void *sel;
+	if (!view) return 0;
+	sel = sel_registerName("acceptsFirstMouse:");
+	if (!shim_responds(view, sel)) return 0;
+	return (int)(char)((char (*)(void *, void *))objc_msgSend)(view, sel);
+}

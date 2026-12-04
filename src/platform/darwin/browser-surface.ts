@@ -21,6 +21,16 @@ export interface Surface {
 	onPopup?: (url: string) => void;
 }
 
+let liveSurfaces: SurfaceStore | undefined;
+
+export function setActiveSurfaces(store: SurfaceStore): void {
+	liveSurfaces = store;
+}
+
+export function surfaceWebview(label: string): number | undefined {
+	return liveSurfaces?.get(label)?.web;
+}
+
 export class SurfaceStore {
 	readonly #surfaces = new Map<string, Surface>();
 

@@ -13,7 +13,7 @@ import {
 import { type BrowserNative, darwinBrowserNative } from "./browser-unit";
 import { shim } from "./index";
 import { navigationUnit, webviewText, type NavigationNative } from "./navigation-unit";
-import { cstr, ptrValue, S } from "./objc";
+import { cls, cstr, ptrValue, S } from "./objc";
 import { darwinOpenerAdapter } from "./opener";
 import { takeSnapshot } from "./snapshot";
 
@@ -54,6 +54,8 @@ export function realPorts(): BrowserPorts {
 			const configuration = Number(shim().symbols.shim_webview_configuration() ?? 0);
 			if (configuration === 0) return 0;
 			const web = Number(shim().symbols.shim_webview_new(configuration, 0, 0) ?? 0);
+			// A surface is a WKWebView too, so it shares the page webview's first-click answer.
+			if (web !== 0) shim().symbols.shim_install_accepts_first_mouse(cls("WKWebView"));
 			// WebKit copies the configuration at creation. Its +1 is ours and is no longer needed;
 			// keeping it leaked one WKWebViewConfiguration per surface.
 			S.v0(configuration, "release");

@@ -24,7 +24,7 @@ import type {
 } from "@/plugins/browser";
 import { absent, asFailure } from "@/plugins/browser-failures";
 import { type BrowserPorts, realPorts, setFrames, setInsets } from "./browser-ports";
-import { type Surface, SurfaceStore, releaseSurfacesFor, teardown } from "./browser-surface";
+import { type Surface, SurfaceStore, releaseSurfacesFor, teardown, setActiveSurfaces } from "./browser-surface";
 import { registerBrowserRelease } from "../browser-owner-registry.ts";
 import type { BrowserNative } from "./browser-unit";
 import { buildDarwinSurface } from "./browser-build.ts";
@@ -40,6 +40,8 @@ export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 	const port = (): BrowserPorts => (live ??= realPorts());
 	// The window-close path tears surfaces down now, not on a later browser command.
 	registerBrowserRelease((owner) => releaseSurfacesFor(owner, surfaces, port()));
+	// Expose the store so other adapters (testing) can resolve a surface label to its webview.
+	setActiveSurfaces(surfaces);
 
 	return {
 		open(input: BrowserOpenInput): { ok: true; label: string } | BrowserFailure {
