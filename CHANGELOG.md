@@ -12,7 +12,7 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 ### Known limit
 
-- **A synthetic click posted into a non-key window does not reach a browser surface.** `-[NSWindow sendEvent:]` hit-tests the page web view and not the native surface view beside it, so `scripts/e2e-first-click.ts` reports that case as a failure while its page assertion passes. A real click works once the window is key, which is what LaunchServices gives a bundled app and what a `crust dev` window gets on the second click. This needs a native fix and is recorded rather than papered over.
+- **A posted event cannot stand in for a real click inside a browser surface.** With the window not key, `-[NSWindow sendEvent:]` hit-tests the surface web view and the event is still swallowed (measured: `hitView NSKVONotifying_WKWebView`, navigation unchanged), so `scripts/e2e-first-click.ts` reports that case as a failure while its page assertion passes. A real click works once the window is key, which a bundled app gets from LaunchServices and a `crust dev` window gets on its second click. Proving the surface case in CI needs a way to key a window without taking the screen.
 
 ## [0.2.35] - 2026-12-04
 
