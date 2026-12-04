@@ -4,6 +4,12 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.38] - 2026-12-04
+
+### Fixed
+
+- **The address bar in a `crust wrap` app no longer erases what you type.** The chrome re-reads state every 1.5 seconds and repainted the field from the surface URL on every read, so typing was overwritten between two keystrokes and the bar looked like it reset every two seconds. The field now keeps its own text while you are editing it: Enter commits and the poll paints the resolved URL again, and leaving the field without navigating lets the next poll reconcile it. Covered by `e2e-wrap-page`, which waits out the real interval and fails on the old line.
+
 ## [0.2.37] - 2026-12-04
 
 ### Fixed
