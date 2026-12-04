@@ -75,6 +75,46 @@ export async function hasDocument(options: StartBridgeOptions): Promise<boolean>
 }
 
 /**
+ * Whether `pathname` sits inside a directory that already serves assets.
+ *
+ * The bridge falls back to the document for extensionless paths so a page's own
+ * router can handle client-side routes. That fallback must never claim a path
+ * that lives under a directory the app already ships files from: if `public/site/index.html`
+ * is an asset, then `/site/<anything>` is asset territory and either resolves to a
+ * file or answers 404. Letting it reach the document route surfaces the document's
+ * token check as a confusing `401` for a page that was never bundled.
+ *
+ * The signal is derived cheaply from the asset set the handler already has: the
+ * first path segment must name a directory that contains at least one asset.
+ * No config key, no hardcoded directory name.
+ */
+export async function hasAssetUnderDirectory(
+	pathname: string,
+	options: StartBridgeOptions,
+): Promise<boolean> {
+	const segment = pathname.split("/").filter((part) => part.length > 0)[0];
+	if (segment === undefined) return false;
+	const prefix = `/${segment}/`;
+	if (options.assets !== undefined) {
+		return Object.keys(options.assets).some(
+			(key) => key.startsWith(prefix) || key === `/${segment}`,
+		);
+	}
+	if (options.root !== undefined) {
+		const { statSync, readdirSync } = await import("node:fs");
+		try {
+			const dir = resolve(options.root, segment);
+			const stat = statSync(dir);
+			if (!stat.isDirectory()) return false;
+			return readdirSync(dir).length > 0;
+		} catch {
+			return false;
+		}
+	}
+	return false;
+}
+
+/**
  * Put `snippet` where the parser reaches it before any page script.
  *
  * `nonce` is the response's own value, and a snippet that carries it is the only inline script a

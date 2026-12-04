@@ -109,5 +109,18 @@ export function clickMethods(
 				hitIsTarget,
 			};
 		},
+		async makeKey(label) {
+			let view: number;
+			try {
+				view = resolve(web, label, surfaces);
+			} catch (error) {
+				return unknown(label, error) as any;
+			}
+			const native = darwinClickNative();
+			const wasKey = Number(native.crust_click_is_key(view) ?? 0) === 1;
+			Number(native.crust_click_make_key(view) ?? 0);
+			const isKey = Number(native.crust_click_is_key(view) ?? 0) === 1;
+			return { ok: true, wasKey, isKey };
+		},
 	};
 }

@@ -61,15 +61,21 @@ test.skipIf(process.platform !== "darwin")(
 		await symlink(REPO, join(app, "node_modules", "crust"), "dir");
 
 		// The offscreen mechanism: `testing.activation: "none"` makes the launch send
-		// no activation selector, so the window never comes to the front.
+		// no activation selector, so the window never comes to the front. The id gets a
+		// per-run suffix because the single-instance lock, the bridge port and the state
+		// root are all keyed on it: without that, a crust app already running on this
+		// machine takes the launch and the probe never sees a fresh window.
 		const configPath = join(app, "crust.config.ts");
 		const scaffolded = await Bun.file(configPath).text();
+		const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
 		await Bun.write(
 			configPath,
-			scaffolded.replace(
-				"export default {",
-				'export default {\n\ttesting: { activation: "none" },',
-			),
+			scaffolded
+				.replace(
+					"export default {",
+					'export default {\n\ttesting: { activation: "none" },',
+				)
+				.replace(/app: \{ id: "([^"]+)"/, (_match, id: string) => `app: { id: "${id}-${suffix}"`),
 		);
 
 		const before = await survivorsOf(dir);

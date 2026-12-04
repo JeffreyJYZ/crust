@@ -59,6 +59,25 @@ void *crust_click_hit_test(void *web, double x, double y) {
 	return ((void *(*)(void *, void *, click_point))objc_msgSend)(content, sel_registerName("hitTest:"), at);
 }
 
+// 1 when the window accepted makeKeyWindow (which does not activate the app), 0 otherwise.
+int crust_click_make_key(void *web) {
+	void *win;
+	if (!crust_click_available(web)) return 0;
+	win = ((void *(*)(void *, void *))objc_msgSend)(web, sel_registerName("window"));
+	if (!win) return 0;
+	((void (*)(void *, void *))objc_msgSend)(win, sel_registerName("makeKeyWindow"));
+	return 1;
+}
+
+// Whether the window is currently key, before or after makeKeyWindow.
+int crust_click_is_key(void *web) {
+	void *win;
+	if (!crust_click_available(web)) return 0;
+	win = ((void *(*)(void *, void *))objc_msgSend)(web, sel_registerName("window"));
+	if (!win) return 0;
+	return (int)(char)((char (*)(void *, void *))objc_msgSend)(win, sel_registerName("isKeyWindow"));
+}
+
 // 1 when both events were posted, 0 when the webview has no window or NSEvent is missing.
 int crust_click_post(void *web, double x, double y) {
 	void *win;

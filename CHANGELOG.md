@@ -4,6 +4,13 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.37] - 2026-12-04
+
+### Fixed
+
+- **A click on a same-origin link inside an offline bundle no longer shows a token error.** The link in the wrapped page took the surface to `/site/item?id=…`, which has no extension and no bundled file, so the bridge's extensionless fallback served the app document route and answered `{"ok":false,"error":{"code":"unauthorized"}}`. A path inside a directory that already ships assets now answers a plain 404 and never reaches the document route, so the surface cannot be shown an auth refusal it could never satisfy. Verified by a real click: the surface followed the link, which is also the first evidence that a person's click reaches the wrapped page.
+- **The wrap run probe no longer collides with a running app.** It scaffolded an app with a fixed id, so single-instance handed the launch to whichever crust app was already open and the probe never saw a fresh window. Each run now uses its own id, which keys the lock, the bridge port and the state root, so the gate stays honest with the demo running.
+
 ## [0.2.36] - 2026-12-04
 
 ### Fixed

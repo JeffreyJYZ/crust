@@ -15,6 +15,8 @@ const F64 = FFIType.f64;
 export interface ClickNative {
 	crust_click_available: (web: number) => number;
 	crust_click_hit_test: (web: number, x: number, y: number) => number;
+	crust_click_is_key: (web: number) => number;
+	crust_click_make_key: (web: number) => number;
 	crust_click_post: (web: number, x: number, y: number) => number;
 }
 
@@ -30,6 +32,8 @@ export function darwinClickNative(): ClickNative {
 		symbols: {
 			crust_click_available: { args: [P], returns: I32 },
 			crust_click_hit_test: { args: [P, F64, F64], returns: P },
+			crust_click_is_key: { args: [P], returns: I32 },
+			crust_click_make_key: { args: [P], returns: I32 },
 			crust_click_post: { args: [P, F64, F64], returns: I32 },
 		},
 	}).symbols as unknown as ClickNative;
