@@ -5,7 +5,8 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { pngDimensions, readPage } from "./wrap-page";
+import { PAGE_BYTE_CAP, readPage } from "./wrap-page";
+import { pngDimensions } from "./wrap-png";
 
 let server: ReturnType<typeof Bun.serve> | undefined;
 
@@ -51,6 +52,33 @@ describe("readPage", () => {
 		const page = await readPage(base);
 		expect(page.skipped).toContain("503");
 		expect(page.metadata.title).toBe(undefined);
+	});
+
+	test("a body past the cap says so rather than reading as whole", async () => {
+		// A body well over the cap: the bytes are the first `cap` of the document, and the
+		// caller that writes them must be told, or it ships half a page.
+		const body = `<html><head><title>big</title></head><body>${"x".repeat(PAGE_BYTE_CAP * 2)}</body></html>`;
+		const base = await serve(body);
+		const page = await readPage(base);
+		expect([page.truncated, page.bytes?.byteLength]).toEqual([true, PAGE_BYTE_CAP]);
+		// The default cap is the metadata read, so it notes the partial read.
+		expect(page.skipped).toContain("byte cap");
+	});
+
+	test("a body exactly at the cap reads as whole, not truncated", async () => {
+		// A body that ends at the cap is a document, not half of one. The read cannot ask for
+		// another byte after cancelling, so the exact-cap case is measured here.
+		const body = "y".repeat(PAGE_BYTE_CAP);
+		const base = await serve(body);
+		const page = await readPage(base, PAGE_BYTE_CAP * 2);
+		expect([page.truncated, page.bytes?.byteLength]).toEqual([false, PAGE_BYTE_CAP]);
+	});
+
+	test("a larger cap keeps the whole body and reports it whole", async () => {
+		const body = "z".repeat(PAGE_BYTE_CAP + 10);
+		const base = await serve(body);
+		const page = await readPage(base, PAGE_BYTE_CAP * 2);
+		expect([page.truncated, page.bytes?.byteLength]).toEqual([false, PAGE_BYTE_CAP + 10]);
 	});
 
 	test("an unreachable host is a note, not a throw", async () => {

@@ -15,7 +15,52 @@ export default {
   app: { id: ${JSON.stringify(appId)}, name: "Wrap page e2e", version: "0.1.0" },
   windows: [{ label: "main", url: "/", width: 900, height: 700, title: "Wrap page e2e" }],
   dev: { url: ${JSON.stringify(pageOrigin)} },
+  // A probe never takes the front: the window is ordered on screen without activation.
+  testing: { activation: "none" },
 } satisfies CrustConfig;
+`;
+}
+
+/**
+ * A config for the capture run: no `dev.url`, so the bridge serves the page and the real
+ * `window.crust` is in the page. `testing.activation: "none"` keeps the launch passive.
+ */
+export function captureConfigSource(appId: string): string {
+	return `import type { CrustConfig } from "crust";
+
+export default {
+  app: { id: ${JSON.stringify(appId)}, name: "Wrap capture", version: "0.1.0" },
+  windows: [{ label: "main", url: "/", width: 1100, height: 720, title: "Wrap capture" }],
+  browser: { origins: ["https://wrap.test"] },
+  testing: { activation: "none" },
+} satisfies CrustConfig;
+`;
+}
+
+/** The capture app's backend: the app command that writes the PNG, then the normal run. */
+export function plainMainSource(capturePath: string): string {
+	return `import { app } from "crust";
+
+const parts: string[] = [];
+
+app.command("capture", async (args) => {
+  const problem = String((args && args.error) || "");
+  if (problem.length > 0) {
+    console.log("  page      capture-error " + problem);
+    return "error";
+  }
+  parts.push(String((args && args.part) || ""));
+  if (args && args.done) {
+    const bytes = Buffer.from(parts.join(""), "base64");
+    await Bun.write(${JSON.stringify(capturePath)}, bytes);
+    console.log("  page      capture " + bytes.byteLength);
+    parts.length = 0;
+  }
+  return "ok";
+});
+
+app.on("window-all-closed", () => app.quit());
+await app.run();
 `;
 }
 

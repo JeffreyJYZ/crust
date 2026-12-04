@@ -24,17 +24,17 @@ export function popupReporter(
 	policy: OriginPolicy,
 ): (url: string) => void {
 	return (url) => {
-		const denial = policy.refusal(url, "popup");
-		if (denial) {
+		const resolved = policy.resolve(url, "popup", ctx.origin);
+		if (!resolved.ok) {
 			ctx.emit("browser:popup", {
 				label,
 				url,
 				handedToOpener: false,
-				reason: denial.message,
+				reason: resolved.failure.message,
 			} satisfies BrowserPopupEvent);
 			return;
 		}
-		const outcome = adapter.external(url);
+		const outcome = adapter.external(resolved.value.url);
 		ctx.emit("browser:popup", {
 			label,
 			url,

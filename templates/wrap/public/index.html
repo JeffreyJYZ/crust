@@ -4,6 +4,9 @@
 		<meta charset="utf-8" />
 		<title>{{name_html}}</title>
 		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/strip.css" />
+		<link rel="stylesheet" href="/bar.css" />
+		<link rel="stylesheet" href="/motion.css" />
 	</head>
 	<body>
 		<!--
@@ -56,6 +59,7 @@
 					↗
 				</button>
 				<span id="state">opening…</span>
+				<span id="pulse" aria-hidden="true"></span>
 			</div>
 			<div id="popup" hidden>
 				<span id="popup-text"></span>
@@ -64,8 +68,11 @@
 			</div>
 		</header>
 		<main id="surface" aria-label="{{name_html}}"></main>
-		<!-- tabs.js and chrome.js are plain scripts, loaded before app.js. No bundler. -->
+		<!-- tabs.js, strip.js, motion.js and chrome.js are plain scripts, loaded before app.js.
+		     No bundler. -->
 		<script src="/tabs.js"></script>
+		<script src="/strip.js"></script>
+		<script src="/motion.js"></script>
 		<script src="/chrome.js"></script>
 		<script src="/app.js"></script>
 	</body>

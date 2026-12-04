@@ -7,12 +7,16 @@
  * timeout, so a hanging server cannot hold the command open, and a byte cap, so a page that streams
  * forever cannot fill the disk or the memory. The cap is on the bytes read, not on the response
  * length header, because a header is a claim the server makes rather than a fact.
+ *
+ * The cap is for the metadata read only, and `readCapped` says when it bit: a caller that keeps the
+ * bytes (`crust wrap --offline`) must refuse rather than write half a document, which renders wrong
+ * with nothing to explain it.
  */
 
 /** A page read longer than this is abandoned and the scaffold carries on without it. */
 export const FETCH_TIMEOUT_MS = 4_000;
 
-/** Bytes of a page to read. A `<title>` and a `<link rel=icon>` live in the head. */
+/** Bytes of a page the metadata read needs. A `<title>` and a `<link rel=icon>` live in the head. */
 export const PAGE_BYTE_CAP = 256 * 1024;
 
 /** Bytes of an icon to keep. Anything larger is a different kind of asset. */
@@ -31,25 +35,41 @@ export interface PageRead {
 	finalUrl: string;
 	/** A note for the user when the read was skipped or partial. */
 	skipped?: string;
+	/** The bytes read, capped at `cap`; set only when the caller asked to keep them. */
+	bytes?: Uint8Array;
+	/** The response content type, with `bytes`. */
+	contentType?: string;
+	/** True when the body was longer than `cap`, so `bytes` is half a document. */
+	truncated?: boolean;
 }
 
-/** Read at most `cap` bytes of a body, then stop. */
-async function readCapped(
+/**
+ * Read at most `cap` bytes of a body, then stop. `truncated` is true when the loop stopped because
+ * the cap was reached rather than because the body ended, which is the difference between a document
+ * and the first `cap` bytes of one.
+ */
+export async function readCapped(
 	body: ReadableStream<Uint8Array> | null,
 	cap: number,
-): Promise<Uint8Array> {
-	if (!body) return new Uint8Array();
+): Promise<{ bytes: Uint8Array; truncated: boolean }> {
+	if (!body) return { bytes: new Uint8Array(), truncated: false };
 	const reader = body.getReader();
 	const chunks: Uint8Array[] = [];
 	let total = 0;
+	// Stays false only when the body itself ended. A body exactly at the cap therefore reads as
+	// truncated, which is the safe direction: it is the cap that stopped the read, not the body.
+	let ended = false;
 	try {
 		while (total < cap) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			if (!value) continue;
+			const step = await reader.read();
+			if (step.done) {
+				ended = true;
+				break;
+			}
+			if (!step.value) continue;
 			const room = cap - total;
-			chunks.push(value.byteLength > room ? value.subarray(0, room) : value);
-			total += Math.min(value.byteLength, room);
+			chunks.push(step.value.byteLength > room ? step.value.subarray(0, room) : step.value);
+			total += Math.min(step.value.byteLength, room);
 		}
 	} finally {
 		// Cancelling is what actually closes the socket; leaving the reader open holds the
@@ -62,7 +82,7 @@ async function readCapped(
 		out.set(chunk, at);
 		at += chunk.byteLength;
 	}
-	return out;
+	return { bytes: out, truncated: !ended };
 }
 
 /** The first `<title>` body, with tags and entities a title never needs removed. */
@@ -113,8 +133,12 @@ function iconOf(html: string, pageUrl: string): string | undefined {
 /**
  * Fetch a page once and read its title and icon. Never throws: every failure is a `skipped` note and
  * whatever metadata was recovered, so the scaffold always writes an app.
+ *
+ * `cap` is the metadata cap by default. A caller that keeps the bytes for a bundle passes that
+ * bundle's own, larger cap and gets `bytes`, `contentType` and `truncated` back, so one GET serves
+ * both the title and the bundle.
  */
-export async function readPage(url: string): Promise<PageRead> {
+export async function readPage(url: string, cap: number = PAGE_BYTE_CAP): Promise<PageRead> {
 	const empty: PageRead = { metadata: {}, finalUrl: url };
 	try {
 		const response = await fetch(url, {
@@ -129,56 +153,23 @@ export async function readPage(url: string): Promise<PageRead> {
 			};
 		}
 		const finalUrl = response.url.length > 0 ? response.url : url;
-		const bytes = await readCapped(response.body, PAGE_BYTE_CAP);
-		const html = new TextDecoder("utf-8").decode(bytes);
+		const contentType = response.headers.get("content-type") ?? "";
+		const read = await readCapped(response.body, cap);
+		const html = new TextDecoder("utf-8").decode(read.bytes);
+		const skipped =
+			read.truncated && cap === PAGE_BYTE_CAP
+				? `page read stopped at the ${PAGE_BYTE_CAP} byte cap — the title may be missing`
+				: undefined;
 		return {
 			metadata: { title: titleOf(html), iconUrl: iconOf(html, finalUrl) },
 			finalUrl,
+			skipped,
+			bytes: read.bytes,
+			contentType,
+			truncated: read.truncated,
 		};
 	} catch (caught) {
 		const reason = caught instanceof Error ? caught.message : String(caught);
 		return { ...empty, skipped: `page read skipped — ${reason}` };
 	}
-}
-
-/** An icon's bytes, or a note for the user when it could not be read. */
-export async function readIcon(
-	url: string,
-): Promise<{ bytes: Uint8Array; note?: undefined } | { bytes: undefined; note: string }> {
-	// Only http(s) is fetchable as a file; a `data:` icon is already inline.
-	if (!url.startsWith("http://") && !url.startsWith("https://")) {
-		return { bytes: undefined, note: `icon skipped — ${url} is not an http(s) URL` };
-	}
-	try {
-		const response = await fetch(url, {
-			redirect: "follow",
-			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-		});
-		if (!response.ok) {
-			return { bytes: undefined, note: `icon skipped — ${response.status} for ${url}` };
-		}
-		const bytes = await readCapped(response.body, ICON_BYTE_CAP);
-		if (bytes.byteLength === 0)
-			return { bytes: undefined, note: `icon skipped — empty response for ${url}` };
-		return { bytes };
-	} catch (caught) {
-		const reason = caught instanceof Error ? caught.message : String(caught);
-		return { bytes: undefined, note: `icon skipped — ${reason}` };
-	}
-}
-
-/**
- * A PNG's pixel size from its IHDR chunk, or undefined when the bytes are not a PNG.
- *
- * This is the same read `packaging/icon.ts` does, and it matters here because
- * `pngToIcns` refuses a source below 1024x1024: writing `app.icon` for a 32px favicon
- * would produce a scaffold that fails `crust build` until the author edits the config,
- * which is exactly the hand edit `crust wrap` exists to avoid.
- */
-export function pngDimensions(bytes: Uint8Array): { width: number; height: number } | undefined {
-	const signature = [137, 80, 78, 71, 13, 10, 26, 10];
-	if (bytes.byteLength < 24) return undefined;
-	if (signature.some((byte, index) => bytes[index] !== byte)) return undefined;
-	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-	return { width: view.getUint32(16), height: view.getUint32(20) };
 }

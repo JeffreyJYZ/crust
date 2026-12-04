@@ -19,8 +19,12 @@ import { nameTokens, templateAssets, writeTemplate } from "./scaffold.ts";
 import type { CliOptions } from "./util.ts";
 import { fail, line } from "./util.ts";
 import { actionsOf, grantNames, renderCapabilities } from "./wrap-actions.ts";
+import { bundlePage } from "./wrap-bundle.ts";
+import { BUNDLE_PAGE_BYTE_CAP, SITE_DIR } from "./wrap-bundle-fetch.ts";
 import { nameRefusal, parseWrappedUrl, scaffoldName } from "./wrap-url.ts";
-import { pngDimensions, readIcon, readPage } from "./wrap-page.ts";
+import { readIcon } from "./wrap-icon.ts";
+import { PAGE_BYTE_CAP, readPage } from "./wrap-page.ts";
+import { pngDimensions } from "./wrap-png.ts";
 
 /** `crust wrap` options: the shared CLI options plus the two the command adds. */
 export interface WrapOptions extends CliOptions {
@@ -30,13 +34,16 @@ export interface WrapOptions extends CliOptions {
 	name?: string;
 	/** `--icon`: a local icon file to use instead of the page's own. */
 	icon?: string;
+	/** `--offline`: bundle the page and its same-origin assets instead of loading the remote URL. */
+	offline?: boolean;
 }
 
 /** The icon file written into the scaffold, and the config line that names it. */
 const ICON_FILE = "icon.png";
 
 /**
- * `crust wrap <url> [--name <name>] [--icon <file>]` — write an app that loads one page.
+ * `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]` — write an app
+ * that loads one page.
  *
  * A bare host is accepted as `https://`; every other scheme must be `http:` or `https:`,
  * and the refusal names both. `--name` is refused when it contains a path separator rather
@@ -60,19 +67,32 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	console.log(`crust wrap — ${url}`);
 	line("target", target);
 
-	// The page read is best-effort: every failure is a note, never a refusal.
-	const page = await readPage(url);
+	// The page read is best-effort: every failure is a note, never a refusal. Offline it reads at
+	// the bundle's own cap and hands the bytes on, so the document is fetched once, not twice.
+	const page = await readPage(url, options.offline ? BUNDLE_PAGE_BYTE_CAP : PAGE_BYTE_CAP);
 	if (page.skipped) line("note", page.skipped);
 	const name = scaffoldName(options.name, page.metadata.title, host);
 	line("name", name);
+
+	// Offline is the one mode that can refuse: an app whose bundle is empty loads nothing, and a
+	// scaffold that looks fine and shows a blank surface is the failure this command exists to avoid.
+	// The bundle is embedded by `crust build` and served from the app's own origin, so no port is
+	// fixed and the surface origin is the literal `"self"`.
+	const bundle = options.offline ? await bundlePage(url, target, page) : undefined;
+	if (bundle !== undefined && !bundle.ok) return fail("wrap", bundle.message);
+	const site = bundle?.ok ? bundle.value : undefined;
 
 	// Derived from the template's own pages, so the grant is exactly what they call.
 	const actions = await actionsOf(found.assets!);
 	const tokens: Record<string, string> = {
 		...nameTokens(name),
-		"{{origin}}": origin,
+		// Offline, the surface origin is the app's own origin, named `"self"`.
+		"{{origin}}": site === undefined ? origin : "self",
 		// The URL body for the page's JS string: JSON.stringify escaped, quotes stripped.
-		"{{url_text}}": JSON.stringify(page.finalUrl).slice(1, -1),
+		// Offline, the surface loads the bundled entry relative to the app's own origin.
+		"{{url_text}}": JSON.stringify(
+			site === undefined ? page.finalUrl : `/site/${site.entry}`,
+		).slice(1, -1),
 		"{{icon_line}}": "",
 		"{{capabilities}}": renderCapabilities(actions),
 		"{{grant_names}}": grantNames(actions),
@@ -99,6 +119,13 @@ export async function wrap(options: WrapOptions): Promise<number> {
 		notes.push(icon.note);
 	}
 	for (const note of notes) line("note", note);
+
+	// Every bundle skip is named: a cap that bit and a cross-origin asset are both things a user
+	// must know, because the surface will be missing exactly those files.
+	if (site !== undefined) {
+		line("bundle", `${site.files.length} files, ${site.bytes} bytes in ${SITE_DIR}/`);
+		for (const note of site.notes) line("note", note.text);
+	}
 
 	const created = await writeTemplate(target, found.assets!, tokens);
 	for (const file of created) line("created", file.relative);

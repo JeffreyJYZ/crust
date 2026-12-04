@@ -17,7 +17,7 @@ import { logEvent } from "@/logging/logger";
 import { refuseRecord } from "@/logging/records";
 import { TOKEN_PARAM, tokenFromSearch, windowLabelFromSearch } from "../window-identity.ts";
 import { assetBody, documentResponse, hasDocument } from "./assets.ts";
-import { allowedOrigin, corsHeaders, preflight } from "./cors.ts";
+import { allowedOrigin, corsHeaders, preflight, validatedOrigin } from "./cors.ts";
 import { mintDocumentToken } from "./document-tokens.ts";
 import {
 	bearer,
@@ -176,6 +176,9 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 			// `invokeRequest` still reads the body/query label as a routing hint for `ctx.window`.
 			const credential = headerToken ?? queryToken ?? token;
 			const authority = state.labels.get(credential);
+			// The origin gate above already accepted a present `Origin`; this forwards it only
+			// when it did, so `ctx.origin` is the bridge's own origin or a configured dev origin.
+			const callOrigin = validatedOrigin(origin, devOrigins, state.port());
 			return await invokeRequest(
 				request,
 				url,
@@ -184,6 +187,8 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 				authority,
 				credential,
 				state.limiter,
+				undefined,
+				callOrigin,
 			);
 		}
 

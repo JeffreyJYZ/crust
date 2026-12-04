@@ -98,8 +98,11 @@ export function createBrowserPlugin(
 				if (typeof label !== "string") return label;
 				const url = readText(args, "url", "open");
 				if (typeof url !== "string") return url;
-				const refused = policy.refusal(url, "open");
-				if (refused) return refused;
+				// A relative URL resolves against the validated origin first, and the origin
+				// check runs on the resolved URL — so an escape is refused by the same decision.
+				const resolved = policy.resolve(url, "open", ctx.origin);
+				if (!resolved.ok) return resolved.failure;
+				const target = resolved.value.url;
 				const geometry = readGeometry(args, "open");
 				if ("ok" in geometry) return geometry;
 
@@ -108,11 +111,11 @@ export function createBrowserPlugin(
 				// navigate itself after `open`, so the platform must call this on every commit and
 				// redirect, not just on the URL we loaded first.
 				const onNavigate = (target: string): boolean =>
-					policy.refusal(target, "navigate") === undefined;
+					policy.refusal(target, "navigate", ctx.origin) === undefined;
 
 				const input: BrowserOpenInput = {
 					label,
-					url,
+					url: target,
 					...geometry,
 					// `ctx.owner` is the label bound to the presenting credential and the only source
 					// for ownership. `ctx.window` is the page's routing hint, so a body can name any
@@ -138,10 +141,10 @@ export function createBrowserPlugin(
 				if (refusal) return refusal;
 				const url = readText(args, "url", "navigate");
 				if (typeof url !== "string") return url;
-				const refused = policy.refusal(url, "navigate");
-				if (refused) return refused;
+				const resolved = policy.resolve(url, "navigate", ctx.origin);
+				if (!resolved.ok) return resolved.failure;
 				if (!adapter) return missing("navigate");
-				return guarded(() => adapter.navigate(label, url));
+				return guarded(() => adapter.navigate(label, resolved.value.url));
 			},
 			/** The address, title and history flags at this moment. */
 			state: (args: unknown, ctx: PluginContext): Stated | NotImplemented => {

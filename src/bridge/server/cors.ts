@@ -49,6 +49,22 @@ export function allowedOrigin(
 	return devOrigins.includes(origin);
 }
 
+/**
+ * The request's `Origin`, but only when the gate above accepted it and it carried one.
+ *
+ * This is the value the invoke path forwards to plugins as `ctx.origin`: the bridge's own
+ * origin or a configured dev origin, or `undefined`. A page cannot widen it — a foreign
+ * `Origin` never reaches here, and an absent one stays absent rather than becoming a claim.
+ */
+export function validatedOrigin(
+	origin: string | null,
+	devOrigins: readonly string[],
+	port: number,
+): string | undefined {
+	if (origin === null) return undefined;
+	return allowedOrigin(origin, devOrigins, port) ? origin : undefined;
+}
+
 export function preflight(request: Request, devOrigins: readonly string[]): Response {
 	const origin = request.headers.get("origin");
 	if (origin !== null && devOrigins.includes(origin)) {

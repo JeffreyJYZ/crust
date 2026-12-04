@@ -4,7 +4,7 @@
  * `afterEach(stopAll)` so a stopped bridge can never leak a mounted port.
  */
 
-import { definePlugin } from "../../plugins/define";
+import { definePlugin, type PluginContext } from "../../plugins/define";
 import { fsPlugin } from "../../plugins/fs";
 import { startBridge, type BridgeHandle } from "../server.ts";
 
@@ -22,6 +22,8 @@ export const testPlugin = definePlugin({
 			throw new Error("handler blew up");
 		},
 		measureBytes: (args: unknown) => ({ bytes: (args as Uint8Array).byteLength }),
+		/** The validated origin the bridge handed this call, so a test can prove it cannot be claimed. */
+		origin: (_args: unknown, ctx: PluginContext) => ({ origin: ctx.origin ?? null }),
 		/** The shape `clipboard.readImage` answers, so the binary path needs no pasteboard. */
 		png: () => ({ ok: true, png: PNG }),
 		/** The same bytes as the whole result, which is the top-level case. */

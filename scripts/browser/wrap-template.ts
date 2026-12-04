@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 export const WRAPPED_URL = "https://wrap.test/start";
 export const WRAPPED_ORIGIN = "https://wrap.test";
 /** The scripts `index.html` must load, in order; anything else is a template change to fail on. */
-export const SCRIPTS = ["/tabs.js", "/chrome.js", "/app.js"] as const;
+export const SCRIPTS = ["/tabs.js", "/strip.js", "/motion.js", "/chrome.js", "/app.js"] as const;
 
 const NAME = "Wrap Demo";
 const TEMPLATE = resolve(import.meta.dir, "../../templates/wrap/public");
@@ -21,8 +21,8 @@ export interface Template {
 	body: string;
 	/** Every file to serve, keyed by its path in the page (`/app.js`), contents substituted. */
 	files: Map<string, string>;
-	/** The stylesheet path the template names, so the served head points at the real one. */
-	style: string;
+	/** The stylesheets the template names, in order, so the served head points at the real ones. */
+	styles: string[];
 }
 
 /** Apply the two tokens `crust wrap` substitutes, in one pass, from the page's own constants. */
@@ -56,9 +56,12 @@ export async function readTemplate(): Promise<Template> {
 				`expected ${SCRIPTS.join(", ")} in that order`,
 		);
 	}
-	const style = /<link\b[^>]*\bhref="([^"]+\.css)"/i.exec(index)?.[1];
-	if (style === undefined) throw new Error("wrap page: index.html names no stylesheet");
-	const files = new Map<string, string>([[style, tokens(await source("style.css"))]]);
+	const style = [...index.matchAll(/<link\b[^>]*\bhref="([^"]+\.css)"/gi)].map(
+		(match) => match[1] ?? "",
+	);
+	if (style.length === 0) throw new Error("wrap page: index.html names no stylesheet");
+	const files = new Map<string, string>();
+	for (const path of style) files.set(path, tokens(await source(path.slice(1))));
 	for (const path of scripts) files.set(path, tokens(await source(path.slice(1))));
-	return { body: tokens(markup), files, style };
+	return { body: tokens(markup), files, styles: style };
 }
