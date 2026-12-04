@@ -7,6 +7,7 @@
 import { shim } from "@/platform/darwin/index";
 import { navigationUnit, webviewText } from "@/platform/darwin/navigation-unit";
 import type { WebviewFor } from "@/platform/darwin/webview-target";
+import { resolveTestingWebview } from "./testing-resolve";
 import { darwinClickNative } from "./testing-click-native";
 import type { ClickAdapter, TestingFailure } from "./testing-types";
 
@@ -18,22 +19,7 @@ export const CLICK_NAV_TIMEOUT_MS = 800;
 
 /** Resolve a label to a webview, raised as the code every command speaks. */
 function resolve(web: WebviewFor, label: string | undefined, surfaces?: (label: string) => number | undefined): number {
-	let view: number | null;
-	try {
-		view = web(label);
-	} catch (error) {
-		view = null;
-	}
-	if (view === null || view === 0) {
-		// Fall back to a browser surface with the same label.
-		const surface = surfaces && label ? surfaces(label) : undefined;
-		if (surface) return surface;
-		throw Object.assign(
-			new Error("crust: testing.clickWindow needs a WKWebView and this window has none"),
-			{ code: "unknown-window" },
-		);
-	}
-	return view;
+	return resolveTestingWebview(web, surfaces, label);
 }
 
 function unknown(label: string | undefined, error: unknown): TestingFailure {
