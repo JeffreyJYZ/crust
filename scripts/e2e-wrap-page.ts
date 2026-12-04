@@ -13,6 +13,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { checkReport } from "./browser/wrap-assert.ts";
+import { captureWrapPage } from "./browser/wrap-capture.ts";
 import { configSource, freePort, mainSource, pageHtml, readTemplate } from "./browser/wrap-page.ts";
 import { reportOf } from "./browser/wrap-report.ts";
 import {
@@ -28,6 +29,9 @@ import {
 const REPO = resolve(import.meta.dir, "..");
 const RUNTIME = join(REPO, "src/runtime.ts");
 const APP_TIMEOUT_MS = 30_000;
+/** Where the capture run writes the chrome PNG, so the design can be judged from the file. */
+const CAPTURE_PATH =
+	"/private/var/folders/mv/nj8xwzr10psf34t9m8dsxhwc0000gn/T/opencode/wrap-chrome.png";
 
 /** The pid the app printed, so the window's owner can be proven gone. */
 function pidOf(stdout: string): number | undefined {
@@ -98,14 +102,31 @@ async function main(): Promise<number> {
 						`${survivors.length} process(es) matching the scratch app`,
 		);
 		verdict.check("done", run.matched !== null, run.matched ?? `no report; ended ${run.ended}`);
+
+		// The launch is passive: whatever was frontmost before must still be frontmost.
+		const now = await captureFrontmost();
+		verdict.check(
+			"focus unchanged",
+			now === frontmost,
+			`frontmost ${frontmost ?? "unknown"} before, ${now ?? "unknown"} after`,
+		);
+
+		const capture = await captureWrapPage({
+			template,
+			runtime: RUNTIME,
+			repo: REPO,
+			capturePath: CAPTURE_PATH,
+		});
+		verdict.check("capture", capture.ok, capture.detail);
+		console.log(`capture  ${capture.detail}`);
 	} finally {
 		await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
 		server.stop(true);
 		await restoreFocus(frontmost);
 		await Bun.sleep(400);
-		const now = await captureFrontmost();
+		const after = await captureFrontmost();
 		console.log(
-			`focus  restored ${frontmost ?? "unknown"} (frontmost now ${now ?? "unknown"})`,
+			`focus  restored ${frontmost ?? "unknown"} (frontmost now ${after ?? "unknown"})`,
 		);
 	}
 	return verdict.report("e2e-wrap-page");

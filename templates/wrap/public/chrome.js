@@ -3,20 +3,14 @@
  * callback the controller runs.
  *
  * Plain script on purpose: the bridge serves the page with no bundler, so this is loaded with
- * `<script src="/chrome.js">` after `tabs.js` (the model) and before `app.js` (the controller).
+ * `<script src="/chrome.js">` after `tabs.js` (the model), `strip.js` (the strip's DOM) and
+ * `motion.js` (the animation helpers), and before `app.js` (the controller).
  */
 (function (global) {
 	"use strict";
 
 	function node(id) {
 		return document.getElementById(id);
-	}
-
-	function element(tag, className, text) {
-		const found = document.createElement(tag);
-		if (className) found.className = className;
-		if (text !== undefined) found.textContent = text;
-		return found;
 	}
 
 	/** Wire the chrome to one tab model and one set of callbacks; answer the view handle. */
@@ -30,48 +24,18 @@
 		const forward = node("forward");
 		const popupBar = node("popup");
 		const popupText = node("popup-text");
+		const paint = global.crustStrip.create();
 		/** The URL the banner holds, and the refusal sentence that owns the status line. */
 		let pending = "";
 		let refusal = "";
-		let drawn = "";
 
 		/** The status line's only writer, so "the sentence survives" has one place to hold. */
 		function say(text) {
 			stateLine.textContent = text;
 		}
 
-		/** A tab's accessible name: its title, plus the label that tells two same titles apart. */
-		function named(row, at) {
-			return row.title + " (tab " + (at + 1) + ")";
-		}
-
 		function render() {
-			const rows = global.crustTabs.rows(model);
-			// Same strip, same nodes: the 1.5s poll must not rebuild what a person is focused on.
-			const signature = rows.map((row) => row.label + row.title + row.active).join("|");
-			if (signature === drawn) return;
-			drawn = signature;
-			tablist.textContent = "";
-			for (let at = 0; at < rows.length; at++) {
-				const row = rows[at];
-				const name = named(row, at);
-				const slot = element("div", "tab-slot");
-				slot.setAttribute("role", "presentation");
-				const tab = element("button", row.active ? "tab active" : "tab");
-				tab.type = "button";
-				tab.dataset.label = row.label;
-				tab.setAttribute("role", "tab");
-				tab.setAttribute("aria-selected", row.active ? "true" : "false");
-				tab.setAttribute("aria-label", name);
-				tab.append(element("span", "name", row.title));
-				// The close is the tab's SIBLING, never its child: a button inside a button is invalid, takes no focus and folds its name in.
-				const close = element("button", "close", "×");
-				close.type = "button";
-				close.dataset.close = row.label;
-				close.setAttribute("aria-label", "Close " + name);
-				slot.append(tab, close);
-				tablist.append(slot);
-			}
+			paint.render(tablist, model);
 		}
 
 		/** Show one refused popup, or hide the banner when the decision is not to. Never forwards. */
@@ -85,11 +49,12 @@
 			actions.relayout();
 		}
 
-		/** Paint one state read: address, history flags and the one-line status. */
+		/** Paint one state read: address, history flags, the loading shimmer and the one-line status. */
 		function state(answer) {
 			address.value = answer.url || "";
 			back.disabled = !answer.canGoBack;
 			forward.disabled = !answer.canGoForward;
+			chrome.classList.toggle("is-loading", answer.loading === true);
 			// A refusal owns the line until forgotten, so a poll cannot replace its sentence with the URL.
 			if (refusal.length > 0) return;
 			say(answer.loading ? "loading…" : answer.url || "ready");
@@ -113,6 +78,7 @@
 		/** No tab is left: the address bar stops claiming the closed page, refusal included. */
 		function empty() {
 			clean();
+			chrome.classList.remove("is-loading");
 			address.value = "";
 			back.disabled = true;
 			forward.disabled = true;
@@ -137,6 +103,11 @@
 			}
 			const tab = event.target.closest(".tab");
 			if (tab) actions.selectTab(tab.dataset.label);
+		});
+
+		// A pointer anywhere in the chrome flashes the toolbar dot: the chrome is receiving input.
+		chrome.addEventListener("pointerdown", () => {
+			global.crustMotion.pulse();
 		});
 
 		node("reload").addEventListener("click", () => {

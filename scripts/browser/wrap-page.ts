@@ -22,12 +22,16 @@ export {
 } from "./wrap-template.ts";
 
 /** One document: the stub, the template's own body (and its scripts), then the driver. */
-export function pageHtml(template: Template, reportUrl: string): string {
+export function pageHtml(
+	template: Template,
+	reportUrl: string,
+	script: string = driver(reportUrl),
+): string {
 	const head =
 		`<meta charset="utf-8"><title>Wrap page</title>` +
-		`<link rel="stylesheet" href="${template.style}">`;
+		template.styles.map((href) => `<link rel="stylesheet" href="${href}">`).join("");
 	return (
 		`<!doctype html><html><head>${head}</head><body>` +
-		`${STUB}${template.body}${driver(reportUrl)}</body></html>`
+		`${STUB}${template.body}${script}</body></html>`
 	);
 }

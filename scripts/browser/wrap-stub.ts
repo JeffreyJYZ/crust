@@ -9,6 +9,7 @@ import { WRAPPED_ORIGIN } from "./wrap-template.ts";
 
 /** A `<script>` body, inserted after `<body>` so the page's own scripts run with it in place. */
 export const STUB = `<script>(function () {
+	var realCrust = window.crust;
 	var ORIGIN = ${JSON.stringify(WRAPPED_ORIGIN)};
 	var states = new Map();
 	var handlers = {};
@@ -75,4 +76,6 @@ export const STUB = `<script>(function () {
 		},
 		records: records
 	};
+	// The capture run keeps the real bridge so window.capture is reachable through the stub.
+	window.__realCrust = realCrust;
 })();</script>`;

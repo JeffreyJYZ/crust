@@ -35,9 +35,22 @@ export const DOM_HELPERS = `	var wait = function (ms) { return new Promise(funct
 	};
 	// The close control names itself off its tab's own name, so the two are addressable apart.
 	var closeOf = function (tab) { return byName("button", "Close " + nameOf(tab)); };
+	// A MessageChannel turn is not throttled the way a background window's timers are, so the
+	// poll advances even when the window is visible but not on the active Space.
+	var tick = function () {
+		return new Promise(function (done) {
+			var channel = new MessageChannel();
+			channel.port1.onmessage = function () { done(); };
+			channel.port2.postMessage(0);
+		});
+	};
 	var until = async function (ok) {
-		for (var i = 0; i < 80; i++) { if (ok()) return true; await wait(50); }
-		return false;
+		var end = performance.now() + 4000;
+		while (performance.now() < end) {
+			if (ok()) return true;
+			await tick();
+		}
+		return ok();
 	};
 	var chrome = function () {
 		var el = document.getElementById("chrome");

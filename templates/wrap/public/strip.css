@@ -1,0 +1,133 @@
+/*
+ * The luminous tab strip. The active tab is a raised capsule with a bright top edge and a
+ * coloured glow; inactive tabs sit flat and dim. The strip is the centrepiece, so it carries
+ * the accent and the deepest shadow, never a grey bar.
+ */
+#tabs {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+
+/* The tabs themselves wrap; the new-tab control keeps its own place at the end of the strip. */
+#tablist {
+	display: flex;
+	gap: 5px;
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+#tablist:empty {
+	display: none;
+}
+
+/* The tab and its close control are siblings in one slot, never nested buttons. */
+.tab-slot {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	max-width: 240px;
+}
+
+.tab {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 200px;
+	padding: 4px 10px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: rgba(23, 16, 52, 0.72);
+	color: var(--text-dim);
+	font: inherit;
+	cursor: pointer;
+	transform: translateY(0);
+	transition:
+		transform var(--dur-fast) var(--ease-standard),
+		border-color var(--dur-fast) var(--ease-standard),
+		background var(--dur-fast) var(--ease-standard),
+		box-shadow var(--dur-mid) var(--ease-standard);
+}
+
+.tab:hover {
+	transform: translateY(-1px);
+	border-color: var(--line-strong);
+	background: rgba(34, 23, 73, 0.9);
+}
+
+.tab.active {
+	border-color: var(--accent-line);
+	background: linear-gradient(180deg, var(--panel-2), var(--panel));
+	color: var(--text);
+	/* The bright top edge and the glow are what make the capsule read as raised. */
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.55),
+		inset 0 0 0 1px rgba(255, 180, 84, 0.18),
+		0 6px 18px -6px rgba(255, 180, 84, 0.55);
+}
+
+.tab.active:hover {
+	transform: translateY(-1px);
+}
+
+.tab .name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tab-slot .close {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--text-faint);
+	font: inherit;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		transform var(--dur-fast) var(--ease-standard),
+		background var(--dur-fast) var(--ease-standard),
+		color var(--dur-fast) var(--ease-standard);
+}
+
+.tab-slot .close:hover,
+.tab-slot .close:focus-visible {
+	background: rgba(255, 255, 255, 0.12);
+	color: var(--text);
+	transform: translateY(-1px) scale(1.08);
+}
+
+.tab-slot .close:active {
+	transform: translateY(0) scale(0.94);
+}
+
+/* The one control that opens a tab: the accent, so it is found without trying. */
+#new-tab {
+	width: 28px;
+	height: 26px;
+	border: 1px solid var(--accent-line);
+	border-radius: 999px;
+	background: var(--accent-soft);
+	color: var(--accent-bright);
+	font: inherit;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		transform var(--dur-fast) var(--ease-standard),
+		background var(--dur-fast) var(--ease-standard),
+		box-shadow var(--dur-mid) var(--ease-standard);
+}
+
+#new-tab:hover,
+#new-tab:focus-visible {
+	transform: translateY(-1px);
+	background: rgba(255, 180, 84, 0.26);
+	box-shadow: 0 6px 16px -8px rgba(255, 180, 84, 0.8);
+}
+
+#new-tab:active {
+	transform: translateY(0) scale(0.94);
+}
