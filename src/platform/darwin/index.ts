@@ -61,6 +61,10 @@ const BINDINGS = {
 		shim_webview_load: { args: [P, P], returns: I32 },
 		shim_webview_set_draws_background: { args: [P, I32], returns: V },
 		shim_webview_enable_devtools: { args: [P], returns: V },
+		// The first click on a non-key window is otherwise swallowed; the IMP is replaced
+		// on the webview's class, and the read-back proves what is installed.
+		shim_install_accepts_first_mouse: { args: [P], returns: I32 },
+		shim_accepts_first_mouse: { args: [P], returns: I32 },
 		// The content world the bridge token lives in: the page cannot read or patch its
 		// globals, which is what stops page script scraping the credential or replacing the
 		// invoke transport. 0 when WebKit has no content world (macOS before 11).

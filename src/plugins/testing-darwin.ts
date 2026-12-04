@@ -18,6 +18,7 @@ import { pumpProgressMs } from "@/platform/darwin/pump.ts";
 import type { WebviewFor } from "@/platform/darwin/webview-target";
 import { CrustError } from "../bridge/errors";
 import { createHoldMethods, defaultHoldSupport } from "./testing.ts";
+import { clickMethods } from "./testing-click-darwin";
 import source from "./testing-eval.c" with { type: "text" };
 import {
 	createEvalQueue,
@@ -161,32 +162,35 @@ function queueFor(table: TestingNative): EvalQueue {
 export function darwinTestingAdapter(
 	web: WebviewFor,
 	table: TestingNative = native(),
+	surfaces?: (label: string) => number | undefined,
 ): TestingAdapter {
 	const queue = queueFor(table);
 	channel(table, queue);
 	const holds = (): Promise<ReturnType<typeof createHoldMethods>> =>
 		defaultHoldSupport().then((support) => createHoldMethods(web, support));
+	const evaluate = async (label: string | undefined, script: string): Promise<unknown> => {
+		let view: number | null;
+		try {
+			view = web(label);
+		} catch (error) {
+			if (error instanceof CrustError && error.code === "bad-request") {
+				throw Object.assign(new Error(error.message), {
+					code: "unknown-window",
+				});
+			}
+			throw error;
+		}
+		if (view === null || view === 0) {
+			throw Object.assign(
+				new Error("crust: testing needs a WKWebView and this window has none"),
+				{ code: "unknown-window" },
+			);
+		}
+		return labeled.run(label, () => queue.run(view as number, script));
+	};
 	return {
-		evaluate: async (label: string | undefined, script: string) => {
-			let view: number | null;
-			try {
-				view = web(label);
-			} catch (error) {
-				if (error instanceof CrustError && error.code === "bad-request") {
-					throw Object.assign(new Error(error.message), {
-						code: "unknown-window",
-					});
-				}
-				throw error;
-			}
-			if (view === null || view === 0) {
-				throw Object.assign(
-					new Error("crust: testing needs a WKWebView and this window has none"),
-					{ code: "unknown-window" },
-				);
-			}
-			return labeled.run(label, () => queue.run(view as number, script));
-		},
+		evaluate,
+		...clickMethods(web, evaluate, surfaces),
 		// Harness only: the production guard runs before any private send, and lane A's registry
 		// owns the holders, their rollback and the TTL.
 		hold: async (label, ttlMs) => (await holds()).hold(label, ttlMs),
