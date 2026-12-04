@@ -1,9 +1,12 @@
 import { startBridge } from "../src/bridge/server.ts";
 import { testPlugin } from "../src/bridge/server/fixtures.ts";
-import { Verdict } from "./harness/verdict.ts";
+import { rm } from "node:fs/promises";
+import { captureFrontmost, guardFocus, restoreFocus, Verdict } from "./e2e-harness.ts";
+import { runOfflineProof } from "./browser/wrap-offline-proof.ts";
 
 async function main(): Promise<number> {
 	const verdict = new Verdict();
+
 	const bridge = startBridge({
 		handlers: [testPlugin],
 		assets: {
@@ -40,11 +43,55 @@ async function main(): Promise<number> {
 		verdict.check("fetch envelope", body?.error?.code === "not-found", `got ${JSON.stringify(body)}`);
 
 		await bridge.stop();
-		return verdict.report("e2e-wrap-offline");
 	} catch (error) {
 		await bridge.stop().catch(() => undefined);
 		throw error;
 	}
+
+	const frontmost = guardFocus();
+	const proof = await runOfflineProof();
+	try {
+		const click = (proof.probeResult.click ?? {}) as Record<string, unknown>;
+		const state = (proof.probeResult.state ?? {}) as Record<string, unknown>;
+		const query = (proof.probeResult.query ?? {}) as Record<string, unknown>;
+		const queryText =
+			typeof query.text === "string"
+				? query.text
+				: typeof query.content === "string"
+					? query.content
+					: JSON.stringify(query);
+
+		console.log(`click answer: ${JSON.stringify(click)}`);
+		console.log(`state url: ${String(state.url)}`);
+		console.log(`query returned: ${queryText}`);
+
+		verdict.check(
+			"click answered ok",
+			click.ok === true && JSON.stringify(click).toLowerCase().includes("clicked"),
+			`answer ${JSON.stringify(click)}`,
+		);
+		verdict.check("state url navigated", String(state.url).includes("/site/item?id=1"), `url = ${String(state.url)}`);
+		verdict.check("body names /site/item", queryText.includes("/site/item"), "body did not name /site/item");
+		verdict.check("body mentions offline copy", queryText.includes("offline copy"), "body did not mention offline copy");
+		verdict.check("body no unauthorized", !queryText.includes('"unauthorized"'), "body leaked unauthorized");
+		verdict.check("body not json envelope", !queryText.trim().startsWith("{"), "body parsed as JSON envelope");
+
+		verdict.check(
+			"app gone",
+			proof.pid !== undefined && proof.alive === "" && proof.survivors.length === 0,
+			proof.pid === undefined
+				? "the app printed no pid"
+				: `pid ${proof.pid} ${proof.alive === "" ? "is gone" : "is still alive"}; ${proof.survivors.length} process(es) matching the scratch app`,
+		);
+
+		const now = await captureFrontmost();
+		verdict.check("focus unchanged", now === frontmost, `frontmost ${frontmost ?? "unknown"} before, ${now ?? "unknown"} after`);
+	} finally {
+		await rm(proof.scratch, { recursive: true, force: true }).catch(() => undefined);
+		await restoreFocus(frontmost);
+		await Bun.sleep(400);
+	}
+	return verdict.report("e2e-wrap-offline");
 }
 
 try {

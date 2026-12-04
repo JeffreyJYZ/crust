@@ -26,6 +26,7 @@ export const LAUNCHERS = [
 	"e2e-preview.ts",
 	"e2e-single.ts",
 	"e2e-window.ts",
+	"e2e-wrap-offline.ts",
 	"e2e-wrap-page.ts",
 	"e2e.ts",
 	"capture-occlusion-probe.ts",
@@ -81,10 +82,6 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 			"verify-package.ts",
 			"verify-release.ts",
 		],
-	},
-	{
-		reason: "starts a bridge over a bundle and asserts HTTP responses only: no window, no app launch",
-		files: ["e2e-wrap-offline.ts"],
 	},
 	{
 		reason: "drives a pty and a shell process only: no window or app is launched, so nothing takes the screen",
