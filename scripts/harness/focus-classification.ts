@@ -83,6 +83,10 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 		],
 	},
 	{
+		reason: "starts a bridge over a bundle and asserts HTTP responses only: no window, no app launch",
+		files: ["e2e-wrap-offline.ts"],
+	},
+	{
 		reason: "drives a pty and a shell process only: no window or app is launched, so nothing takes the screen",
 		files: ["e2e-pty.ts"],
 	},

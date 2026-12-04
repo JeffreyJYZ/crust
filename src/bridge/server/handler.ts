@@ -11,13 +11,13 @@
  * Assets stay token-free: they hold no credential, and the page requests them
  * with plain `<script src>` URLs that carry no query string.
  */
-
 import { CrustError } from "../errors";
 import { logEvent } from "@/logging/logger";
 import { refuseRecord } from "@/logging/records";
 import { TOKEN_PARAM, tokenFromSearch, windowLabelFromSearch } from "../window-identity.ts";
 import { assetBody, documentResponse, hasDocument } from "./assets.ts";
 import { isUnbundledPage } from "./assets-unbundled.ts";
+import { unbundledPageResponse } from "./unbundled-page.ts";
 import { allowedOrigin, corsHeaders, preflight, validatedOrigin } from "./cors.ts";
 import { mintDocumentToken } from "./document-tokens.ts";
 import {
@@ -124,7 +124,7 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 				// A route gets the document; a tokenless path into the bundle gets 404.
 				if (!hasExtension(url.pathname) && (await hasDocument(options))) {
 					if (await isUnbundledPage(url.pathname, tokenFromSearch(url.search) !== undefined, options)) {
-						return errorResponse(new CrustError("not-found", url.pathname), cors);
+						return unbundledPageResponse(url.pathname, request.headers.get("accept"), cors);
 					}
 					return await serveDocument();
 				}
