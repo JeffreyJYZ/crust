@@ -6,12 +6,14 @@ import { doctor } from "./doctor.ts";
 import { init } from "./init.ts";
 import { packageCommand } from "./package.ts";
 import type { CliOptions } from "./util.ts";
+import { wrap } from "./wrap.ts";
 
-/** Every command: the shared options in, a process exit code out. */
+/** Every command: the shared options plus the positional, in a process exit code out. */
 export type Handler = (options: CliOptions) => Promise<number>;
 
 export const COMMANDS = {
 	init,
+	wrap,
 	dev,
 	build,
 	package: packageCommand,

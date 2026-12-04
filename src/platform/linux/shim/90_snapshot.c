@@ -52,6 +52,19 @@ static void shim_copy_shot_error(const char *what) {
 	shot_error[i] = 0;
 }
 
+void shim_snapshot_reset(void) {
+	shim_snapshot_start = 0;
+	shim_snapshot_finish = 0;
+	shim_cairo_write_png = 0;
+	shim_cairo_destroy = 0;
+	shim_widget_realized = 0;
+	shim_widget_scale = 0;
+	// `shim_cairo` is a dlopen handle, not a symbol pointer, but its entry points above came from it:
+	// drop the resolution flags so the next capture re-resolves after the library is reopened.
+	shim_snapshot_resolved = 0;
+	shim_snapshot_missing = 0;
+}
+
 // Resolved once **per successful attempt**. The flag is set only after every symbol resolved, so a
 // transient dlopen failure (a missing libcairo on the first call, installed a minute later) is retried
 // on the next capture instead of pinning `missing` for the life of the process — which is what every

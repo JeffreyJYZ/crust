@@ -19,6 +19,11 @@ static void shim_os_resolve(void) {
 	shim_g_get_language_names = shim_sym_or_null(h, "g_get_language_names");
 }
 
+void shim_os_reset(void) {
+	shim_g_get_language_names = 0;
+	shim_os_resolved = 0;
+}
+
 // 1 when GLib can answer the language list; 0 names a GLib that cannot.
 int shim_os_locale_ready(void) {
 	shim_os_resolve();

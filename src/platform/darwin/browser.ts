@@ -20,14 +20,15 @@ import type {
 	BrowserFailure,
 	BrowserOpenInput,
 	BrowserState,
+	BrowserUpdate,
 } from "@/plugins/browser";
 import { absent, asFailure } from "@/plugins/browser-failures";
-import { type BrowserPorts, realPorts, setFrames } from "./browser-ports";
+import { type BrowserPorts, realPorts, setFrames, setInsets } from "./browser-ports";
 import { type Surface, SurfaceStore, releaseSurfacesFor, teardown } from "./browser-surface";
 import { registerBrowserRelease } from "../browser-owner-registry.ts";
-import { BROWSER_UI_STATUS, type BrowserNative } from "./browser-unit";
-import { installPopupChannel } from "./browser-popup-channel.ts";
-import { askDecision, decideFor, installDecisionSink } from "./browser-navigation-policy.ts";
+import type { BrowserNative } from "./browser-unit";
+import { buildDarwinSurface } from "./browser-build.ts";
+import { askDecision, decideFor } from "./browser-navigation-policy.ts";
 import { readCommands } from "./browser-read-commands.ts";
 
 export { bindBrowserWindows } from "./browser-platform";
@@ -40,65 +41,6 @@ export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 	// The window-close path tears surfaces down now, not on a later browser command.
 	registerBrowserRelease((owner) => releaseSurfacesFor(owner, surfaces, port()));
 
-	const build = (
-		input: BrowserOpenInput,
-		p: BrowserPorts,
-		/** Hand the teardown to `open` before the first allocation can throw. */
-		keep: (cleanup: () => void) => void,
-	): Surface | BrowserFailure => {
-		const owner = p.owner(input.owner);
-		if (owner === undefined)
-			return asFailure("browser.open: no open window to host the surface");
-		const web = p.newWebview();
-		if (!web) return asFailure("browser.open: WebKit refused a new WKWebView");
-		const native = p.native;
-		const view = Number(native.shim_browser_view_new() ?? 0);
-		if (!view) return asFailure("browser.open: NSView allocation failed");
-
-		// A half-built surface owns a +1 view, webview and configuration just like a live one.
-		// Use the same teardown path as `close`, or a refused delegate or load leaks all three.
-		const discard = () => {
-			decideFor(web, undefined);
-			teardown(
-				{ label: input.label, web, view, owner: owner.label, ownerInstance: owner.win },
-				p,
-			);
-		};
-		keep(discard);
-		// A nil content view makes -addSubview: a no-op in C, which answers 0. An invisible surface
-		// answered ok is worse than a refusal: tear the half-built surface down and say why.
-		if (Number(native.shim_browser_attach(p.contentView(owner.win), view) ?? 0) !== 1) {
-			return asFailure("browser.open: the host window refused to attach the surface");
-		}
-		setFrames(native, view, web, input.bounds);
-		p.addWebview(view, web);
-		const ui = Number(native.shim_browser_ui_install(web) ?? BROWSER_UI_STATUS.missing);
-		if (ui !== BROWSER_UI_STATUS.installed && ui !== BROWSER_UI_STATUS.already)
-			return asFailure(`browser.open: the surface's UI delegate was refused (status ${ui})`);
-		// The entry check cannot see a redirect or a scripted load. Every commit of this surface
-		// now asks the plugin's decision through the navigation delegate's policy method.
-		installDecisionSink(p.navNative());
-		decideFor(web, input.onNavigate);
-		const navigation = p.navInstall(web);
-		if (navigation !== 0)
-			return asFailure(
-				`browser.open: the navigation delegate was refused (status ${navigation})`,
-			);
-		if (!p.load(web, input.url))
-			return asFailure(`browser.open: the surface could not load ${input.url}`);
-		installPopupChannel(native, surfaces);
-		// The surface is registered by `open` now; a later failure belongs to `close`, not here.
-		keep(() => {});
-		return {
-			label: input.label,
-			web,
-			view,
-			owner: owner.label,
-			ownerInstance: owner.win,
-			onPopup: input.onPopup,
-		};
-	};
-
 	return {
 		open(input: BrowserOpenInput): { ok: true; label: string } | BrowserFailure {
 			if (surfaces.has(input.label)) {
@@ -110,7 +52,7 @@ export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 			}
 			let cleanup: (() => void) | undefined;
 			try {
-				const surface = build(input, port(), (fn) => {
+				const surface = buildDarwinSurface(input, port(), surfaces, (fn) => {
 					cleanup = fn;
 				});
 				if ("ok" in surface) {
@@ -167,6 +109,30 @@ export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 			if ("ok" in surface) return surface;
 			try {
 				setFrames(port().native, surface.view, surface.web, bounds);
+				return { ok: true };
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
+		update(label: string, patch: BrowserUpdate): { ok: true } | BrowserFailure {
+			const surface = surfaces.mine(label, port());
+			if ("ok" in surface) return surface;
+			try {
+				const p = port();
+				if (patch.insets) {
+					setInsets(
+						p.native,
+						surface.view,
+						surface.web,
+						p.contentView(surface.ownerInstance ?? 0),
+						patch.insets,
+					);
+				} else if (patch.bounds) {
+					setFrames(p.native, surface.view, surface.web, patch.bounds);
+				}
+				if (patch.visible !== undefined) {
+					p.native.shim_browser_view_set_hidden(surface.view, patch.visible ? 0 : 1);
+				}
 				return { ok: true };
 			} catch (error) {
 				return asFailure(error);

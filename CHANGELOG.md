@@ -4,6 +4,28 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.34] - 2026-12-03
+
+A page becomes an app. `crust wrap <url>` scaffolds one origin into a small crust app with a tab strip, and two surface features make that strip possible: geometry that follows the window, and a way to hide a surface without destroying it. The rest of the release is the native work the previous wave reported but left open, and a popup fix that made the plugin's own refusal unreachable.
+
+### Added
+
+- **`crust wrap <url>` builds an app for one web page.** It validates the URL, fetches the title and icon once at scaffold time, and writes a config naming that origin, a local chrome page, a backend entry and an icon when one was available. A failed fetch degrades to the host instead of failing the command, and `crust build` in the new directory produces an app with no further edits. Flags are `--name`, `--icon` and `--dir`.
+- **Surface geometry takes `insets`.** `browser.open` and the new `browser.update` accept `{ top, right, bottom, left }` resolved against the window's content view and re-resolved when the window resizes, so a surface placed under a toolbar stays under it with no page code involved. Absolute `bounds` behaves exactly as before.
+- **`browser.update` changes one surface in place**: `insets`, `bounds` or `visible`. Hiding keeps the surface alive, which is what lets a tab switch keep scroll position, form state and history. A hidden surface still answers `state`.
+- **The scaffolded app has a tab strip.** One tab is one surface at one label, labels are never reused, switching hides the outgoing surface and shows the incoming one, and the header's measured height is the top inset, re-applied when the strip wraps to a second row.
+- **A refused foreign link is visible and deliberate.** A new-window request for an origin outside `browser.origins` is shown in the chrome and opened only when the person clicks it, because remote content can raise that event with any URL.
+
+### Fixed
+
+- **A new-window request now always reaches the plugin, on all three platforms.** Each adapter asked the navigation decision before reporting, so `browser:popup`'s refusal branch was unreachable: a refused link vanished with no event and no explanation. The adapter reports, the plugin decides, and only an allowed URL reaches the system opener.
+- **macOS: `clipboard.writeImage` works from the page, not only the server.** The isolated content world posted `{ __crustInvokeBinary: base64 }` as JSON, so a `Uint8Array` argument arrived empty through the injected script. It now decodes the envelope into real bytes and takes the binary invoke route.
+- **Windows: a locked clipboard, an empty clipboard and an encoding failure are three different answers.** They all read as empty before, so a caller could not tell a retry from a loss.
+- **Linux: a snapshot read that raced a later render says so.** A generation mismatch was reported as a short copy, which reads as a truncated picture.
+- **Linux: the dialog wait has a wall clock.** A dismissed panel could hold a command open forever; it now times out by name, and the panel is released before the refusal.
+- **Linux: closing libraries clears every pointer its resolvers wrote, not only the handles.** The first pass covered the container part and missed the rest, so `shim_set_margin_end` and pointers in ten other parts could outlive the image they named. Eleven parts now have a reset, called before each `dlclose`, and a test derives the set from the resolver source so a part that resolves without clearing fails instead of shrinking the check.
+- **macOS: `window_chrome.c` has a test.** It compiles the real part against a stub runtime and asserts the null guards and the three selectors it sends, where before every send was an uncaught abort if a selector was wrong.
+
 ## [0.2.33] — 2026-12-02
 
 The wave-4 security batch: the verified findings from four rounds of external review across the bridge, the native shims, process spawning, storage and the platform adapters. Several change observable behaviour — each is marked **Breaking** — because a fix that closes a hole is a fix that refuses something that used to work.

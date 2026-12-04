@@ -12,6 +12,17 @@ export interface LinuxBrowserShim {
 	 */
 	shim_webview_uri?(web: bigint): string | null;
 	shim_webview_is_loading?(web: bigint): number;
+	/** Place by four margins; the overlay allocates box minus margins and follows a resize. */
+	shim_webview_place_insets?(
+		box: bigint,
+		web: bigint,
+		top: number,
+		right: number,
+		bottom: number,
+		left: number,
+	): number;
+	/** Hidden is not drawn and not hit-tested; the view stays alive. */
+	shim_webview_set_visible?(web: bigint, visible: number): number;
 	/** The loaded document's title, read from the view; null before a document commits. */
 	shim_webview_title?(web: bigint): string | null;
 	shim_webview_can_back?(web: bigint): number;

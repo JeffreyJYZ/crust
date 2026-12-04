@@ -41,6 +41,13 @@ static void shim_opener_resolve(void) {
 	if (!shim_core_g_free) shim_core_g_free = shim_sym_or_null(h, "g_free");
 }
 
+void shim_opener_reset(void) {
+	shim_g_app_info_launch = 0;
+	shim_g_filename_to_uri = 0;
+	shim_core_g_free = 0;
+	shim_opener_resolved = 0;
+}
+
 // 1 when GIO's two entry points resolved; 0 names a GTK whose GIO cannot launch anything.
 int shim_opener_ready(void) {
 	shim_opener_resolve();

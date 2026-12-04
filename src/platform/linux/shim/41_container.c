@@ -24,7 +24,11 @@ static void (*shim_set_valign)(void *, int);
 static void (*shim_set_hexpand)(void *, int);
 static void (*shim_set_vexpand)(void *, int);
 static void (*shim_set_margin_start)(void *, int);
+static void (*shim_set_margin_end)(void *, int);
 static void (*shim_set_margin_top)(void *, int);
+static void (*shim_set_margin_bottom)(void *, int);
+static void (*shim_widget_set_visible)(void *, int);
+static void (*shim_container_remove)(void *, void *);
 static void *(*shim_widget_parent)(void *);
 static int (*shim_widget_allocated_width)(void *);
 static int (*shim_widget_allocated_height)(void *);
@@ -83,6 +87,19 @@ static void shim_container_resolve_reads(void) {
 		shim_get_valign = (int (*)(void *))shim_sym_or_null(h, "gtk_widget_get_valign");
 	if (!shim_get_margin_start)
 		shim_get_margin_start = (int (*)(void *))shim_sym_or_null(h, "gtk_widget_get_margin_start");
+	// Optional: insets and visibility degrade to a refusal on a GTK that lacks them, never a
+	// launch failure. `shim_webview_place_insets` returns 0 when one of these is absent.
+	if (!shim_set_margin_end)
+		shim_set_margin_end = (void (*)(void *, int))shim_sym_or_null(h, "gtk_widget_set_margin_end");
+	if (!shim_set_margin_bottom)
+		shim_set_margin_bottom =
+		    (void (*)(void *, int))shim_sym_or_null(h, "gtk_widget_set_margin_bottom");
+	if (!shim_widget_set_visible)
+		shim_widget_set_visible =
+		    (void (*)(void *, int))shim_sym_or_null(h, "gtk_widget_set_visible");
+	if (!shim_container_remove)
+		shim_container_remove =
+		    (void (*)(void *, void *))shim_sym_or_null(h, "gtk_container_remove");
 }
 
 // Zero every pointer this part resolved, including the lazily-bound reads; `shim_close_libraries`
@@ -108,6 +125,12 @@ void shim_container_reset(void) {
 	shim_get_halign = 0;
 	shim_get_valign = 0;
 	shim_get_margin_start = 0;
+	// The last four are bound lazily in `shim_container_resolve_reads`, so they were the ones most
+	// easily left pointing into an unloaded GTK on a retry (S1/S21). Each must be zeroed here.
+	shim_set_margin_end = 0;
+	shim_set_margin_bottom = 0;
+	shim_widget_set_visible = 0;
+	shim_container_remove = 0;
 }
 
 /** What GTK actually holds for a placed view: 0 hexpand, 1 vexpand, 2 halign, 3 valign, 4 margin. */

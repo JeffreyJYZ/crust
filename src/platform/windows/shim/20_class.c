@@ -21,6 +21,8 @@ typedef struct {
 // the controller slot back, and the live count to know whether the last window just went away.
 void shim_webview_close(shim_h hwnd);
 int shim_webview_live(void);
+// Defined in 57_browser.c: re-place every inset child of a window whose client area changed.
+void shim_child_relayout(shim_h parent);
 
 // Every crust window shares this procedure, so a title-bar close reaches DestroyWindow and WM_DESTROY.
 // It releases the controller slot and posts the quit only when the last window is gone — the runtime's
@@ -34,6 +36,9 @@ shim_i64 shim_wndproc(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp) {
 		// than skipping the resize. shim_window_client_num checks the same call below.
 		if (!GetClientRect(hwnd, rect)) return 0;
 		shim_webview_put_bounds(hwnd, (double)(rect[2] - rect[0]), (double)(rect[3] - rect[1]));
+		// A surface placed by margins keeps its distance from every edge; absolute ones are not in
+		// that table and are left where the app put them.
+		shim_child_relayout(hwnd);
 		return 0;
 	}
 	if (msg == SHIM_WM_GETMINMAXINFO) {

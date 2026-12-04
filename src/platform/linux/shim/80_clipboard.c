@@ -34,6 +34,15 @@ static void shim_clipboard_resolve(void) {
 	if (!shim_core_g_free) shim_core_g_free = shim_sym_or_null(h, "g_free");
 }
 
+void shim_clipboard_reset(void) {
+	shim_gtk_clipboard_get = 0;
+	shim_gtk_clipboard_set_text = 0;
+	shim_gtk_clipboard_wait_for_text = 0;
+	shim_gtk_clipboard_store = 0;
+	shim_core_g_free = 0;
+	shim_clipboard_resolved = 0;
+}
+
 // 1 when GTK carries every entry point the text half needs; 0 names a GDK that cannot copy.
 int shim_clipboard_ready(void) {
 	shim_clipboard_resolve();

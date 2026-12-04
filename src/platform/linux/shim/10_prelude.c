@@ -95,6 +95,16 @@ void shim_webkit_reset(void);
 void shim_gtk_reset(void);
 void shim_pump_reset(void);
 void shim_container_reset(void);
+// Lazy resolvers below also write pointers from these handles. Each exposes its own reset so a
+// failed open cannot leave any of them naming an unloaded image (S1/S21).
+void shim_browser_reset(void);
+void shim_window_api_reset(void);
+void shim_screen_reset(void);
+void shim_clipboard_reset(void);
+void shim_opener_reset(void);
+void shim_os_reset(void);
+void shim_dlg_reset(void);
+void shim_snapshot_reset(void);
 // The positioned container's entry points, resolved with the rest of GTK: a
 // window whose box cannot exist has nowhere to put its own webview.
 int shim_container_resolve(void);
@@ -115,6 +125,16 @@ static void shim_close_libraries(void) {
 	shim_webkit_reset();
 	shim_gtk_reset();
 	shim_pump_reset();
+	// The lazy resolvers keep pointers into the same handles. Zero them all before dlclose, or a
+	// retry re-runs only some resolvers and calls through one that still names the unloaded image.
+	shim_browser_reset();
+	shim_window_api_reset();
+	shim_screen_reset();
+	shim_clipboard_reset();
+	shim_opener_reset();
+	shim_os_reset();
+	shim_dlg_reset();
+	shim_snapshot_reset();
 	if (shim_webkit) {
 		dlclose(shim_webkit);
 		shim_webkit = 0;

@@ -13,6 +13,20 @@ export interface WindowsBrowserShim {
 	shim_child_new(parent: number, x: number, y: number, width: number, height: number): number;
 	/** Geometry only, through the same WM_SIZE handler that resizes the app window's controller. */
 	shim_child_move(child: number, x: number, y: number, width: number, height: number): number;
+	/**
+	 * Resolve four margins against the parent's client area and place the child. The parent's
+	 * WM_SIZE re-places it on every resize, so the surface keeps its inset. 1 placed, 0 refused.
+	 */
+	shim_child_set_insets(
+		child: number,
+		parent: number,
+		top: number,
+		right: number,
+		bottom: number,
+		left: number,
+	): number;
+	/** `ShowWindow(SW_SHOW/SW_HIDE)`: hidden is not drawn and not hit-tested, still alive. 1 ok. */
+	shim_child_set_visible(child: number, visible: number): number;
 	/** `ICoreWebView2::get_Source` as UTF-8: the byte length written, 0 before a document commits. */
 	shim_webview_url_text(handle: number, dst: Uint8Array, cap: number): number;
 	/** `get_DocumentTitle` as UTF-8, the same shape. */

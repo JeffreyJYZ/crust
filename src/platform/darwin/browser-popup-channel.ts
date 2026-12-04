@@ -1,10 +1,11 @@
 /**
  * The one process-wide callback for a browser surface's refused new window. C keeps a single
  * function pointer, so a second JSCallback would never be reached; the surface is found by its
- * webview pointer, and its own decision callback gates the handoff to the system opener.
+ * webview pointer, and every request is reported to it. The plugin re-checks the URL against
+ * `browser.origins` and decides whether the system opener sees it, so the adapter must not gate
+ * the report — a foreign popup the app never hears about is the defect this replaces.
  */
 import { FFIType, JSCallback, ptr } from "bun:ffi";
-import { askDecision } from "./browser-navigation-policy.ts";
 import type { BrowserNative } from "./browser-unit.ts";
 import type { SurfaceStore } from "./browser-surface.ts";
 import { readText } from "./navigation-unit.ts";
@@ -22,6 +23,18 @@ function callbackPointer(callback: JSCallback): number {
 	return value;
 }
 
+/** Report one new-window request to its surface. The plugin decides what it means. */
+export function reportPopup(
+	surface: { onPopup?: (url: string) => void },
+	url: string,
+): void {
+	try {
+		surface.onPopup?.(url);
+	} catch {
+		// A page listener that throws must not unwind into AppKit's delegate call.
+	}
+}
+
 /** Report a refused new window to the surface that asked, and to nobody else. */
 export function installPopupChannel(native: BrowserNative, surfaces: SurfaceStore): void {
 	if (sink === undefined) {
@@ -32,12 +45,7 @@ export function installPopupChannel(native: BrowserNative, surfaces: SurfaceStor
 				const url = readText((into) =>
 					Number(native.shim_browser_popup_url(ptr(into), into.length) ?? 0),
 				);
-				try {
-					// A refused handoff is never passed to the system opener.
-					if (askDecision(Number(web), url)) surface.onPopup?.(url);
-				} catch {
-					// A page listener that throws must not unwind into AppKit's delegate call.
-				}
+				reportPopup(surface, url);
 				return 0;
 			},
 			{ args: [I32, P], returns: V },

@@ -62,6 +62,7 @@ for (const name of Object.keys(COMMANDS) as CommandName[]) {
 	// cac's command usage line and Examples section render these; the header
 	// and description used to be sliced out of USAGE by commandHelp().
 	if (name === "init") command.usage("init <dir>");
+	if (name === "wrap") command.usage("wrap <url>");
 	if (name === "dev") command.usage("dev [file]");
 	if (name === "build") command.usage("build [file]");
 	command.example(`crust ${name} — command help\n  ${COMMAND_DESCRIPTIONS[name]}`);

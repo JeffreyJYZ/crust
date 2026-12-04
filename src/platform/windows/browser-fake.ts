@@ -46,6 +46,16 @@ export class FakePorts implements WindowsBrowserPorts {
 		);
 		return 1;
 	}
+	insets(child: number, parent: number, insets: { top: number; right: number; bottom: number; left: number }) {
+		this.calls.push(
+			`insets:${child.toString(16)}:${parent.toString(16)}:${insets.top},${insets.right},${insets.bottom},${insets.left}`,
+		);
+		return 1;
+	}
+	visible(child: number, visible: boolean) {
+		this.calls.push(`visible:${child.toString(16)}:${visible ? 1 : 0}`);
+		return 1;
+	}
 	surface(child: number, url: string) {
 		this.calls.push(`surface:${child.toString(16)}:${url}`);
 		if (url.includes("refuse")) return -1;

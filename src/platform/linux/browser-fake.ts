@@ -38,6 +38,20 @@ export class FakePorts implements LinuxBrowserPorts {
 		);
 		return true;
 	}
+	insets(
+		box: bigint,
+		web: bigint,
+		insets: { top: number; right: number; bottom: number; left: number },
+	) {
+		this.calls.push(
+			`insets:${box.toString(16)}:${web.toString(16)}:${insets.top},${insets.right},${insets.bottom},${insets.left}`,
+		);
+		return true;
+	}
+	visible(web: bigint, visible: boolean) {
+		this.calls.push(`visible:${web.toString(16)}:${visible ? 1 : 0}`);
+		return true;
+	}
 	load(web: bigint, url: string) {
 		this.calls.push(`load:${web.toString(16)}:${url}`);
 		return !url.includes("refuse");

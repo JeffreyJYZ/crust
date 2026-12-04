@@ -56,6 +56,17 @@ export interface LinuxShim extends LinuxDialogShim, LinuxBrowserShim, SnapshotSy
 		width: number,
 		height: number,
 	): number;
+	/** Place by four margins; the overlay re-resolves on resize. 0 when GTK lacks the calls. */
+	shim_webview_place_insets?(
+		box: bigint,
+		web: bigint,
+		top: number,
+		right: number,
+		bottom: number,
+		left: number,
+	): number;
+	/** `gtk_widget_set_visible`: hidden is not drawn and not hit-tested, still alive. */
+	shim_webview_set_visible?(web: bigint, visible: number): number;
 	/** The allocation one placed widget received: 0 width, 1 height; 0 for a refused read. */
 	shim_webview_allocated?(web: bigint, which: number): number;
 	/** The size request a placement set, read back from GTK: 0 width, 1 height. */

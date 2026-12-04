@@ -24,6 +24,7 @@ import type {
 	BrowserFailure,
 	BrowserOpenInput,
 	BrowserState,
+	BrowserUpdate,
 } from "@/plugins/browser";
 import { asFailure } from "@/plugins/browser-failures";
 import { type Surface, SurfaceStore } from "@/plugins/browser-surfaces";
@@ -106,6 +107,29 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 				if (port().move(surface.web.child, bounds) !== 1) {
 					return asFailure(new Error("browser.setBounds: Win32 refused the move"));
 				}
+				return { ok: true };
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
+		update(label: string, patch: BrowserUpdate): { ok: true } | BrowserFailure {
+			const surface = store.mine(label, releasePort(port(), decisions));
+			if ("ok" in surface) return surface;
+			try {
+				const p = port();
+				if (patch.insets) {
+					const owner = p.owner(surface.owner);
+					if (owner === undefined)
+						return { ok: false, code: "not-found", message: "browser: the host window closed" };
+					if (p.insets(surface.web.child, owner.hwnd, patch.insets) !== 1)
+						return asFailure(
+							new Error("browser.update: Win32 refused the surface insets"),
+						);
+				} else if (patch.bounds) {
+					if (p.move(surface.web.child, patch.bounds) !== 1)
+						return asFailure(new Error("browser.update: Win32 refused the move"));
+				}
+				if (patch.visible !== undefined) p.visible(surface.web.child, patch.visible);
 				return { ok: true };
 			} catch (error) {
 				return asFailure(error);

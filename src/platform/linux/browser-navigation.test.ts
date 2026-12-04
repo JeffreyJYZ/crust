@@ -110,11 +110,11 @@ describe("the Linux committed-navigation gate", () => {
 		expect(adapter.state("docs")).toMatchObject({ url: "http://127.0.0.1:4321/" });
 	});
 
-	test("a refused new window is not handed to the opener", () => {
+	test("a refused new window is still reported to the surface", () => {
 		const { decide, popups } = harness();
 		const parts = partsFor(decide, (url) => popups.push(url));
-		expect(decideNavigation(parts, 0, Number(WEB))).toBe(0);
-		expect(popups).toEqual([]);
+		expect(decideNavigation(parts, 0, Number(WEB))).toBe(1);
+		expect(popups).toEqual([FOREIGN]);
 	});
 
 	test("a throwing decision refuses rather than slips past the gate", () => {

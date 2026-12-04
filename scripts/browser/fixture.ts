@@ -4,7 +4,10 @@
  * command. Kept out of `e2e-browser.ts` so the run and its assertions read on their own.
  */
 
-/** The remote document the surface loads: a title to read, a capture request to deny, a popup. */
+/**
+ * The remote document the surface loads: a title to read, a capture request to deny, a popup. The
+ * timings are generous because the driver opens two surfaces before it reads the first title.
+ */
 export const REMOTE_PAGE = `<!doctype html>
 <html><head><meta charset="utf-8"><title>Remote Title</title></head>
 <body><h1>remote content</h1>
@@ -13,8 +16,9 @@ export const REMOTE_PAGE = `<!doctype html>
     navigator.mediaDevices.getUserMedia({ audio: true })
       .then(() => { document.title = "capture granted"; })
       .catch((error) => { document.title = "capture denied " + error.name; });
-  }, 500);
-  setTimeout(() => { window.open("/popup", "_blank"); }, 1500);
+  }, 2500);
+  setTimeout(() => { window.open("/popup", "_blank"); }, 4000);
+  setTimeout(() => { window.open("https://not-allowed.test/refused", "_blank"); }, 5000);
 </script></body></html>`;
 
 export const POPUP_PAGE = `<!doctype html><html><head><title>Popup</title></head><body>popup</body></html>`;
@@ -51,9 +55,9 @@ await app.run();
 `;
 
 /**
- * The driver page. It opens the surface, reads the title, captures before and after `setBounds`,
- * asks for a foreign origin, waits for the capture denial, then waits for the popup event before
- * reading `window.list` — so the count is taken after the popup had every chance to make a window.
+ * The driver page. It opens two tabs by insets, reads the first title, captures before and after a
+ * taller header, hides and shows a surface, closes one label, resizes the window, then reads the
+ * remaining surface again — so one run proves teardown-free switching and native inset resolution.
  */
 export function pageSource(origin: string): string {
 	return `<!doctype html>
@@ -63,56 +67,83 @@ export function pageSource(origin: string): string {
   const report = (line) => window.crust.invoke("report", { line });
   const invoke = (name, args) => window.crust.invoke("browser", name, args)
     .catch((error) => ({ ok: false, rejected: error.code || String(error) }));
+  const win = (name, args) => window.crust.invoke("window", name, args)
+    .catch((error) => ({ ok: false, rejected: error.code || String(error) }));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const points = (shot) => {
+    const scale = shot.scale || 1;
+    return Math.round(shot.width / scale) + "x" + Math.round(shot.height / scale);
+  };
   await window.crust.ready;
   const remote = ${JSON.stringify(origin)};
-  let popupEvent = null;
-  const popupSeen = new Promise((resolve) => {
-    window.crust.listen("browser:popup", (event) => {
-      popupEvent = event;
-      report("popup " + JSON.stringify(event));
-      resolve(event);
-    });
+  const header = { top: 96, right: 24, bottom: 32, left: 24 };
+  const taller = { top: 140, right: 24, bottom: 32, left: 24 };
+  const popupEvents = [];
+  window.crust.listen("browser:popup", (event) => {
+    popupEvents.push(event);
+    report("popup " + JSON.stringify(event));
   });
 
-  const opened = await invoke("open", { label: "docs", url: remote + "/", bounds: { x: 40, y: 40, width: 600, height: 420 } });
-  report("open " + JSON.stringify(opened));
+  const opened1 = await invoke("open", { label: "tab-1", url: remote + "/", insets: header });
+  const opened2 = await invoke("open", { label: "tab-2", url: remote + "/", insets: header });
+  report("open1 " + JSON.stringify(opened1));
+  report("open2 " + JSON.stringify(opened2));
 
   let title = "";
   for (let i = 0; i < 60 && title !== "Remote Title"; i++) {
-    const state = await invoke("state", { label: "docs" });
+    const state = await invoke("state", { label: "tab-1" });
     if (state && state.title) title = state.title;
-    if (title !== "Remote Title") await new Promise((r) => setTimeout(r, 100));
+    if (title !== "Remote Title") await wait(100);
   }
   report("state " + title);
 
-  const shot1 = await invoke("capture", { label: "docs" });
-  report("shot first " + shot1.width + "x" + shot1.height + " " + shot1.png.length);
-  const first = await window.crust.invoke("window", "capture", { label: "main" });
-  report("capture first " + first.png.length);
-  const moved = await invoke("setBounds", { label: "docs", bounds: { x: 120, y: 300, width: 340, height: 200 } });
-  report("bounds " + JSON.stringify(moved));
-  await new Promise((r) => setTimeout(r, 300));
-  const shot2 = await invoke("capture", { label: "docs" });
-  report("shot second " + shot2.width + "x" + shot2.height + " " + shot2.png.length);
-  const second = await window.crust.invoke("window", "capture", { label: "main" });
-  report("capture second " + second.png.length);
+  const shot1 = await invoke("capture", { label: "tab-1" });
+  report("shot first " + points(shot1));
+  const first = await win("capture", { label: "main" });
+  report("capture first " + points(first));
 
-  const refused = await invoke("open", { label: "evil", url: "https://not-allowed.test/", bounds: { x: 0, y: 0, width: 100, height: 100 } });
+  // The strip wraps to a second row: the page re-applies a taller top inset.
+  const raised = await invoke("update", { label: "tab-1", insets: taller });
+  report("insets " + JSON.stringify(raised));
+  await wait(300);
+  const shot2 = await invoke("capture", { label: "tab-1" });
+  report("shot second " + points(shot2));
+
+  const hidden = await invoke("update", { label: "tab-1", visible: false });
+  report("hide " + JSON.stringify(hidden));
+  const shown = await invoke("update", { label: "tab-1", visible: true });
+  report("show " + JSON.stringify(shown));
+
+  const closed2 = await invoke("close", { label: "tab-2" });
+  report("closed2 " + JSON.stringify(closed2));
+  const gone2 = await invoke("state", { label: "tab-2" });
+  report("gone2 " + JSON.stringify(gone2));
+  const windows = await win("list");
+  report("windows " + windows.labels.length);
+
+  // A window resize needs no page work: the surface re-resolves its insets natively.
+  const sized = await win("setSize", { label: "main", width: 740, height: 520 });
+  report("resize " + JSON.stringify(sized));
+  await wait(400);
+  const second = await win("capture", { label: "main" });
+  report("capture second " + points(second));
+  const shot3 = await invoke("capture", { label: "tab-1" });
+  report("shot third " + points(shot3));
+
+  const refused = await invoke("open", { label: "evil", url: "https://not-allowed.test/", insets: header });
   report("refused " + JSON.stringify(refused));
 
   let capture = "";
-  for (let i = 0; i < 60 && !capture.startsWith("capture "); i++) {
-    const state = await invoke("state", { label: "docs" });
-    if (state && state.title && state.title !== "Remote Title") capture = state.title;
-    if (!capture.startsWith("capture ")) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 60; i++) {
+    const state = await invoke("state", { label: "tab-1" });
+    if (state && state.title && state.title !== "Remote Title") { capture = state.title; break; }
+    await wait(100);
   }
   report("capture-denied " + JSON.stringify(capture));
 
-  await Promise.race([popupSeen, new Promise((r) => setTimeout(r, 6000))]);
-  report("popup-seen " + JSON.stringify(popupEvent));
-  const windows = await window.crust.invoke("window", "list");
-  report("windows " + windows.labels.length);
-  const closed = await invoke("close", { label: "docs" });
+  await wait(6500);
+  report("popups " + JSON.stringify(popupEvents));
+  const closed = await invoke("close", { label: "tab-1" });
   report("close " + JSON.stringify(closed));
   report("done");
 })();

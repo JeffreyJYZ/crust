@@ -79,9 +79,12 @@ export function decideNavigation<S>(parts: NavigationParts<S>, kind: number, web
 	const surface = parts.find(BigInt(web));
 	if (surface === undefined) return 1;
 	const url = parts.urlOf(kind);
-	if (!navigationAllowed(parts.decide(parts.labelOf(surface)), url)) return 0;
-	if (kind === 0) parts.onPopup(surface, url);
-	return 1;
+	// A new window is always reported; the plugin re-checks the origin and decides the opener.
+	if (kind === 0) {
+		parts.onPopup(surface, url);
+		return 1;
+	}
+	return navigationAllowed(parts.decide(parts.labelOf(surface)), url) ? 1 : 0;
 }
 
 /** The JSCallback C calls; its int return is read only for kind 1. */

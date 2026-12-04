@@ -22,6 +22,7 @@ import type {
 	BrowserFailure,
 	BrowserOpenInput,
 	BrowserState,
+	BrowserUpdate,
 } from "@/plugins/browser";
 import { asFailure } from "@/plugins/browser-failures";
 import { type NotImplemented, notImplemented } from "@/plugins/define";
@@ -106,6 +107,31 @@ export function linuxBrowserAdapter(ports?: LinuxBrowserPorts): BrowserAdapter {
 						new Error("browser.setBounds: the container refused the rectangle"),
 					);
 				}
+				return { ok: true };
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
+		update(label: string, patch: BrowserUpdate): { ok: true } | BrowserFailure {
+			const surface = store.mine(label, release);
+			if ("ok" in surface) return surface;
+			try {
+				const p = port();
+				const owner = p.owner(surface.owner);
+				if (owner === undefined)
+					return { ok: false, code: "not-found", message: "browser: the host window closed" };
+				if (patch.insets) {
+					if (!p.insets(owner.box, surface.web, patch.insets))
+						return asFailure(
+							new Error("browser.update: the container refused the insets"),
+						);
+				} else if (patch.bounds) {
+					if (!p.place(owner.box, surface.web, patch.bounds))
+						return asFailure(
+							new Error("browser.update: the container refused the rectangle"),
+						);
+				}
+				if (patch.visible !== undefined) p.visible(surface.web, patch.visible);
 				return { ok: true };
 			} catch (error) {
 				return asFailure(error);

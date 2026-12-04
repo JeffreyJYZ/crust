@@ -17,6 +17,7 @@ export const TAGLINE = "crust — a Bun-native desktop app framework. No Rust. J
 export const BASIC_EXAMPLES =
 	`${TAGLINE}\n\n` +
 	"  $ crust init my-app    # usage: crust init <dir>\n" +
+	"  $ crust wrap https://news.ycombinator.com --name hn  # usage: crust wrap <url>\n" +
 	"  $ crust dev            # usage: crust dev [file]\n" +
 	"  $ crust build          # usage: crust build [file]\n" +
 	// `perf` owns its argv and help, so it is not a cac command. It still belongs in the
@@ -26,6 +27,7 @@ export const BASIC_EXAMPLES =
 /** The one-line descriptions registered with cac, keyed by the command table. */
 export const COMMAND_DESCRIPTIONS: Record<CommandName, string> = {
 	init: "scaffold an app in an empty directory",
+	wrap: "scaffold an app that shows one web page",
 	dev: "watch the backend, restart on change, follow the frontend URL",
 	build: "compile the binary and assemble X.app; --sign --notarize --dmg release it",
 	package: "build release artefacts; --format is repeatable, defaults to dmg",
@@ -46,6 +48,8 @@ export const OPTION_DESCRIPTIONS = {
 	svelte: "init only: copy the Svelte + Vite template",
 	vue: "init only: copy the Vue + Vite template",
 	solid: "init only: copy the Solid + Vite template",
+	name: "wrap only: app and directory name (default: page title, then host)",
+	icon: "wrap only: a local PNG at least 1024x1024 for app.icon",
 } as const;
 
 /**

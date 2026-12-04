@@ -1,0 +1,200 @@
+:root {
+	color-scheme: dark;
+}
+
+body {
+	margin: 0;
+	height: 100vh;
+	display: grid;
+	/* The chrome is one row; the surface takes the rest. A second strip row grows #chrome
+	   and the surface row shrinks with it, so no other rule has to change. */
+	grid-template-rows: auto 1fr;
+	background: #0b0b0c;
+	color: #e7e7ea;
+	font:
+		13px/1.4 ui-monospace,
+		SFMono-Regular,
+		monospace;
+}
+
+#chrome {
+	display: grid;
+	gap: 6px;
+	padding: 8px 10px;
+	border-bottom: 1px solid #1d1d20;
+	background: #101012;
+}
+
+#tabs {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+}
+
+/* The tabs themselves wrap; the new-tab control keeps its own place at the end of the strip. */
+#tablist {
+	display: flex;
+	gap: 4px;
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+#tablist:empty {
+	display: none;
+}
+
+/* The tab and its close control are siblings in one slot, never nested buttons. */
+.tab-slot {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	max-width: 240px;
+}
+
+.tab {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 200px;
+	padding: 3px 8px;
+	border: 1px solid #26262b;
+	border-radius: 6px;
+	background: #17171a;
+	color: #b9b9c2;
+	font: inherit;
+	cursor: default;
+}
+
+.tab.active {
+	border-color: #3c5bd6;
+	background: #1c2340;
+	color: #eef1ff;
+}
+
+.tab .name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tab-slot .close {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: #8a8a93;
+	font: inherit;
+	line-height: 1;
+	cursor: default;
+}
+
+.tab-slot .close:hover,
+.tab-slot .close:focus-visible {
+	background: #2a2a30;
+	color: #e7e7ea;
+}
+
+#new-tab {
+	width: 26px;
+	height: 24px;
+	border: 1px solid #26262b;
+	border-radius: 5px;
+	background: #17171a;
+	color: #b9b9c2;
+	font: inherit;
+}
+
+#new-tab:hover,
+#new-tab:focus-visible {
+	border-color: #3c5bd6;
+	color: #eef1ff;
+}
+
+#bar {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+
+#bar button {
+	width: 26px;
+	height: 24px;
+	border: 1px solid #26262b;
+	border-radius: 5px;
+	background: #17171a;
+	color: #b9b9c2;
+	font: inherit;
+}
+
+#bar button:disabled {
+	color: #55555d;
+	border-color: #1d1d20;
+}
+
+#address {
+	flex: 1;
+	min-width: 0;
+	height: 24px;
+	padding: 0 8px;
+	border: 1px solid #26262b;
+	border-radius: 5px;
+	background: #0e0e10;
+	color: #e7e7ea;
+	font: inherit;
+}
+
+#address.refused {
+	border-color: #a33a3a;
+	background: #1b1011;
+}
+
+#state {
+	color: #8a8a93;
+	font-size: 12px;
+	white-space: nowrap;
+	max-width: 40%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* A refused popup: one line naming the host, one button that a person must press. */
+#popup {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 4px 8px;
+	border: 1px solid #4a3d18;
+	border-radius: 6px;
+	background: #1b1710;
+}
+
+#popup[hidden] {
+	display: none;
+}
+
+#popup-text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: #d8c68d;
+}
+
+#popup button {
+	height: 22px;
+	padding: 0 8px;
+	border: 1px solid #4a3d18;
+	border-radius: 5px;
+	background: #241e12;
+	color: #e7e7ea;
+	font: inherit;
+}
+
+/* The surface is a native sibling view drawn over this region, so the box is empty by design
+   and must not collapse: it is what the header inset leaves visible. */
+#surface {
+	min-height: 0;
+}

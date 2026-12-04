@@ -34,9 +34,21 @@ export function openLinuxSurface(
 			return asFailure(new Error("browser.open: no open window to host the surface"));
 		web = p.newView();
 		if (web === 0n) return asFailure(new Error("browser.open: WebKit refused a new view"));
-		if (!p.place(owner.box, web, input.bounds)) {
+		if (input.insets) {
+			if (!p.insets(owner.box, web, input.insets)) {
+				p.close(web);
+				return asFailure(
+					new Error("browser.open: the container refused the surface insets"),
+				);
+			}
+		} else if (input.bounds) {
+			if (!p.place(owner.box, web, input.bounds)) {
+				p.close(web);
+				return asFailure(new Error("browser.open: the container refused the rectangle"));
+			}
+		} else {
 			p.close(web);
-			return asFailure(new Error("browser.open: the container refused the rectangle"));
+			return asFailure(new Error("browser.open: one of bounds or insets is required"));
 		}
 		// Register before any signal can fire: the sink finds a surface through the store, and
 		// the first document can ask for a popup or capture before `load` even returns.

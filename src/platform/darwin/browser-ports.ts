@@ -3,7 +3,7 @@
  * AppKit a message. The real set is built on first use — `cc()` and the navigation unit both compile
  * lazily, so merely importing the plugin costs nothing.
  */
-import type { BrowserBounds, BrowserState } from "@/plugins/browser";
+import type { BrowserBounds, BrowserInsets, BrowserState } from "@/plugins/browser";
 import {
 	browserOwner,
 	browserWindowInstanceOpen,
@@ -97,6 +97,29 @@ export function setFrames(
 	web: number,
 	bounds: BrowserBounds,
 ): void {
+	// An absolute rectangle owns its frame: clear the autoresizing mask, or a later window resize
+	// would move a surface the app positioned itself.
+	native.shim_browser_view_set_autoresize(view, 0);
+	native.shim_browser_view_set_autoresize(web, 0);
 	native.shim_browser_view_set_frame(view, bounds.x, bounds.y, bounds.width, bounds.height);
 	native.shim_browser_view_set_frame(web, 0, 0, bounds.width, bounds.height);
+}
+
+/** Resolve four margins against the host content view, for both the host and the webview. */
+export function setInsets(
+	native: BrowserNative,
+	view: number,
+	web: number,
+	content: number,
+	insets: BrowserInsets,
+): void {
+	native.shim_browser_view_set_insets(
+		view,
+		web,
+		content,
+		insets.top,
+		insets.right,
+		insets.bottom,
+		insets.left,
+	);
 }
