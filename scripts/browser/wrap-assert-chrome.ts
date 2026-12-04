@@ -75,6 +75,26 @@ export function checkChrome(verdict: Verdict, report: Report | undefined): void 
 			`status "${poll?.state ?? ""}"`,
 	);
 
+	// 7. A focused field keeps what the person is typing across a state read.
+	const typed = phases.addressTyped;
+	verdict.check(
+		"address keeps typed text",
+		typed !== undefined && typed.address === "typed-text",
+		typed === undefined
+			? "no typed phase"
+			: `after a state read while editing: address "${typed.address}"`,
+	);
+
+	// 8. Committing ends the edit, and the next state read paints the real URL again.
+	const committed = phases.addressCommitted;
+	verdict.check(
+		"address follows after commit",
+		committed !== undefined && committed.address === WRAPPED_URL,
+		committed === undefined
+			? "no committed phase"
+			: `after Enter and a state read: address "${committed.address}"`,
+	);
+
 	// 5. The tab and its close control are siblings, each a button with its own name.
 	const rows = report?.structure ?? [];
 	const distinct = new Set(rows.map((row) => row.name)).size === rows.length;

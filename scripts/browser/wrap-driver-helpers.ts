@@ -6,6 +6,9 @@
 
 /** Every helper the driver's sequence calls, as the script body's declarations. */
 export const DOM_HELPERS = `	var wait = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
+	// The chrome re-reads state every 1.5 s. Waiting past one interval is what proves the interval
+	// itself respects an edit, rather than a read the proof asked for.
+	var poll = function () { return wait(1900); };
 	var roleOf = function (el) {
 		var marked = el.getAttribute("role");
 		if (marked) return marked;
