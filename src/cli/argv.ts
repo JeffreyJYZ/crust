@@ -16,12 +16,14 @@ export const VALUE_FLAGS = ["dir", "config", "entry", "format", "name", "icon"] 
 const SCAFFOLDS = ["react", "next", "svelte", "vue", "solid"] as const;
 const STAGE_FLAGS = ["sign", "notarize", "dmg"] as const;
 /** The flags only `crust wrap` takes, refused by name on every other command. */
-const WRAP_FLAGS = ["name", "icon"] as const;
+const WRAP_FLAGS = ["name", "icon", "offline"] as const;
 const KNOWN = new Set<string>([
 	"--",
 	...VALUE_FLAGS,
 	...SCAFFOLDS,
 	...STAGE_FLAGS,
+	// A boolean wrap flag, so it is not in VALUE_FLAGS but must still be known.
+	"offline",
 	"logLevel",
 	"help",
 	"h",
@@ -69,6 +71,7 @@ export function translate(
 	if (typeof raw.entry === "string") options.entry = raw.entry;
 	if (typeof raw.name === "string") options.name = raw.name;
 	if (typeof raw.icon === "string") options.icon = raw.icon;
+	if (flagValue(raw, "offline")) options.offline = true;
 	if (positional !== undefined) {
 		if (name === "dev" || name === "build") options.single = positional;
 		else if (name === "init") options.dir = positional;

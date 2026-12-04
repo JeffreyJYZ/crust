@@ -18,6 +18,7 @@ export const BASIC_EXAMPLES =
 	`${TAGLINE}\n\n` +
 	"  $ crust init my-app    # usage: crust init <dir>\n" +
 	"  $ crust wrap https://news.ycombinator.com --name hn  # usage: crust wrap <url>\n" +
+	"  $ crust wrap https://news.ycombinator.com --name hn --offline  # bundle it; no network\n" +
 	"  $ crust dev            # usage: crust dev [file]\n" +
 	"  $ crust build          # usage: crust build [file]\n" +
 	// `perf` owns its argv and help, so it is not a cac command. It still belongs in the
@@ -50,6 +51,7 @@ export const OPTION_DESCRIPTIONS = {
 	solid: "init only: copy the Solid + Vite template",
 	name: "wrap only: app and directory name (default: page title, then host)",
 	icon: "wrap only: a local PNG at least 1024x1024 for app.icon",
+	offline: "wrap only: bundle the page and its assets; the app loads no network",
 } as const;
 
 /**

@@ -8,6 +8,11 @@ export default {
 	windows: [{ label: "main", url: "/", width: 1100, height: 720, title: "{{name_text}}" }],
 	// An origin, never a path: the load check compares origins, so a path here would
 	// authorise nothing. The wrapped page keeps its own path in the URL the page opens.
+	//
+	// Offline, this is the app's own loopback bundle origin — the fixed port
+	// `site-server.ts` binds, derived from app.id. It cannot be the bridge's port:
+	// the bridge walks upward when its preferred port is taken, and an origin that
+	// moves is an origin this list no longer authorises.
 	browser: { origins: ["{{origin}}"] },
 	// The actions below are derived from public/*.js at scaffold time, so the grant is
 	// exactly what the page calls — no more, no less. Declaring any capability turns the

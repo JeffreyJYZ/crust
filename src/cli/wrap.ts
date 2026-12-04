@@ -15,10 +15,13 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { requireEmpty } from "./init.ts";
-import { nameTokens, templateAssets, writeTemplate } from "./scaffold.ts";
+import { nameTokens, packageName, templateAssets, writeTemplate } from "./scaffold.ts";
 import type { CliOptions } from "./util.ts";
 import { fail, line } from "./util.ts";
 import { actionsOf, grantNames, renderCapabilities } from "./wrap-actions.ts";
+import { bundlePage } from "./wrap-bundle.ts";
+import { SITE_DIR } from "./wrap-bundle-fetch.ts";
+import { appIdFor, siteOrigin, sitePortFor, sitePortRefusal } from "./wrap-port.ts";
 import { nameRefusal, parseWrappedUrl, scaffoldName } from "./wrap-url.ts";
 import { pngDimensions, readIcon, readPage } from "./wrap-page.ts";
 
@@ -30,6 +33,8 @@ export interface WrapOptions extends CliOptions {
 	name?: string;
 	/** `--icon`: a local icon file to use instead of the page's own. */
 	icon?: string;
+	/** `--offline`: bundle the page and its same-origin assets instead of loading the remote URL. */
+	offline?: boolean;
 }
 
 /** The icon file written into the scaffold, and the config line that names it. */
@@ -66,13 +71,34 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	const name = scaffoldName(options.name, page.metadata.title, host);
 	line("name", name);
 
+	// Offline is the one mode that can refuse: an app whose bundle is empty loads nothing, and a
+	// scaffold that looks fine and shows a blank surface is the failure this command exists to avoid.
+	//
+	// The port is derived from the app id and refused when taken rather than moved: the surface
+	// origin is config-time, so a port that shifted would authorise nothing.
+	const port = sitePortFor(appIdFor(packageName(name)));
+	const bundleOrigin = siteOrigin(port);
+	if (options.offline) {
+		const taken = await sitePortRefusal(port);
+		if (taken !== undefined) return fail("wrap", taken);
+	}
+	const bundle = options.offline ? await bundlePage(url, target) : undefined;
+	if (bundle !== undefined && !bundle.ok) return fail("wrap", bundle.message);
+	const site = bundle?.ok ? bundle.value : undefined;
+
 	// Derived from the template's own pages, so the grant is exactly what they call.
 	const actions = await actionsOf(found.assets!);
 	const tokens: Record<string, string> = {
 		...nameTokens(name),
-		"{{origin}}": origin,
+		// Offline, the surface origin is the app's own bundle port, not the page's.
+		"{{origin}}": site === undefined ? origin : bundleOrigin,
 		// The URL body for the page's JS string: JSON.stringify escaped, quotes stripped.
-		"{{url_text}}": JSON.stringify(page.finalUrl).slice(1, -1),
+		// Offline, the surface loads the bundled entry instead of the remote page.
+		"{{url_text}}": JSON.stringify(
+			site === undefined ? page.finalUrl : `${bundleOrigin}/${site.entry}`,
+		).slice(1, -1),
+		"{{site_port}}": site === undefined ? "0" : String(port),
+		"{{site_dir}}": site === undefined ? "" : SITE_DIR,
 		"{{icon_line}}": "",
 		"{{capabilities}}": renderCapabilities(actions),
 		"{{grant_names}}": grantNames(actions),
@@ -99,6 +125,13 @@ export async function wrap(options: WrapOptions): Promise<number> {
 		notes.push(icon.note);
 	}
 	for (const note of notes) line("note", note);
+
+	// Every bundle skip is named: a cap that bit and a cross-origin asset are both things a user
+	// must know, because the surface will be missing exactly those files.
+	if (site !== undefined) {
+		line("bundle", `${site.files.length} files, ${site.bytes} bytes in ${SITE_DIR}/`);
+		for (const note of site.notes) line("note", note.text);
+	}
 
 	const created = await writeTemplate(target, found.assets!, tokens);
 	for (const file of created) line("created", file.relative);

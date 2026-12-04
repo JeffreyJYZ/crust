@@ -34,7 +34,7 @@ export interface PageRead {
 }
 
 /** Read at most `cap` bytes of a body, then stop. */
-async function readCapped(
+export async function readCapped(
 	body: ReadableStream<Uint8Array> | null,
 	cap: number,
 ): Promise<Uint8Array> {
