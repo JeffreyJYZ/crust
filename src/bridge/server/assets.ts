@@ -189,3 +189,4 @@ export async function documentResponse(handle: {
 	// change a policy they wrote deliberately.
 	return new Response(injected, { headers: headersFor(csp ?? defaultCsp(nonce)) });
 }
+

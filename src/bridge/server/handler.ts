@@ -16,7 +16,8 @@ import { CrustError } from "../errors";
 import { logEvent } from "@/logging/logger";
 import { refuseRecord } from "@/logging/records";
 import { TOKEN_PARAM, tokenFromSearch, windowLabelFromSearch } from "../window-identity.ts";
-import { assetBody, documentResponse, hasAssetUnderDirectory, hasDocument } from "./assets.ts";
+import { assetBody, documentResponse, hasDocument } from "./assets.ts";
+import { isUnbundledPage } from "./assets-unbundled.ts";
 import { allowedOrigin, corsHeaders, preflight, validatedOrigin } from "./cors.ts";
 import { mintDocumentToken } from "./document-tokens.ts";
 import {
@@ -120,11 +121,11 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 						},
 					});
 				}
-				// A path with no extension that matches no file is a client-side route: serve the
-				// document and let the page's router handle it, unless it lives under a directory
-				// the app already ships assets from, in which case it is asset territory (404).
+				// A route gets the document; a tokenless path into the bundle gets 404.
 				if (!hasExtension(url.pathname) && (await hasDocument(options))) {
-					if (await hasAssetUnderDirectory(url.pathname, options)) return errorResponse(new CrustError("not-found", url.pathname), cors);
+					if (await isUnbundledPage(url.pathname, tokenFromSearch(url.search) !== undefined, options)) {
+						return errorResponse(new CrustError("not-found", url.pathname), cors);
+					}
 					return await serveDocument();
 				}
 			} catch (error) {
