@@ -26,15 +26,22 @@ static void *(*shim_action_request)(void *action);
 static const char *(*shim_request_uri)(void *request);
 static void *(*shim_policy_action)(void *decision);
 static void (*shim_policy_ignore)(void *decision);
+static int shim_browser_resolved;
 
 // Resolved from the WebKit handle the prelude opened, on first use: an older WebKitGTK that lacks
 // `webkit_navigation_action_get_request` refuses the URL report and still refuses the new window.
+void shim_browser_reset(void) {
+	shim_action_request = 0;
+	shim_request_uri = 0;
+	shim_policy_action = 0;
+	shim_policy_ignore = 0;
+	shim_browser_resolved = 0;
+}
+
 static void shim_browser_resolve(void) {
-	static int done;
-	void *h;
-	if (done) return;
-	done = 1;
-	h = shim_webkit_handle();
+	if (shim_browser_resolved) return;
+	shim_browser_resolved = 1;
+	void *h = shim_webkit_handle();
 	shim_action_request =
 	    (void *(*)(void *))shim_sym_or_null(h, "webkit_navigation_action_get_request");
 	shim_request_uri = (const char *(*)(void *))shim_sym_or_null(h, "webkit_uri_request_get_uri");

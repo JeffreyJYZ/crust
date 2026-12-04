@@ -81,6 +81,35 @@ static int api_resolve(void) {
 	return 1;
 }
 
+// Zero every pointer the API resolver wrote and reopen the gate, so a retry after a failed open
+// cannot call through a pointer into the unloaded GTK (S1/S21).
+void shim_window_api_reset(void) {
+	api_present = 0;
+	api_set_title = 0;
+	api_get_title = 0;
+	api_resize = 0;
+	api_get_size = 0;
+	api_move = 0;
+	api_get_position = 0;
+	api_keep_above = 0;
+	api_iconify = 0;
+	api_deiconify = 0;
+	api_maximize = 0;
+	api_unmaximize = 0;
+	api_fullscreen = 0;
+	api_unfullscreen = 0;
+	api_set_decorated = 0;
+	api_get_decorated = 0;
+	api_set_opacity = 0;
+	api_get_opacity = 0;
+	api_widget_window = 0;
+	api_window_state = 0;
+	api_default_display = 0;
+	api_display_name = 0;
+	api_state = 0;
+	api_missing[0] = 0;
+}
+
 int shim_window_api_ready(void) {
 	if (api_state == 0) api_state = api_resolve() ? 1 : -1;
 	return api_state == 1;

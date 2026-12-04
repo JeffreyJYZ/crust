@@ -74,6 +74,27 @@ static void shim_copy_name(char *dst, const char *name) {
 }
 
 static int shim_dlg_ready_state;
+
+void shim_dlg_reset(void) {
+	shim_dlg_new = 0;
+	shim_dlg_show = 0;
+	shim_dlg_hide = 0;
+	shim_dlg_destroy = 0;
+	shim_dlg_multiple = 0;
+	shim_dlg_current_name = 0;
+	shim_dlg_filenames = 0;
+	shim_dlg_add_filter = 0;
+	shim_dlg_filter_new = 0;
+	shim_dlg_filter_name = 0;
+	shim_dlg_filter_pattern = 0;
+	shim_dlg_object_unref = 0;
+	shim_dlg_free = 0;
+	shim_dlg_slist_free = 0;
+	shim_dlg_connect = 0;
+	shim_dlg_ready_state = 0;
+	g_dlg_missing[0] = 0;
+}
+
 int shim_dialog_ready(void) {
 	void *gtk;
 	int ok = 1;

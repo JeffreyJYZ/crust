@@ -125,6 +125,12 @@ void shim_container_reset(void) {
 	shim_get_halign = 0;
 	shim_get_valign = 0;
 	shim_get_margin_start = 0;
+	// The last four are bound lazily in `shim_container_resolve_reads`, so they were the ones most
+	// easily left pointing into an unloaded GTK on a retry (S1/S21). Each must be zeroed here.
+	shim_set_margin_end = 0;
+	shim_set_margin_bottom = 0;
+	shim_widget_set_visible = 0;
+	shim_container_remove = 0;
 }
 
 /** What GTK actually holds for a placed view: 0 hexpand, 1 vexpand, 2 halign, 3 valign, 4 margin. */

@@ -39,6 +39,17 @@ static void shim_screen_resolve(void) {
 	shim_gdk_primary = shim_sym_or_null(h, "gdk_display_get_primary_monitor");
 }
 
+void shim_screen_reset(void) {
+	shim_gdk_default_display = 0;
+	shim_gdk_n_monitors = 0;
+	shim_gdk_monitor = 0;
+	shim_gdk_geometry = 0;
+	shim_gdk_workarea = 0;
+	shim_gdk_scale = 0;
+	shim_gdk_primary = 0;
+	shim_screen_resolved = 0;
+}
+
 // 1 when GTK carries every entry point this surface needs; 0 names a GDK that cannot enumerate.
 int shim_screen_ready(void) {
 	shim_screen_resolve();
