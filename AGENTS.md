@@ -148,8 +148,11 @@ A green gate is the only proof a landing is safe.
   harness independent of who is frontmost rather than tolerating a flaky local gate.
 
 - **`requestAnimationFrame` never fires on an occluded `WKWebView`, so a ready signal built on it never arrives and a capture taken on its cap can be a pre-paint white bitmap**, two `setTimeout` hops do fire and every window state then photographs in 148 to 186 ms (measured 2026-12-05); the rAF chain had hidden this behind a 1000 ms cap and three wrong theories.
-- **A `WKWebView` on a Space that is not current still paints and still captures, so an off-Space probe needs no occlusion hold and no `prime`**, `SLSMoveWindowsToManagedSpace` moves its window while the active Space stays put, and a page loaded after the move photographed 8 colours in 44 ms; `occlusionState` read 8192 in every row, so the app never activates and the human never sees it (measured 2026-12-05, `scripts/probe-space-render.ts`).
-- **The Space scaffold is `src/cli/perf/sls-native.{c,ts}` plus `sls-window.c`**, dlopened SkyLight with no SDK header, and `SLSManagedDisplaySetCurrentSpace` is named in neither part on purpose so no probe built on it can take the screen; take ids from `SLSCopyManagedDisplaySpaces`, never a guessed number.
+- **`SLSGetActiveSpace` answers for ONE display, so it can never pick a probe's target**, 2781 and 2698 showed at once, and comparing against that single id measured a window the owner could see (2026-12-05, withdrawn run).
+- **A target Space must fail every display's own `Current Space` read**, `SLSCopyManagedDisplaySpaces` carries one per display, and `pickTarget` only returns an id no display shows, preferring one holding no window.
+- **The off-Space render verdict is withdrawn until a run with the fixed rule and the on-screen guard happens**, the only run measured a window a second display was showing, so its colours prove nothing.
+- **The Space probe refuses before it measures, on two named guards**, no display may show the target and `CGWindowListCopyWindowInfo` optionOnScreenOnly must list zero probe windows; an unreadable answer refuses too.
+- **The Space scaffold is `src/cli/perf/sls-native.{c,ts}` plus `sls-window.c`**, dlopened SkyLight with no SDK header, and `SLSManagedDisplaySetCurrentSpace` is named in neither part on purpose so no probe built on it can take the screen.
 
 ## Demo apps
 

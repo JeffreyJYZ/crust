@@ -1,53 +1,50 @@
 #!/usr/bin/env bun
 /**
- * Does a WKWebView inside a window on a NON-CURRENT Space paint, and can it be captured?
+ * Does a WKWebView inside a window on a hidden Space paint, and can it be captured?
  *
  *     bun run scripts/probe-space-render.ts
  *
- * One launch, one JSON line per case, the same shape `probe-capture-window-state.ts` prints: the
- * window facts, the seam's answer and the decoded picture.
+ * One launch, one JSON line per case, the same shape `probe-capture-window-state.ts` prints.
  *
- *   current  the control: the window on the Space the process started on.
- *   moved    the same window sent to a Space the human is not looking at, via private SkyLight
- *            `SLSMoveWindowsToManagedSpace`. The active Space is read before and after and printed
- *            as its own row, because "the screen did not move" is why this mode would be usable.
+ * A target Space is chosen from EVERY managed display, and only one no display is showing. The
+ * earlier version of this probe read a single machine-wide Space id, so on a two-display machine it
+ * moved its window to the other display's current Space and measured it while the owner watched.
+ * Two hard guards run before any capture: the chosen Space must be shown by no display, and
+ * `CGWindowListCopyWindowInfo` under optionOnScreenOnly must not list the probe window. Either one
+ * refuses by name and the run measures nothing.
  *
- * `SLSManagedDisplaySetCurrentSpace` is never sent: it is the one call that takes the human's
- * screen. Nothing is launched through LaunchServices, nothing activates and the cursor never moves.
+ * `SLSManagedDisplaySetCurrentSpace` is never sent. Nothing is launched through LaunchServices,
+ * nothing activates and the cursor never moves.
  */
-
 import { perfNative } from "@/cli/perf/perf-native.ts";
 import { slsNative } from "@/cli/perf/sls-native.ts";
 import { shim } from "@/platform/darwin/index.ts";
 import { cls, cstr, S } from "@/platform/darwin/objc.ts";
 import { DarwinPlatform } from "@/platform/darwin/platform.ts";
 import { capture } from "./capture-fullscreen/shot.ts";
-import { onScreen, PAGE, REPAINT } from "./probe-space-pages.ts";
+import { PAGE, REPAINT } from "./probe-space-pages.ts";
 import { facts, settle } from "./probe-space-settle.ts";
+import { chooseTarget, readDisplays } from "./space-displays.ts";
+import { guardHidden, guardOnScreen } from "./space-guard.ts";
+
+/** Report a refusal and measure nothing; the caller exits non-zero so a run cannot look green. */
+function refuse(reason: string, extra: Record<string, unknown> = {}): never {
+	console.log(JSON.stringify({ refused: reason, ...extra }));
+	process.exit(3);
+}
+
 async function main(): Promise<void> {
-	if (process.platform !== "darwin") {
-		console.log(JSON.stringify({ unreachable: `no WKWebView on ${process.platform}` }));
-		process.exit(0);
-	}
+	if (process.platform !== "darwin") refuse(`no WKWebView on ${process.platform}`);
 	const sls = slsNative();
-	if (Number(sls.sls_available() ?? 0) !== 1) {
-		console.log(JSON.stringify({ unreachable: "SkyLight did not resolve its Space functions" }));
-		process.exit(0);
-	}
-	const startedActive = Number(sls.sls_active_space() ?? 0n);
-	// The Space to move into: the first managed Space that is not the current one.
-	let target = 0;
-	const count = Number(sls.sls_space_count() ?? 0);
-	for (let i = 0; i < count && target === 0; i += 1) {
-		const id = Number(sls.sls_space_id(i) ?? -1n);
-		if (id > 0 && id !== startedActive) target = id;
-	}
-	if (target === 0) {
-		console.log(
-			JSON.stringify({ unreachable: "no second Space exists; a move would be the current one" }),
-		);
-		process.exit(0);
-	}
+	if (Number(sls.sls_available() ?? 0) !== 1)
+		refuse("SkyLight did not resolve its Space functions");
+
+	// Selection, decided before a window exists so an unusable machine costs nothing.
+	const displays = readDisplays(sls);
+	const chosen = chooseTarget(sls);
+	if ("refused" in chosen) refuse(chosen.refused, { displays });
+	const hidden = guardHidden(Number(sls.sls_space_in_use(BigInt(chosen.target)) ?? -1), chosen.target);
+	if (!hidden.ok) refuse(hidden.refused ?? "the target Space is shown by a display", { chosen });
 
 	const platform = new DarwinPlatform({ appName: "crust-space-probe", activate: "never" });
 	const log = console.log;
@@ -64,17 +61,8 @@ async function main(): Promise<void> {
 
 	const configuration = Number(shim().symbols.shim_webview_configuration() ?? 0);
 	const web = Number(shim().symbols.shim_webview_new(configuration, 480, 320) ?? 0);
-	const win = Number(
-		shim().symbols.shim_window_new(
-			onScreen() ? 80 : -4000,
-			onScreen() ? 80 : -4000,
-			480,
-			320,
-			0n,
-			2n,
-			0,
-		) ?? 0,
-	);
+	// Always off-display, in the frame world, so no placement argument can put it on a desktop.
+	const win = Number(shim().symbols.shim_window_new(-4000, -4000, 480, 320, 0n, 2n, 0) ?? 0);
 	S.v1(win, "setContentView:", web);
 	S.v0(win, "orderFrontRegardless");
 	let ready = false;
@@ -92,71 +80,56 @@ async function main(): Promise<void> {
 				repainted = true;
 				return new Response("ok");
 			}
-			if (path === "/repaint") {
-				return new Response(REPAINT, {
-					headers: { "content-type": "text/html; charset=utf-8" },
-				});
-			}
-			return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
+			if (path === "/repaint")
+				return new Response(REPAINT, { headers: { "content-type": "text/html" } });
+			return new Response(PAGE, { headers: { "content-type": "text/html" } });
 		},
 	});
-	const loaded = Number(
-		shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`)) ?? 0,
-	);
+	shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`));
 	platform.pump(16);
 
 	const home = Number(sls.sls_window_space(win) ?? 0n);
 	const rows: Record<string, unknown>[] = [];
 	const state = (label: string) => ({
 		case: label,
-		placement: onScreen() ? "onscreen" : "offscreen",
 		space: Number(sls.sls_window_space(win) ?? 0n),
-		active: Number(sls.sls_active_space() ?? 0n),
-		onActiveSpace: Number(shim().symbols.shim_window_is_on_active_space(win) ?? -1),
+		// Every display's own current Space, so a row can be checked against what the owner sees.
+		displayCurrent: readDisplays(sls).map((display) => display.current),
+		onScreenListed: Number(sls.sls_cg_listed_on_screen(win) ?? -1),
 		occlusionState: Number(native.perf_occlusion_state(win) ?? -1n),
-		cgListed: Number(sls.sls_cg_listed(win) ?? -1),
 		pageReady: ready,
-		loaded,
 	});
 
 	try {
-		// The control first, so a refusal here is not the move's doing.
+		// The hard guard: a window any display is showing is never measured.
+		const visible = guardOnScreen(Number(sls.sls_cg_listed_on_screen(win) ?? -1));
+		if (!visible.ok) refuse(visible.refused ?? "the probe window is on screen", { home });
 		await settle(win, () => ready);
 		const control = await capture(web);
-		const controlOcclusion = await capture(web, { ignoreOcclusion: true });
-		const controlPrime = await capture(web, { prime: true });
-		rows.push({
-			...state("current"),
-			...facts(control),
-			occlusion: facts(controlOcclusion),
-			prime: facts(controlPrime),
-		});
+		rows.push({ ...state("current"), ...facts(control) });
 
-		// The measurement: the window leaves the current Space, the screen does not move.
-		const sent = Number(sls.sls_move_window(win, BigInt(target)) ?? 0) === 1;
+		const sent = Number(sls.sls_move_window(win, BigInt(chosen.target)) ?? 0) === 1;
 		await settle(win, () => true);
-		const off = await capture(web);
-		const offOcclusion = await capture(web, { ignoreOcclusion: true });
-		const offPrime = await capture(web, { prime: true });
-		// A page loaded after the move, so a retained bitmap cannot pass as a paint on this Space.
+		const moved = await capture(web);
+		const movedOcclusion = await capture(web, { ignoreOcclusion: true });
+		const movedPrime = await capture(web, { prime: true });
 		shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/repaint`));
 		await settle(win, () => repainted);
 		const fresh = await capture(web);
 		rows.push({
 			...state("moved"),
 			moved: sent,
-			target,
-			...facts(off),
-			occlusion: facts(offOcclusion),
-			prime: facts(offPrime),
-			repainted,
+			target: chosen.target,
+			targetWindows: chosen.windows,
+			targetFallback: chosen.fallback,
+			...facts(moved),
+			occlusion: facts(movedOcclusion),
+			prime: facts(movedPrime),
 			fresh,
 		});
 	} finally {
-		// Cleanup: back to the Space it started on, then closed.
 		if (home > 0) sls.sls_move_window(win, BigInt(home));
 		const restored = Number(sls.sls_window_space(win) ?? 0n);
-		const endedActive = Number(sls.sls_active_space() ?? 0n);
 		S.v0(win, "close");
 		platform.stopPump();
 		server.stop(true);
@@ -164,13 +137,12 @@ async function main(): Promise<void> {
 		console.log(
 			JSON.stringify({
 				case: "screen",
-				startedActive,
-				endedActive,
-				moved: startedActive !== endedActive,
+				displayCurrentBefore: displays.map((display) => display.current),
+				displayCurrentAfter: readDisplays(sls).map((display) => display.current),
 				home,
 				restored,
 				restoredHome: restored === home,
-				target,
+				target: chosen.target,
 			}),
 		);
 	}

@@ -6,6 +6,11 @@
 // `SLSManagedDisplaySetCurrentSpace` is deliberately not named anywhere in this
 // file, so no probe built on it can take the human's screen.
 //
+// The rule that decides a target is per display, never machine-wide: a machine
+// with two displays shows two Spaces at once, and `SLSGetActiveSpace` answers for
+// only one of them, so it is not resolved here at all. `sls_space_in_use` is the
+// read a target must fail.
+//
 // Every CoreFoundation object is created and freed here, so nothing but a number
 // or a pointer crosses bun:ffi.
 typedef void *obj_t;
@@ -27,7 +32,6 @@ extern const void *kCFTypeArrayCallBacks;
 #define SLS_ALL_SPACES 7
 
 static void *sls_framework;
-static void *sls_core_graphics;
 
 static int sls_open(void) {
 	if (sls_framework) return 1;
@@ -52,67 +56,110 @@ static int sls_connection(void) {
 
 /** 1 when every function a probe sends resolved, so a row can say unreachable. */
 int sls_available(void) {
-	return sls("SLSCopyManagedDisplaySpaces") && sls("SLSGetActiveSpace") &&
-	               sls("SLSMoveWindowsToManagedSpace") && sls("SLSCopySpacesForWindows")
+	return sls("SLSCopyManagedDisplaySpaces") && sls("SLSMoveWindowsToManagedSpace") &&
+	               sls("SLSCopySpacesForWindows")
 	           ? 1
 	           : 0;
 }
 
-/** The Space the human is looking at. 0 when SkyLight did not answer. */
-unsigned long long sls_active_space(void) {
-	unsigned long long (*fn)(int) = (unsigned long long (*)(int))sls("SLSGetActiveSpace");
-	return fn ? fn(sls_connection()) : 0;
-}
 
-/** One CFArray of the managed display dictionaries, or 0. */
+/** One CFArray of the managed display dictionaries, or 0. Freed by every caller. */
 static void *sls_displays(void) {
 	void *(*spaces)(int) = (void *(*)(int))sls("SLSCopyManagedDisplaySpaces");
 	return spaces ? spaces(sls_connection()) : 0;
 }
 
+/** A display's own `Spaces` array, or 0. */
 static void *sls_spaces_of(void *display) {
 	if (!display) return 0;
 	return CFDictionaryGetValue(display, __CFStringMakeConstantString("Spaces"));
 }
 
-/** How many Spaces every managed display carries in total; the probe's index bound. */
-int sls_space_count(void) {
-	void *displays = sls_displays();
-	if (!displays) return 0;
-	int total = 0;
-	long count = CFArrayGetCount(displays);
-	for (long d = 0; d < count; d += 1) {
-		void *list = sls_spaces_of(CFArrayGetValueAtIndex(displays, d));
-		if (list) total += (int)CFArrayGetCount(list);
-	}
-	CFRelease(displays);
-	return total;
+/** One dictionary's `id64` as a Space id; -1 when the shape is not what it claims. */
+static long long sls_id64(void *dict) {
+	if (!dict) return -1;
+	void *id64 = CFDictionaryGetValue(dict, __CFStringMakeConstantString("id64"));
+	unsigned long long id = 0;
+	if (!id64 || !CFNumberGetValue(id64, SLS_SINT64, &id)) return -1;
+	return (long long)id;
 }
 
-/** The n-th Space id across the managed displays, in display order; -1 past the end. */
-long long sls_space_id(int index) {
+/** How many managed displays SkyLight lists; 0 when it did not answer. */
+int sls_display_count(void) {
+	void *displays = sls_displays();
+	if (!displays) return 0;
+	int count = (int)CFArrayGetCount(displays);
+	CFRelease(displays);
+	return count;
+}
+
+/**
+ * The Space ONE display is currently showing, read from that display's own
+ * `Current Space`. -1 for a bad index or an unanswered read.
+ */
+long long sls_display_current_space(int index) {
 	if (index < 0) return -1;
 	void *displays = sls_displays();
 	if (!displays) return -1;
 	long long found = -1;
-	int at = 0;
-	long count = CFArrayGetCount(displays);
-	for (long d = 0; d < count && found < 0; d += 1) {
-		void *list = sls_spaces_of(CFArrayGetValueAtIndex(displays, d));
-		if (!list) continue;
-		long n = CFArrayGetCount(list);
-		for (long s = 0; s < n; s += 1) {
-			if (at != index) {
-				at += 1;
-				continue;
-			}
-			void *id64 = CFDictionaryGetValue(CFArrayGetValueAtIndex(list, s),
-			                                  __CFStringMakeConstantString("id64"));
-			unsigned long long id = 0;
-			if (id64 && CFNumberGetValue(id64, SLS_SINT64, &id)) found = (long long)id;
-			break;
-		}
+	if (CFArrayGetCount(displays) > index) {
+		void *display = CFArrayGetValueAtIndex(displays, index);
+		if (display)
+			found = sls_id64(CFDictionaryGetValue(
+			    display, __CFStringMakeConstantString("Current Space")));
 	}
 	CFRelease(displays);
 	return found;
+}
+
+/** How many Spaces one managed display carries, at the same index `sls_display_current_space` reads. */
+int sls_display_space_count(int index) {
+	if (index < 0) return -1;
+	void *displays = sls_displays();
+	if (!displays) return -1;
+	int count = -1;
+	if (CFArrayGetCount(displays) > index) {
+		void *list = sls_spaces_of(CFArrayGetValueAtIndex(displays, index));
+		if (list) count = (int)CFArrayGetCount(list);
+	}
+	CFRelease(displays);
+	return count;
+}
+
+
+/** The id of the space at (display, index within that display); -1 out of range. */
+long long sls_display_space_id(int display, int index) {
+	if (display < 0 || index < 0) return -1;
+	void *displays = sls_displays();
+	if (!displays) return -1;
+	long long found = -1;
+	if (CFArrayGetCount(displays) > display) {
+		void *list = sls_spaces_of(CFArrayGetValueAtIndex(displays, display));
+		if (list && CFArrayGetCount(list) > index)
+			found = sls_id64(CFArrayGetValueAtIndex(list, index));
+	}
+	CFRelease(displays);
+	return found;
+}
+
+/**
+ * 1 when ANY managed display is currently showing `space`, 0 when none is, -1 when
+ * the display list could not be read. This is the only safe "is it visible" test:
+ * a target is usable exactly when this answers 0.
+ */
+int sls_space_in_use(unsigned long long space) {
+	if (!space) return 1;
+	void *displays = sls_displays();
+	if (!displays) return -1;
+	int in_use = 0;
+	long count = CFArrayGetCount(displays);
+	for (long d = 0; d < count && !in_use; d += 1) {
+		void *display = CFArrayGetValueAtIndex(displays, d);
+		void *current =
+		    display ? CFDictionaryGetValue(display, __CFStringMakeConstantString("Current Space"))
+		            : 0;
+		if (current && (unsigned long long)sls_id64(current) == space) in_use = 1;
+	}
+	CFRelease(displays);
+	return in_use;
 }

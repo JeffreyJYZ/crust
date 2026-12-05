@@ -1,7 +1,7 @@
 /**
- * The two probe pages and the placement flag, split out so the probe file stays under the line cap.
- * Every band is opaque and distinct, so the decoder's colour count names what was on screen: four
- * bands for the first page, eight for the one loaded after the move.
+ * The two probe pages, split out so the probe file stays under the line cap. Every band is opaque and
+ * distinct, so the decoder's colour count names what was on screen: four bands for the first page,
+ * eight for the one loaded after the move.
  */
 
 /** Four opaque bands plus a paint flag: two timer hops, because an occluded view never fires rAF. */
@@ -22,13 +22,3 @@ export const REPAINT = `<!doctype html><meta charset="utf-8"><title>space repain
 <i style="background:#4d7c0f"></i><i style="background:#c026d3"></i>
 <i style="background:#0f766e"></i><i style="background:#b45309"></i>
 <script>setTimeout(() => setTimeout(() => fetch("/repainted"), 0), 0)</script>`;
-
-/**
- * Where the window is built. Off-display is the default. `--onscreen` places it at (80, 80) on the
- * real desktop, which is the only way to tell "it painted" from "it never had to composite": it is
- * borderless, never ordered in front of the human's work, never activated, and the move is what the
- * run measures. This is the same placement `probe-capture-window-state.ts`'s onscreen state uses.
- */
-export function onScreen(): boolean {
-	return process.argv.includes("--onscreen");
-}
