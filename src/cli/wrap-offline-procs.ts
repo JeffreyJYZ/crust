@@ -64,7 +64,11 @@ export function listenPorts(pattern: string): number[] {
 	for (const line of stdoutOf(["pgrep", "-f", pattern]).split("\n")) {
 		const pid = Number.parseInt(line.trim(), 10);
 		if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
-		const flags = ["lsof", "-nP", "-p", String(pid), "-iTCP", "-sTCP:LISTEN", "-Fn"];
+		// pgrep -f matches any argv containing the pattern as a substring, including unrelated
+		// services. Keep only processes whose argv actually starts with the binary path.
+		const args = stdoutOf(["ps", "-p", String(pid), "-o", "args="]).trim();
+		if (args !== pattern && !args.startsWith(pattern + " ")) continue;
+		const flags = ["lsof", "-a", "-nP", "-p", String(pid), "-iTCP", "-sTCP:LISTEN", "-Fn"];
 		for (const entry of stdoutOf(flags).split("\n")) {
 			const match = /^n.*:(\d+)$/.exec(entry.trim());
 			if (match) ports.add(Number(match[1]));
@@ -90,6 +94,6 @@ export function get(port: number, path: string): Promise<{ status: number; text:
 			response.on("end", () => resolve({ status: response.statusCode ?? 0, text: body }));
 		});
 		request.on("error", reject);
-		request.setTimeout(5000, () => request.destroy(new Error("timeout")));
+		request.setTimeout(1000, () => request.destroy(new Error("timeout")));
 	});
 }
