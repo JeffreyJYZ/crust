@@ -43,6 +43,7 @@
 		"e2e:browser": "bun run scripts/e2e-browser.ts",
 		"e2e:wrap-page": "bun run scripts/e2e-wrap-page.ts",
 		"e2e:wrap-offline": "bun run scripts/e2e-wrap-offline.ts",
+		"e2e:wrap-appearance": "bun run scripts/e2e-wrap-appearance.ts",
 		"e2e:preview": "bun run scripts/e2e-preview.ts",
 		"e2e:logs": "bun run scripts/e2e-logs.ts",
 		"check:lines": "bun run scripts/line-cap.ts",

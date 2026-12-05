@@ -131,6 +131,6 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	},
 	{
 		reason: "launches a built app with testing.activation none and asserts the frontmost app is unchanged; it never activates, so arming the guard would be the focus theft this probe exists to avoid",
-		files: ["e2e-first-click.ts"],
+		files: ["e2e-first-click.ts", "e2e-wrap-appearance.ts"],
 	},
 ];
