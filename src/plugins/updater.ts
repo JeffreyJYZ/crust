@@ -127,15 +127,17 @@ export function createUpdaterPlugin(
 					await adapter.replaceBundle(source, appPath, backup);
 					await discardTemps(adapter, receipt.tempDirs);
 					if (args.relaunch !== true) return { ok: true, appPath, backup };
-					// The swap already landed, but `ok` means the app is running the new build.
-					// A launch failure is a typed failure carrying the paths, not a 200 with the
-					// error tucked inside an otherwise-successful answer.
-					const relaunchError = await start(appPath);
-					if (relaunchError === undefined) return { ok: true, appPath, backup };
+					// The swap landed, but this process still holds the single-instance lock and
+					// does not exit, so launching the new bundle here is swallowed by it and the
+					// running code never changes. Report that honestly instead of `ok: true`.
+					void start;
 					return {
 						ok: false,
 						code: "relaunch-failed",
-						message: relaunchError.message,
+						message:
+							"crust: updater.install: the update is installed but this process is " +
+							"still running and keeps the single-instance lock, so the new bundle " +
+							"is not running; quit this process, then launch the bundle",
 						appPath,
 						backup,
 						installed: true,
@@ -157,7 +159,7 @@ export function createUpdaterPlugin(
 				}
 			},
 			relaunch: (args: BundleArgs): Promise<RelaunchResult | UpdaterFailure> =>
-				runRelaunch(args, adapter, start, platform),
+				runRelaunch(args, adapter, start, platform, execPath),
 		},
 	});
 }
