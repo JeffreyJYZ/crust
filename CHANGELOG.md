@@ -4,6 +4,12 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.43] - 2026-12-05
+
+### Fixed
+
+- **A capture that cannot produce a picture says so, instead of returning bytes that decode to nothing.** The macOS shim encoded a 1x1 snapshot and answered `ok`, so a caller received a "picture" one pixel wide with no reason attached. A 1x1 or nil snapshot is now refused with a named `crust: ...` reason, which is the contract the reference page already promised. A page with a transparent background, or a vibrancy window, still receives its picture, because a flat bitmap is a legitimate render and the difference is what a caller has to be able to tell apart.
+
 ## [0.2.42] - 2026-12-05
 
 ### Fixed
