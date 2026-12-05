@@ -153,8 +153,7 @@ export async function bundlePage(
 		const originalText = new TextDecoder().decode(fetched.bytes);
 		let bytesToWrite = fetched.bytes;
 		if (isCss) {
-			const rewritten = new TextEncoder().encode(rewriteCss(originalText, target, origin));
-			bytesToWrite = rewritten;
+			bytesToWrite = new TextEncoder().encode(rewriteCss(originalText, target, origin));
 			cssText.set(target, originalText);
 		} else if (isHtmlAsset) {
 			bytesToWrite = new TextEncoder().encode(rewriteHtml(originalText, target, origin));

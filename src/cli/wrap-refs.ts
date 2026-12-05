@@ -9,6 +9,8 @@
 
 /** Attributes that name one URL, by tag. `link` uses `href`, the rest `src`. */
 const TAG_URLS: Record<string, string> = {
+	a: "href",
+	area: "href",
 	script: "src",
 	img: "src",
 	source: "src",
