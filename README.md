@@ -30,8 +30,8 @@ cd my-app && bun install && bun run dev
 A tab strip over any site, in one window:
 
 ```sh
-crust wrap https://news.ycombinator.com --offline   # or drop --offline to load pages live
-cd hn && bun install && bun run build
+crust wrap https://bun.com --offline --name bun   # or drop --offline to load pages live
+cd bun && bun install && bun run build
 ```
 Not on macOS? Use a [release binary](https://github.com/JeffreyJYZ/crust/releases/latest): Linux `crust-<version>-linux-x64`, Windows `crust-<version>-windows-x64.exe`.
 
