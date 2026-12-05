@@ -49,9 +49,16 @@ export interface LinuxDialogAdapter extends DialogNative {
 	cancel(): Promise<CancelPanelResult>;
 }
 
+/**
+ * How long a panel may stay unanswered before the wait gives up and releases it. Long enough for a
+ * person to pick a file, short enough that a stopped pump is reported rather than hung on.
+ */
+export const DIALOG_TIMEOUT_MS = 120_000;
+
 export function linuxDialogAdapter(
 	platform?: LinuxPlatform,
 	native: LinuxShim = shim().symbols,
+	timeoutMs: number = DIALOG_TIMEOUT_MS,
 ): LinuxDialogAdapter {
 	/** The one gate: GTK 3.20 carries GtkFileChooserNative, an older GTK does not, and that is a name. */
 	const gate = (command: string): void => {
@@ -62,6 +69,9 @@ export function linuxDialogAdapter(
 			`crust: ${command} needs GtkFileChooserNative (GTK 3.20+): ${absent} did not resolve`,
 		);
 	};
+
+	/** The bound on the poll below, clamped so a test can shorten it and a caller cannot remove it. */
+	const dialogTimeoutMs = timeoutMs > 0 ? timeoutMs : DIALOG_TIMEOUT_MS;
 
 	/** The `GtkWindow *` the panel is transient for: the first open window, or none. */
 	const parent = (): bigint => {
@@ -82,6 +92,11 @@ export function linuxDialogAdapter(
 	 * runs the response signal is never held up by this wait. `abandoned` is the page's own cancel
 	 * reaching the wait, checked before every read, so a cancelled panel replaced by a new one can
 	 * never report the replacement's answer as its own.
+	 *
+	 * **The wait is bounded.** The poll used to have no deadline, so a pump that stopped before the
+	 * response arrived (an app quitting, a run loop that ended) left this loop spinning forever with
+	 * the panel unreleased and the promise unsettled. The bound names itself and releases the panel,
+	 * so the caller learns which command timed out instead of hanging.
 	 */
 	const awaitAnswer = async (command: string): Promise<OpenPanelResult> => {
 		const request = { abandoned: false };
@@ -89,6 +104,7 @@ export function linuxDialogAdapter(
 			request.abandoned = true;
 		};
 		pending = { abandon };
+		const deadline = Date.now() + dialogTimeoutMs;
 		try {
 			for (;;) {
 				if (request.abandoned) return { paths: [] };
@@ -109,6 +125,15 @@ export function linuxDialogAdapter(
 				}
 				if (status !== LINUX_DIALOG_STATUS.pending) {
 					throw new Error(`crust: ${command} lost its panel (status ${status})`);
+				}
+				if (Date.now() >= deadline) {
+					// Release first, then refuse: a panel left up would keep the pump's response
+					// signal pointed at a request nobody is awaiting.
+					native.shim_dialog_release?.();
+					throw new Error(
+						`crust: ${command} did not answer within ${dialogTimeoutMs} ms, so the panel ` +
+							`was released without a result`,
+					);
 				}
 				await new Promise<void>((resolve) => setTimeout(resolve, DIALOG_POLL_INTERVAL_MS));
 			}

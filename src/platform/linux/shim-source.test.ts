@@ -193,6 +193,6 @@ describe("native contracts", () => {
 		expect(snapshot).not.toContain("gdk_pixbuf_get_from_window");
 		const ffi = readFileSync(join(import.meta.dir, "shim-symbols.ts"), "utf8");
 		expect(ffi).toContain("shim_snapshot_take: { args: [P], returns: I32 }");
-		expect(ffi).toContain("shim_snapshot_read: { args: [P, I64], returns: I64 }");
+		expect(ffi).toContain("shim_snapshot_read: { args: [I64, P, I64], returns: I64 }");
 	});
 });

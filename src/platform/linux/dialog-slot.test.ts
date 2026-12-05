@@ -80,6 +80,15 @@ describe("native refusals on Linux", () => {
 		await expect(pick).rejects.toThrow(/1023-byte shim buffer/);
 		expect(fake.calls).toContain("release");
 	});
+
+	test("C14: a panel that never answers is released and named, not hung on", async () => {
+		const fake = fakeDialogShim();
+		const native = linuxDialogAdapter(undefined, fake.symbols, 20);
+		const pick = native.pickOpen({});
+		// The status stays pending: exactly the state a stopped pump leaves behind.
+		await expect(pick).rejects.toThrow(/openPanel did not answer within 20 ms/);
+		expect(fake.calls).toContain("release");
+	});
 });
 
 describe("the bound on the wait", () => {

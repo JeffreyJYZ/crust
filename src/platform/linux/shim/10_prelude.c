@@ -91,6 +91,10 @@ void *shim_webkit_handle(void) { return shim_webkit; }
 int shim_webkit_resolve(void);
 int shim_gtk_resolve(void);
 int shim_pump_resolve(void);
+void shim_webkit_reset(void);
+void shim_gtk_reset(void);
+void shim_pump_reset(void);
+void shim_container_reset(void);
 // The positioned container's entry points, resolved with the rest of GTK: a
 // window whose box cannot exist has nowhere to put its own webview.
 int shim_container_resolve(void);
@@ -99,7 +103,18 @@ int shim_container_resolve(void);
 // package named in `shim_error`, and keeping the old references would leak one
 // dlopen per attempt. Every resolve is re-run on the next attempt, so no cached
 // pointer from a closed library can be called before `shim_ready` is set.
+//
+// **The pointers are cleared too.** Handles alone were not enough: a retry that
+// opened only one library re-ran some resolvers and not others, so a pointer
+// written by the failed attempt still named the unloaded image (S1/S21). Each
+// part exposes a `*_reset` that zeroes its own function pointers; the prelude
+// calls them all, and `shim_ready` stays the gate that keeps a command from
+// running against a half-bound table.
 static void shim_close_libraries(void) {
+	shim_container_reset();
+	shim_webkit_reset();
+	shim_gtk_reset();
+	shim_pump_reset();
 	if (shim_webkit) {
 		dlclose(shim_webkit);
 		shim_webkit = 0;

@@ -87,6 +87,31 @@ static void shim_container_resolve_reads(void) {
 		shim_get_margin_start = (int (*)(void *))shim_sym_or_null(h, "gtk_widget_get_margin_start");
 }
 
+// Zero every pointer this part resolved, including the lazily-bound reads; `shim_close_libraries`
+// calls it so a retry cannot leave a pointer naming an unloaded image (S1/S21).
+void shim_container_reset(void) {
+	shim_overlay_new = 0;
+	shim_fixed_new = 0;
+	shim_overlay_add = 0;
+	shim_widget_show = 0;
+	shim_set_halign = 0;
+	shim_set_valign = 0;
+	shim_set_hexpand = 0;
+	shim_set_vexpand = 0;
+	shim_set_margin_start = 0;
+	shim_set_margin_top = 0;
+	shim_widget_parent = 0;
+	shim_widget_allocated_width = 0;
+	shim_widget_allocated_height = 0;
+	shim_queue_resize = 0;
+	shim_get_size_request = 0;
+	shim_get_hexpand = 0;
+	shim_get_vexpand = 0;
+	shim_get_halign = 0;
+	shim_get_valign = 0;
+	shim_get_margin_start = 0;
+}
+
 /** What GTK actually holds for a placed view: 0 hexpand, 1 vexpand, 2 halign, 3 valign, 4 margin. */
 int shim_webview_layout(void *web, int which) {
 	shim_container_resolve_reads();

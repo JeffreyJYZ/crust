@@ -22,6 +22,15 @@ const REASONS: Record<number, string> = {
 	[SNAPSHOT_STATUS.notRealised]: "the WebKitGTK view is not realised",
 };
 
+/**
+ * `shim_snapshot_read`'s answers beyond a length: `-2` is the generation mismatch, the render that
+ * published the current result is not the one the caller asked for. Its own code, so a superseded
+ * take is never reported as a short copy of the caller's own bytes.
+ */
+export const SNAPSHOT_READ = {
+	stale: -2,
+} as const;
+
 /** Why a capture refused to start, including a status this build does not know. */
 export function snapshotStartReason(status: number): string {
 	return REASONS[status] ?? `unknown status ${status} while starting the GTK snapshot`;
@@ -47,7 +56,8 @@ export interface LinuxSnapshotShim {
 	resultGeneration(): number;
 	state(): number;
 	failure(): string;
-	read(): SnapshotBytes;
+	/** One capture's bytes, named by its generation. */
+	read(generation: number): SnapshotBytes;
 }
 
 /** The real shim, over the same symbol table the rest of the Linux adapter uses. */
@@ -59,7 +69,7 @@ export function linuxSnapshotShim(native: LinuxShim = shim().symbols): LinuxSnap
 		resultGeneration: () => Number(native.shim_snapshot_result_generation?.() ?? 0),
 		state: () => Number(native.shim_snapshot_state?.() ?? 0),
 		failure: () => String(native.shim_snapshot_failure?.() ?? ""),
-		read: () => {
+		read: (generation: number) => {
 			const length = Number(native.shim_snapshot_length?.() ?? -1);
 			if (!Number.isFinite(length) || length <= 0)
 				throw new WindowAdapterError(
@@ -67,7 +77,16 @@ export function linuxSnapshotShim(native: LinuxShim = shim().symbols): LinuxSnap
 					"crust: window.capture produced no PNG bytes",
 				);
 			const png = new Uint8Array(length);
-			const copied = Number(native.shim_snapshot_read?.(png, length) ?? -1);
+			const copied = Number(native.shim_snapshot_read?.(generation, png, length) ?? -1);
+			// -2 is the shim's own "that result belongs to another capture": the render landed
+			// between the length read and this copy, so this is a superseded take and not a short
+			// read of the caller's own bytes.
+			if (copied === SNAPSHOT_READ.stale)
+				throw new WindowAdapterError(
+					"handler-error",
+					`crust: window.capture for generation ${generation} was superseded by a later ` +
+						`render before its bytes could be read`,
+				);
 			if (copied !== length)
 				throw new WindowAdapterError(
 					"handler-error",
@@ -141,7 +160,7 @@ export async function takeLinuxSnapshot(
 					"handler-error",
 					"crust: window.capture was answered by a snapshot from an earlier capture",
 				);
-			if (state === 1) return snapshotFrom(native.read());
+			if (state === 1) return snapshotFrom(native.read(generation));
 			if (state === 2)
 				throw new WindowAdapterError(
 					"handler-error",
