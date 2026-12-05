@@ -17,7 +17,7 @@ crust builds desktop apps from Bun and the WebView already on the machine. No Ru
 - 🦀 **A page calls native directly.** Windows, dialogs, tray, files and SQLite through `window.crust.invoke`. No IPC schema to design and no native module to write.
 - 🪟 **The OS WebView.** WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows.
 - ⚡ **One language.** TypeScript on both sides of a loopback bridge backed by a bearer token.
-- 🔧 **Nothing to build before `run`.** A small C shim compiles at launch with the TinyCC inside Bun.
+- 🔧 **Nothing to build before `run`.** A prebuilt C shim ships beside the binary; only when none is present does the TinyCC inside Bun compile it at launch.
 
 ## 🚀 Quickstart
 
@@ -25,6 +25,13 @@ crust builds desktop apps from Bun and the WebView already on the machine. No Ru
 brew install JeffreyJYZ/tap/crust            # macOS; the formula tracks the newest tag
 crust init my-app --react                   # also --next, --svelte, --vue, --solid
 cd my-app && bun install && bun run dev
+```
+
+A tab strip over any site, in one window:
+
+```sh
+crust wrap https://news.ycombinator.com --offline   # or drop --offline to load pages live
+cd hn && bun install && bun run build
 ```
 Not on macOS? Use a [release binary](https://github.com/JeffreyJYZ/crust/releases/latest): Linux `crust-<version>-linux-x64`, Windows `crust-<version>-windows-x64.exe`.
 
@@ -81,7 +88,7 @@ const greeting = await window.crust.invoke("greet", { name: "Ada" });
 | Platform | WebView | Build output | Honest gaps |
 | --- | --- | --- | --- |
 | macOS 13+ | AppKit + WKWebView | `.app`, ad-hoc signed | An ad-hoc build is refused by Gatekeeper on other machines; `--sign` needs a Developer ID |
-| Linux | GTK3 + WebKitGTK 4.1 | flat binary | Needs GTK3, WebKitGTK 4.1 and `libc6-dev` to build the shim |
+| Linux | GTK3 + WebKitGTK 4.1 | flat binary | Needs GTK3 and WebKitGTK 4.1; `libc6-dev` only when the prebuilt shim is missing and TinyCC has to compile it |
 | Windows | Win32 + WebView2 | flat `.exe` | Needs the WebView2 runtime; no DPI-awareness declaration |
 
 All three ship x64 and arm64 release binaries. `browser.capture` is macOS only, WebView2 and WebKitGTK answer `not-implemented`. See [platforms](https://crust.jyz.land/docs/reference/platforms) and [limits](https://crust.jyz.land/docs/limits).
