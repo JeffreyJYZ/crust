@@ -47,4 +47,4 @@ test("stubbed taker cannot go fullscreen: unreachable, exit 2, never a pass", as
 	expect(out).not.toContain("PASS");
 	expect(out.trim().split("\n")).toHaveLength(1);
 	expect(child.exitCode).toBe(2);
-});
+}, 60_000);

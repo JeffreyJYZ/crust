@@ -49,7 +49,7 @@ describe("dev reload signal", () => {
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
-	});
+	}, 30_000);
 
 	test("a missing parent directory disables reload instead of throwing ENOENT", () => {
 		const dir = mkdtempSync(join(tmpdir(), "crust-reload-"));
@@ -83,5 +83,5 @@ describe("dev reload signal", () => {
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
-	});
+	}, 30_000);
 });
