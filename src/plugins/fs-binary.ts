@@ -10,7 +10,8 @@
  * Both commands reuse the plugin's `scoped` helper, so containment is one rule, never two.
  */
 
-import { mkdir as mkdirPath } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { mkdir as mkdirPath, open } from "node:fs/promises";
 
 import { CrustError } from "../bridge/errors";
 
@@ -108,25 +109,65 @@ function toBytes(value: unknown, command: string): Uint8Array {
 export interface ScopedPath {
 	path: string;
 	approved: string;
+	/** Re-verify the parent and identity immediately before the open. */
+	guard: () => Promise<void>;
+	/** Identity of the approved file when it existed at approval time. */
+	fileIdentity?: { dev: number; ino: number };
 }
 
 /** The three commands, addressed by the plugin that spreads them into its own table. */
 export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>) {
 	return {
 		readBinary: async ({ path }: ReadBinaryArgs): Promise<Uint8Array> => {
-			const { approved: file } = await scoped(path);
-			const handle = Bun.file(file);
-			if (!(await handle.exists())) {
-				throw new CrustError("not-found", `fs.readBinary: no file at ${file}`);
+			const { approved: file, guard, fileIdentity } = await scoped(path);
+			await guard();
+			let handle: Awaited<ReturnType<typeof open>>;
+			try {
+				handle = await open(file, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
+			} catch (error) {
+				const code = (error as { code?: string } | undefined)?.code;
+				if (code === "ENOENT")
+					throw new CrustError("not-found", `fs.readBinary: no file at ${file}`);
+				throw error;
 			}
-			return new Uint8Array(await handle.arrayBuffer());
+			try {
+				const info = await handle.stat();
+				if (
+					fileIdentity !== undefined &&
+					(info.dev !== fileIdentity.dev || info.ino !== fileIdentity.ino)
+				) {
+					throw new CrustError("outside-scope", `fs: ${file} is outside the app's scope`);
+				}
+				const buffer = await handle.readFile();
+				return new Uint8Array(buffer);
+			} finally {
+				await handle.close();
+			}
 		},
 
 		writeBinary: async ({ path, bytes }: WriteBinaryArgs): Promise<WriteBinaryResult> => {
-			const { approved: file } = await scoped(path);
+			const { approved: file, guard, fileIdentity } = await scoped(path);
 			const data = toBytes(bytes, "writeBinary");
-			const written = await Bun.write(file, data);
-			return { bytes: written };
+			await guard();
+			const fd = await open(
+				file,
+				fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_NOFOLLOW,
+				0o666,
+			);
+			try {
+				const info = await fd.stat();
+				if (
+					fileIdentity !== undefined &&
+					(info.dev !== fileIdentity.dev || info.ino !== fileIdentity.ino)
+				) {
+					throw new CrustError("outside-scope", `fs: ${file} is outside the app's scope`);
+				}
+				const result = await fd.write(data);
+				const written = result.bytesWritten;
+				return { bytes: written };
+			} finally {
+				await fd.close();
+			}
 		},
 
 		mkdir: async ({ path }: MkdirArgs): Promise<MkdirResult> => {
