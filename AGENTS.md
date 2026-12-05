@@ -148,6 +148,8 @@ A green gate is the only proof a landing is safe.
   harness independent of who is frontmost rather than tolerating a flaky local gate.
 
 - **`requestAnimationFrame` never fires on an occluded `WKWebView`, so a ready signal built on it never arrives and a capture taken on its cap can be a pre-paint white bitmap**, two `setTimeout` hops do fire and every window state then photographs in 148 to 186 ms (measured 2026-12-05); the rAF chain had hidden this behind a 1000 ms cap and three wrong theories.
+- **A `WKWebView` on a Space that is not current still paints and still captures, so an off-Space probe needs no occlusion hold and no `prime`**, `SLSMoveWindowsToManagedSpace` moves its window while the active Space stays put, and a page loaded after the move photographed 8 colours in 44 ms; `occlusionState` read 8192 in every row, so the app never activates and the human never sees it (measured 2026-12-05, `scripts/probe-space-render.ts`).
+- **The Space scaffold is `src/cli/perf/sls-native.{c,ts}` plus `sls-window.c`**, dlopened SkyLight with no SDK header, and `SLSManagedDisplaySetCurrentSpace` is named in neither part on purpose so no probe built on it can take the screen; take ids from `SLSCopyManagedDisplaySpaces`, never a guessed number.
 
 ## Demo apps
 
