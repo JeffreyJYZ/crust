@@ -14,7 +14,11 @@ import { guardFocus, restoreFocus } from "./e2e-harness.ts";
 const PAGE = `<!doctype html><meta charset="utf-8"><title>occlusion opt-in</title>
 <style>html,body{margin:0;height:100%;overflow:hidden}i{display:block;height:25%}</style>
 <i style="background:#e11d48"></i><i style="background:#2563eb"></i>
-<i style="background:#16a34a"></i><i style="background:#f59e0b"></i>`;
+<i style="background:#16a34a"></i><i style="background:#f59e0b"></i>
+<script>setTimeout(() => setTimeout(() => fetch("/ready"), 0), 0)</script>`;
+
+/** How long the page may take to report paint before the probe names that instead of guessing. */
+const PAINT_MS = 3000;
 
 /** Enough of PNG to prove a picture: IHDR size plus distinct inflated byte values. */
 function decode(png: Uint8Array): { width: number; height: number; colours: number } {
@@ -51,11 +55,17 @@ async function main(): Promise<void> {
 	await platform.start();
 	const app = S.p0(cls("NSApplication"), "sharedApplication", true);
 	S.vq1(app, "setActivationPolicy:", 1);
+	let ready = false;
 	const server = Bun.serve({
 		hostname: "127.0.0.1",
 		port: 0,
-		fetch: () =>
-			new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }),
+		fetch: (request) => {
+			if (new URL(request.url).pathname === "/ready") {
+				ready = true;
+				return new Response("ok");
+			}
+			return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
+		},
 	});
 	let win = 0;
 	try {
@@ -66,8 +76,9 @@ async function main(): Promise<void> {
 		S.v1(win, "setContentView:", web);
 		S.v0(win, "orderFrontRegardless");
 		shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`));
-		for (let i = 0; i < 30; i++) platform.pump(16);
-		await Bun.sleep(150);
+		const paintDeadline = Date.now() + PAINT_MS;
+		while (!ready && Date.now() < paintDeadline) await Bun.sleep(10);
+		if (!ready) throw new Error(`crust: the page never reported paint within ${PAINT_MS} ms`);
 		const calls: string[] = [];
 		const real = darwinSnapshotShim();
 		const recording: SnapshotShim = {

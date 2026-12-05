@@ -22,11 +22,16 @@ import { decodePng } from "./probe-capture-png.ts";
 
 const MODES = ["capture", "eval", "eval-control"];
 const CAP_MS = 2500;
+/** How long the page may take to report paint before the probe names that instead of guessing. */
+const PAINT_MS = 3000;
+// Two timer hops, not requestAnimationFrame: WebKit suspends the frame clock for a view it
+// considers occluded, so rAF never fires on a never-composited window and a capture taken on
+// that wait's cap photographed a white page (measured 2026-12-05).
 const PAGE = `<!doctype html><meta charset="utf-8"><title>prime probe</title>
 <style>html,body{margin:0;height:100%;overflow:hidden}i{display:block;height:25%}</style>
 <i style="background:#e11d48"></i><i style="background:#2563eb"></i>
 <i style="background:#16a34a"></i><i style="background:#f59e0b"></i>
-<script>fetch("/ready")</script>`;
+<script>setTimeout(() => setTimeout(() => fetch("/ready"), 0), 0)</script>`;
 
 const deadline = (ms: number): Promise<"timeout"> =>
 	new Promise((done) => setTimeout(() => done("timeout"), ms));
@@ -80,9 +85,9 @@ async function main(): Promise<void> {
 		S.v0(win, "orderFrontRegardless");
 		sh.symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`));
 		platform.pump(16);
-		const up = Date.now() + 1000;
-		while (!ready && Date.now() < up) await Bun.sleep(20);
-		await Bun.sleep(100);
+		const paintDeadline = Date.now() + PAINT_MS;
+		while (!ready && Date.now() < paintDeadline) await Bun.sleep(10);
+		const paintError = ready ? "" : `crust: the page never reported paint within ${PAINT_MS} ms`;
 		const before = facts();
 		if (mode === "capture") {
 			const started = Date.now();
@@ -91,17 +96,19 @@ async function main(): Promise<void> {
 			let opaque = 0;
 			let colours = 0;
 			let scale = 0;
-			let error = "";
-			try {
-				const shot = await takeSnapshot(web, darwinSnapshotShim(), CAP_MS, { prime: true });
-				scale = shot.scale;
-				const measured = decodePng(Buffer.from(shot.png, "base64"));
-				width = measured.width;
-				height = measured.height;
-				opaque = measured.opaque;
-				colours = measured.colours;
-			} catch (thrown) {
-				error = thrown instanceof Error ? thrown.message : String(thrown);
+			let error = paintError;
+			if (error === "") {
+				try {
+					const shot = await takeSnapshot(web, darwinSnapshotShim(), CAP_MS, { prime: true });
+					scale = shot.scale;
+					const measured = decodePng(Buffer.from(shot.png, "base64"));
+					width = measured.width;
+					height = measured.height;
+					opaque = measured.opaque;
+					colours = measured.colours;
+				} catch (thrown) {
+					error = thrown instanceof Error ? thrown.message : String(thrown);
+				}
 			}
 			const after = facts();
 			// A second capture that did not ask for prime must see the bit cleared. Whether it
