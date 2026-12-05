@@ -46,7 +46,7 @@ export const STUB = `<script>(function () {
 			if (origin !== ORIGIN) {
 				return {
 					ok: false, code: "bad-request",
-					message: "crust: origin not in browser.origins — " + (origin || args.url)
+					message: "crust: origin not in browser.origins, " + (origin || args.url)
 				};
 			}
 			var tab = states.get(label);

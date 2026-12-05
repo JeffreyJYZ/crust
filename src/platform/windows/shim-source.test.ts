@@ -1,7 +1,7 @@
 /**
  * The shim source is compiled from files on disk, so its line endings are whatever the checkout
  * produced. Every source-scanning assertion in this layer matches `\n\t` inside a multi-line
- * expectation, which is invisible until a Windows checkout hands back CRLF — and then the same
+ * expectation, which is invisible until a Windows checkout hands back CRLF, and then the same
  * assertion passes on macOS and Linux and fails only on the runner (measured 2026-11-16).
  */
 import { describe, expect, test } from "bun:test";

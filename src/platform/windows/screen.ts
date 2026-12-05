@@ -1,10 +1,10 @@
 /**
  * The Windows half of `crust:screen`: `EnumDisplayMonitors` through the shim, which already reports
- * top-left pixels with y down, so nothing is flipped here — the flip lives in the darwin half where
+ * top-left pixels with y down, so nothing is flipped here, the flip lives in the darwin half where
  * AppKit's origin is bottom-left.
  *
  * UNPROVEN ON WINDOWS, like the rest of this layer: the C unit has never been called against a real
- * monitor. What is proven is the shape — ten doubles per display, and a scale of 1 because per-monitor
+ * monitor. What is proven is the shape, ten doubles per display, and a scale of 1 because per-monitor
  * DPI needs `GetDpiForMonitor` from shcore.dll, which the shim does not load.
  */
 

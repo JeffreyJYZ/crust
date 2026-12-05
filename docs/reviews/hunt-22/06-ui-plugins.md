@@ -1,4 +1,4 @@
-# Hunt 22 — window, tray and menu plugins
+# Hunt 22, window, tray and menu plugins
 
 Read-only hunt. No `src/**`, `site/**` or test file was changed. Searches used `rg`, never `grep`.
 No GUI app was launched, no window was opened, no cursor or physical input was touched, no real
@@ -7,13 +7,13 @@ functions and the Windows adapter's fake shim; neither touched a real tray, toke
 finding below is from source and the existing test files; where a runtime proof would need the
 human's screen, the finding says so instead of claiming one.
 
-**Verdict: six findings. Two are medium — a Windows tray delimiter mismatch that routes clicks to
+**Verdict: six findings. Two are medium, a Windows tray delimiter mismatch that routes clicks to
 the wrong row, and a macOS cursor-visibility setter that is a counter dressed as a flag. Two are
 low-medium, two are low. The existing suites would not catch any of them.**
 
 ## Findings, worst first
 
-### F1 — Medium — Windows `tray.setMenu` accepts `\n` inside a label; C splits it into extra rows, so clicks shift onto the wrong handler
+### F1, Medium, Windows `tray.setMenu` accepts `\n` inside a label; C splits it into extra rows, so clicks shift onto the wrong handler
 
 `src/platform/windows/tray-adapter.ts:87-101` checks only `next.length > TRAY_MAX_ITEMS`, then joins
 labels with `"\n"`. There is no check for a newline inside a label. The Windows C unit splits on that
@@ -27,7 +27,7 @@ byte and ignores the `count` argument for parsing:
   still has one row.
 
 So a click on the phantom row is dropped, and every real row after the newline answers an index one
-too high — firing the next row's `onClick` and pushing `tray:click` with the next row's label. A
+too high, firing the next row's `onClick` and pushing `tray:click` with the next row's label. A
 page that puts a newline in a tray label (a two-line title is a natural thing to try) gets a menu
 whose items do not do what they say.
 
@@ -40,33 +40,32 @@ delimiter, so the suite is green.
 
 Proof status: a throwaway probe drove `windowsTrayAdapter` with a fake shim and two rows,
 `{ label: "a\nb" }, { label: "c" }`. The adapter accepted them and sent
-`menu:2:a\nb\nc` — `count: 2` but three `\n`-separated segments, which `62_tray.c:80-90` parses into
-three native rows. Not driven through real Win32 — there is no Windows tray on this macOS host.
+`menu:2:a\nb\nc`, `count: 2` but three `\n`-separated segments, which `62_tray.c:80-90` parses into
+three native rows. Not driven through real Win32, there is no Windows tray on this macOS host.
 Reachability: every `invoke("tray", "setMenu", …)` whose `items` contain a newline in a label, on a
 Windows build.
 
 Smallest fix: copy the Linux `findIndex((item) => item.label.includes("\n"))` guard into
 `windowsTrayAdapter.setMenu` and add the matching test beside the row-count test.
 
-### F2 — Medium — macOS `setCursorVisible` is a hide/unhide counter exposed as a boolean setter, so a repeated value desynchronises the pointer
+### F2, Medium, macOS `setCursorVisible` is a hide/unhide counter exposed as a boolean setter, so a repeated value desynchronises the pointer
 
 `src/plugins/window-chrome.ts:127-135` answers `{ ok: true, visible: flag.value }` after one adapter
 call, and `src/platform/darwin/window-chrome-adapter.ts:66-67` sends `cursorVisible(visible)` once per
 request. The real send is a single C call (`src/platform/darwin/window-chrome.ts:55-57`) to
 `shim_cursor_visible`, and its own comment states the rule it violates:
-`src/platform/darwin/shim/window_chrome.c:23-31` — "`+hide` is a counter, not a flag: two hides
+`src/platform/darwin/shim/window_chrome.c:23-31`, "`+hide` is a counter, not a flag: two hides
 need two unhides before the pointer is back, so the caller sends exactly one of the pair per
 request". The caller keeps no count.
 
 Consequence: `setCursorVisible(false)` twice increments AppKit's hide count to 2; one
 `setCursorVisible(true)` decrements it to 1 and the pointer stays hidden. `setCursorVisible(true)`
-on an already-visible pointer calls `unhide` needlessly. The documented verb is a setter —
-`site/app/docs/reference/api-window/page.mdx:35-36` lists `{ value }` → `{ ok: true, visible }` — so
+on an already-visible pointer calls `unhide` needlessly. The documented verb is a setter, `site/app/docs/reference/api-window/page.mdx:35-36` lists `{ value }` → `{ ok: true, visible }`, so
 a page is entitled to call it twice with the same value and expect the second to be a no-op.
 
 Both test layers hide the bug: `src/plugins/window-chrome.test.ts:86-101` uses a fake that stores a
 flag, and `src/platform/darwin/window-chrome.test.ts:152-159` uses a send double that only records
-calls. Windows does it correctly — `src/platform/windows/window-cursor-adapter.ts:54-64` drives
+calls. Windows does it correctly, `src/platform/windows/window-cursor-adapter.ts:54-64` drives
 `ShowCursor`'s count to the requested side and verifies the sign, so a repeat is idempotent.
 
 Proof status: static from C, adapter and plugin; a live proof would hide the human's cursor, which
@@ -78,12 +77,12 @@ Smallest fix: track the requested visibility in the darwin adapter and only send
 `src/platform/darwin/window-state-adapter.ts:36-39`), or drive the counter to a known side the way
 the Windows shim does.
 
-### F3 — Medium-low — `window.create` strips a page-supplied `token=` only literally; an encoded key shadows the live token and the new window loads a 401 page
+### F3, Medium-low, `window.create` strips a page-supplied `token=` only literally; an encoded key shadows the live token and the new window loads a 401 page
 
 `src/plugins/window-create.ts:59-75` treats an absolute URL at the bridge origin as app-owned,
 strips `window=` pairs with `withoutWindowLabel`, and appends the bridge seed token with `withToken`.
 `src/bridge/window-identity.ts:154-158` removes an existing token by testing
-`pair.startsWith(`${TOKEN_PARAM}=`)` — a literal byte comparison. But the reader is
+`pair.startsWith(`${TOKEN_PARAM}=`)`, a literal byte comparison. But the reader is
 `tokenFromSearch` (`window-identity.ts:131-137`), which uses `URLSearchParams.get("token")`: keys are
 decoded and the **first** value wins. The document route gates on that first value at
 `src/bridge/server/handler.ts:76-82`.
@@ -101,7 +100,7 @@ from a page holding `window:create`; also any app-configured absolute URL with a
 Smallest fix: make the token filter decode each key exactly as `withoutWindowPairs` does in
 `src/bridge/window-query.ts:29-42`, and add the encoded-key case to `window-create-token.test.ts`.
 
-### F4 — Low-medium — explicit `window-state.restore` skips the gone-monitor check the automatic path applies, so it can reopen a window nobody can see
+### F4, Low-medium, explicit `window-state.restore` skips the gone-monitor check the automatic path applies, so it can reopen a window nobody can see
 
 The automatic dev path validates a saved frame against the live work areas before applying it:
 `src/plugins/window-frame-memory.ts:137-147` calls `restorableFrame`, whose rule is at
@@ -111,7 +110,7 @@ runtime (`src/runtime-plugins.ts:169-174`), but the automatic half is armed only
 lent a directory (`window-persist.ts:125-131`), so a built app has only the unchecked explicit path.
 
 A frame saved while an external monitor was attached, then restored after that monitor is unplugged,
-places the window entirely off every current work area — the exact case the visibility rule exists
+places the window entirely off every current work area, the exact case the visibility rule exists
 to prevent. The guide's own framing of `window-state` is that it keeps a window findable.
 
 Proof status: static. Not executed because restoring a frame moves a real window.
@@ -121,7 +120,7 @@ from a display that is no longer present.
 Smallest fix: run `restorableFrame(frame, options.workAreas?.() ?? [])` in the `restore` command and
 answer `{ restored: false }` when it fails, matching `restorable()`.
 
-### F5 — Low — `cbuf` caches every distinct string for the process lifetime, so repeated window/tray/menu calls grow memory without bound
+### F5, Low, `cbuf` caches every distinct string for the process lifetime, so repeated window/tray/menu calls grow memory without bound
 
 `src/platform/darwin/status-bar-args.ts:9-21` keeps both a `Set<Uint8Array>` of every encoded buffer
 and a `Map<string, …>` keyed by the exact string, and neither is ever pruned. Every page-supplied
@@ -141,14 +140,13 @@ not quantified. Reachability: repeated `tray.*` or `menu.*` calls with distinct 
 Smallest fix: keep the buffer alive only across the FFI call (allocate per call, or an LRU with a
 small bound) rather than in two process-lifetime collections.
 
-### F6 — Low — `window.setTitle` reports a bad title with the `invalid-label` code, so a page cannot distinguish "no label" from "bad title"
+### F6, Low, `window.setTitle` reports a bad title with the `invalid-label` code, so a page cannot distinguish "no label" from "bad title"
 
 `src/plugins/window.ts:103-111` validates the `title` string and returns
 `code: "invalid-label"` with a message about needing `{ label, title }`. `WindowErrorCode`
 (`src/plugins/window-types.ts:63-72`) has `invalid-url`, `invalid-size` and `invalid-value` but no
 title-specific code, and the API reference documents `invalid-label` as "a missing or empty
-`label`, or a `create` title that is not a string" (`site/app/docs/reference/api-window/page.mdx:43`)
-— not a bad `setTitle` title. A page that branches on `invalid-label` to fix its label will loop on a
+`label`, or a `create` title that is not a string" (`site/app/docs/reference/api-window/page.mdx:43`), not a bad `setTitle` title. A page that branches on `invalid-label` to fix its label will loop on a
 title bug it cannot name. The sibling validation in `parseCreate` uses the same code only for the
 `create` title, so the collision is documented there but not here.
 

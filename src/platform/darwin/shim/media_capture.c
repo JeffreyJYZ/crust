@@ -3,14 +3,14 @@
 // configuration switch, and `WKUIDelegate.h` says an unimplemented
 // -webView:requestMediaCapturePermissionForOrigin:initiatedByFrame:type:decisionHandler: is the
 // same as answering WKPermissionDecisionPrompt. What the delegate decides is whether the request
-// becomes a system TCC prompt at all — so crust installs one on every webview and answers itself:
+// becomes a system TCC prompt at all, so crust installs one on every webview and answers itself:
 // grant only when the app opted in with `security.microphone`, deny otherwise. A TCC request from
 // a bundle with no NSMicrophoneUsageDescription terminates the process instead of prompting, and
 // that is the state every app which never asked for a microphone is in.
 // Camera is not a crust capability yet, so a camera or camera+microphone request is denied rather
 // than granted into a camera TCC prompt this bundle declared no purpose for.
 // The decision handler is a block, and TinyCC has no -fblocks, so it is called through its own
-// invoke pointer — the block ABI `108_find.c` also relies on (isa, flags, reserved, invoke).
+// invoke pointer, the block ABI `108_find.c` also relies on (isa, flags, reserved, invoke).
 // macOS 12+ only, which is below crust's 13.0 floor; before 12 the selector did not exist and
 // WebKit refused capture outright, so no older path is needed.
 
@@ -109,7 +109,7 @@ static void *media_class(void) {
 
 // 0 installed, 1 no webview or a missing selector, 3 the delegate class could not be built,
 // 4 already installed (the association answered), 5 this webview already has a UI delegate that
-// is not ours — refusing beats clobbering one.
+// is not ours, refusing beats clobbering one.
 int shim_media_capture_install(void *web, int grant) {
 	if (!web) return 1;
 	if (!media_has(web, "setUIDelegate:")) return 1;

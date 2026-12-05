@@ -1,7 +1,7 @@
 /**
  * The pre-per-app vault sat at one machine-wide path for every crust app. Its entries are keyed by
  * service and account with no app identity, so it cannot be attributed to one app without keeping
- * the cross-app leak. This module never reads or copies it — it only makes the empty new vault
+ * the cross-app leak. This module never reads or copies it, it only makes the empty new vault
  * diagnosable: a first launch that creates a per-app vault while the legacy file still exists writes
  * one `warn` line naming both paths.
  */

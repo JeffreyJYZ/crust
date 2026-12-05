@@ -4,7 +4,7 @@
  * the probe is already the longer half.
  *
  * Hand-rolled on purpose. Bun exposes no pixel readback (`Bun.Image` answers dimensions only), and
- * shelling out to `sips` would drop the alpha channel — and "fully transparent" is exactly the
+ * shelling out to `sips` would drop the alpha channel, and "fully transparent" is exactly the
  * distinction between a picture and a blank answer. WebKit writes 8-bit, non-interlaced RGB or RGBA
  * through `NSBitmapImageRep`, which is the whole surface handled here.
  */

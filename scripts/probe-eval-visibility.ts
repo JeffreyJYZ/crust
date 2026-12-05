@@ -20,8 +20,8 @@
  *   what WebKit uses to schedule the reply. That selector is private: harness only, never product.
  *
  * This probe says nothing about a fullscreen app owning the active Space. CanJoinAllSpaces does not
- * put a normal window into a fullscreen Space — the runtime has separate private
- * `_canJoinActiveFullScreenSpace` and `_joinActiveFullScreenSpaceUsingPosition:` — so reaching that
+ * put a normal window into a fullscreen Space, the runtime has separate private
+ * `_canJoinActiveFullScreenSpace` and `_joinActiveFullScreenSpaceUsingPosition:`, so reaching that
  * state needs a fullscreen app on a dedicated display or VM, under probe-run. Do not read these rows
  * as an answer to the capture defect.
  *

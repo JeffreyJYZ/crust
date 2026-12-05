@@ -54,7 +54,7 @@ int shim_window_is_fullscreen(obj_t win) {
 
 // -toggleFullScreen:, -zoom:, -miniaturize: and -deminiaturize: all take one
 // `id sender`. The IMP reads x2 as that argument, so the msgSend prototype must
-// carry three parameters and pass an explicit nil sender — a two-parameter cast
+// carry three parameters and pass an explicit nil sender, a two-parameter cast
 // leaves x2 undefined (undefined behaviour, currently masked because AppKit
 // ignores sender). Preflight verifies the colon form of all four selectors.
 void shim_window_toggle_fullscreen(obj_t win) {

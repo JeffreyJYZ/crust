@@ -1,5 +1,5 @@
 /**
- * The crust config shape and its validator: a bad config is a startup failure naming the offending key and the shape it expects, never a silent default. Shapes in `types.ts`, issues in `issues.ts`, checks in `validator.ts` and one `validate-*.ts` per area — all re-exported here so `./schema` stays the import path.
+ * The crust config shape and its validator: a bad config is a startup failure naming the offending key and the shape it expects, never a silent default. Shapes in `types.ts`, issues in `issues.ts`, checks in `validator.ts` and one `validate-*.ts` per area, all re-exported here so `./schema` stays the import path.
  */
 
 import { ConfigError } from "./issues.ts";

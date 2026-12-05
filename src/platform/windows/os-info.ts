@@ -1,6 +1,6 @@
 /**
  * `crust:os.info` on Windows: `RtlGetVersion` for the product version, `GetUserDefaultLocaleName`
- * for the locale, `GetTickCount64` for the time since boot. Nothing is invented — the three values
+ * for the locale, `GetTickCount64` for the time since boot. Nothing is invented, the three values
  * the TypeScript half cannot read are exactly the three the shim asks Windows for, and a refusal
  * throws with the call that failed so the plugin answers `handler-error` rather than `"-1.-1.-1"`.
  *

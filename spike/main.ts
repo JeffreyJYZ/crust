@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * crust M0 spike — the first real window.
+ * crust M0 spike, the first real window.
  *
  * Run:  bun spike/main.ts
  *
@@ -130,7 +130,7 @@ function cbuf(s: string): CBuf {
 const cstr = (s: string) => cbuf(s).p;
 
 // A pointer arrives from bun:ffi as an exact number. Anything that comes back
-// as a BigInt is a 64-bit integer return, never a pointer — refuse it rather
+// as a BigInt is a 64-bit integer return, never a pointer, refuse it rather
 // than coerce it, because a mangled pointer faults at 0x10 later on.
 function ptrValue(v: unknown, what: string): number {
 	if (typeof v === "number") return v;
@@ -161,8 +161,7 @@ function cls(name: string): number {
 }
 
 // A string for AppKit, in two measured steps: +[NSData dataWithBytes:length:]
-// then -[NSString initWithData:encoding:]. Every C-side alternative failed —
-// a C function doing both returned garbage, and so did a CFString built in C
+// then -[NSString initWithData:encoding:]. Every C-side alternative failed, // a C function doing both returned garbage, and so did a CFString built in C
 // even with CoreFoundation linked (SIGSEGV at 0x10 on the next use). The length
 // argument is a plain number, not a BigInt: that is the shape the probe verified.
 const strCache = new Map<string, number>();
@@ -304,7 +303,7 @@ S.v0(NSApp, "finishLaunching");
 say("finishLaunching sent (documented idempotent; not a precondition for the pump)");
 
 // ---------------------------------------------------------------------------
-// 5. window — bare init, no initWithContentRect:, no setFrame:
+// 5. window, bare init, no initWithContentRect:, no setFrame:
 // ---------------------------------------------------------------------------
 
 stage("NSWindow alloc + init");
@@ -317,7 +316,7 @@ if (!win) throw new Error("[[NSWindow alloc] init] returned null");
 S.vb1(win, "setReleasedWhenClosed:", 0);
 // titled(1) | closable(2) | miniaturizable(4) | resizable(8). A borderless
 // window (styleMask 0) has no titlebar, and setTitle: on it is not a fair test
-// of setTitle: — so the mask goes on before the title.
+// of setTitle:, so the mask goes on before the title.
 S.vq1(win, "setStyleMask:", 15n);
 say(`setStyleMask:15 -> styleMask reads back ${S.q0(win, "styleMask")} (want 15)`);
 
@@ -326,7 +325,7 @@ say(`setStyleMask:15 -> styleMask reads back ${S.q0(win, "styleMask")} (want 15)
 say(`title omitted; isVisible=${S.b0(win, "isVisible") ? 1 : 0} before ordering front`);
 
 // ---------------------------------------------------------------------------
-// 6. webview — bare init, geometry from constraints
+// 6. webview, bare init, geometry from constraints
 // ---------------------------------------------------------------------------
 
 stage("WKWebView alloc + init");
@@ -381,7 +380,7 @@ let pageFirstLineAt = 0;
 const PAGE = `<!doctype html>
 <html><head><meta charset="utf-8"><title>crust M0</title></head>
 <body style="margin:0;background:#0b0b0c;color:#e7e7ea;font:13px ui-monospace,SFMono-Regular,monospace">
-<pre id="out" style="padding:18px;white-space:pre-wrap">crust M0 — page script running…</pre>
+<pre id="out" style="padding:18px;white-space:pre-wrap">crust M0, page script running…</pre>
 <script>
 const facts = { pageNow: +performance.now().toFixed(1), timeOrigin: +performance.timeOrigin.toFixed(1),
                 vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio,
@@ -434,7 +433,7 @@ stage("pump");
 const mode = Number(shim.symbols.shim_mode() ?? 0);
 const modeOk = Number(shim.symbols.shim_mode_ok(mode) ?? 0) === 1;
 say(`CFString for kCFRunLoopDefaultMode = ${mode} (content-verified: ${modeOk ? "yes" : "NO"})`);
-if (!modeOk) throw new Error("run loop mode string did not verify — a wrong mode is a silent no-op");
+if (!modeOk) throw new Error("run loop mode string did not verify, a wrong mode is a silent no-op");
 
 const TICK_MS = 16; // 16 ms tick
 const SLICE = 0.00025; // 0.25 ms slice, inside shim_pump()

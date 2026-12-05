@@ -5,7 +5,7 @@
  * the read happens here: this process owns the `NSWindow` AppKit drew. The sends go through the
  * framework's own `S` helpers rather than a hand-declared `objc_msgSend`: bun:ffi has no variadic
  * type, and a hand-declared one was measured answering `NSIntegerMax` for `-[NSArray count]` and a
- * shifted `windowNumber` — the C shim's fixed prototypes are what crust itself sends through. That
+ * shifted `windowNumber`, the C shim's fixed prototypes are what crust itself sends through. That
  * module is imported from this checkout by absolute path, so moving it moves this line with it.
  */
 
@@ -14,8 +14,8 @@ export function nativeProbe(repoRoot: string): string {
 	const objc = JSON.stringify(`${repoRoot}/src/platform/darwin/objc.ts`);
 	return `import { cls, S } from ${objc};
 
-// The window this page is in. AppKit lists its own helpers in the same array — a launched crust app
-// answers NSStatusBarWindow first (measured), and a fullscreen transition adds its toolbar overlay —
+// The window this page is in. AppKit lists its own helpers in the same array, a launched crust app
+// answers NSStatusBarWindow first (measured), and a fullscreen transition adds its toolbar overlay  - 
 // so the window is picked by class pointer: the one plain NSWindow this app created. The comparison
 // is numeric on purpose: a class name is a short ASCII NSString, which is a tagged pointer and
 // cannot cross bun:ffi (measured: "refused to send UTF8String: guard failed").

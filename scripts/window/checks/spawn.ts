@@ -108,7 +108,7 @@ export function checkSpawns(verdict: Verdict, byTag: Map<string, PageAnswer>): v
 		"refused nothing",
 		refusedOk,
 		refusedOk
-			? `labels ${show(refusedList)} — no window was built for a refused argument`
+			? `labels ${show(refusedList)}, no window was built for a refused argument`
 			: `list answered ${show(byTag.get("reflist"))}`,
 	);
 

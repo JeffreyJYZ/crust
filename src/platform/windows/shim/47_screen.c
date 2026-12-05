@@ -2,7 +2,7 @@
 // EnumDisplayMonitors + GetMonitorInfoW, into the same ten doubles the darwin unit writes: frame
 // x/y/w/h, work area x/y/w/h, scale, then the primary flag.
 //
-// Win32 already reports a top-left origin with y down, so nothing is flipped here — the flip lives
+// Win32 already reports a top-left origin with y down, so nothing is flipped here, the flip lives
 // in the darwin half, where AppKit's origin is bottom-left. `scale` is 1.0: per-monitor DPI needs
 // `GetDpiForMonitor` from shcore.dll, which this unit does not load, and answering the real number
 // would mean a second module in the preflight table for a value one window cannot change.
@@ -11,7 +11,7 @@
 
 // MONITORINFOEXW: DWORD cbSize, RECT rcMonitor, RECT rcWork, DWORD dwFlags, WCHAR szDevice[32].
 // RECT is four 32-bit LONGs even on x64, so the struct is 104 bytes with 4-byte alignment.
-// `shim_rect` itself comes from `34_slots.c`, which defines it for the controller bounds — the shim
+// `shim_rect` itself comes from `34_slots.c`, which defines it for the controller bounds, the shim
 // is one translation unit, so redefining it here is a compile error, not a second independent type.
 
 typedef struct {
@@ -40,7 +40,7 @@ static int g_screen_count;
 /** The index the next callback writes: `lParam` is one fixed value, so the counter lives here. */
 static int g_screen_next;
 
-// The callback EnumDisplayMonitors calls once per display. BOOL CALLBACK is four arguments on x64 —
+// The callback EnumDisplayMonitors calls once per display. BOOL CALLBACK is four arguments on x64  - 
 // one calling convention, so no __stdcall. The primary is rcMonitor's origin at 0,0, which is what
 // Win32 makes the primary display's rectangle by definition.
 static int shim_screen_enum(shim_h monitor, shim_h dc, void *rect, shim_i64 data) {
@@ -81,7 +81,7 @@ int shim_screen_count(void) {
 
 // The monitor a window is on, one component of its full rect: 0 x, 1 y, 2 width, 3 height.
 // MONITOR_DEFAULTTONEAREST, so a window straddling two displays answers the nearer one rather than
-// nothing — which is what a fullscreen toggle needs, since "the monitor it is mostly on" is the one
+// nothing, which is what a fullscreen toggle needs, since "the monitor it is mostly on" is the one
 // it should cover.
 int shim_window_monitor_num(shim_h hwnd, int component) {
 	shim_monitor_info info;

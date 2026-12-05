@@ -156,7 +156,7 @@ void *crust_nav_webview(void *window) {
 	return 0;
 }
 
-// +[cls instancesRespondToSelector:] — whether the runtime class really carries a method, which
+// +[cls instancesRespondToSelector:], whether the runtime class really carries a method, which
 // is the half a `class_addMethod` failure would otherwise only show on a live navigation.
 static int nav_class_has(void *cls, const char *name) {
 	if (!nav_has(cls, "instancesRespondToSelector:")) return 0;

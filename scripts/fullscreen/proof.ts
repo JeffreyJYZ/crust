@@ -35,7 +35,7 @@ export async function proof(verdict: Verdict, scratch: string): Promise<string |
 		build.ended === "timeout"
 			? lastLine(build.stderr) ||
 				`crust build was killed at its ${BUILD_TIMEOUT_MS / 1000} s deadline`
-			: `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`;
+			: `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`;
 	const buildOk = verdict.check(
 		"build",
 		built && namedBundle,
@@ -46,7 +46,7 @@ export async function proof(verdict: Verdict, scratch: string): Promise<string |
 			: buildWhy,
 	);
 	if (!buildOk) {
-		const why = "not checked — crust build failed";
+		const why = "not checked, crust build failed";
 		for (const name of ["bundle", "binary", "codesign", "page lines", ...FULLSCREEN_CHECKS]) {
 			verdict.check(name, false, why);
 		}
@@ -117,14 +117,14 @@ export async function proof(verdict: Verdict, scratch: string): Promise<string |
 		complete,
 		complete
 			? `${answers.length} answers, one per step, from ${EXPECTED_TAGS.length} steps`
-			: `${answers.length} page answers — ` +
+			: `${answers.length} page answers, ` +
 					`${missing.length > 0 ? `missing ${missing.join(", ")}` : "none missing"}` +
 					`${extra.length > 0 ? `, unexpected ${extra.map((entry) => entry.tag).join(", ")}` : ""}` +
 					`${repeated > 0 ? `, ${repeated} reported twice` : ""}` +
-					` — ${exitLine}`,
+					`, ${exitLine}`,
 	);
 	if (!countOk) {
-		const why = `not checked — the page did not report every step (${exitLine})`;
+		const why = `not checked, the page did not report every step (${exitLine})`;
 		for (const name of FULLSCREEN_CHECKS) verdict.check(name, false, why);
 		if (answers.length === 0) console.log(run.stdout + run.stderr);
 		return binary;

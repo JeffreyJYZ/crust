@@ -25,12 +25,12 @@ export const BRIDGE = /bridge\s+http:\/\//;
 export const REBUILT = /page\s+rebuilt/;
 /** A rebuild failed; the previous page is untouched. */
 export const BUILD_FAILED = /page\s+build failed/;
-/** The runtime was restarted instead of reloaded — the thing phase 3 forbids. */
+/** The runtime was restarted instead of reloaded, the thing phase 3 forbids. */
 export const RESTARTED = /restart\s+backend changed/;
 
 /** Watcher startup, the shim compile and WebKit's web process. Measured ~2 s. */
 export const DEV_TIMEOUT_MS = 30_000;
-/** One save, its rebuild and the page's poll interval (400 ms) — measured < 1 s. */
+/** One save, its rebuild and the page's poll interval (400 ms), measured < 1 s. */
 export const STEP_TIMEOUT_MS = 15_000;
 /** A window plus WebKit's web process, measured ~1 s. */
 export const APP_TIMEOUT_MS = 15_000;
@@ -76,7 +76,7 @@ export function brokenSource(): string {
 	return ["// half-typed on purpose", "document.body.textContent = ;", ""].join("\n");
 }
 
-/** The bytes of a file, as a digest — the cheapest "did this change" proof. */
+/** The bytes of a file, as a digest, the cheapest "did this change" proof. */
 export async function digest(path: string): Promise<string> {
 	const bytes = await Bun.file(path)
 		.arrayBuffer()

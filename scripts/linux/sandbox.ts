@@ -11,7 +11,7 @@ export const MACHINE = "ubuntu-sandbox";
 
 /**
  * Where the slice lands on that machine. Under the login user's home, because `/work` is not
- * writable without sudo and the proof needs no root to run — only the install does.
+ * writable without sudo and the proof needs no root to run, only the install does.
  */
 export const REMOTE_DIR = '"$HOME/crust"';
 

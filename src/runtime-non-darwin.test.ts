@@ -1,6 +1,6 @@
 /**
  * The non-darwin selection logic, proven on a machine that is neither Linux nor Windows: no shim is
- * compiled and no OS is asked. What is proven is the wiring — the right adapter is chosen per arm,
+ * compiled and no OS is asked. What is proven is the wiring, the right adapter is chosen per arm,
  * and the seventeen namespaces the darwin branch owns are present on the non-darwin branch with an
  * honest `not-implemented` instead of an `unknown-plugin` that would stop the app booting.
  */

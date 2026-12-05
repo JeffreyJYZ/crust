@@ -1,6 +1,6 @@
 /**
  * The refusal gate, with B stubbed: a taker that cannot go fullscreen must make A print exactly one
- * `unreachable` line and exit 2. No capture numbers, no pass, no invented state — a smoke run on an
+ * `unreachable` line and exit 2. No capture numbers, no pass, no invented state, a smoke run on an
  * ordinary desktop can never be mistaken for evidence that the condition was reached.
  */
 import { expect, test } from "bun:test";

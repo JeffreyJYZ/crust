@@ -29,7 +29,7 @@ export interface NativePluginOptions extends FeatureSections {
 	app?: string;
 	/**
 	 * The capability table, read only to decide whether the allow-all default is in force. Nothing
-	 * in the plugin build enforces capabilities — the bridge does — but the startup warning that
+	 * in the plugin build enforces capabilities, the bridge does, but the startup warning that
 	 * says which half of the allow-all pair is open lives here, beside `warnUpdaterTrust`.
 	 */
 	security?: SecurityConfig;
@@ -72,7 +72,7 @@ export interface OtherPlatformParts {
 /**
  * The namespaces an adapted arm replaces. `nonDarwinPlugins` still carries the bare `window-state`
  * and `positioner`, and the registry refuses a duplicate name rather than shadowing one, so each is
- * dropped when — and only when — an adapter was actually wired.
+ * dropped when, and only when, an adapter was actually wired.
  *
  * `positioner` is in the set for Windows only: its nine placements are computed in AppKit's
  * bottom-left space, and `platform/windows/window-positioner.ts` converts them into Win32's y-down
@@ -175,7 +175,7 @@ async function windowPlugins(
 				workAreas: windowsWindowWorkAreas,
 			}),
 			// The nine placements, measured against the primary work area and flipped into Win32's
-			// y-down axis by the adapter — the plugin's own arithmetic is untouched.
+			// y-down axis by the adapter, the plugin's own arithmetic is untouched.
 			createPositionerPlugin(windowsPositioner(native)),
 		],
 		replaced: ADAPTED_WIN32,

@@ -49,8 +49,8 @@ const char *shim_window_title_utf8(obj_t win) {
 // --- window liveness ------------------------------------------------------
 // Read from C, not through the arity ladder, because these are the whole
 // evidence for "this window is gone" and each is one guarded send with a fixed
-// prototype. `-windowNumber` is not the test — it keeps the device number after
-// `-close` (measured 2026-11-13, 517 stayed 517) — and `-isVisible` alone would
+// prototype. `-windowNumber` is not the test, it keeps the device number after
+// `-close` (measured 2026-11-13, 517 stayed 517), and `-isVisible` alone would
 // call a minimised window closed.
 
 long long shim_window_number(obj_t win) {
@@ -92,8 +92,8 @@ int shim_window_is_miniaturized(obj_t win) {
 }
 
 // -isVisible and -isMiniaturized cannot tell a closed window from one ordered
-// out by Cmd+H: both read 0/0. Membership in -[NSApplication windows] can —
-// -close removes the window from that array immediately — so the liveness rule
+// out by Cmd+H: both read 0/0. Membership in -[NSApplication windows] can  - 
+// -close removes the window from that array immediately, so the liveness rule
 // gates on this. Preflight already verifies NSApplication/windows, NSArray/count
 // and NSArray/objectAtIndex:, the three selectors sent here.
 int shim_window_in_app_windows(obj_t app, obj_t win) {
@@ -112,7 +112,7 @@ int shim_window_in_app_windows(obj_t app, obj_t win) {
 }
 
 // Is the window on the Space the user is looking at? A window on another Space is drawn
-// nowhere, so `screencapture -l` returns an empty frame and the user sees nothing — which
+// nowhere, so `screencapture -l` returns an empty frame and the user sees nothing, which
 // looks exactly like a rendering bug and is not one.
 int shim_window_is_on_active_space(obj_t win) {
 	if (!win) return -1;

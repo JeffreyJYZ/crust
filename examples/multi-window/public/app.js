@@ -1,8 +1,8 @@
 /**
  * One page, three windows: `main` and `inspector` from config, `scout` created at
  * runtime. Each window knows its own label because its URL carries
- * `?window=<label>` — crust appends it for a configured window and for one
- * created at runtime — and `window.label` answers the same label if a page would
+ * `?window=<label>`, crust appends it for a configured window and for one
+ * created at runtime, and `window.label` answers the same label if a page would
  * rather ask than parse its own URL.
  *
  * Every reported line is composed from a `window.*` answer read back *after* the
@@ -43,7 +43,7 @@ async function drive() {
 
 	await win("create", {
 		label: "scout",
-		title: "Multi-window — scout",
+		title: "Multi-window, scout",
 		width: 360,
 		height: 240,
 		url: "/?window=scout",

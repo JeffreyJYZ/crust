@@ -37,7 +37,7 @@ async function source(file: string): Promise<string> {
 	try {
 		return await readFile(join(TEMPLATE, file), "utf8");
 	} catch {
-		throw new Error(`wrap page: templates/wrap/public/${file} is missing — the page moved`);
+		throw new Error(`wrap page: templates/wrap/public/${file} is missing, the page moved`);
 	}
 }
 

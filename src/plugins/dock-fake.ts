@@ -1,6 +1,6 @@
 /**
  * The fake dock adapter both `crust:dock` suites use, so a contract change is one edit and a fake
- * stays a plain value — `mock.fn` does not exist in `bun:test`, and a real `NSDockTile` would badge
+ * stays a plain value, `mock.fn` does not exist in `bun:test`, and a real `NSDockTile` would badge
  * the dock of whoever is at the machine.
  */
 

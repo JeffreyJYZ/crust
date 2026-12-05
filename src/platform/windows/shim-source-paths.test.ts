@@ -1,7 +1,7 @@
 /**
  * The darwin shim parts were renamed from numbered to plain names. A global replace also changed a
  * *Windows* path in `scripts/windows/report.ts`: that shim keeps `10_prelude.c`, so the probe threw
- * ENOENT on Windows while every macOS gate stayed green — a text import would have failed at bundle
+ * ENOENT on Windows while every macOS gate stayed green, a text import would have failed at bundle
  * time, but this path is a string read only by the Windows smoke.
  *
  * Gate the shape that actually escaped: an explicit `src/platform/<os>/shim/…c` path in any tracked

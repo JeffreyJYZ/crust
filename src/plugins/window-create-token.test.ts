@@ -3,7 +3,7 @@
  * passes through untouched" incomplete: a page that builds `location.origin + "/spare/x"` is naming
  * its own bridge, and the document route answers `401` without the credential. A foreign origin still
  * passes through untouched. A bridge-owned URL gets the command's label and a fresh document token
- * from the bridge's per-call authority — never the process seed, which could mint any label.
+ * from the bridge's per-call authority, never the process seed, which could mint any label.
  */
 import { expect, test } from "bun:test";
 import { start, stopAll, testPlugin } from "@/bridge/server/fixtures.ts";

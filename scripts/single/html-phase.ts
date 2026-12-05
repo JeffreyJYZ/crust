@@ -61,7 +61,7 @@ export async function htmlPhase(verdict: Verdict, scratch: string): Promise<void
 			"html info",
 			answer !== null,
 			answer ??
-				`no info answer within ${DEV_TIMEOUT_MS / 1000} s — ` +
+				`no info answer within ${DEV_TIMEOUT_MS / 1000} s, ` +
 					(lastLine(dev.text("out")) ||
 						lastLine(dev.text("err")) ||
 						"crust dev printed nothing"),
@@ -72,7 +72,7 @@ export async function htmlPhase(verdict: Verdict, scratch: string): Promise<void
 			"html window",
 			echo !== null,
 			echo ??
-				`the page never echoed the marker and the answer within ${STEP_TIMEOUT_MS / 1000} s — ` +
+				`the page never echoed the marker and the answer within ${STEP_TIMEOUT_MS / 1000} s, ` +
 					(lastLine(dev.text("out")) || "nothing on stdout"),
 		);
 
@@ -82,7 +82,7 @@ export async function htmlPhase(verdict: Verdict, scratch: string): Promise<void
 			mode,
 			mode
 				? "crust dev logged the static html mode instead of a bundle name"
-				: `no "mode  static html" line — ${lastLine(dev.text("out")) || "no output"}`,
+				: `no "mode  static html" line, ${lastLine(dev.text("out")) || "no output"}`,
 		);
 
 		const copy = await readFile(join(dir, ".crust", "single", "index.html"), "utf8").catch(
@@ -129,7 +129,7 @@ export async function htmlPhase(verdict: Verdict, scratch: string): Promise<void
 		"html build",
 		build.code === 0 && named,
 		build.code !== 0
-			? `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`
+			? `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`
 			: named
 				? "crust build exited 0 and named dist/single/index.html"
 				: `crust build exited 0 but never printed ${built}`,

@@ -5,7 +5,7 @@
 // objc_getClass("__NSGlobalBlock__"), bit 28 set and bit 30 (BLOCK_HAS_SIGNATURE) deliberately
 // clear, because setting it without a real signature makes the runtime read past the struct.
 // An immutable block per capture lives in 125_snapshot_ids.c, so a completion says which render it
-// finished even when five supersessions have happened — see that unit for why a shared slot cross-talks.
+// finished even when five supersessions have happened, see that unit for why a shared slot cross-talks.
 //
 // The picture never leaves C either. The handler encodes it to PNG at once, keeps that NSData,
 // and reports the byte length, so the caller can ask again with an exact-size buffer exactly as

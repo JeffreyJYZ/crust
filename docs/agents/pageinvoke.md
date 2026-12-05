@@ -1,4 +1,4 @@
-# pageinvoke lane — measured facts and traps
+# pageinvoke lane, measured facts and traps
 
 - "212 ms frame p95 / 8 long frames" is absent from committed perf docs; `01-baseline.md` records 25/26 ms p95 and 0 long frames. Occluded-window artefact. Do not re-derive from it.
 - The owned drop is 13.85 fps (`01-baseline.md:106-108`), reproducible only with lane A's sequential `pace(16)` + per-reply manual paint driver (`app.js:36-48`), not with invoke or SSE traffic.

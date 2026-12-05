@@ -132,7 +132,7 @@ test("verified restore reports the app it saw last when the target never comes b
 
 /**
  * The classification lives in `focus-callers.ts`; what is asserted here is that it is total.
- * `guardFocus()` both arms the signal/exit restore and decides the target — a captured app, or the
+ * `guardFocus()` both arms the signal/exit restore and decides the target, a captured app, or the
  * fallback when a test app would cause a cascade. A suite's `finally` must restore that decision,
  * not a second raw capture, or it bypasses the refusal. The set is read from disk, so a new suite
  * fails until it is wired: the old list only checked that twelve named files contained a string,

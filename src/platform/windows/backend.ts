@@ -1,7 +1,7 @@
 /**
  * The native edge: probe the machine, compile the shim, end the process. Everything the platform
  * needs from Windows goes through this interface, which is what lets the five `Platform` methods be
- * tested on a machine that has no user32 — no test ever reaches a real Win32 symbol.
+ * tested on a machine that has no user32, no test ever reaches a real Win32 symbol.
  */
 import type { WindowsNamespaceShim } from "./backend-namespaces.ts";
 import type { WindowsWebViewShim } from "./backend-webview.ts";
@@ -15,19 +15,19 @@ export { defaultBackend } from "./backend-default.ts";
  * The shim's exports, as `ffi.ts` declares them. Every one takes and returns a number, a byte buffer
  * or nothing: no COM pointer, no vtable and no struct ever crosses this boundary.
  *
- * Every `cstring` argument is a `Uint8Array` from `cstring()`, never a JavaScript string —
+ * Every `cstring` argument is a `Uint8Array` from `cstring()`, never a JavaScript string  - 
  * `bun:ffi` throws on a string at that argument before C runs.
  *
  * **Composed from two interfaces on the same rule the modules follow.** The window, class, pump,
  * display and style members are here; the WebView2 calls are `WindowsWebViewShim` and the namespace
- * members — clipboard, opener, `os.info`, the file panels — are `WindowsNamespaceShim`. All three are
+ * members, clipboard, opener, `os.info`, the file panels, are `WindowsNamespaceShim`. All three are
  * one type to a caller, which is what keeps `WindowsShim` the only thing the platform names.
  */
 export interface WindowsShim extends WindowsWebViewShim, WindowsNamespaceShim {
 	/**
 	 * 1 when every Win32 entry point resolved, 0 when a module or an export was missing. Asked
 	 * before any other call, because the pointers behind them are null until `12_win32.c` binds
-	 * them — a call before this answers 1 is a null call, not a bad return.
+	 * them, a call before this answers 1 is a null call, not a bad return.
 	 */
 	shim_win32_ready(): number;
 	shim_com_init(): number;
@@ -56,7 +56,7 @@ export interface WindowsShim extends WindowsWebViewShim, WindowsNamespaceShim {
 	shim_window_set_min(hwnd: number, width: number, height: number): void;
 	shim_window_client_num(hwnd: number, component: number): number;
 	/**
-	 * The whole window rect — x, y, width, height of the frame `set_frame` moves — into a caller-owned
+	 * The whole window rect, x, y, width, height of the frame `set_frame` moves, into a caller-owned
 	 * `Int32Array(4)`. 1 written, 0 when `GetWindowRect` failed, which is the only way a closed handle
 	 * is told from a zero-sized window: a component of 0 is a legal coordinate. Client size is
 	 * `shim_window_client_num`; these are not the same number, and `setSize` means the frame.

@@ -1,7 +1,7 @@
 /**
  * `crust:network` as the runtime registers it: the interceptor over `WKURLSchemeHandler` **and** the
  * connectivity pair, in one plugin instance. Split out of `runtime-plugins.ts` because that file is at
- * the 200-line cap and this is one responsibility — which two adapters the plugin is built from.
+ * the 200-line cap and this is one responsibility, which two adapters the plugin is built from.
  *
  * The two halves stay independent objects. Interception needs the `WKWebViewConfiguration` a window is
  * built from, and connectivity needs `SystemConfiguration`; an app that never supplies a configuration

@@ -3,7 +3,7 @@
  *
  * GTK's `activate` signal records the row the human chose and hands it back from `shim_tray_click`;
  * a GObject signal is not a JavaScript call, so without a poll per tick a menu click is recorded and
- * never relayed — a tray that silently does nothing. This module is the slot the plugin registry
+ * never relayed, a tray that silently does nothing. This module is the slot the plugin registry
  * fills and the platform pump drains, the same shape `active-platform.ts` uses, because the registry
  * builds the adapter and the platform owns the timer.
  *
@@ -24,7 +24,7 @@ export function setActiveLinuxTray(tray: PollableTray | undefined): void {
 	active = tray;
 }
 
-/** The adapter the pump will poll — the same shape `activeLinuxPlatform()` exposes, for a test. */
+/** The adapter the pump will poll, the same shape `activeLinuxPlatform()` exposes, for a test. */
 export function activeLinuxTray(): PollableTray | undefined {
 	return active;
 }

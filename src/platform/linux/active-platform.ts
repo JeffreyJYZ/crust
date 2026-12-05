@@ -2,7 +2,7 @@
  * The Linux platform this process built, so the plugin registry can find its window adapter.
  *
  * `nativePlugins` picks the window adapter by OS, but `runtime.ts` hands it only the *darwin*
- * platform — that is the type the darwin arm reads — so a Linux adapter has no argument to arrive
+ * platform, that is the type the darwin arm reads, so a Linux adapter has no argument to arrive
  * through. The instance registers itself here from `createPlatform`, and the registry asks by name:
  * the same shape `src/platform/windows/active-platform.ts` uses, and the alternative would be a cast
  * on `loadPlatform`'s `Platform` return to reach `nativeWindow`.

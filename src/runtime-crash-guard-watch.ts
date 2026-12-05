@@ -61,7 +61,7 @@ function flag(argv: readonly string[], name: string): string | undefined {
 
 /**
  * The pid, root and token this launch was told to watch, or null for a normal launch. The environment
- * is what a compiled app can carry — its argv belongs to the app — and argv is the fallback a
+ * is what a compiled app can carry, its argv belongs to the app, and argv is the fallback a
  * checkout and a hand-run guard use.
  */
 export function guardTarget(

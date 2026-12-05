@@ -1,19 +1,19 @@
 # Brief: profiler collector (runtime half)
 
-Read `docs/plan/perf/PROFILER.md` first — the `PerfSample` shape, the sink list and the "off costs
+Read `docs/plan/perf/PROFILER.md` first, the `PerfSample` shape, the sink list and the "off costs
 nothing" rule are the contract, not suggestions.
 
 ## Own
 
 - `src/perf/**` (new): `collector.ts`, `histogram.ts`, `sample.ts`, `index.ts`.
 - `src/plugins/perf.ts` (new): the `perf` plugin, its commands and its capability name.
-- `src/bridge/server/invoke.ts` (152 lines) — the dispatch seam: one increment on entry and one latency
+- `src/bridge/server/invoke.ts` (152 lines), the dispatch seam: one increment on entry and one latency
   sample on answer, so every invoke is counted exactly once.
-- `src/bridge/server/handler.ts` is **197 lines, three short of the cap** — do not grow it; if instrumenting
+- `src/bridge/server/handler.ts` is **197 lines, three short of the cap**, do not grow it; if instrumenting
   it is unavoidable, split it first in its own commit and say so in your report.
 - Tests beside each file.
 
-Do **not** touch `src/runtime-plugins.ts` (it is at the 200-line cap — if it must change, split first and
+Do **not** touch `src/runtime-plugins.ts` (it is at the 200-line cap, if it must change, split first and
 say so in your report), `scripts/perf/**` (another lane owns the harness), `src/perf/overlay/**` and
 `src/cli/perf/**` (two more lanes), or any `site/` page.
 
@@ -23,7 +23,7 @@ say so in your report), `scripts/perf/**` (another lane owns the harness), `src/
 2. Counters: per-plugin invoke count/p50/p95/errors, event emitted/delivered/dropped/p95, log records
    and ms, all allocated lazily on first use of a name.
 3. `perf_hooks.monitorEventLoopDelay` with a bounded histogram, and `process.memoryUsage().heapUsed`
-   read on the sample tick only — never per invoke.
+   read on the sample tick only, never per invoke.
 4. `window.crust.perf` commands: `sample()` returning a `PerfSample`, `overlay(bool)`, `sinks({...})`,
    `reset()`. Each refuses `not-implemented` with a `requires` string when the plugin is absent.
 5. A `perf` capability that defaults to refused, like every other namespace.

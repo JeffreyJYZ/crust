@@ -4,7 +4,7 @@ import { isDict, type Validator } from "./validator.ts";
 
 /**
  * An extension entry is a file the loader resolves against the project directory, so a relative
- * path is expected here — unlike `fs.scope`, which must be absolute. One that climbs out of the
+ * path is expected here, unlike `fs.scope`, which must be absolute. One that climbs out of the
  * project is refused: it would name a file the build cannot embed from a fresh clone.
  */
 export function validateExtensions(v: Validator, value: unknown): void {
@@ -17,7 +17,7 @@ export function validateExtensions(v: Validator, value: unknown): void {
 			for (const key of Object.keys(value)) {
 				v.fail(
 					`extensions.${key}`,
-					"nothing — extensions is a flat array of files",
+					"nothing, extensions is a flat array of files",
 					value[key],
 				);
 			}

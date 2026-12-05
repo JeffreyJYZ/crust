@@ -2,7 +2,7 @@
  * Namespace-level coverage of the docs site.
  *
  * A registered namespace is covered when a heading in a `reference/api*` page or in a guide names
- * it, or when a guide lives at `guides/<name>` (that route is the guide for it — `keychain`'s page
+ * it, or when a guide lives at `guides/<name>` (that route is the guide for it, `keychain`'s page
  * is titled "Secure storage", so only its route names the namespace). Headings are matched by exact
  * token, so `## \`window-state\`` never covers `window`.
  *

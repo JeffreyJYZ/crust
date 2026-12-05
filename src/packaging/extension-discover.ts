@@ -1,6 +1,6 @@
 /**
  * Discovery of a project's `native/` sources. Walks the tree, classifies each file by extension and skips
- * build output — a `target/` or `zig-cache/` inside `native/` holds compiled copies, and listing those as
+ * build output, a `target/` or `zig-cache/` inside `native/` holds compiled copies, and listing those as
  * sources would compile the same code twice under two names.
  */
 

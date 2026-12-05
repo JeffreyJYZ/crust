@@ -1,7 +1,7 @@
 /**
  * The pump timer: Cocoa's run loop driven from a self-rearming `setTimeout` chain, plus the one
  * per-tick hook a native surface needs. Its own module because `platform.ts` is at the line cap and
- * this is a separate responsibility — a timer, not AppKit lifecycle.
+ * this is a separate responsibility, a timer, not AppKit lifecycle.
  * A repeating interval would coalesce under power saving, so each tick re-arms itself.
  */
 /** The shim's -1 means no window is painting. Events are still serviced on that tick. */

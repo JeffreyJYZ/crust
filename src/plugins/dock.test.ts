@@ -1,6 +1,6 @@
 /**
  * `crust:dock` native proofs. The C unit is compiled and called only on its refusal paths, so
- * nothing here badges, bounces or draws on the dock of whoever is at the machine — a test that made
+ * nothing here badges, bounces or draws on the dock of whoever is at the machine, a test that made
  * the user's dock jump would be a defect, not a proof.
  * What is proven is the boundary: the symbol set, the two `NSRequestUserAttentionType` values, the C
  * guards, and the byte range an empty label becomes. The commands live in `dock-commands.test.ts`.

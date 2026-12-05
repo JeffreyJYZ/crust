@@ -1,4 +1,4 @@
-# compiled / single-file — read-only defect hunt
+# compiled / single-file, read-only defect hunt
 
 Scope: `bun build --compile`, `$bunfs` handling, generated wrappers, asset embedding and resolution,
 single-file build/dev. No source files changed. Tree at review: `2174a6d`
@@ -6,7 +6,7 @@ single-file build/dev. No source files changed. Tree at review: `2174a6d`
 
 ## Findings
 
-### 1. Medium — a config-based compiled app still serves files from `<launch cwd>/public`
+### 1. Medium, a config-based compiled app still serves files from `<launch cwd>/public`
 
 `src/cli/build/wrapper.ts:65-70`, `src/runtime.ts:47-48,93-94,113-117`,
 `src/bridge/server/assets.ts:42-58`
@@ -47,13 +47,13 @@ from wherever the user or shell puts it, so a real `public/` beside it is served
 a shipped binary's page can fetch files that were never embedded, and the app's behaviour changes
 with its launch directory. This contradicts the packaging guide
 (`site/app/docs/guides/package/page.mdx:33-35`: "Whatever the directory holds is embedded in the
-binary — there is no server at run time"). `src/cli/build/wrapper.test.ts:45-51` pins the current
+binary, there is no server at run time"). `src/cli/build/wrapper.test.ts:45-51` pins the current
 byte-for-byte output, so the omission is enshrined by a test.
 
 Fix direction (not applied): pass the same no-project sentinel from `wrapperSource`, or make
 `startApp` treat `assets !== undefined && configPath === undefined` as "no disk root".
 
-### 2. Low — `frameworkRoot()` trusts a predictable, shared temp directory
+### 2. Low, `frameworkRoot()` trusts a predictable, shared temp directory
 
 `src/cli/framework.ts:42-70`
 
@@ -79,7 +79,7 @@ a shared host, can supply those modules. Impact: the generated app imports code 
 from the executable. On a single-user machine this is mostly a stale-tree risk; on a shared host it
 is a local code-injection path.
 
-### 3. Low — asset walk silently drops symlinks
+### 3. Low, asset walk silently drops symlinks
 
 `src/cli/build/assets.ts:41-66`
 
@@ -96,7 +96,7 @@ binary while the command reports success. Frontend output directories that symli
 therefore ship an incomplete page. The walk also has no case for readable-but-broken links, which
 silently widen the gap between "count reported" and "bytes embedded".
 
-### 4. Low — stale files from an earlier single-file bundle are embedded
+### 4. Low, stale files from an earlier single-file bundle are embedded
 
 `src/single-build.ts:63-124`, `src/cli/build/single-app.ts:43-49`
 
@@ -112,8 +112,8 @@ A single file that was previously a bundled `.tsx` leaves `dist/single/page.js` 
 that file to a plain `.html` entry takes the `extname === ".html"` branch, which writes only
 `index.html` and skips the bundler, but the old `page.js` still sits in the directory and is
 embedded into the shipped binary. The same residue applies to any future output whose name changes.
-Impact is bounded — the stale file is served at its old URL rather than executed by the new
-document — but the binary contains bytes the current source did not produce, and the reported asset
+Impact is bounded, the stale file is served at its old URL rather than executed by the new
+document, but the binary contains bytes the current source did not produce, and the reported asset
 count includes them.
 
 ## Ruled out

@@ -1,6 +1,6 @@
 /**
  * `crust:tray` proofs, without a menu bar: the C unit compiles through `cc()`, links AppKit and Foundation, and exports exactly the declared symbols, and the five commands reach an adapter and relay every click. Refusals in `tray-failures.test.ts`.
- * No `NSStatusItem` is created — a live status item needs a human to see it, so that is stated in the report rather than faked.
+ * No `NSStatusItem` is created, a live status item needs a human to see it, so that is stated in the report rather than faked.
  */
 
 import { describe, expect, test } from "bun:test";

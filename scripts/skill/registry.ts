@@ -15,7 +15,7 @@ export interface Namespace {
 }
 
 /**
- * Commands keep their declared order — `Object.keys` preserves insertion order for string keys.
+ * Commands keep their declared order, `Object.keys` preserves insertion order for string keys.
  * Only namespaces are sorted, so a registry edit cannot reshuffle the rendered rows.
  */
 export async function registry(): Promise<Namespace[]> {

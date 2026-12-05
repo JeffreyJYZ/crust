@@ -3,7 +3,7 @@
  * Does the parity page actually cover Tauri's official macOS list?
  *
  * The matrix is hand-written, so "0 missing" is only as good as the person who
- * typed it. This pins the official feature names and fails when one has no row —
+ * typed it. This pins the official feature names and fails when one has no row  - 
  * which is how Stronghold, persisted scope, store, upload and CLI were absent
  * for two revisions without anything noticing.
  *
@@ -53,7 +53,7 @@ const PAGE = "site/app/docs/reference/parity/page.mdx";
 /**
  * Framework guarantees, not plugin surfaces. This list exists because the sweep went green while
  * the capability model was missing entirely: `OFFICIAL` is Tauri's *plugin* list, and security is
- * not a plugin there — it is a framework-level concept, so a matrix of callable surfaces could not
+ * not a plugin there, it is a framework-level concept, so a matrix of callable surfaces could not
  * show its absence. A concept may be answered `absent`; what it may not do is have no row.
  */
 const CONCEPTS = [
@@ -77,7 +77,7 @@ const rows = text
 const seen = new Set(rows.map((row) => row.toLowerCase()));
 const missing = OFFICIAL.filter((feature) => !seen.has(feature.toLowerCase()));
 /**
- * A concept row may answer `absent` — that is an honest answer. It may not be missing, because a
+ * A concept row may answer `absent`, that is an honest answer. It may not be missing, because a
  * row that does not exist is indistinguishable from a guarantee nobody thought to check.
  */
 const missingConcepts = CONCEPTS.filter((concept) => !seen.has(concept.toLowerCase()));

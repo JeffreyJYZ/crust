@@ -27,7 +27,7 @@ static pv_t preview_item_new(int index) {
 	return item;
 }
 
-// `-numberOfPreviewItemsInPreviewPanel:` — one row per path, so arrow keys walk the list.
+// `-numberOfPreviewItemsInPreviewPanel:`, one row per path, so arrow keys walk the list.
 static long long preview_items_imp(pv_t self, void *cmd, pv_t panel) {
 	(void)self;
 	(void)cmd;
@@ -35,7 +35,7 @@ static long long preview_items_imp(pv_t self, void *cmd, pv_t panel) {
 	return (long long)preview_paths_used;
 }
 
-// `-previewPanel:previewItemAtIndex:` — a fresh item per ask, holding only its slot.
+// `-previewPanel:previewItemAtIndex:`, a fresh item per ask, holding only its slot.
 static pv_t preview_item_imp(pv_t self, void *cmd, pv_t panel, long long index) {
 	(void)self;
 	(void)cmd;

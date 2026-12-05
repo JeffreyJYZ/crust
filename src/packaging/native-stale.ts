@@ -77,7 +77,7 @@ export interface StaleGuardDeps {
 
 /**
  * Refuse a `dist/native` artefact older than any shim source. No source tree and no artefact
- * mean no comparison — an installed crust on a compiled path is never refused by this guard.
+ * mean no comparison, an installed crust on a compiled path is never refused by this guard.
  */
 export async function assertFreshDistNative(deps: StaleGuardDeps): Promise<void> {
 	const dir = deps.sourceDir ?? shimSourceDir(process.platform);
@@ -90,7 +90,7 @@ export async function assertFreshDistNative(deps: StaleGuardDeps): Promise<void>
 	const allowed = deps.allowStale ?? process.env[STALE_NATIVE_ENV] === "1";
 	if (allowed) {
 		deps.print?.(
-			`crust: warning — stale native artefact ${detail}; proceeding because ${STALE_NATIVE_ENV}=1; ` +
+			`crust: warning, stale native artefact ${detail}; proceeding because ${STALE_NATIVE_ENV}=1; ` +
 				`rebuild with ${REBUILD_COMMAND}`,
 		);
 		return;

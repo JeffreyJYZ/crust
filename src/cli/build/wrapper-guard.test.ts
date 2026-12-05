@@ -2,7 +2,7 @@
  * The multi-file entry's one ordering rule: the crash guard is checked before the config, the asset
  * table, the runtime, the registry or any extension is imported. A guard launch is the same
  * executable re-run with a marker, so the emitted order is the only thing that keeps a second copy
- * of the app's module-level work out of a process that opens no window — pinned here as source and
+ * of the app's module-level work out of a process that opens no window, pinned here as source and
  * as two real launches, one marked and one not.
  */
 

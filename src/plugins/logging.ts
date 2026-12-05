@@ -1,5 +1,5 @@
 /**
- * `crust:logging` — the page-facing half of the framework's structured log.
+ * `crust:logging`, the page-facing half of the framework's structured log.
  *
  * One JSON object per line in `<app data>/logs/app.jsonl`, rotated across generations, plus
  * `logs/errors.jsonl` for warn and above. The framework writes its own story through the same sink

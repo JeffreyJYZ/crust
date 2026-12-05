@@ -25,7 +25,7 @@ export function fakeShim(
 	// The frame the fake starts at, and what `set_frame` moves. One window's worth is enough: every
 	// test here drives a single label, and a per-hwnd map would only restate the registry.
 	// A minimised window reports the iconic off-screen rect and a maximised one the whole monitor,
-	// because that is what `GetWindowRect` answers in those states — the two shapes the adapter has to
+	// because that is what `GetWindowRect` answers in those states, the two shapes the adapter has to
 	// avoid reporting as a real frame.
 	const frame = options.minimized
 		? [-32000, -32000, 160, 28]
@@ -39,9 +39,9 @@ export function fakeShim(
 
 	return {
 		// The style, opacity, placement and pointer members, which keep a record per hwnd rather
-		// than sharing `frame` below — see `fake-style.ts`.
+		// than sharing `frame` below, see `fake-style.ts`.
 		...fakeWindowStyle(calls, options),
-		// The clipboard, opener, `os.info` and file-panel members — see `fake-namespaces.ts`.
+		// The clipboard, opener, `os.info` and file-panel members, see `fake-namespaces.ts`.
 		...fakeNamespaces(calls, options),
 		shim_win32_ready: () => {
 			calls.push("win32_ready");
@@ -109,7 +109,7 @@ export function fakeShim(
 		shim_window_set_frame: (_hwnd, x, y, width, height) => {
 			calls.push(`set_frame:${Number(x)},${Number(y)},${Number(width)},${Number(height)}`);
 			frame.splice(0, frame.length, Number(x), Number(y), Number(width), Number(height));
-			// A window in its normal or minimised state carries its own rect as the restore rect — a
+			// A window in its normal or minimised state carries its own rect as the restore rect, a
 			// minimised window can still be resized, and the new size is what it returns to. A
 			// maximised one keeps the restore rect it had before it was zoomed.
 			if (!options.maximized)
@@ -139,7 +139,7 @@ export function fakeShim(
 		},
 		shim_screen_count: () => 0,
 		shim_screen_info: () => 0,
-		// The WebView2 members — see `fake-webview.ts`.
+		// The WebView2 members, see `fake-webview.ts`.
 		...fakeWebView(calls, options),
 	};
 }

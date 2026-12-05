@@ -105,7 +105,7 @@ export function validate(
 		const value = Array.isArray(raw.logLevel) ? raw.logLevel.at(-1) : raw.logLevel;
 		if (value === true) return "--log-level needs a value";
 		if (!isLogLevel(value)) {
-			return `unknown log level "${String(value)}" — expected ${LEVEL_NAMES}`;
+			return `unknown log level "${String(value)}", expected ${LEVEL_NAMES}`;
 		}
 	}
 	const allowed = POSITIONAL_COMMANDS.has(command) ? 1 : 0;
@@ -117,7 +117,7 @@ export function validate(
 		}
 	}
 	if (command === "init" && positionals.length === 1 && typeof raw.dir === "string") {
-		return "init takes one directory — pass <dir> or --dir, not both";
+		return "init takes one directory, pass <dir> or --dir, not both";
 	}
 	for (const flag of SCAFFOLDS) {
 		if (flagValue(raw, flag) && command !== "init") return `--${flag} only applies to init`;

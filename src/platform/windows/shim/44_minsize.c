@@ -3,7 +3,7 @@
 // It lives in its own part because the webview table beside it was the file that crossed the
 // 200-line cap, and the fix for a cap is another file, never a trimmed comment.
 //
-// `SHIM_MAX_WINDOWS` and `shim_h` both come from the parts before this one — the shim is one
+// `SHIM_MAX_WINDOWS` and `shim_h` both come from the parts before this one, the shim is one
 // translation unit assembled in a fixed order, not a set of independently compiled objects.
 
 // Zero on an axis means "no constraint" there, which is also how a destroy clears the entry.

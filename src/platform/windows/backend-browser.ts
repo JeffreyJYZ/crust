@@ -7,7 +7,7 @@
 export interface WindowsBrowserShim {
 	/**
 	 * The browser surface (`shim/57_browser.c`): a child window of the app's own class, positioned
-	 * inside it, holding one controller of its own. `shim_child_new` copies no class name — the
+	 * inside it, holding one controller of its own. `shim_child_new` copies no class name, the
 	 * registered one is kept by `20_class.c`, because `CreateWindowExW` resolves a class by name.
 	 */
 	shim_child_new(parent: number, x: number, y: number, width: number, height: number): number;
@@ -37,7 +37,7 @@ export interface WindowsBrowserShim {
 	shim_webview_loading(handle: number): number;
 	/**
 	 * The whole browser-surface create: the WebView2 composite, both policy handlers, then the first
-	 * load — in that order, because a handler installed after a fast completion leaves `loading` true.
+	 * load, in that order, because a handler installed after a fast completion leaves `loading` true.
 	 * Answers the handle (>= 1), or -1 with the surface torn down. 0 is the app's own webview.
 	 */
 	shim_browser_surface_new(child: number, url: Uint8Array, userData: Uint8Array): number;

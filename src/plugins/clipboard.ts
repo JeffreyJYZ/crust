@@ -1,5 +1,5 @@
 /**
- * `crust:clipboard` — text on the general pasteboard, the two commands Tauri's clipboard-manager exposes as `readText`/`writeText`. The image half is `clipboard-image.ts`; both register under this one plugin name. The plugin owns no framework: macOS supplies `darwinClipboardAdapter()` and a platform without one keeps answering a typed `NotImplemented` naming `NSPasteboard`, never an empty string that reads as "the clipboard is empty".
+ * `crust:clipboard`, text on the general pasteboard, the two commands Tauri's clipboard-manager exposes as `readText`/`writeText`. The image half is `clipboard-image.ts`; both register under this one plugin name. The plugin owns no framework: macOS supplies `darwinClipboardAdapter()` and a platform without one keeps answering a typed `NotImplemented` naming `NSPasteboard`, never an empty string that reads as "the clipboard is empty".
  * **A write is only `ok: true` when the pasteboard said it took the string.** `-setString:forType:` answers BOOL, so the adapter reports `written`, `refused` or `missing` and the plugin passes that verdict on; a refusal is a `ClipboardFailure` value, never a throw across the bridge. A read answers `""` for an empty pasteboard and `null` from the native half when it cannot be read at all, so the two are never confused.
  */
 

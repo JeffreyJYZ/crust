@@ -8,14 +8,14 @@ import type { SecurityConfig } from "../../config/types.ts";
 
 export type AssetTable = Record<string, string | Uint8Array | ArrayBuffer | Blob>;
 
-/** A started bridge's address and its credential together — a page needs both to be served. */
+/** A started bridge's address and its credential together, a page needs both to be served. */
 export interface BridgeTarget {
 	readonly url: string;
 	readonly token: string;
 	/**
 	 * Revoke every document token bound to `label` and detach the event streams opened with one.
-	 * The runtime wires this into the platform's window-close watch so *every* close path — the
-	 * command, the title-bar button, a quit, a webview crash — revokes, not only the one that goes
+	 * The runtime wires this into the platform's window-close watch so *every* close path, the
+	 * command, the title-bar button, a quit, a webview crash, revokes, not only the one that goes
 	 * through `window.close`.
 	 */
 	readonly revokeWindow?: (label: string) => number;

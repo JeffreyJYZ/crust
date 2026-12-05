@@ -6,7 +6,7 @@
 // This is the one unit in the tree that is deliberately async-signal-unsafe-free: it allocates
 // nothing, formats nothing, takes no lock, touches no stdio, no NSString and no Objective-C. It
 // writes one fixed 84-byte record with write(2) and leaves with _exit(2). That is the whole point
-// — a reporter living inside a crashed process cannot be trusted to finish anything that needs
+//, a reporter living inside a crashed process cannot be trusted to finish anything that needs
 // the runtime, so it must need nothing.
 //
 // The shim's four rules still hold: no header, no framework, no object and no struct across

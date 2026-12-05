@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { originOf, originPolicy } from "@/plugins/browser-origin";
 
 describe("originOf", () => {
-	test("an origin is scheme, host and port — never a path", () => {
+	test("an origin is scheme, host and port, never a path", () => {
 		expect(originOf("https://Example.com/app?x=1#y")).toBe("https://example.com");
 		expect(originOf("http://127.0.0.1:4321/page")).toBe("http://127.0.0.1:4321");
 	});
@@ -48,7 +48,7 @@ describe('"self"', () => {
 	const self = "http://localhost:5555";
 	const policy = originPolicy({ origins: ["self"] });
 
-	test("matches only the validated origin — not a second origin, port or lookalike host", () => {
+	test("matches only the validated origin, not a second origin, port or lookalike host", () => {
 		expect(policy.refusal("/site/index.html", "open", self)).toBeUndefined();
 		expect(policy.refusal("http://evil.test/x", "open", self)).toMatchObject({
 			code: "bad-request",

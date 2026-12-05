@@ -14,7 +14,7 @@ extern void *sel_registerName(const char *name);
 // mistyped "public.utf8-plain-text" literal cannot drift from what AppKit expects.
 extern void *NSPasteboardTypeString;
 
-// [obj respondsToSelector:sel] — the only existence test that is safe on an
+// [obj respondsToSelector:sel], the only existence test that is safe on an
 // instance. Nothing here is sent on trust: an uncaught ObjC exception kills the
 // process with no JavaScript error.
 static int clip_has(void *obj, const char *selname) {
@@ -63,8 +63,8 @@ int shim_clipboard_available(void) {
 }
 
 // UTF-8 text into `dst`, and the full byte length so a caller whose buffer was too
-// small can ask again with an exact one. 0 is "the pasteboard holds no text" — the
-// empty answer — and -1 is "no pasteboard or no selector", which is a failure.
+// small can ask again with an exact one. 0 is "the pasteboard holds no text", the
+// empty answer, and -1 is "no pasteboard or no selector", which is a failure.
 long long shim_clipboard_read(char *dst, long long cap) {
 	void *board = clip_general();
 	if (!board || !dst || cap <= 0) return -1;

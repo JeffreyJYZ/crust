@@ -136,7 +136,7 @@ export function startProofPage(): ProofPage {
 		indexHtml: PAGE_HTML,
 	});
 	// The document route refuses a request that cannot present the token, so the URL a window is
-	// given must carry it — the same rule `app-loop.ts` applies to an app's own windows. Without
+	// given must carry it, the same rule `app-loop.ts` applies to an app's own windows. Without
 	// this the smoke loaded a URL that answered 401 and every document assertion failed on a page
 	// that never parsed.
 	return {

@@ -21,8 +21,8 @@ confirmation. No framework, no bundler, no external request.
   every read, write and delete refuses a symlink, so a planted link cannot lead
   out of the directory either.
 - **A frontend a built app can embed.** `public/` is plain files and no build
-  step — HTML, three stylesheets, and three ES modules (the page, its bridge calls,
-  its list rendering) — served fresh by the bridge in dev and embedded whole in the
+  step, HTML, three stylesheets, and three ES modules (the page, its bridge calls,
+  its list rendering), served fresh by the bridge in dev and embedded whole in the
   bundle. Nothing is inlined and nothing is fetched from outside the app.
 - **Dark by default, light from `prefers-color-scheme`**, with no web font.
 - **Keyboard-only use.** Tab reaches every control, ↑/↓ (and Home/End) move
@@ -39,8 +39,8 @@ bun run src/cli/index.ts dev --dir examples/notes
 A project that installed crust writes the same thing as `bunx crust dev`.
 
 The window is 1000×700, titled **Notes**. On `ready` the backend creates
-`notes/` in the directory crust runs from — for this command,
-`examples/notes/notes/` — and prints its path:
+`notes/` in the directory crust runs from, for this command,
+`examples/notes/notes/`, and prints its path:
 
 ```
   notes     /…/crust/examples/notes/notes
@@ -78,7 +78,7 @@ filesystem writes.
 
 | Command        | Arguments        | Result                             |
 | -------------- | ---------------- | ---------------------------------- |
-| `notes.list`   | —                | `{ names }`, sorted, `.md` removed |
+| `notes.list`   |, | `{ names }`, sorted, `.md` removed |
 | `notes.read`   | `{ name }`       | `{ name, text }`                   |
 | `notes.write`  | `{ name, text }` | `{ name, bytes }`                  |
 | `notes.remove` | `{ name }`       | `{ name }`                         |

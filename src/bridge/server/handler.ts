@@ -5,7 +5,7 @@
  *
  * The document is the one route that *carries* a credential, so it is the one
  * route that demands one before serving anything: `windowUrl` puts `?token=` on
- * every navigation URL, and a request without it — or with a wrong one — answers
+ * every navigation URL, and a request without it, or with a wrong one, answers
  * `401`. That is what stops a local process from fetching `/` and reading the
  * bearer token out of the HTML, which made the token decorative.
  * Assets stay token-free: they hold no credential, and the page requests them
@@ -49,7 +49,7 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 		if (request.method === "OPTIONS") return preflight(request, devOrigins);
 
 		// Every document response is gated on the same token its navigation URL carries: the page
-		// reads it back out of `location.search`, and a request with none — or a wrong one —
+		// reads it back out of `location.search`, and a request with none, or a wrong one  - 
 		// answers `401` instead of the HTML. That is what keeps the credential out of the reach of
 		// a local process that merely fetches `/`.
 		const serveDocument = async (): Promise<Response> => {

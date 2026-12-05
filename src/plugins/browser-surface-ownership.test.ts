@@ -3,7 +3,7 @@
  * against surfaces the platform keys by that same label, so a page could retarget or close another
  * window's surface. The plugin now records which window opened a surface and refuses a foreign one.
  *
- * B5: that owner comes from `ctx.owner` — the label bound to the presenting credential — and never
+ * B5: that owner comes from `ctx.owner`, the label bound to the presenting credential, and never
  * from `ctx.window`, the page's routing hint.
  */
 import { describe, expect, test } from "bun:test";

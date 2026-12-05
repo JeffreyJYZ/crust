@@ -50,7 +50,7 @@ export interface StatusBar {
 	/**
 	 * Fire a row through AppKit's target/action, exactly as a click does. A test seam, not
 	 * an input synthesizer: it never moves the cursor, and it answers whether the row
-	 * wiring and click trampoline work — otherwise only provable by a human click on an
+	 * wiring and click trampoline work, otherwise only provable by a human click on an
 	 * item macOS may have hidden behind the notch.
 	 */
 	activateRow(index: number): boolean;

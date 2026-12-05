@@ -36,8 +36,8 @@ async function installedVersion(name: string, dir: string): Promise<string | und
 /**
  * Fail before `Bun.build` if the mount would need packages the project lacks.
  * Bun's resolver also consults its global install cache, so this is a real
- * `node_modules/<pkg>/package.json` walk — what "installed here" means to a
- * user — and the React 18 floor is checked before the mount uses its API.
+ * `node_modules/<pkg>/package.json` walk, what "installed here" means to a
+ * user, and the React 18 floor is checked before the mount uses its API.
  */
 export async function requireReact(dir: string, file: string): Promise<void> {
 	const react = await installedVersion("react", dir);
@@ -46,21 +46,21 @@ export async function requireReact(dir: string, file: string): Promise<void> {
 	if (react === undefined || dom === undefined) {
 		throw new Error(
 			`${basename(file)} has a default export, so crust mounts it with React 18+, but ` +
-				`react and react-dom are not installed ${where} — run "bun add react react-dom" ` +
+				`react and react-dom are not installed ${where}, run "bun add react react-dom" ` +
 				"there, or drop the default export and render the page yourself",
 		);
 	}
 	if (major(react) < 18 || major(dom) < 18) {
 		throw new Error(
 			`${basename(file)} uses react-dom/client and createRoot, which need React 18+, but ` +
-				`found react ${react} and react-dom ${dom} ${where} — run "bun add react react-dom" ` +
+				`found react ${react} and react-dom ${dom} ${where}, run "bun add react react-dom" ` +
 				"there for React 18 or newer, or drop the default export",
 		);
 	}
 	if (major(react) !== major(dom)) {
 		throw new Error(
 			`${basename(file)} has mismatched React majors: react ${react}, react-dom ${dom} ` +
-				`${where} — install matching versions, e.g. "bun add react@^${major(react)} ` +
+				`${where}, install matching versions, e.g. "bun add react@^${major(react)} ` +
 				`react-dom@^${major(react)}"`,
 		);
 	}
@@ -79,7 +79,7 @@ export function resolveFromProject(dir: string): Bun.BunPlugin {
 					// mismatched-React error at runtime; fail the build with the cause.
 					throw new Error(
 						`crust could not resolve "${args.path}" from ${dir}. Single-file React ` +
-							'mounting needs React 18+ installed there — run "bun add react react-dom".',
+							'mounting needs React 18+ installed there, run "bun add react react-dom".',
 					);
 				}
 			});

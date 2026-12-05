@@ -17,7 +17,7 @@ typedef struct {
 	unsigned long size;
 } shot_block_descriptor;
 
-// (^)(NSImage *image, NSError *error) — the block itself is the hidden first argument.
+// (^)(NSImage *image, NSError *error), the block itself is the hidden first argument.
 typedef struct {
 	void *isa;
 	int flags;
@@ -32,7 +32,7 @@ typedef struct {
 	shot_block_t block;
 	int id;
 	// 1 between the send and its completion. Cleared by the invoke that reports it, by a pre-send
-	// release, and by the teardown drain — so a second invoke reads 0 and returns without touching
+	// release, and by the teardown drain, so a second invoke reads 0 and returns without touching
 	// a result that belongs to an older render.
 	int active;
 } shot_entry_t;
@@ -54,8 +54,8 @@ static int shot_block_init(void) {
 }
 
 // The id comes from the block WebKit is calling, so a late completion can only report the render it
-// belongs to. `active` is read before `id`: a repeat invoke of an already-answered block — or of a
-// slot a newer capture has taken — finds 0 and drops, which is the whole guard against the
+// belongs to. `active` is read before `id`: a repeat invoke of an already-answered block, or of a
+// slot a newer capture has taken, finds 0 and drops, which is the whole guard against the
 // double-callback use-after-free.
 static void shot_invoke(void *block, void *image, void *error) {
 	shot_entry_t *entry = (shot_entry_t *)block;

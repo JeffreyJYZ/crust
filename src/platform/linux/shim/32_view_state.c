@@ -86,7 +86,7 @@ static void shim_state_load_changed(void *view, int event, void *data) {
 	shim_view_state *state = shim_view_state_for(view, 1);
 	if (!state) return;
 	// A new navigation starts from a clean record. A failure is sticky, because WebKit follows
-	// `load-failed` with a FINISHED for its own error page — measured on ubuntu-sandbox, where a
+	// `load-failed` with a FINISHED for its own error page, measured on ubuntu-sandbox, where a
 	// missing file reported 0, 4, 3, and the 3 alone would hide the failure.
 	if (event == 0) {
 		state->load = 0;

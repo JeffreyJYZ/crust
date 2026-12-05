@@ -1,4 +1,4 @@
-# Lane F — lifecycle events
+# Lane F, lifecycle events
 
 ## What was done
 - `src/app-types.ts`: `AppEvent` gains `activate`, `before-quit`, `will-quit`, `reopen`. `Platform.lifecycle?()` and `LifecycleSource` added. `unsupportedLifecycle(requires)` returns a source that throws `CrustError("not-implemented", …)` naming the missing concept.
@@ -6,7 +6,7 @@
 - `src/app-info.ts`: split out so `app.ts` stays under the 200-line cap.
 - darwin: `shim/deeplink.c` keeps the one `CrustDeepLinkDelegate`; `shim/lifecycle.c` (concatenated into the same C unit) adds `applicationDidBecomeActive:`, `applicationShouldTerminate:` (returns `NSTerminateLater`, answered by `crust_lifecycle_settle`), `applicationWillTerminate:`, `applicationShouldHandleReopen:hasVisibleWindows:`. One bitmask drained by JS; no second delegate or compile.
 - `src/platform/darwin/lifecycle.ts` decodes the mask and wraps the shim; `deep-link-unit.ts` holds the compile/FFI table (split out for the line cap). `DarwinPlatform.lifecycle()` returns the adapter.
-- linux/windows `platform.ts`: `lifecycle()` returns `unsupportedLifecycle(...)` naming GTK focus / `WM_ACTIVATEAPP` — no faked events.
+- linux/windows `platform.ts`: `lifecycle()` returns `unsupportedLifecycle(...)` naming GTK focus / `WM_ACTIVATEAPP`, no faked events.
 
 ## Traps measured
 - Adding methods to the deep-link delegate means both deep links and lifecycle share one `NSApplication` delegate. Installing a second delegate refuses (status 5) and would lose one set of handlers.
@@ -14,8 +14,8 @@
 - `bun fmt` has no C parser; do not pass `.c` files to it.
 
 ## Tests
-- `src/app-lifecycle.test.ts` — event fan-out, throwing before-quit still settles, throwing source skipped, `app.info()` shape.
-- `src/platform/darwin/lifecycle.test.ts` — bitmask decode, drain + settle, static proof the delegate registers all selectors and the terminate reply.
+- `src/app-lifecycle.test.ts`, event fan-out, throwing before-quit still settles, throwing source skipped, `app.info()` shape.
+- `src/platform/darwin/lifecycle.test.ts`, bitmask decode, drain + settle, static proof the delegate registers all selectors and the terminate reply.
 
 ## Not done here
 - No parity row or guide page: `site/` was owned by another lane during this wave; the docs/parity lane must add the lifecycle row.

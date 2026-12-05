@@ -2,14 +2,14 @@
  * The Windows window adapter, driven on a machine that is not Windows: a real `WindowsPlatform` with
  * the fake backend, so every label, handle and prune is the platform's own and only user32 is fake.
  *
- * What this proves is the wiring and the rules the contract carries — a ghost label is
+ * What this proves is the wiring and the rules the contract carries, a ghost label is
  * `unknown-window`, a live one is refused as `duplicate-label`, and `setSize` then `getSize` is one
- * frame — not that Win32 answers. The `SetWindowPos` call itself is read-from-code until the
+ * frame, not that Win32 answers. The `SetWindowPos` call itself is read-from-code until the
  * `windows-arm-runtime` workflow runs against a real HWND.
  *
  * The optional members (state and chrome) are driven through the plugin's own commands, which is the
  * surface a page sees, so an absent member answers its typed failure instead of throwing here. The
- * states this file does not cover — minimised, maximised, unreadable frame — are
+ * states this file does not cover, minimised, maximised, unreadable frame, are
  * `window-state-adapter.test.ts`, and the style members are `window-style-adapter.test.ts`.
  */
 import { afterEach, describe, expect, test } from "bun:test";

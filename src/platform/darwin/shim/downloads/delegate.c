@@ -48,7 +48,7 @@ static void dl_failed(void *self, void *cmd, obj_t download, obj_t error) {
 }
 
 // The completion of -startDownloadUsingRequest:completionHandler:, whose only argument is the
-// download WebKit created — nil when it refused the request. The token is captured in the block,
+// download WebKit created, nil when it refused the request. The token is captured in the block,
 // so a completion that fires second still belongs to its own start; no FIFO ordering is assumed
 // (native-surface.md §4, measured 2026-11-18).
 static void dl_start_done(void *block, obj_t download) {
@@ -61,7 +61,7 @@ static void dl_start_done(void *block, obj_t download) {
 	dl_start_block_done(token);
 	if (!download) {
 		// WebKit refused the request. No delegate method will ever fire for it, so the reservation
-		// is given back here — otherwise the token would hold its slot for the process — and the
+		// is given back here, otherwise the token would hold its slot for the process, and the
 		// caller is told, because a token it never hears about again is a promise that never settles.
 		slot = dl_slot(token);
 		if (slot >= 0) {

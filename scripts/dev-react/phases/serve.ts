@@ -1,5 +1,5 @@
 /**
- * Phase 4: `crust dev` starts the frontend, the dev server answers, the bridge publishes its pair, and the window's page is the Vite one. Each block stands alone except "edit reload", which needs a live page — so a dead window costs one failure rather than a skipped run.
+ * Phase 4: `crust dev` starts the frontend, the dev server answers, the bridge publishes its pair, and the window's page is the Vite one. Each block stands alone except "edit reload", which needs a live page, so a dead window costs one failure rather than a skipped run.
  */
 import { devHandshakePath } from "../../../src/dev-handshake-path.ts";
 import { runCommand, type Verdict } from "../../e2e-harness.ts";
@@ -44,7 +44,7 @@ export async function servePhase(verdict: Verdict, dev: LiveRun, scratch: string
 		servedBody !== null,
 		servedBody !== null
 			? `${DEV_ORIGIN}/ served the Vite client and the /src/main.tsx module`
-			: `${DEV_ORIGIN}/ never served the Vite document within ${START_TIMEOUT_MS / 1000} s — ` +
+			: `${DEV_ORIGIN}/ never served the Vite document within ${START_TIMEOUT_MS / 1000} s, ` +
 					(lastLine(dev.text("out")) ||
 						lastLine(dev.text("err")) ||
 						"crust dev printed nothing"),
@@ -52,8 +52,8 @@ export async function servePhase(verdict: Verdict, dev: LiveRun, scratch: string
 
 	// Captured while both children are known to exist: the dev server is
 	// answering and the runtime has published its bridge. The tree is not
-	// assumed to last — a window that never loads makes `crust dev` stop itself
-	// once the backend exits — so the survivor check uses this set as well.
+	// assumed to last, a window that never loads makes `crust dev` stop itself
+	// once the backend exits, so the survivor check uses this set as well.
 	const early = await dev.tree();
 
 	// The pair the runtime published for the dev server to read per request.
@@ -64,7 +64,7 @@ export async function servePhase(verdict: Verdict, dev: LiveRun, scratch: string
 		skip(
 			verdict,
 			["crust client", "bridge document", "cross-origin invoke"],
-			`not checked — the runtime never published a bridge pair at ${handshake}`,
+			`not checked, the runtime never published a bridge pair at ${handshake}`,
 		);
 	} else {
 		// Fetched now that the pair exists: `crust/vite` reads the handshake per
@@ -81,14 +81,14 @@ export async function servePhase(verdict: Verdict, dev: LiveRun, scratch: string
 				? `window.__CRUST__ carries ${pair.url} and this launch's token`
 				: (servedBody?.includes("window.__CRUST__") ?? false)
 					? "the page's window.__CRUST__ is not the pair the runtime published"
-					: "the page has no window.__CRUST__ — crust/vite injected nothing",
+					: "the page has no window.__CRUST__, crust/vite injected nothing",
 		);
 
 		// The counter-evidence: the bridge's own document is not the page. Without
 		// this, "the window loaded the dev server" would rest on the greet line
 		// alone, and a bridge-served page could account for it.
 		//
-		// Since the token moved onto the navigation URL, an unauthenticated `GET /` answers 401 —
+		// Since the token moved onto the navigation URL, an unauthenticated `GET /` answers 401  - 
 		// which is stronger evidence than the 200 this used to assert: the bridge refuses to serve
 		// its document at all without the credential, so the window's page can only have come from
 		// Vite. A 200 is still accepted when it is the bridge's own HTML rather than the Vite client,
@@ -105,7 +105,7 @@ export async function servePhase(verdict: Verdict, dev: LiveRun, scratch: string
 				: refused
 					? `${pair.url}/ answered 401 without the token, so it cannot be the window's page`
 					: ourDocument
-						? `${pair.url}/ serves its own document, not the Vite client — ` +
+						? `${pair.url}/ serves its own document, not the Vite client, ` +
 							"the window's page can only be the dev server's"
 						: `the bridge answered ${own.status}, so a greet line would prove nothing`,
 		);
@@ -134,7 +134,7 @@ export async function servePhase(verdict: Verdict, dev: LiveRun, scratch: string
 					// The field `src/bridge/client/invoke.ts` sends with every call: the dev page's
 					// own label, read from the `?window=main` the runtime appends to the Vite URL.
 					// The scaffold declares `security.capabilities`, so the bridge is deny-by-default
-					// and a request with no label holds no grant — exactly like a page, this probe
+					// and a request with no label holds no grant, exactly like a page, this probe
 					// names the window it is.
 					window: WINDOW_LABEL,
 				}),

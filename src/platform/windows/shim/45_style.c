@@ -10,7 +10,7 @@
 //
 // `GWL_STYLE` and `GWL_EXSTYLE` are separate fields, so a decoration or fullscreen style write cannot
 // clear `WS_EX_LAYERED`. If anything else ever did, `shim_window_alpha` reads the attribute back and
-// answers 255 — the honest "fully opaque" — rather than the value somebody asked for.
+// answers 255, the honest "fully opaque", rather than the value somebody asked for.
 
 // HWND_TOPMOST (-1) or HWND_NOTOPMOST (-2) and nothing else: a raise is what always-on-top means, so
 // the z-order is the change. SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE keeps geometry and focus alone.

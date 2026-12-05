@@ -1,6 +1,6 @@
 /**
  * E2E for the AppImage: `crust package --format appimage` on Linux, proven against the artefact
- * rather than the line it prints — an ELF with the AppImage type-2 magic, an executable bit, a size
+ * rather than the line it prints, an ELF with the AppImage type-2 magic, an executable bit, a size
  * floor, and the AppDir `--appimage-extract` gives back (`AppRun`, the binary it names, the
  * `.desktop` entry and the icon). The `dmg` proof in `e2e-package.ts` is the shape this mirrors.
  *
@@ -49,7 +49,7 @@ async function proof(verdict: Verdict, scratch: string): Promise<void> {
 			: `incomplete copy in ${scratch}: ${inputs.map((ok, i) => `${["config", "main", "page", "icon"][i]} ${ok ? "ok" : "missing"}`).join(", ")}`,
 	);
 	if (!stagedOk) {
-		skip(verdict, AFTER, "not checked — the scratch project is incomplete");
+		skip(verdict, AFTER, "not checked, the scratch project is incomplete");
 		return;
 	}
 
@@ -60,10 +60,10 @@ async function proof(verdict: Verdict, scratch: string): Promise<void> {
 		built,
 		built
 			? "crust build exited 0 on Linux and assembled the bundle"
-			: `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
+			: `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
 	);
 	if (!built) {
-		skip(verdict, AFTER, "not checked — crust build failed");
+		skip(verdict, AFTER, "not checked, crust build failed");
 		console.log(build.stdout + build.stderr);
 		return;
 	}
@@ -79,7 +79,7 @@ async function proof(verdict: Verdict, scratch: string): Promise<void> {
 		packed,
 		packed
 			? "crust package --format appimage exited 0"
-			: `crust package exited ${pack.code} — ${lastLine(pack.stderr) || lastLine(pack.stdout) || "no output"}`,
+			: `crust package exited ${pack.code}, ${lastLine(pack.stderr) || lastLine(pack.stdout) || "no output"}`,
 	);
 
 	const after = await listAppImages(staged.dist);
@@ -89,7 +89,7 @@ async function proof(verdict: Verdict, scratch: string): Promise<void> {
 		"appimage file",
 		packed && created.length === 1 && created[0] === basename(staged.image) && exists,
 		!packed
-			? "not checked — crust package failed"
+			? "not checked, crust package failed"
 			: created.length !== 1
 				? `${created.length} new .AppImage file(s) in dist: ${created.join(", ") || "none"}`
 				: exists

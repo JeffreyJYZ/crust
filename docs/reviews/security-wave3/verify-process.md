@@ -1,18 +1,18 @@
-# Verification — process and output findings (2, 4, 5, 6, 8)
+# Verification, process and output findings (2, 4, 5, 6, 8)
 
 Scope: `src/plugins/{shell,shell-stream,shell-resolve,sidecar,sidecar-control,sidecar-process,sidecar-commands,sidecar-locate,sidecar-types}.ts`, `src/child-reap.ts`, `src/bridge/server/events.ts`, `site/app/docs/guides/sidecar/page.mdx`. Current `main`, read-only. Each claim was re-derived from the file; no process was spawned to test a hang, so the hang analysis is reasoned from the code.
 
 ## Verdicts
 
-- **2 — unbounded sidecar output: confirmed but overstated.** No per-chunk cap and no ring in the sidecar path (`sidecar-process.ts:31-33`, `sidecar-control.ts:84-87`), but the bridge bounds queued frames at `EVENT_HIGH_WATER_MARK = 256` and drops new frames when a subscriber's queue is full (`events.ts:21`, `events.ts:99-105`). This is event-volume/CPU, not unbounded bridge memory.
-- **4 — `shell.output()` hang: confirmed.** `shell.ts:128` awaits `record.drained` once `finished()` is true; `shell-stream.ts:70-71` loops on `reader.read()` with no deadline, abort signal, `destroy()`, or settled guard. A descendant holding the pipe prevents EOF, so the promise never settles.
-- **5 — `shell.kill()` does not escalate: confirmed.** `shell.ts:181` is a bare `record.child.kill()`; the record is not removed and no timer follows it. A SIGTERM-ignoring child stays live and listed. Mitigation exists only at shutdown (`child-reap.ts:70,73-75`), not on the kill call.
-- **6 — sidecar readers stuck after exit: confirmed but overstated.** The exit handler only clears the kill timer and deletes the registry entry (`sidecar-control.ts:88-91`); `streamText` has no cancel path (`sidecar-process.ts:28-34`). Yet the promise is fire-and-forget (`sidecar-control.ts:86-87`) and the command surface has no `output()`/`wait()` (`sidecar-types.ts:108-113`), so no page call can await it.
-- **8 — symlink escape in `resolveSidecar()`: confirmed but overstated.** The resolver is lexical-only (`sidecar-locate.ts:44-51`) and `existsSync()` follows the link (`sidecar-control.ts:53`); the shell path uses `realpathSync` throughout (`shell-resolve.ts:8,37,146-174`). It requires write access to the app bundle's sidecar directory, which already means a compromised install.
+- **2, unbounded sidecar output: confirmed but overstated.** No per-chunk cap and no ring in the sidecar path (`sidecar-process.ts:31-33`, `sidecar-control.ts:84-87`), but the bridge bounds queued frames at `EVENT_HIGH_WATER_MARK = 256` and drops new frames when a subscriber's queue is full (`events.ts:21`, `events.ts:99-105`). This is event-volume/CPU, not unbounded bridge memory.
+- **4, `shell.output()` hang: confirmed.** `shell.ts:128` awaits `record.drained` once `finished()` is true; `shell-stream.ts:70-71` loops on `reader.read()` with no deadline, abort signal, `destroy()`, or settled guard. A descendant holding the pipe prevents EOF, so the promise never settles.
+- **5, `shell.kill()` does not escalate: confirmed.** `shell.ts:181` is a bare `record.child.kill()`; the record is not removed and no timer follows it. A SIGTERM-ignoring child stays live and listed. Mitigation exists only at shutdown (`child-reap.ts:70,73-75`), not on the kill call.
+- **6, sidecar readers stuck after exit: confirmed but overstated.** The exit handler only clears the kill timer and deletes the registry entry (`sidecar-control.ts:88-91`); `streamText` has no cancel path (`sidecar-process.ts:28-34`). Yet the promise is fire-and-forget (`sidecar-control.ts:86-87`) and the command surface has no `output()`/`wait()` (`sidecar-types.ts:108-113`), so no page call can await it.
+- **8, symlink escape in `resolveSidecar()`: confirmed but overstated.** The resolver is lexical-only (`sidecar-locate.ts:44-51`) and `existsSync()` follows the link (`sidecar-control.ts:53`); the shell path uses `realpathSync` throughout (`shell-resolve.ts:8,37,146-174`). It requires write access to the app bundle's sidecar directory, which already means a compromised install.
 
 ## Evidence
 
-### 2 — sidecar output
+### 2, sidecar output
 
 Emission path (`sidecar-control.ts:84-87`):
 
@@ -33,7 +33,7 @@ if (value && value.byteLength > 0) onText(decoder.decode(value, { stream: true }
 
 The actual bound is a **per-subscriber dropped-event policy in the bridge**, not in the sidecar: `EVENT_HIGH_WATER_MARK = 256` (`events.ts:21`) on the `ReadableStream` (`events.ts:154`), and `if (subscriber.desiredSize !== undefined && subscriber.desiredSize <= 0) continue;` (`events.ts:104`). `sseFrame` still JSON-encodes every event before that check (`events.ts:100`), so CPU and event volume track the sidecar's write rate; a stalled page's queue cannot grow past 256 frames. The shell comparison is measured: `SHELL_OUTPUT_LINES = 500` and `MAX_LINE = 8192` (`shell-stream.ts:8-9`), with `LineRing.push` shifting the oldest line (`shell-stream.ts:20-29`) and `lineSink` emitting only kept lines (`shell-stream.ts:48-55`). A continuously-writing sidecar therefore floods a listening page with one event per chunk while a shell program is capped at 500 lines per stream and 8192 characters per line; no bridge memory grows without bound either way.
 
-### 4 — `shell.output()`
+### 4, `shell.output()`
 
 `shell.ts:126-128`:
 
@@ -47,7 +47,7 @@ if (finished(record.child)) await record.drained;
 
 The sidecar does **not** solve the same problem, but it cannot expose it: it never awaits its readers (`sidecar-control.ts:86-87`, `void streamText(...).catch(...)`), so a stuck descendant never blocks a command. The shell path is the odd one out because it is the only one that turns drain completion into a page-awaitable answer.
 
-### 5 — `shell.kill()` vs sidecar escalation
+### 5, `shell.kill()` vs sidecar escalation
 
 Shell (`shell.ts:174-183`):
 
@@ -61,7 +61,7 @@ One signal, no timer, no registry deletion. `prune()` (`shell.ts:79-84`) runs on
 
 Sidecar (`sidecar-commands.ts:105-129`) signals then arms a `setTimeout(..., grace)` that calls `kill("SIGKILL")` if the child is still present and not departed; `grace` defaults to `KILL_GRACE_MS = 2000` (`sidecar-process.ts:8`). The exit handler clears the timer (`sidecar-control.ts:89`). Reuse `makeControlCommands`'s `kill` pattern verbatim; its name is the one to copy.
 
-### 6 — sidecar exit vs reader teardown
+### 6, sidecar exit vs reader teardown
 
 Exit handler (`sidecar-control.ts:88-105`):
 
@@ -75,7 +75,7 @@ void child.exited.then((code) => { finish(); ctx.emit("sidecar-exit", {...}); })
 
 No reader is stored on `live` and no `reader.cancel()`/`stream.destroy()` is called. `streamText` (`sidecar-process.ts:28-34`) holds a `getReader()` and loops until `done`, so a descendant inheriting stdout/stderr leaves the read pending for the process lifetime. The promise is reachable only through `void streamText(...).catch(() => undefined)` (`sidecar-control.ts:86-87`); it is not returned, awaited, or exposed by `SidecarCommands` (`sidecar-types.ts:108-113`: `spawn`, `write`, `list`, `kill`). So the leak is real (a retained reader/stream), but there is no page-visible hang and nothing for the page to await.
 
-### 8 — `resolveSidecar()`
+### 8, `resolveSidecar()`
 
 Resolver (`sidecar-locate.ts:44-51`):
 
@@ -96,11 +96,11 @@ Precondition: the sidecar directory is `CRUST_SIDECARS_DIR` or `cwd` in dev, and
 
 | Finding | Verdict | Decisive `file:line` | What the code does | Smallest fix |
 | --- | --- | --- | --- | --- |
-| 2 — unbounded sidecar output | confirmed but overstated | `sidecar-process.ts:31-33`; `events.ts:21,104` | Each chunk is one `sidecar-stdout` event with no chunk cap or ring; bridge drops frames once a subscriber's 256-frame queue is full. | Cap decoded chunk bytes in `streamText`, or emit only when a listener exists; reuse `createLineRing` if per-line history matters. |
-| 4 — `shell.output()` hang | confirmed | `shell.ts:128`; `shell-stream.ts:70-71` | Awaits both drains after exit with no deadline, abort, or destroy; inherited pipes never reach EOF. | `Promise.race([record.drained, deadline])` (or cancel both streams on `child.exited`) and return the ring as-is on timeout. |
-| 5 — `shell.kill()` no escalation | confirmed | `shell.ts:181`; `sidecar-commands.ts:117-128`; `child-reap.ts:70` | One SIGTERM, record stays until `finished()`; only process shutdown reaps with SIGKILL. | Port the sidecar grace-then-SIGKILL timer into `shell.kill`, clearing it on exit. |
-| 6 — sidecar readers stuck | confirmed but overstated | `sidecar-control.ts:88-91`; `sidecar-types.ts:108-113` | Exit handler clears timer and registry only; pending read is fire-and-forget and not page-awaitable. | Keep both readers on `LiveSidecar` and call `cancel()` in `finish()`. |
-| 8 — symlink escape | confirmed but overstated | `sidecar-locate.ts:44-51`; `shell-resolve.ts:8,37` | Lexical containment plus `existsSync()`, which follows symlinks; shell uses real paths everywhere. | `realpathSync(target)`, repeat the containment check on the real path, then spawn the real path. |
+| 2, unbounded sidecar output | confirmed but overstated | `sidecar-process.ts:31-33`; `events.ts:21,104` | Each chunk is one `sidecar-stdout` event with no chunk cap or ring; bridge drops frames once a subscriber's 256-frame queue is full. | Cap decoded chunk bytes in `streamText`, or emit only when a listener exists; reuse `createLineRing` if per-line history matters. |
+| 4, `shell.output()` hang | confirmed | `shell.ts:128`; `shell-stream.ts:70-71` | Awaits both drains after exit with no deadline, abort, or destroy; inherited pipes never reach EOF. | `Promise.race([record.drained, deadline])` (or cancel both streams on `child.exited`) and return the ring as-is on timeout. |
+| 5, `shell.kill()` no escalation | confirmed | `shell.ts:181`; `sidecar-commands.ts:117-128`; `child-reap.ts:70` | One SIGTERM, record stays until `finished()`; only process shutdown reaps with SIGKILL. | Port the sidecar grace-then-SIGKILL timer into `shell.kill`, clearing it on exit. |
+| 6, sidecar readers stuck | confirmed but overstated | `sidecar-control.ts:88-91`; `sidecar-types.ts:108-113` | Exit handler clears timer and registry only; pending read is fire-and-forget and not page-awaitable. | Keep both readers on `LiveSidecar` and call `cancel()` in `finish()`. |
+| 8, symlink escape | confirmed but overstated | `sidecar-locate.ts:44-51`; `shell-resolve.ts:8,37` | Lexical containment plus `existsSync()`, which follows symlinks; shell uses real paths everywhere. | `realpathSync(target)`, repeat the containment check on the real path, then spawn the real path. |
 
 ## Closing note
 

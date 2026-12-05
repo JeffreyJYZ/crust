@@ -4,7 +4,7 @@
  * out so the test file stays under the line cap.
  *
  * Widths are Windows LLP64: `int`, `long`, `DWORD` are 32 bits; pointers, `long long`, `SIZE_T` and
- * `double` are 64. That is true on both x64 and arm64 — what differs between them is how a 16-byte
+ * `double` are 64. That is true on both x64 and arm64, what differs between them is how a 16-byte
  * struct crosses a call, which the test asserts from source rather than from a type width.
  */
 import { readdirSync, readFileSync } from "node:fs";

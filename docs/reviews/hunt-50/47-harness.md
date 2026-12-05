@@ -1,4 +1,4 @@
-# `scripts/harness/` + `scripts/e2e*.ts` hunt — 47
+# `scripts/harness/` + `scripts/e2e*.ts` hunt, 47
 
 Scope: `scripts/harness/*.ts` and `scripts/e2e*.ts`, read-only source inspection with `rg`/`fd`
 only. Question asked: which tests pass for the wrong reason. Nothing was launched, no cursor moved,
@@ -8,7 +8,7 @@ no suite run. All claims below are from `read` of the cited lines.
 
 **8 findings**: 1 HIGH (detector), 1 HIGH (cleanup assertion), 3 MEDIUM, 3 LOW. Worst first.
 
-## HIGH (green detector, unarmed probe) — comments count as arming, and the enforcement test blesses it
+## HIGH (green detector, unarmed probe), comments count as arming, and the enforcement test blesses it
 
 - where: `scripts/harness/focus-callers.ts:137-143` (`isArmed`), `:146-149` (`unarmedReason`),
   `:152-154` (`fixMessage`). The asymmetry: `unarmedReason` passes `stripComments(text)` to
@@ -16,11 +16,11 @@ no suite run. All claims below are from `read` of the cited lines.
   `text.includes(...)` checks, so a comment satisfies it.
 - mechanism: a file is "armed" if the string `guardFocus()`, `captureFrontmost()`+`restoreFocus(`,
   or `probe-run` appears **anywhere**, including prose. `fixMessage()` at `:153` itself contains
-  both `probe-run -c` and `guardFocus()` — the text of the fix is itself an arming token. The unit
+  both `probe-run -c` and `guardFocus()`, the text of the fix is itself an arming token. The unit
   test encodes the wrong reason as expected behaviour: `scripts/harness/focus-enforce.test.ts:56`
   asserts `isArmed("// run under probe-run -c") === true`.
 - reachable by: any probe-shaped file (`probe*.ts`, `*.probe.ts`, `.*.ts` at the root, or any `.ts`
-  under `examples/`, `research/`, `spike/` — `focus-callers.ts:176-187`) that contains a real launch
+  under `examples/`, `research/`, `spike/`, `focus-callers.ts:176-187`) that contains a real launch
   matching a `SCREEN_RULES` entry (`:103-121`) and a comment containing one of those strings.
   Concrete case: copy the failure hint from `fixMessage()` into a comment instead of adding the
   guard. `findUnarmed()` (`:190-197`) returns no failure for that file, and the tree-clean assertion
@@ -31,7 +31,7 @@ no suite run. All claims below are from `read` of the cited lines.
   `focus-enforce.test.ts:56` to expect `false` for a comment-only mention; if a literal `probe-run`
   comment must stay accepted, require it in an actual `probe-run -c` invocation, not prose.
 
-## HIGH (false PASS on cleanup) — "mount clear" passes when no mount was ever observed
+## HIGH (false PASS on cleanup), "mount clear" passes when no mount was ever observed
 
 - where: `scripts/e2e-package.ts:35-43` (`mountedAt`, `leftMounted`, the verdict), fed by
   `scripts/package/hdiutil.ts:19,22-30` and `:102-107`, set at
@@ -51,7 +51,7 @@ no suite run. All claims below are from `read` of the cited lines.
 - smallest fix: make "mount clear" FAIL when no mount point was recorded, or check the image path
   itself (`hdiutil info`) instead of depending on a successfully parsed attachment.
 
-## MEDIUM — "exit 0" passes for a child that never printed its proving line
+## MEDIUM, "exit 0" passes for a child that never printed its proving line
 
 - where: `scripts/harness/probe.ts:111-117` (`exited`), `:124` (`Promise.race`), `:137-138`
   (`ended = "exit"`); callers `scripts/e2e.ts:131`, `scripts/e2e-parity.ts:128`,
@@ -61,12 +61,12 @@ no suite run. All claims below are from `read` of the cited lines.
   alone, so a child that exits 0 before producing the greet/summary/bridge answer gets a PASS on
   "exit 0". The separate evidence check fails, so the run is red, but the exit line is a false
   claim about a working app.
-- reachable by: any early clean exit — e.g. a built binary that returns 0 because a window could
+- reachable by: any early clean exit, e.g. a built binary that returns 0 because a window could
   not open, or `crust dev` exiting 0 before the page loads.
 - smallest fix: require `run.matched !== null && !run.timedOut` for the "exit 0" verdict, or have
   `probe()` return `code: null` whenever `ended !== "match"` and the match was required.
 
-## MEDIUM — `restoreFocusVerified` claims a verified restore off macOS with zero reads
+## MEDIUM, `restoreFocusVerified` claims a verified restore off macOS with zero reads
 
 - where: `scripts/harness/focus.ts:97-114`, specifically the early return at `:103`.
 - mechanism: `await restoreFocus(target)` is a no-op off darwin (`:84`), then
@@ -80,12 +80,11 @@ no suite run. All claims below are from `read` of the cited lines.
 - smallest fix: return `{ restored: false, actual: undefined }` off darwin, or rename the field to
   `applicable` for that branch.
 
-## MEDIUM — "verified restore" test relies on a queued-result runner that cannot fail open
+## MEDIUM, "verified restore" test relies on a queued-result runner that cannot fail open
 
 - where: `scripts/harness/focus.test.ts:106-118` (poll test), `:17-26` (`recorder`).
 - mechanism: `recorder` throws when its queue is exhausted (`:22`), so if `restoreFocusVerified`
-  stopped calling `captureFrontmost()` entirely, `calls` would be shorter and the test fails —
-  that part is sound. The gap is that no test supplies a runner whose `open -a` **fails** while the
+  stopped calling `captureFrontmost()` entirely, `calls` would be shorter and the test fails, that part is sound. The gap is that no test supplies a runner whose `open -a` **fails** while the
   read-back still matches: `restoreFocusVerified` ignores the result of `restoreFocus(target)`
   (focus.ts:102) and can return `restored: true` even when the activation command failed but some
   other app happens to be frontmost with the wanted name.
@@ -94,7 +93,7 @@ no suite run. All claims below are from `read` of the cited lines.
 - smallest fix: have `restoreFocus` return its `CommandResult` and require `code === 0` in
   `restoreFocusVerified` before accepting a matching read-back.
 
-## LOW — zero assertions are a green report
+## LOW, zero assertions are a green report
 
 - where: `scripts/harness/verdict.ts:28-34` (`report`).
 - mechanism: `gaps.length === 0` returns 0 even when `total === 0`, printing `PASS 0/0`.
@@ -103,7 +102,7 @@ no suite run. All claims below are from `read` of the cited lines.
   latent, not observed.
 - smallest fix: treat `total === 0` as a failure in `report()`.
 
-## LOW — Linux unit check accepts "0 pass" and any stray "N pass" in the transcript
+## LOW, Linux unit check accepts "0 pass" and any stray "N pass" in the transcript
 
 - where: `scripts/e2e-linux.ts:54` (`UNIT_PASS = /(\d+) pass/`), `:132-139`.
 - mechanism: the regex is unanchored and has no lower bound; `unit.code === 0 && unitPass !==
@@ -113,7 +112,7 @@ no suite run. All claims below are from `read` of the cited lines.
   to stdout.
 - smallest fix: anchor the summary (`/^(\d+) pass/m`) and require the count to be positive.
 
-## LOW — "reported" passes on a `THREW` line
+## LOW, "reported" passes on a `THREW` line
 
 - where: `scripts/e2e-notify.ts:112-121`; fixture at `scripts/notify/fixture.ts:21-23`.
 - mechanism: the page writes `THREW <message>` when `invoke` throws. `reported` is the first line

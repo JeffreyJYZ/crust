@@ -1,7 +1,7 @@
 /**
  * The off-cost measurement the lane is judged on. The baseline is derived from the live
  * `invoke.ts` by removing the four lines marked `// perf-hook` and rewriting its relative imports,
- * so "without instrumentation" always means the same route from the same source — not a remembered
+ * so "without instrumentation" always means the same route from the same source, not a remembered
  * copy. Arms run A,B,A,A with a second uninstrumented route in the B slot as the same-arm control:
  * a delta inside that spread is invisible. Sinks stay off throughout, so this also proves counters
  * accumulate without a clock read. Nothing here launches a GUI app, moves a cursor or leaks a process.

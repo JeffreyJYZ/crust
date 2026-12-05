@@ -1,4 +1,4 @@
-# Verify — process, downloads and environment cluster
+# Verify, process, downloads and environment cluster
 
 Scope: findings 2, 3, 4, 11, 12, 13, 22, 24, 26 of `00-findings.md`, tree at `eef278f`.
 All verdicts are from source reading only: no app launch, GUI, process spawn for a hang, e2e, commit or push.
@@ -20,7 +20,7 @@ The 0.2.32 changes did land on findings 11 and 24, but only the narrow token lea
 the broader claims below survive. The 0.2.32 "download bound" was the 64-row history cap
 (`src/plugins/downloads.ts:35,54-66`), not the C slot accounting in finding 12.
 
-## 2 — unbounded sidecar output
+## 2, unbounded sidecar output
 
 `streamText()` reads each chunk and calls the callback with no byte, line or rate limit
 (`src/plugins/sidecar-process.ts:28-36`); `sidecar.spawn` emits one `sidecar-stdout` per chunk
@@ -32,10 +32,10 @@ The consequence is overstated: `EVENT_HIGH_WATER_MARK = 256` and the `desiredSiz
 (`src/bridge/server/events.ts:21,99-106`) bound buffered frames per subscriber, and the sidecar keeps no
 history, so a flood costs CPU and serialisation, not unbounded memory in the bridge or listeners.
 Smallest fix: reuse `createLineRing` per live sidecar and emit only kept lines, or cap chunks per spawn.
-Test needed: yes — no test emits more than the ring limit; `src/plugins/sidecar.test.ts:66-81` only checks that
+Test needed: yes, no test emits more than the ring limit; `src/plugins/sidecar.test.ts:66-81` only checks that
 both streams arrive.
 
-## 3 — stdout and stderr indistinguishable
+## 3, stdout and stderr indistinguishable
 
 Both reads call the same `stdout` closure at `src/plugins/sidecar-control.ts:85-88`, and `SidecarStdout`
 has only `id`, `name`, `text` (`src/plugins/sidecar-types.ts:95-99`). The guide states this explicitly
@@ -43,9 +43,9 @@ and tells consumers to distinguish by content (`site/app/docs/guides/sidecar/pag
 `src/plugins/sidecar.test.ts:72-79` asserts both texts on `sidecar-stdout`. Any page with the grant can
 hit it; it is a documented API limitation, not a privilege problem.
 Smallest fix: add `stream: "stdout" | "stderr"` to the payload at the two emit sites and to the type.
-Test needed: yes — change the existing test to assert the field; no such assertion exists now.
+Test needed: yes, change the existing test to assert the field; no such assertion exists now.
 
-## 4 — no explicit sidecar working directory
+## 4, no explicit sidecar working directory
 
 `spawnChild([target, ...argv], { env: childEnv() })` supplies only `env`
 (`src/plugins/sidecar-control.ts:69-71`). The spawner supports `cwd` and forwards it to `Bun.spawn`
@@ -55,9 +55,9 @@ runtime's cwd rather than the declared binary directory from `defaultSidecarDir(
 work in dev and fail in a packaged app whose cwd differs; it needs a `sidecar.spawn` grant and a
 declared name (`src/plugins/sidecar-control.ts:39-52`).
 Smallest fix: pass `cwd: dir` in `src/plugins/sidecar-control.ts:71`, optionally as an injectable option.
-Test needed: yes — the fake capture at `src/plugins/sidecar-control.test.ts:139-147` records only `env`.
+Test needed: yes, the fake capture at `src/plugins/sidecar-control.test.ts:139-147` records only `env`.
 
-## 11 — inherited environment beyond the bridge token
+## 11, inherited environment beyond the bridge token
 
 `childEnv()` copies all of `process.env`, applies an overlay, then deletes only `CRUST_BRIDGE_TOKEN`
 (`src/plugins/child-env.ts:15-18`); both spawn sites use it (`src/plugins/shell.ts:76-83`,
@@ -69,9 +69,9 @@ Test needed: yes — the fake capture at `src/plugins/sidecar-control.test.ts:13
 Reachability needs a shell grant plus an allowlisted utility that prints env, or a declared sidecar that
 does; the tests themselves use `printenv` (`src/plugins/child-env.test.ts:43-53`).
 Smallest fix: build the child environment from an explicit allowlist and remove `CRUST_DEV_FILE`.
-Test needed: yes — `src/plugins/child-env.test.ts:28-40` pins only token removal and overlay behaviour.
+Test needed: yes, `src/plugins/child-env.test.ts:28-40` pins only token removal and overlay behaviour.
 
-## 12 — native slot accounting beyond 32 downloads
+## 12, native slot accounting beyond 32 downloads
 
 There are 32 slots (`src/platform/darwin/shim/downloads/prelude.c:20,29-30`) and `dl_start` gates only
 `dl_started_count >= DL_SLOTS` (`src/platform/darwin/shim/downloads/api.c:67-70`), which counts starts
@@ -85,10 +85,10 @@ because `dl_cancel` finds no slot (`src/platform/darwin/shim/downloads/api.c:91-
 successful start for an untracked download.
 Smallest fix: reject in `dl_start` when `dl_free_slot() < 0`, or on the no-slot path in
 `dl_start_done` cancel and report failure to JS.
-Test needed: yes — `src/platform/darwin/downloads-ownership.test.ts:25-51` covers out-of-order
+Test needed: yes, `src/platform/darwin/downloads-ownership.test.ts:25-51` covers out-of-order
 completions only; a C probe must fill 32 slots and assert the 33rd start is refused.
 
-## 13 — macOS destination reservations
+## 13, macOS destination reservations
 
 `reserved` is module-level and its comment says "Never pruned"
 (`src/platform/darwin/downloads.ts:47-52`); `uniquePath()` adds at lines 70 and 78-79, with no
@@ -99,9 +99,9 @@ sink (`src/platform/darwin/downloads.ts:114-121`) even though their partial file
 small per entry, hence Low.
 Smallest fix: release the reservation on settled events from the adapter sink
 (`src/platform/darwin/downloads.ts:123-130`), or bound it as an LRU.
-Test needed: yes — `src/platform/darwin/downloads.test.ts:20-29` pins uniqueness only.
+Test needed: yes, `src/platform/darwin/downloads.test.ts:20-29` pins uniqueness only.
 
-## 22 — descendants survive shutdown
+## 22, descendants survive shutdown
 
 `TrackedChild` is one pid (`src/child-reap.ts:12-18`), `trackChild()` registers it (lines 27-31) and
 `reapChildren()` calls `child.kill(signal)` on that pid only (lines 45-59). Exit/signal handlers use the
@@ -114,7 +114,7 @@ Smallest fix: `detached: true` on POSIX with `process.kill(-pid, ...)` in reap/k
 Object; apply to both spawn paths. The POSIX absence is source-provable; a Windows Job Object fix needs
 a Windows CI check that a grandchild is gone after app quit.
 
-## 24 — shell drain after exit and sidecar readers
+## 24, shell drain after exit and sidecar readers
 
 The 0.2.32 quiet-window fix already removed the idle-holder hang: `createQuiet()` re-arms on chunks and
 releases on EOF (`src/plugins/shell-stream.ts:35-62`), partial lines are flushed on settle
@@ -124,15 +124,15 @@ writes continuously keeps every waiter's timer re-armed and `output()` never res
 (`src/plugins/shell-stream.ts:65-73`, `src/plugins/shell.ts:119-121`). Sidecar readers are also not
 cancelled: `streamText()` has no abort path (`src/plugins/sidecar-process.ts:23-37`) and `finish()` only
 deletes the registry entry (`src/plugins/sidecar-control.ts:89-106`), so output can continue after
-`sidecar-exit` — a behaviour the docs state is allowed (`site/app/docs/guides/sidecar/page.mdx:49`).
+`sidecar-exit`, a behaviour the docs state is allowed (`site/app/docs/guides/sidecar/page.mdx:49`).
 Both need a spawn grant. Because the common idle case is fixed and the surviving case needs an actively
 writing descendant, severity drops to Low.
 Smallest fix: bound the post-exit drain from the exit moment while still flushing buffered bytes, and
 cancel both sidecar readers after a bounded grace.
-Test needed: yes — a continuously writing descendant test and a test asserting no sidecar events after
+Test needed: yes, a continuously writing descendant test and a test asserting no sidecar events after
 the cancellation window; existing tests cover only idle holders.
 
-## 26 — downloads install flag
+## 26, downloads install flag
 
 `installed` starts false (`src/plugins/downloads.ts:51`) and `install()` sets it true before calling
 `native.install` (`src/plugins/downloads.ts:80-84`) with no catch or reset. That call can throw: the
@@ -142,5 +142,5 @@ and `ensure()` can throw before it (lines 107-110). Every later command skips in
 has no delegate. A `downloads` grant reaches `install()` via `list`, `start` or `setDirectory`
 (lines 107-131, 182-189).
 Smallest fix: assign `installed = true` only after `native.install(...)` returns.
-Test needed: yes — no test makes an adapter's `install` throw; `src/plugins/downloads.test.ts:28-41`
+Test needed: yes, no test makes an adapter's `install` throw; `src/plugins/downloads.test.ts:28-41`
 uses the always-succeeding fake (`src/plugins/downloads-fake.ts:36`).

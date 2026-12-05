@@ -1,5 +1,5 @@
 /**
- * `crust:network` — the rules a page's own requests are matched against, and the log of what was
+ * `crust:network`, the rules a page's own requests are matched against, and the log of what was
  * seen. This module owns no framework: the interception is a `WKURLSchemeHandler` macOS registers
  * at runtime (`darwinNetworkAdapter`), and a platform without WebKit keeps answering a typed
  * `NotImplemented`.

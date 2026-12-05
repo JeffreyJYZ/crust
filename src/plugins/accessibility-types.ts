@@ -14,7 +14,7 @@ export function priorityOf(value: unknown): AnnouncePriority {
 
 /**
  * What the walk found. `counted` carries a real number, `noWindowsListed` means the AX window list
- * was empty — a process reading its own tree can get that while a window is on screen — and
+ * was empty, a process reading its own tree can get that while a window is on screen, and
  * `refused` means the AX API itself said no.
  */
 export const AX_STATUS = {
@@ -58,7 +58,7 @@ export interface AccessibilityFailure {
 
 /**
  * What a tree read answers when `testing.activation` is `"none"`: not an empty tree, and not a
- * `not-implemented` about the platform, but the one thing the caller can act on — the app was never
+ * `not-implemented` about the platform, but the one thing the caller can act on, the app was never
  * activated, so AppKit lists no window on the active Space.
  */
 export interface NeedsActivationFailure {
@@ -81,7 +81,7 @@ export interface AccessibilityAdapter {
 	 * here: the OS drops an announcement from an untrusted process, and the answer says so.
 	 */
 	announce?(text: string, priority: AnnouncePriority): AnnounceReport | Promise<AnnounceReport>;
-	/** Set the window's accessible name — what a screen reader reads when it lands on the window. */
+	/** Set the window's accessible name, what a screen reader reads when it lands on the window. */
 	title?(text: string, label?: string): TitleReport | Promise<TitleReport>;
 	/** Move assistive focus to a window. */
 	focus?(label?: string): FocusReport | Promise<FocusReport>;

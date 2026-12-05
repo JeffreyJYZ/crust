@@ -3,7 +3,7 @@
  * calls any other function in the project, and prints what came back. The page half is
  * `public/app.js`, which reaches the same commands over the bridge as `clock.now`.
  *
- * Nothing here registers the extension — `crust dev` and `crust build` do that from
+ * Nothing here registers the extension, `crust dev` and `crust build` do that from
  * `extensions: ["extensions/clock.ts"]` in `crust.config.ts`, and this import resolves to the same
  * module instance, so the timer state is shared with whatever the page started.
  *

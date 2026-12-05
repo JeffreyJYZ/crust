@@ -1,4 +1,4 @@
-# Brief — does the compiled shim cache invalidate when the C source changes?
+# Brief, does the compiled shim cache invalidate when the C source changes?
 
 Diagnosis first. Read-only unless step 4 says otherwise.
 
@@ -21,16 +21,16 @@ Both are release blockers. Answer plainly which is true.
 1. **Where does the compiled shim live, and what keys the cache?** Read `src/native-cache.ts`,
    `src/native-source.ts`, and whatever compiles at launch (`src/platform/darwin/shim-loader.ts`,
    the TinyCC path). Quote the cache path layout and the exact key: a content hash of the sources, a
-   version tag, a mtime, or nothing. If the key is a version tag only, say so — that is the bug.
+   version tag, a mtime, or nothing. If the key is a version tag only, say so, that is the bug.
 2. **Does a source change invalidate it?** Prove it, do not reason it: find the cache entries on this
    machine (`ls -1 --sort=date` on the real dirs, and `stat` their mtimes), locate the compiled artefact,
    and determine whether it predates the last edit of `app.c`. Compare `git log -1 --format=%cI -- src/platform/darwin/shim/app.c`
    against the artefact's mtime. State which shim a fresh launch right now would load.
 3. **Can a stale shim survive an upgrade?** If the path embeds the crust version, an upgrade gets a new
-   dir and is safe — say so with the evidence. If it does not, a user upgrading in place keeps the old
+   dir and is safe, say so with the evidence. If it does not, a user upgrading in place keeps the old
    shim until something else clears it; name what clears it and whether any code does that.
-4. **Only if the answer is "stale shim can be loaded":** propose the smallest correct fix — a content
-   hash of the shim sources in the cache key is likely it — and say exactly which file owns that key. Do
+4. **Only if the answer is "stale shim can be loaded":** propose the smallest correct fix, a content
+   hash of the shim sources in the cache key is likely it, and say exactly which file owns that key. Do
    not implement it in this pass; write the proposal with `file:line`.
 
 ## Rules

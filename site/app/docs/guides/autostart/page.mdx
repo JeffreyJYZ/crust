@@ -21,7 +21,7 @@ const result = await window.crust.invoke("autostart", "enable", {
 
 The id is read from the bundle's `Contents/Info.plist` when it is not passed, so a built app needs no
 second copy of its identifier. A bare executable has no bundle to read, so it needs an explicit
-`bundleId` — which is also what names the Linux entry, so pass one there.
+`bundleId`, which is also what names the Linux entry, so pass one there.
 
 `path` in the answer is the file that was written, whichever OS it is. The entry is written to a
 sibling temp file and renamed into place, so the OS never reads a half-written one. Nothing calls
@@ -45,7 +45,7 @@ Both take an optional `{ bundleId }`. After one `enable` the plugin remembers th
 page that enabled at first launch needs no argument later.
 
 `isEnabled` reads the mechanism back instead of repeating what `enable` asked for: on macOS it
-checks what launchd would exec — the plist exists and its first `ProgramArguments` entry names an
+checks what launchd would exec, the plist exists and its first `ProgramArguments` entry names an
 executable (`/usr/bin/open` plus a bundle path, when it is a `.app`). A plist that merely exists
 but points at a directory answers `enabled: false`; that shape used to report `enabled: true` and
 start nothing at login. On Linux `isEnabled` checks whether the entry is a `Type=Application` file
@@ -57,7 +57,7 @@ quiet success.
 
 `autostart` refuses with `unsupported-platform` and names the registry value it would need
 (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). crust writes no Win32 registry entry, so an
-`enabled: true` there would be a claim nothing backs — an app that believed it would start at login
+`enabled: true` there would be a claim nothing backs, an app that believed it would start at login
 and would not. Branch on the code, or keep the feature off that platform.
 
 ## Failure codes

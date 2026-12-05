@@ -1,6 +1,6 @@
 /**
  * macOS notifications: `UNUserNotificationCenter` first, the deprecated `NSUserNotificationCenter` second. The native half is `notifications/*.c`, concatenated and compiled by `notifications-ffi.ts`, obeying the shim's four rules (the design page (`site/app/docs/design/page.mdx`)): fixed prototype per `objc_msgSend`, no framework headers, no struct across `bun:ffi`, title and body as encoded buffers.
- * Two measured facts decide the path: `objc_getClass("UNUserNotificationCenter")` resolves only once `-framework UserNotifications` is linked; and `-[NSBundle bundleIdentifier]` is `nil` in an unbundled `bun` process, exactly when `+currentNotificationCenter` raises `NSInternalInconsistencyException` — a SIGABRT with no JavaScript error, so the C unit refuses that selector without an identifier and falls back. `runtime.ts` wires `darwinNotificationAdapter()` in via `nativePlugins`.
+ * Two measured facts decide the path: `objc_getClass("UNUserNotificationCenter")` resolves only once `-framework UserNotifications` is linked; and `-[NSBundle bundleIdentifier]` is `nil` in an unbundled `bun` process, exactly when `+currentNotificationCenter` raises `NSInternalInconsistencyException`, a SIGABRT with no JavaScript error, so the C unit refuses that selector without an identifier and falls back. `runtime.ts` wires `darwinNotificationAdapter()` in via `nativePlugins`.
  */
 
 import type { NotificationAdapter } from "@/plugins/notification";
@@ -50,7 +50,7 @@ export function notificationUnitStatus(): { available: boolean; reason: string }
 }
 
 /**
- * Post one local notification. Never throws: a compile failure is a status like any other, so a caller on a machine where the unit will not build gets a reason instead of an exception. `status` is 0 only when the OS accepted it — on this machine that means the deprecated center, because an unbundled process has no bundle identifier and `UNUserNotificationCenter` is never entered.
+ * Post one local notification. Never throws: a compile failure is a status like any other, so a caller on a machine where the unit will not build gets a reason instead of an exception. `status` is 0 only when the OS accepted it, on this machine that means the deprecated center, because an unbundled process has no bundle identifier and `UNUserNotificationCenter` is never entered.
  */
 export function postNotification(options: PostNotificationOptions): PostNotificationResult {
 	const title = typeof options?.title === "string" ? options.title : "";

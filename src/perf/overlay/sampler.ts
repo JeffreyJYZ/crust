@@ -2,7 +2,7 @@
  * The page half's only honest source of frame numbers: its own `requestAnimationFrame` deltas.
  * The runtime cannot see these, so nothing here reads a bridge counter. One callback per frame,
  * one number pushed per callback, no object allocated on the hot path. A window that draws
- * nothing keeps `framesDrawn` still — callers must show "no frames", never "0 fps", because an
+ * nothing keeps `framesDrawn` still, callers must show "no frames", never "0 fps", because an
  * occluded window is not a slow app.
  */
 
@@ -14,7 +14,7 @@ export interface FrameStats {
 	p50: number;
 	p95: number;
 	worst: number;
-	/** `null` means the webview has no `longtask` observer — render `n/a`, not `0`. */
+	/** `null` means the webview has no `longtask` observer, render `n/a`, not `0`. */
 	longTasks: number | null;
 }
 

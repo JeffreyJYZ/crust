@@ -80,7 +80,7 @@ export async function jsStep(shim: LinuxProofShim, web: bigint): Promise<Step> {
 	if (page === undefined)
 		return {
 			ok: false,
-			detail: `NOT PROVEN — the bridge could not start: ${pageError}`,
+			detail: `NOT PROVEN, the bridge could not start: ${pageError}`,
 		};
 	await evaluate(shim, web, invokeScript(), EVAL_MS);
 	let held = "";
@@ -108,7 +108,7 @@ export const MISSING_FILE_URL = "file:///nonexistent-crust-smoke/x.html";
 
 /**
  * A load that must fail: WebKit answers `load-failed`, the shim records its URI and GLib's message,
- * and the pump settles — so the error path is a printed line rather than a hang.
+ * and the pump settles, so the error path is a printed line rather than a hang.
  */
 export async function failureStep(shim: LinuxProofShim, web: bigint): Promise<Step> {
 	const settled = await waitFor(() => shim.shim_webview_load_state(web) === LOAD_FAILED, LOAD_MS);

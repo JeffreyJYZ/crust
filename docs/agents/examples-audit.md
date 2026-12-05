@@ -17,14 +17,13 @@ afterwards (Shadowrocket each time); no survivors were left.
 
 Commands and results:
 
-- `bun check examples/extensions/main.ts examples/extensions/extensions/clock.ts examples/extensions/crust.config.ts`
-  — `✓ No type errors in 230 files`.
-- `bun run src/cli/index.ts build --dir examples/extensions` — built; `extensions 1 file embedded`;
+- `bun check examples/extensions/main.ts examples/extensions/extensions/clock.ts examples/extensions/crust.config.ts`, `✓ No type errors in 230 files`.
+- `bun run src/cli/index.ts build --dir examples/extensions`, built; `extensions 1 file embedded`;
   86.23 MiB app. `examples/extensions/dist/crust-entry.ts` carries both documented blocks
   (`extensionPlugins()` with a guarded dynamic import, `registry.register(...)` before `startApp`).
-- `probe-run -c 'timeout 12s …/dist/Extensions.app/Contents/MacOS/crust-app'` — window opened;
+- `probe-run -c 'timeout 12s …/dist/Extensions.app/Contents/MacOS/crust-app'`, window opened;
   `clock.now`, `clock.startTimer`, three `clock:tick` events and `clock.stopTimer` all printed.
-- `probe-run -c 'timeout 8s bun run src/cli/index.ts dev --dir examples/extensions'` — the documented
+- `probe-run -c 'timeout 8s bun run src/cli/index.ts dev --dir examples/extensions'`, the documented
   dev command works: `extensions 1 of 1 file loaded`, same clock output; `pgrep` found no survivors.
 
 ## Other examples
@@ -37,18 +36,18 @@ All builds used `bun run src/cli/index.ts build --dir examples/<name>`; all runs
 | `hello` | ok | window + `greet hello jyz (page call answered)` |
 | `multi-window` | ok | two windows, frames set, both closed cleanly |
 | `notes` | ok | window + `listed 0 (page call answered)` |
-| `native` | ok | **fails at runtime** — `dlopen("/$bunfs/root/clock.dylib")`; documented dev-only limit (see below) |
+| `native` | ok | **fails at runtime**, `dlopen("/$bunfs/root/clock.dylib")`; documented dev-only limit (see below) |
 | `parity-probe` | ok | initially `FAIL 29/30` (updater unproved); after the fix `PASS 30/30` |
 | `vite` | ok | window opened, no crash |
 | `dogear` | needs `--entry desktop/main.ts` (its `package.json` supplies this); with it, Vite build + app ok | window + `page boot ok` |
 
-A bare `build --dir examples/dogear` fails `no backend entry — expected src/main.ts or main.ts`.
+A bare `build --dir examples/dogear` fails `no backend entry, expected src/main.ts or main.ts`.
 That is expected: the example's own `bun run build` passes `--entry desktop/main.ts`. No example
 failed to build with its documented command.
 
 ## Defects fixed (all in `examples/parity-probe/`)
 
-1. Type drift against the committed API — six `bun check` errors in five files:
+1. Type drift against the committed API, six `bun check` errors in five files:
    - `proofs-connect.ts`: `webview: () => undefined` → `() => null` (`WebviewFor` returns `number | null`).
    - `proofs-data.ts`, `proofs-io.ts`, `proofs-system.ts`: `createOsPlugin({ appId })` →
      `createOsPlugin({ ...darwinOsAdapter(), appId })` (`OsAdapter` now needs the four native reads;
@@ -62,7 +61,7 @@ failed to build with its documented command.
    `parity: FAIL 29/30`, `unproved updater`. After: `parity: PASS 30/30`, `updater signed=true
    swapped=true unverified=refused`.
 3. `proofs-updater.test.ts` (new): runs `proveUpdater()` headlessly and asserts `true`. It is red on
-   the old http manifest and green now. `bun test ./examples` — 18 pass, 0 fail.
+   the old http manifest and green now. `bun test ./examples`, 18 pass, 0 fail.
 
 `bun fmt` on the seven changed files; `bun fmt --check` clean; `bun run check:lines` PASS.
 

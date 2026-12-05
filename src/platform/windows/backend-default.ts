@@ -1,6 +1,6 @@
 /**
  * The real WindowsBackend: probe the filesystem and the registry-free facts, compile on demand, exit
- * with the OS. Split from backend.ts when that file outgrew the line cap — the contract (the two
+ * with the OS. Split from backend.ts when that file outgrew the line cap, the contract (the two
  * interfaces) is the part a reader needs first, and this is the part that touches the machine.
  */
 import { dlopen } from "bun:ffi";
@@ -38,8 +38,8 @@ function coreVersion(): string | undefined {
 }
 
 /**
- * Ask the OS loader for one export. `dlopen` throws when a module or a symbol is absent — the fact
- * preflight wants named — and the handle is closed because only the answer is kept. No Windows
+ * Ask the OS loader for one export. `dlopen` throws when a module or a symbol is absent, the fact
+ * preflight wants named, and the handle is closed because only the answer is kept. No Windows
  * symbols exist off Windows, so a probe there reports none missing rather than a table of guesses.
  */
 export const osResolves: SymbolResolver = (module, symbol) => {

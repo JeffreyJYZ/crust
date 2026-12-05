@@ -36,7 +36,7 @@ export function bridgeDocumentBase(urls: Iterable<string | undefined>): URL {
 	}
 	throw new WindowAdapterError(
 		"handler-error",
-		"crust: window.create needs an absolute url, or a bridge origin to resolve a relative one — no open window is on the app's bridge origin",
+		"crust: window.create needs an absolute url, or a bridge origin to resolve a relative one, no open window is on the app's bridge origin",
 	);
 }
 

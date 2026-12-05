@@ -1,28 +1,28 @@
-# Ordering and races — `src/plugins/network*`, `navigation*`, `findinpage*`
+# Ordering and races, `src/plugins/network*`, `navigation*`, `findinpage*`
 
 Read-only hunt. Scope: the three plugin families and the darwin adapters/shims that make their
 callbacks reachable, since the ordering guarantees are split across that seam.
 
 **Count: 6 findings** (2 high, 3 medium, 1 conditional).
 
-**Worst: F1 — find completion has no identity, so a superseded or cross-window search settles the
+**Worst: F1, find completion has no identity, so a superseded or cross-window search settles the
 wrong promise (and repeats the wrong text).**
 
 ---
 
-## F1 (high, worst) — one global `pending` + one global C sink; the find completion carries no task id
+## F1 (high, worst), one global `pending` + one global C sink; the find completion carries no task id
 
-- `src/platform/darwin/find.ts:31` — `let pending: … | undefined` is a single process-wide slot.
-- `src/platform/darwin/find.ts:59-63` — `supersede()` fails the old promise but cannot cancel the
+- `src/platform/darwin/find.ts:31`, `let pending: … | undefined` is a single process-wide slot.
+- `src/platform/darwin/find.ts:59-63`, `supersede()` fails the old promise but cannot cancel the
   WebKit search already in flight. The comment at line 58 ("a search that was already running cannot
   answer for the next one") is false: nothing stops its completion handler from firing.
-- `src/platform/darwin/find.ts:43-49` — the completion callback takes only `found: number`, clears
+- `src/platform/darwin/find.ts:43-49`, the completion callback takes only `found: number`, clears
   `pending`, and settles whatever is there. No webview, no token.
-- `src/platform/darwin/shim/find.c:41` — one global `find_sink`.
-- `src/platform/darwin/shim/find.c:84-91` — `find_invoke` reports a single BOOL, no identity.
-- `src/platform/darwin/shim/find.c:130-135` — `find_last` (the string `next`/`previous` repeat)
+- `src/platform/darwin/shim/find.c:41`, one global `find_sink`.
+- `src/platform/darwin/shim/find.c:84-91`, `find_invoke` reports a single BOOL, no identity.
+- `src/platform/darwin/shim/find.c:130-135`, `find_last` (the string `next`/`previous` repeat)
   is one global; a second search overwrites the first window's text.
-- `src/platform/darwin/shim/find.c:146-155` — `crust_find_repeat` uses that global `find_last`
+- `src/platform/darwin/shim/find.c:146-155`, `crust_find_repeat` uses that global `find_last`
   even when aimed at a different webview.
 
 **Reached:** (a) a page calls `findinpage.search` twice without awaiting (`Promise.all`): call 1 sets
@@ -37,31 +37,31 @@ timeout the late completion can still settle a later search.
 
 ---
 
-## F2 (high) — `navigation` events are emitted to the last command's page, not the page that started the delegate
+## F2 (high), `navigation` events are emitted to the last command's page, not the page that started the delegate
 
-- `src/plugins/navigation.ts:79` — one module-level `sink`.
-- `src/plugins/navigation.ts:106,127,144,160,168,176,188` — **every** command (start, stop, state,
+- `src/plugins/navigation.ts:79`, one module-level `sink`.
+- `src/plugins/navigation.ts:106,127,144,160,168,176,188`, **every** command (start, stop, state,
   reload, goBack, goForward, loadUrl) assigns `sink = ctx.emit`, not just `start`.
-- `src/plugins/navigation.ts:108-114` — the listener registered by `start` calls that shared `sink`,
+- `src/plugins/navigation.ts:108-114`, the listener registered by `start` calls that shared `sink`,
   not the `ctx.emit` captured at start time.
-- `src/platform/darwin/navigation.ts:50,70-89,108-114` — the native adapter keeps listeners per
+- `src/platform/darwin/navigation.ts:50,70-89,108-114`, the native adapter keeps listeners per
   webview, but each listener funnels into the one `sink`, so per-view routing does not save it.
 
 **Reached:** Two pages/windows. Page A calls `navigation.start` (`sink` = A). Page B calls any
-navigation command — even one that fails validation, because `sink = ctx.emit` runs *before* `run`
-checks the label/adapter (`navigation.ts:127,144,160`) — so `sink` = B. From then on, A's
+navigation command, even one that fails validation, because `sink = ctx.emit` runs *before* `run`
+checks the label/adapter (`navigation.ts:127,144,160`), so `sink` = B. From then on, A's
 `did-start`/`did-commit`/`did-finish`/`did-fail` events are delivered to B's page. A never sees its
 own load lifecycle; B sees events for a page it does not own. Deterministic, no concurrency needed.
 
 ---
 
-## F3 (medium) — `network:request` events go to whichever page last called a bookkeeping command
+## F3 (medium), `network:request` events go to whichever page last called a bookkeeping command
 
-- `src/plugins/network.ts:73` — one module-level `context`.
-- `src/plugins/network.ts:120` — `decide()` emits `network:request` to that one `context`.
-- `src/plugins/network.ts:150-174` — `rules`, `setRules`, `log`, `clearLog` each overwrite it;
+- `src/plugins/network.ts:73`, one module-level `context`.
+- `src/plugins/network.ts:120`, `decide()` emits `network:request` to that one `context`.
+- `src/plugins/network.ts:150-174`, `rules`, `setRules`, `log`, `clearLog` each overwrite it;
   `status` and `onChange` do not.
-- `src/platform/darwin/network.ts:64,69-90` — one `reply` decision is shared by the decide and fill
+- `src/platform/darwin/network.ts:64,69-90`, one `reply` decision is shared by the decide and fill
   callbacks.
 
 **Reached:** Page A calls `network.rules` or `network.log` (`context` = A). Page B calls
@@ -72,12 +72,12 @@ same root cause: a single mutable emit channel for a multi-page feature.
 
 ---
 
-## F4 (medium) — a transient install failure is cached forever; the scheme handler never retries
+## F4 (medium), a transient install failure is cached forever; the scheme handler never retries
 
-- `src/plugins/network.ts:124-131` — `ready()` sets `install` on first call and never clears it.
-- `src/plugins/network.ts:133-142` — `state()` calls `ready()`, so `rules`/`setRules` report that
+- `src/plugins/network.ts:124-131`, `ready()` sets `install` on first call and never clears it.
+- `src/plugins/network.ts:133-142`, `state()` calls `ready()`, so `rules`/`setRules` report that
   cached result indefinitely.
-- `src/platform/darwin/network.ts:94-101` — `install` returns `ok:false` with a "needs the
+- `src/platform/darwin/network.ts:94-101`, `install` returns `ok:false` with a "needs the
   WKWebViewConfiguration a window is built from" reason when `options.configuration?.()` is still
   undefined. That is a timing condition, not a permanent refusal.
 
@@ -89,28 +89,28 @@ latches the earliest, worst-timed answer.
 
 ---
 
-## F5 (medium) — repeated `network.onChange` re-schedules the OS observer; events duplicate
+## F5 (medium), repeated `network.onChange` re-schedules the OS observer; events duplicate
 
-- `src/plugins/network-status.ts:73-75` — comment claims "a second call replaces the listener set,
+- `src/plugins/network-status.ts:73-75`, comment claims "a second call replaces the listener set,
   so a page that re-registers does not stack duplicate `network:change` events."
 - The JS `listener` is indeed replaced (`src/platform/darwin/network-status.ts:77-79`), but
-  `src/platform/darwin/shim/network_status.c:59-65` — `ns_watch()` calls
+  `src/platform/darwin/shim/network_status.c:59-65`, `ns_watch()` calls
   `SCNetworkReachabilityScheduleWithRunLoop` on every call and there is no matching
   `SCNetworkReachabilityUnscheduleFromRunLoop`.
 
 **Reached:** A page calls `network.onChange` twice (re-register, or two pages subscribe). Each call
 schedules the same reachability target on the main run loop again. One OS change now invokes
-`ns_callback` once per schedule, so the single current `listener` fires N times — N duplicate
+`ns_callback` once per schedule, so the single current `listener` fires N times, N duplicate
 `network:change` events. The plugin-level promise of "replaces, does not stack" is not kept.
 
 ---
 
-## F6 (conditional on WebKit issuing concurrent scheme tasks) — global native buffers and `reply` cross tasks
+## F6 (conditional on WebKit issuing concurrent scheme tasks), global native buffers and `reply` cross tasks
 
-- `src/platform/darwin/shim/network.c:29` — `net_text` is one global; `net_start` (`:92-110`)
+- `src/platform/darwin/shim/network.c:29`, `net_text` is one global; `net_start` (`:92-110`)
   copies the task's URL into it before calling `net_decide`.
-- `src/platform/darwin/shim/network_serve.c:14-15` — `net_body`/`net_mime` are globals.
-- `src/platform/darwin/network.ts:64` — one `reply` is set by the decide callback (`:69-75`) and
+- `src/platform/darwin/shim/network_serve.c:14-15`, `net_body`/`net_mime` are globals.
+- `src/platform/darwin/network.ts:64`, one `reply` is set by the decide callback (`:69-75`) and
   read by the fill callback (`:78-90`).
 
 **Reached:** WebKit can call `webView:startURLSchemeTask:` for more than one request before earlier

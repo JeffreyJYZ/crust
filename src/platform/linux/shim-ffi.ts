@@ -1,8 +1,8 @@
 /**
  * The shim's symbol table, once per process. A prebuilt library beside the executable or in
  * `dist/native/` wins; only when neither exists does TinyCC compile the shipped C, below. `cc()`
- * compiles C only, and this unit links nothing beyond libc — GTK and WebKit are reached through
- * `dlopen` inside the shim — so there are no `-l` flags and no `-dev` headers are needed. Linking
+ * compiles C only, and this unit links nothing beyond libc, GTK and WebKit are reached through
+ * `dlopen` inside the shim, so there are no `-l` flags and no `-dev` headers are needed. Linking
  * libc still wants the `libc.so` **linker script**, which only the C development package ships:
  * that one package is the whole reason a machine with GTK and WebKitGTK can still fail here, so a
  * `library c not found` from TinyCC is translated by `linkError` instead of escaping raw.
@@ -19,7 +19,7 @@ import { shimSymbols } from "./shim-symbols.ts";
 import type { SnapshotSymbols } from "./snapshot-ffi.ts";
 
 /**
- * The entry points this shim exports, as JS sees them. Declared by hand because the argument types are the contract a fake has to satisfy: every `cstring` argument is a NUL-terminated byte buffer, never a JavaScript string — bun:ffi throws `a JavaScript string is not valid here` on one, measured against real GTK.
+ * The entry points this shim exports, as JS sees them. Declared by hand because the argument types are the contract a fake has to satisfy: every `cstring` argument is a NUL-terminated byte buffer, never a JavaScript string, bun:ffi throws `a JavaScript string is not valid here` on one, measured against real GTK.
  * The file panels' optional members come from `dialog-ffi.ts`, split out at the line cap and because they are the one namespace that can be absent on an older GTK.
  */
 export interface LinuxShim extends LinuxDialogShim, LinuxBrowserShim, SnapshotSymbols {
@@ -123,7 +123,7 @@ export interface LinuxShim extends LinuxDialogShim, LinuxBrowserShim, SnapshotSy
 	/**
 	 * The clipboard, the opener and `os.info`, each resolved lazily so an older GTK fails one
 	 * namespace by name instead of refusing the launch. `shim_clipboard_read` copies UTF-8 into a
-	 * caller buffer and answers the full length — 0 for no text, -1 for no clipboard.
+	 * caller buffer and answers the full length, 0 for no text, -1 for no clipboard.
 	 */
 	shim_clipboard_ready?(): number;
 	shim_clipboard_read?(dst: Uint8Array, cap: number): number;
@@ -151,7 +151,7 @@ export interface LinuxShim extends LinuxDialogShim, LinuxBrowserShim, SnapshotSy
 /**
  * The proof's own entry points: what a loaded document, its scripts and a failed
  * load answer with. They are declared apart from `LinuxShim` because the platform
- * never calls them — the smoke does — so a fake backend keeps implementing five
+ * never calls them, the smoke does, so a fake backend keeps implementing five
  * methods' worth of symbols rather than eleven. Each one is resolved optionally
  * in C, so an older WebKitGTK fails the proof's step by name instead of refusing
  * to launch every app.
@@ -159,13 +159,13 @@ export interface LinuxShim extends LinuxDialogShim, LinuxBrowserShim, SnapshotSy
 export interface LinuxProofShim {
 	/** The loaded document's title, read from the view; null before a document commits. */
 	shim_webview_title(web: bigint): string | null;
-	/** 0 started, 1 redirected, 2 committed, 3 finished, 4 failed — for this view. */
+	/** 0 started, 1 redirected, 2 committed, 3 finished, 4 failed, for this view. */
 	shim_webview_load_state(web: bigint): number;
 	/** The failing URI, then GLib's message, for a failed load; empty otherwise. */
 	shim_webview_load_text(web: bigint): string | null;
 	/** Start one script; 0 when the library carries no evaluate_javascript. */
 	shim_webview_eval(web: bigint, script: Uint8Array): number;
-	/** 0 pending, 1 answered, 2 threw — for the view that asked. */
+	/** 0 pending, 1 answered, 2 threw, for the view that asked. */
 	shim_webview_eval_state(web: bigint): number;
 	/** The answer, or the message a throw carried. */
 	shim_webview_eval_text(web: bigint): string | null;

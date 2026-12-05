@@ -52,8 +52,8 @@ export interface WindowStateOptions {
 	/**
 	 * Every display's work area, in the coordinate space the frame calls report and apply. Supplying
 	 * it turns on the automatic half: a `crust dev` run restores a saved frame at window create and
-	 * saves a changed one, both through this plugin's own adapter. Without it — or without the dev
-	 * runner's directory — nothing is restored or written, which is what a built app gets.
+	 * saves a changed one, both through this plugin's own adapter. Without it, or without the dev
+	 * runner's directory, nothing is restored or written, which is what a built app gets.
 	 */
 	workAreas?: () => readonly FrameRect[];
 }

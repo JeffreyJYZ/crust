@@ -112,8 +112,8 @@ export interface UpdaterAdapter {
 	removeTempDir?(path: string): Promise<void>;
 	/**
 	 * Extract a zip into a directory this adapter owns, answering the one `.app` it held, or
-	 * `undefined` when the artifact is not a zip and is installed as a file. A hostile entry — an
-	 * absolute path, a `..` segment, a symlink pointing outside — throws `invalid-archive`.
+	 * `undefined` when the artifact is not a zip and is installed as a file. A hostile entry, an
+	 * absolute path, a `..` segment, a symlink pointing outside, throws `invalid-archive`.
 	 */
 	extractZip(archive: string): Promise<{ path: string; entries: number } | undefined>;
 	/** True only for an existing directory whose name ends in `.app`. */

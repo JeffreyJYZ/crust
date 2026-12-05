@@ -1,7 +1,7 @@
 /**
  * The Linux display list, driven through a fake symbol table: the arithmetic is what can be checked
  * off a display server, and `shim_screen_ready` is the answer that separates "this GDK cannot
- * enumerate" from "no display is connected" — two states a page must be able to tell apart.
+ * enumerate" from "no display is connected", two states a page must be able to tell apart.
  *
  * GTK3 has no `gdk_display_get_monitors`, which is why the shim uses the index-based pair; this
  * test is the shape and the numbers, not a claim that real GDK answers them.

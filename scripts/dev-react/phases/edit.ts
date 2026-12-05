@@ -32,7 +32,7 @@ export async function editPhase(
 	await writeFile(pageFile, edited, "utf8");
 
 	// The dev server transforms on demand, so this is the module the window
-	// re-requests — not the file on disk.
+	// re-requests, not the file on disk.
 	const module = await poll(
 		`${DEV_ORIGIN}/src/main.tsx`,
 		(body) => body.includes(`"${MARKER}"`),
@@ -43,20 +43,20 @@ export async function editPhase(
 		"edit served",
 		served,
 		occurrences !== 1
-			? `src/main.tsx has ${occurrences} copies of ${ARGUMENT} — the edit was not the one this proof expects`
+			? `src/main.tsx has ${occurrences} copies of ${ARGUMENT}, the edit was not the one this proof expects`
 			: module !== null
 				? `${DEV_ORIGIN}/src/main.tsx serves ${MARKER} after the save`
 				: `${DEV_ORIGIN}/src/main.tsx never served ${MARKER} within ${STEP_TIMEOUT_MS / 1000} s` +
 					(dev.alive()
 						? ""
-						: ` — crust dev had already exited: ${lastLine(dev.text("out")) || "no output"}`),
+						: `, crust dev had already exited: ${lastLine(dev.text("out")) || "no output"}`),
 	);
 
 	if (!greeted) {
 		skip(
 			verdict,
 			["edit reload"],
-			"not checked — the window never answered, so nothing reloads",
+			"not checked, the window never answered, so nothing reloads",
 		);
 	} else {
 		// The window re-ran the module it was served: the new argument reached
@@ -71,7 +71,7 @@ export async function editPhase(
 			"edit reload",
 			reran !== null,
 			reran ??
-				`no greet answer for ${MARKER} within ${STEP_TIMEOUT_MS / 1000} s — ` +
+				`no greet answer for ${MARKER} within ${STEP_TIMEOUT_MS / 1000} s, ` +
 					(lastLine(dev.text("out")) || "nothing new on stdout"),
 		);
 	}
@@ -80,7 +80,7 @@ export async function editPhase(
 	// backend for a page edit, which rotates the loaded page's token. Judged after a
 	// bounded settle: the watcher debounces 150 ms and a restarted runtime needs a
 	// moment to print, so reading at reload time reported "no restart" for a restart
-	// still in flight — a false pass this script had until the settle went in.
+	// still in flight, a false pass this script had until the settle went in.
 	const settleUntil = performance.now() + RESTART_SETTLE_MS;
 	while (performance.now() < settleUntil && !RESTARTED.test(dev.text("out"))) await delay(50);
 	const restarted = RESTARTED.test(dev.text("out"));
@@ -98,18 +98,18 @@ export async function editPhase(
 	// Gated on `served`: an edit that never reached the dev server would make a
 	// single bridge line true by accident.
 	if (!served) {
-		skip(verdict, ["no restart"], "not checked — the edit never reached the dev server");
+		skip(verdict, ["no restart"], "not checked, the edit never reached the dev server");
 	} else {
 		verdict.check(
 			"no restart",
 			quiet,
 			quiet
-				? "one bridge line across the edit — the backend was never restarted"
+				? "one bridge line across the edit, the backend was never restarted"
 				: restarted
 					? `the backend restarted for a page edit ("restart backend changed", ` +
-						`${bridges} bridge line${bridges === 1 ? "" : "s"}) — the loaded page ` +
+						`${bridges} bridge line${bridges === 1 ? "" : "s"}), the loaded page ` +
 						"lost its token and the window was built again"
-					: `${bridges} bridge lines across the edit — the runtime started more than once`,
+					: `${bridges} bridge lines across the edit, the runtime started more than once`,
 		);
 	}
 }

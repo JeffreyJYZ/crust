@@ -1,7 +1,7 @@
 /**
  * The event stream: one subscriber set, one frame format, one teardown.
  *
- * Frames are pushed in call order and never coalesced — 20 of 20 arrived in
+ * Frames are pushed in call order and never coalesced, 20 of 20 arrived in
  * order at a 20.38 ms median gap in the measurement (research/bridge.md).
  */
 

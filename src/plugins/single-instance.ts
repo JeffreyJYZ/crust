@@ -1,5 +1,5 @@
 /**
- * `crust:single-instance` — one running copy per id, Tauri's `single-instance`. The lock is a file named after the id holding the owner's pid, created with `O_EXCL`, so the winner is whoever the filesystem says won; a lock naming a dead pid is stale and is taken over, which is why a crash never locks the user out. The file half — including the compare-and-delete that stops two waiters both winning a stale lock — lives in `single-instance-lock.ts`.
+ * `crust:single-instance`, one running copy per id, Tauri's `single-instance`. The lock is a file named after the id holding the owner's pid, created with `O_EXCL`, so the winner is whoever the filesystem says won; a lock naming a dead pid is stale and is taken over, which is why a crash never locks the user out. The file half, including the compare-and-delete that stops two waiters both winning a stale lock, lives in `single-instance-lock.ts`.
  * Raising the running copy needs a platform that can reach another process, so it arrives as an adapter exactly as `notification` does. A refused acquire is an answer, not a throw: `{ acquired: false, pid }` is the pid to activate, and only a malformed argument throws.
  */
 

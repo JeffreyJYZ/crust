@@ -6,7 +6,7 @@
  *
  * - **The origin written into `browser.origins` carries no path.** `config/validate-features.ts:33`
  *   compares an origin against a load's origin, so `https://x.com/news` in that list authorises
- *   nothing while reading as though it did — and the validator refuses it. The wrapped *URL* keeps
+ *   nothing while reading as though it did, and the validator refuses it. The wrapped *URL* keeps
  *   its path; only the origin entry is reduced.
  * - **A name is refused, never sanitised.** Silently turning `a/b` into `a-b` writes a directory the
  *   user did not ask for, and a bundle name is what a user sees in the menu bar and on disk.
@@ -21,7 +21,7 @@ export const DEFAULT_SCHEME = "https:";
 export interface WrappedUrl {
 	/** The full page URL, path and query kept. */
 	url: string;
-	/** Scheme, host and port only — what `browser.origins` takes. */
+	/** Scheme, host and port only, what `browser.origins` takes. */
 	origin: string;
 	/** Host, with the port when there is one. Used as the fallback name. */
 	host: string;
@@ -43,7 +43,7 @@ const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 export function parseWrappedUrl(raw: string): UrlParse {
 	const trimmed = raw.trim();
 	if (trimmed.length === 0) {
-		return { ok: false, message: "wrap needs a URL — pass https://example.com" };
+		return { ok: false, message: "wrap needs a URL, pass https://example.com" };
 	}
 	// No scheme at all: the bare-host form. `new URL` would read `example.com:8080` as a scheme.
 	const withScheme = SCHEME.test(trimmed) ? trimmed : `${DEFAULT_SCHEME}//${trimmed}`;
@@ -54,7 +54,7 @@ export function parseWrappedUrl(raw: string): UrlParse {
 	} catch {
 		return {
 			ok: false,
-			message: `"${trimmed}" is not a URL — pass http://example.com or https://example.com`,
+			message: `"${trimmed}" is not a URL, pass http://example.com or https://example.com`,
 		};
 	}
 
@@ -63,19 +63,19 @@ export function parseWrappedUrl(raw: string): UrlParse {
 		return {
 			ok: false,
 			message:
-				`"${trimmed}" is ${parsed.protocol} — wrap accepts ${ACCEPTED_SCHEMES.join(" and ")} ` +
+				`"${trimmed}" is ${parsed.protocol}, wrap accepts ${ACCEPTED_SCHEMES.join(" and ")} ` +
 				"only, because an embedded surface loads http(s) and nothing else",
 		};
 	}
 	if (parsed.host.length === 0) {
-		return { ok: false, message: `"${trimmed}" has no host — pass http://example.com` };
+		return { ok: false, message: `"${trimmed}" has no host, pass http://example.com` };
 	}
 	// `new URL` keeps credentials in `username`/`password` and drops them from `origin`, so an entry
 	// built from `origin` would authorise a load the config never mentions.
 	if (parsed.username.length > 0 || parsed.password.length > 0) {
 		return {
 			ok: false,
-			message: `"${trimmed}" carries credentials — wrap accepts none, because browser.origins compares origins and would discard them`,
+			message: `"${trimmed}" carries credentials, wrap accepts none, because browser.origins compares origins and would discard them`,
 		};
 	}
 
@@ -91,16 +91,16 @@ export function nameRefusal(raw: string): string | undefined {
 	if (name.length === 0) return "--name needs a value";
 	// A separator would make the app directory somewhere other than beside the parent.
 	if (name.includes("/") || name.includes("\\")) {
-		return `--name "${raw}" contains a path separator — pass a bare name like hn, because wrap writes ./<name> and never sanitises one into a different directory`;
+		return `--name "${raw}" contains a path separator, pass a bare name like hn, because wrap writes ./<name> and never sanitises one into a different directory`;
 	}
 	if (name === "." || name === "..") {
-		return `--name "${raw}" is not a directory name — pass a bare name like hn`;
+		return `--name "${raw}" is not a directory name, pass a bare name like hn`;
 	}
 	// Control characters and NUL cannot be a bundle name and would be invisible in a menu bar.
 	for (const character of name) {
 		const code = character.codePointAt(0) ?? 0;
 		if (code < 0x20 || code === 0x7f) {
-			return `--name "${raw}" contains a control character — pass a printable name like hn`;
+			return `--name "${raw}" contains a control character, pass a printable name like hn`;
 		}
 	}
 	return undefined;

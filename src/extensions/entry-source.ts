@@ -29,7 +29,7 @@ export function extensionEntrySource(options: ExtensionEntryOptions): string {
 	lines.push("async function extensionPlugins() {");
 	// Each import is guarded. `crust dev` reports a broken extension and keeps the window open,
 	// and a build must not be the one place where the same file takes the whole app down before
-	// `startApp` runs — an extension whose native dylib did not travel into the bundle is the
+	// `startApp` runs, an extension whose native dylib did not travel into the bundle is the
 	// ordinary case, not a syntax error.
 	lines.push("\tconst extensions = [];");
 	files.forEach((file, index) => {

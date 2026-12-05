@@ -1,6 +1,6 @@
 /**
  * Render the registry as the markdown command table. One entry per namespace: the namespace name
- * followed by its commands, word-wrapped to a sane width. Nothing else — the heading and all prose
+ * followed by its commands, word-wrapped to a sane width. Nothing else, the heading and all prose
  * are owned by the human side of SKILL.md.
  */
 import type { Namespace } from "./registry.ts";
@@ -36,8 +36,8 @@ export function render(namespaces: readonly Namespace[], width = WRAP_WIDTH): st
 	const lines: string[] = [];
 	for (const ns of namespaces) {
 		const item = ns.commands.length === 0
-			? `- \`${ns.name}\` — (no commands)`
-			: `- \`${ns.name}\` — ${ns.commands.join(" ")}`;
+			? `- \`${ns.name}\`, (no commands)`
+			: `- \`${ns.name}\`, ${ns.commands.join(" ")}`;
 		lines.push(...wrap(item, width));
 	}
 	return `${lines.join("\n")}\n`;

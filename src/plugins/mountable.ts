@@ -79,7 +79,7 @@ export function mountable(
 	if (RESERVED_PLUGIN_NAMES.has(name)) {
 		throw new CrustError(
 			"bad-request",
-			`app.use: "${name}" is a built-in plugin — a name is a namespace, so pick another`,
+			`app.use: "${name}" is a built-in plugin, a name is a namespace, so pick another`,
 		);
 	}
 	if (mounted.has(name)) {

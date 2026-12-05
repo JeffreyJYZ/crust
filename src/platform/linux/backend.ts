@@ -45,12 +45,12 @@ export interface LinuxBackend {
 	/** Build the window and its container, attach the webview into it, show, then load `url`. */
 	createWindow(options: MinSizeOptions, url: string): NativeWindow;
 	/**
-	 * Place a webview at a rectangle in window points inside a window's container — the seam an
+	 * Place a webview at a rectangle in window points inside a window's container, the seam an
 	 * embedded surface uses, and the same one the app's own page occupies as the main child.
 	 * Answers false when GTK refused, never a silent success.
 	 */
 	placeWebview(box: bigint, web: bigint, bounds: WebviewBounds): boolean;
-	/** Whether GTK still holds this window open — read from C, never from a freed widget. */
+	/** Whether GTK still holds this window open, read from C, never from a freed widget. */
 	isOpen(win: bigint): boolean;
 	/** Destroy a window that is still open. */
 	destroy(win: bigint): void;
@@ -64,8 +64,8 @@ const DEFAULT_HEIGHT = 760;
 
 /**
  * Build the GTK backend. Nothing loads until `load()` runs. `probe` answers the
- * same question as the smoke's preflight — are every library and every required
- * symbol present — so the launch path and the smoke cannot disagree about what
+ * same question as the smoke's preflight, are every library and every required
+ * symbol present, so the launch path and the smoke cannot disagree about what
  * "preflight passed" means. Tests inject it so no machine needs GTK.
  */
 export function createGtkBackend(
@@ -76,7 +76,7 @@ export function createGtkBackend(
 
 	/**
 	 * Open both libraries and resolve every symbol, once. The failure text comes
-	 * from C — it names the soname or the exact entry point — and the install line
+	 * from C, it names the soname or the exact entry point, and the install line
 	 * is appended here so the message is actionable without a second lookup.
 	 */
 	function open(): void {
@@ -100,7 +100,7 @@ export function createGtkBackend(
 			// about the session crust was launched from, so it says that instead.
 			if (Number(symbolsFor().shim_gtk_init() ?? 0) !== 1) {
 				throw new Error(
-					"crust: gtk_init_check failed — no display server (is DISPLAY or WAYLAND_DISPLAY set?)",
+					"crust: gtk_init_check failed, no display server (is DISPLAY or WAYLAND_DISPLAY set?)",
 				);
 			}
 		},
@@ -116,7 +116,7 @@ export function createGtkBackend(
 			// Never call a null entry point: before `load()` every symbol is absent,
 			// and an unguarded call is a segfault rather than an error.
 			if (!opened)
-				throw new Error("crust: createWindow before load — start() must run first");
+				throw new Error("crust: createWindow before load, start() must run first");
 			const symbols = symbolsFor();
 			// A `cstring` argument is a NUL-terminated buffer: bun:ffi throws on a
 			// JavaScript string, measured against real GTK on ubuntu-sandbox.
@@ -136,7 +136,7 @@ export function createGtkBackend(
 				const web = BigInt(Number(symbols.shim_webview_new() ?? 0));
 				if (web === 0n) throw new Error("shim_webview_new returned null");
 				// The container exists before the attach, so the app's own page is its main child rather
-				// than the window's only child — that is what leaves room for a surface beside it.
+				// than the window's only child, that is what leaves room for a surface beside it.
 				const box = BigInt(Number(symbols.shim_window_container(win) ?? 0));
 				if (box === 0n) throw new Error("shim_window_container returned null");
 				if (Number(symbols.shim_window_attach(win, web) ?? 0) !== 1)
@@ -155,7 +155,7 @@ export function createGtkBackend(
 
 		placeWebview(box, web, bounds) {
 			if (!opened)
-				throw new Error("crust: placeWebview before load — start() must run first");
+				throw new Error("crust: placeWebview before load, start() must run first");
 			// GTK takes points as ints. A non-finite bound reached here is a caller bug, not a
 			// rectangle, and rounding it would hide the caller's own mistake.
 			const [x, y, width, height] = [

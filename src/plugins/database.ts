@@ -1,5 +1,5 @@
 /**
- * `crust:database` — a page-facing SQLite surface: open a named database, run SQL, read rows, close.
+ * `crust:database`, a page-facing SQLite surface: open a named database, run SQL, read rows, close.
  *
  * `bun:sqlite` underneath, and the name rule lives in `database-name.ts` so a name can never be a
  * path. `readonly: true` opens the file read-only at the SQLite level, so a write fails in the
@@ -7,7 +7,7 @@
  *
  * A statement that throws answers `{ ok: false, code: "sql-error", message }` carrying SQLite's own
  * message: a page branches on `ok`, and a rejected invoke with a stack tells it nothing. Arguments
- * are bound parameters — `args` is an array handed to `stmt.run(...)` / `.all(...)`; nothing is
+ * are bound parameters, `args` is an array handed to `stmt.run(...)` / `.all(...)`; nothing is
  * ever interpolated into SQL, and a name, a number and a string all stay data.
  */
 
@@ -76,7 +76,7 @@ export function createDatabasePlugin(
 		return handle;
 	};
 
-	/** A handle's database, or the typed refusal — never a throw for a stale handle. */
+	/** A handle's database, or the typed refusal, never a throw for a stale handle. */
 	const find = (handle: unknown): Database | SqlFailure => {
 		if (typeof handle !== "string" || handle === "") {
 			return unknownHandle(String(handle));

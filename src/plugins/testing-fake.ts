@@ -3,7 +3,7 @@
  *
  * The snippets in `testing-script.ts` are evaluated here exactly as WebKit would evaluate them, so
  * the plugin's behaviour is provable with no window, no WebKit and no run loop. `trackFrameworkValue`
- * reproduces React's value tracker — an own `value` accessor that keeps its own copy — which is what
+ * reproduces React's value tracker, an own `value` accessor that keeps its own copy, which is what
  * makes a plain assignment invisible to the framework and the prototype setter visible.
  */
 

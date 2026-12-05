@@ -4,11 +4,11 @@
  * A hand-written capability list was wrong once: the page called `browser.setBounds` and
  * the config granted five other browser actions, so the built app refused the call that
  * gives the surface its rectangle. It compiled and failed at runtime, which nothing else
- * here catches — so the list is derived from the page and this suite proves the derivation
+ * here catches, so the list is derived from the page and this suite proves the derivation
  * covers every call, in both directions.
  *
  * The page files belong to the tab strip lane. Nothing here asserts what they contain, only
- * that whatever they call is granted, so a rewrite there cannot redden this suite — but a
+ * that whatever they call is granted, so a rewrite there cannot redden this suite, but a
  * rewrite that adds a call the config does not grant will.
  */
 

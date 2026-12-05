@@ -1,5 +1,5 @@
 /**
- * The `bun:ffi` declarations for the preview host — the shell's `IPreviewHandler` over
+ * The `bun:ffi` declarations for the preview host, the shell's `IPreviewHandler` over
  * `54_preview.c`–`55_preview_init.c`.
  *
  * Its own table for the reason `ffi-dialog.ts` has one: this is one plugin's surface, and it is the
@@ -7,7 +7,7 @@
  * shlwapi refuses `preview` and still opens a window.
  *
  * Two answers carry a failure: `shim_preview_show`'s status (0 shown, 1 no-handler, 2 preview-failed),
- * and the step and HRESULT behind it. The HRESULT is declared `i64` — the one widened return, so the
+ * and the step and HRESULT behind it. The HRESULT is declared `i64`, the one widened return, so the
  * sign of `0x80004005` survives into JavaScript and a caller can print what Windows answered.
  */
 import { FFIType } from "bun:ffi";

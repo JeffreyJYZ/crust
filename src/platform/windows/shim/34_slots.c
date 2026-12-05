@@ -51,7 +51,7 @@ void wv2_controller_close(void *ctrl) {
 	((int (*)(void *))vt[SHIM_SLOT_CONTROLLER_CLOSE])(ctrl);
 }
 
-// ICoreWebView2Controller slot 4, `put_IsVisible(TRUE)` — what every sample does after creating the
+// ICoreWebView2Controller slot 4, `put_IsVisible(TRUE)`, what every sample does after creating the
 // controller and before `put_Bounds`, and what this layer never has. Its HRESULT is a finding on its own.
 int wv2_put_visible(void *ctrl, int visible) {
 	void **vt;
@@ -63,7 +63,7 @@ int wv2_put_visible(void *ctrl, int visible) {
 }
 
 // ICoreWebView2 slot 4, `get_Source`: a trivial getter that answers a BSTR. **The string is deliberately
-// leaked** — the probe never frees it — and only the HRESULT matters: S_OK proves the object is callable,
+// leaked**, the probe never frees it, and only the HRESULT matters: S_OK proves the object is callable,
 // which turns a fault in `Navigate` into "the call", not "the object".
 int wv2_get_source(void *web) {
 	void **vt;
@@ -75,8 +75,8 @@ int wv2_get_source(void *web) {
 	return ((int (*)(void *, void **))vt[SHIM_SLOT_WEBVIEW_GET_SOURCE])(web, &bstr);
 }
 
-// ICoreWebView2 slot 5, `Navigate`. It was slot 37 — `GetBrowserProcessId`, whose second parameter
-// is a `UINT *` — so navigation silently did nothing and a process id was written over the URL. This
+// ICoreWebView2 slot 5, `Navigate`. It was slot 37, `GetBrowserProcessId`, whose second parameter
+// is a `UINT *`, so navigation silently did nothing and a process id was written over the URL. This
 // is the only navigation crust does on Windows: the URL the window was created with, the same value
 // darwin hands to `-[WKWebView loadRequest:]`. There is no page-serving scheme here, because darwin
 // has none either and `crust://` is the deep-link scheme.

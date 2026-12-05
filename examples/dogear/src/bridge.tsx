@@ -37,7 +37,7 @@ export function bridge(): Bridge {
 	const client = (window as unknown as { crust?: Bridge }).crust;
 	if (!client || typeof client.invoke !== "function") {
 		throw new Error(
-			"window.crust is missing — this document was served without the bridge " +
+			"window.crust is missing, this document was served without the bridge " +
 				"handshake (crust/vite injects it in dev; the bridge injects it in a built app)",
 		);
 	}

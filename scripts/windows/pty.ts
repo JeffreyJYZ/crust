@@ -24,7 +24,7 @@ export interface PtyCheck {
 	detail: string;
 }
 
-/** The shell a Windows host runs when `pty.shell` names none — the same default `pty-host` uses. */
+/** The shell a Windows host runs when `pty.shell` names none, the same default `pty-host` uses. */
 function hostShell(): string {
 	return process.env.ComSpec ?? "cmd.exe";
 }

@@ -1,5 +1,5 @@
 /**
- * `crust:stronghold`'s entries: set/get/keys/delete inside one session, and the one proof that matters —
+ * `crust:stronghold`'s entries: set/get/keys/delete inside one session, and the one proof that matters  - 
  * the file's bytes hold no plaintext and a wrong password is refused instead of opening an empty store.
  * Split from `stronghold.test.ts` for the line cap; the locked gate and header live there.
  */

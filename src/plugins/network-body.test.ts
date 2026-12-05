@@ -1,6 +1,6 @@
 /**
  * `crust:network`'s bytes: what an `allow` rule serves, what the log records about it, and the two
- * bounds that keep a served response inside the native buffers. No WebKit here either — the fake
+ * bounds that keep a served response inside the native buffers. No WebKit here either, the fake
  * adapter asks the handler the way `-startURLSchemeTask:` does.
  */
 

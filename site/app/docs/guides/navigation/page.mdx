@@ -18,7 +18,7 @@ Registered by the macOS runtime with `darwinNavigationAdapter(webview)`, so `win
 
 Every command takes an optional `label` to aim at one window. Omitted means the app's first open window; a label that names no open window is `bad-request` naming it, never a silent fall back. The table shows the required arguments only.
 
-`start` installs the delegate and reports the native half's own `status` number — never an optimism. Until `start` has run, nothing is reported.
+`start` installs the delegate and reports the native half's own `status` number, never an optimism. Until `start` has run, nothing is reported.
 
 ## Events
 
@@ -47,7 +47,7 @@ const now = await window.crust.invoke("navigation", "state");
 
 ## Moving
 
-`reload` reloads in place and answers `reloaded: false` when nothing was sent. `goBack` and `goForward` answer `moved: false` on an empty history — a fact about the history, not a failure.
+`reload` reloads in place and answers `reloaded: false` when nothing was sent. `goBack` and `goForward` answer `moved: false` on an empty history, a fact about the history, not a failure.
 
 `stop` removes the delegate; the webview keeps loading, it just stops reporting. Calling it twice answers `stopped: false` the second time, because the delegate is gone either way.
 

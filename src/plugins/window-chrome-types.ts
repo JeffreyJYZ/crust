@@ -55,8 +55,8 @@ export interface WindowCursorVisibleResult {
  * The chrome half of the native contract, every member optional on the same
  * rule `WindowStateNative` set: an adapter written before these commands existed
  * still satisfies `WindowNative`, and a missing member answers `unknown-adapter`.
- * The pointer pair takes no label — macOS has one cursor for the app, not one
- * per window — so both are process-wide, exactly as `+[NSCursor hide]` is.
+ * The pointer pair takes no label, macOS has one cursor for the app, not one
+ * per window, so both are process-wide, exactly as `+[NSCursor hide]` is.
  */
 export interface WindowChromeNative {
 	setDecorations?(label: string, value: boolean): void;

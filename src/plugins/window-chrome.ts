@@ -1,5 +1,5 @@
 /**
- * The chrome commands: the title bar, the opacity and the pointer. Split from `window.ts` for the cap, and from `window-state.ts` because two of these take no label — the cursor is the app's, not a window's — so they run a gate of their own.
+ * The chrome commands: the title bar, the opacity and the pointer. Split from `window.ts` for the cap, and from `window-state.ts` because two of these take no label, the cursor is the app's, not a window's, so they run a gate of their own.
  * A payload is whatever the bridge parsed, so the value is read before the adapter is touched, and the label is resolved before the value: a ghost label answers `unknown-window` whatever the payload held, the same order the state commands use.
  */
 

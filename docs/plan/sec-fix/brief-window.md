@@ -1,4 +1,4 @@
-# Brief — close the `window.create` capability boundary
+# Brief, close the `window.create` capability boundary
 
 Repo `/Users/jyz/dev/crust`, branch `main`, one tree, no worktree. Do not commit, do not push, do not open
 a PR, do not run any GUI or e2e. Edit source and tests only, and write `docs/plan/sec-fix/report-window.md`.
@@ -8,8 +8,7 @@ before editing it.
 
 ## The defect
 
-A page calls `window.create({ label })`. `src/plugins/window-create.ts:83` reads `currentBridgeToken()` —
-the **process seed** — and `:90-95` writes the page-supplied label into the child URL via
+A page calls `window.create({ label })`. `src/plugins/window-create.ts:83` reads `currentBridgeToken()`, the **process seed**, and `:90-95` writes the page-supplied label into the child URL via
 `withForcedWindowLabel`, then appends the seed with `withToken`. The child is a top-level navigation with no
 `Origin`, so `src/bridge/server/handler.ts:63-64` mints a document token whose label is read from the URL
 (`document-tokens.ts:43-49`), and `src/bridge/server/invoke.ts:74` grants authority from that label
@@ -44,15 +43,15 @@ path for host-initiated creates.
 Whatever mechanism you choose, it must (a) refuse a label the config does not declare as a window, (b) refuse
 a label whose grants are not a subset of the caller's, (c) keep the existing duplicate-label refusal, and
 (d) not widen `seeds` in `handler.ts`. If the smallest correct change differs from the above, say so in the
-report with the line that forced it — but do not weaken the invariant.
+report with the line that forced it, but do not weaken the invariant.
 
 ## Tests
 
 Add to `src/bridge/window-authority.test.ts` and/or `src/bridge/capability-binding.test.ts`:
 
 1. A page with a narrow label calls `window.create` naming a privileged label that exists in `grants` but has
-   no live window — the create is refused, and no document token for that label is minted.
-2. A page creates a label that is declared and whose grants are a subset of its own — the child loads and
+   no live window, the create is refused, and no document token for that label is minted.
+2. A page creates a label that is declared and whose grants are a subset of its own, the child loads and
    its invoke calls work under that label.
 3. The recursion case: a child page attempting the same privileged create is refused too.
 4. Configured windows still open (the existing startup test must stay green, not be edited to fit).
@@ -77,7 +76,7 @@ must not launch a GUI. Do not run `bun fmt` without a path list; format only the
 - One writer per file. You own `src/plugins/window-create.ts`, `src/plugins/window.ts`,
   `src/bridge/**` (including `window-identity.ts`, `window-query.ts`, `server/handler.ts`,
   `server/document-tokens.ts`), `src/app-windows.ts`, and the tests named above. Another lane owns
-  `src/plugins/shell*`, `src/plugins/sidecar*`, `src/plugins/downloads.ts` — do not touch those.
+  `src/plugins/shell*`, `src/plugins/sidecar*`, `src/plugins/downloads.ts`, do not touch those.
 - No e2e, no GUI launch, no `probe-run`, no process spawns beyond the test runner.
 - DO NOT WASTE TURNS: batch every independent call, chain dependent steps, never yield between them. Write
   the report early, then refine it.

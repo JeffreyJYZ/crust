@@ -1,7 +1,7 @@
 /**
  * The tap formula's Linux digests must name THIS tag's binaries. A tag push creates the
  * release first and CI uploads the binaries afterwards, so the release script waits for
- * both assets and reads the digests GitHub already stored on them — no download, no
+ * both assets and reads the digests GitHub already stored on them, no download, no
  * recompute, and no "refresh the hashes by hand" instruction in the tap PR.
  */
 

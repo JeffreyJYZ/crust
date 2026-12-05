@@ -47,7 +47,7 @@ function blank(title?: string): FakeWindow {
 }
 
 /**
- * A fake platform: labels are tracked the way `DarwinPlatform` tracks them, so a closed window stays listed with number 0 rather than vanishing. `create` records the exact options handed to it, so a test can assert what crossed the seam — a create that clamped a size or dropped a title would otherwise look identical. The state commands record their arguments the same way, so a plugin that rounded a size or flipped a flag is visible in `calls`.
+ * A fake platform: labels are tracked the way `DarwinPlatform` tracks them, so a closed window stays listed with number 0 rather than vanishing. `create` records the exact options handed to it, so a test can assert what crossed the seam, a create that clamped a size or dropped a title would otherwise look identical. The state commands record their arguments the same way, so a plugin that rounded a size or flipped a flag is visible in `calls`.
  */
 export function fakeAdapter(labels: string[] = ["main"]): WindowNative & {
 	calls: string[];

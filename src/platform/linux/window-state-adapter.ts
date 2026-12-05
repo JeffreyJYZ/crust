@@ -12,7 +12,7 @@ import { GDK_STATE, type Refusal, refuse, type WindowSends } from "./window-send
 
 /** The one reason a toplevel cannot be placed, shared by both position commands. */
 const NO_PLACEMENT =
-	"is not available on this display — GTK can only place a toplevel on X11, and Wayland gives a " +
+	"is not available on this display, GTK can only place a toplevel on X11, and Wayland gives a " +
 	"client neither a move nor a way to read where the compositor put it";
 
 export function windowStateAdapter(

@@ -4,35 +4,35 @@ Area: every claim on every page under `site/` (Next.js docs), checked against `s
 
 ## Findings
 
-### 1. Parity page names a notification command that does not exist — MEDIUM
+### 1. Parity page names a notification command that does not exist, MEDIUM
 `site/app/docs/reference/parity/page.mdx:42`
 The parity table's crust column lists the Notifications plugin as `notification.send`. The registered command is `notify`, not `send`; every other docs page uses `notification.notify`. A reader calling `notification.send` gets an unknown-command error.
 **Breaks:** a page calling `invoke("notification.send")` fails; the documented command name is wrong.
 **Evidence:** `src/plugins/notification.ts:79` registers `notify: (options: NotifyOptions) => …`; `:107` `notify: async (…)`. Docs' own evidence page says `notification.notify` (`site/app/docs/evidence/page.mdx:45`).
 
-### 2. Parity page undercounts the window plugin's commands — LOW
+### 2. Parity page undercounts the window plugin's commands, LOW
 `site/app/docs/reference/parity/page.mdx:27`
 The Core table says the crust `window` plugin has "25 commands". The source `WINDOW_COMMANDS` has 26 entries (create through setCursorVisible), and the imports reference page correctly says 26. The docs contradict themselves.
 **Breaks:** a reader relying on the count gets a wrong number; no runtime failure.
 **Evidence:** `src/plugins/window-types.ts:141-168` lists 26 command names; `site/app/docs/reference/api/page.mdx:74` says "26 command names".
 
-### 3. Parity page cites a nonexistent `app.start()` method — LOW
+### 3. Parity page cites a nonexistent `app.start()` method, LOW
 `site/app/docs/reference/parity/page.mdx:49`
-The deep-linking row says the launch URL is claimed in `app.start()`. The `App` class has no `start()` method — the launch URL is claimed in `App.run()`. The docs' own imports page lists `run()` and no `start()`.
+The deep-linking row says the launch URL is claimed in `app.start()`. The `App` class has no `start()` method, the launch URL is claimed in `App.run()`. The docs' own imports page lists `run()` and no `start()`.
 **Breaks:** a reader looking for the symbol named in backticks cannot find it.
 **Evidence:** `src/app.ts:114` `async run(): Promise<void>` contains the claim at `:136` `deepLink.launch(launched)`; there is no `start()` on `App` (`site/app/docs/reference/api/page.mdx:44-50`).
 
-### 4. Parity page uses stale fs and dialog command names — MEDIUM
+### 4. Parity page uses stale fs and dialog command names, MEDIUM
 `site/app/docs/reference/parity/page.mdx:40-41`
 The Plugins table lists the File system plugin as `fs.read/write/list/stat/rename/remove` and Dialog as `dialog.open`, `dialog.save`. The registered commands are `readTextFile`/`writeTextFile` and `openPanel`/`savePanel`/`cancel`; there is no `fs.read`, `fs.write`, `dialog.open` or `dialog.save`. Every other row on the page uses exact command names, and the dedicated API pages agree with the source.
 **Breaks:** a page calling the names printed in the table gets `unknown-command`.
 **Evidence:** `src/plugins/fs.ts:107-108` `readTextFile` / `:116` `writeTextFile`; `src/plugins/dialog.ts:74` `openPanel`, `:91` `savePanel`, `:108` `cancel`; `site/app/docs/reference/api-ui/page.mdx:11-13`.
 
-### 5. Config page's built-in plugin default set and error text are stale — MEDIUM
+### 5. Config page's built-in plugin default set and error text are stale, MEDIUM
 `site/app/docs/reference/config/page.mdx:70-72`
-The `plugins` row says the default is "all five" (`fs`, `dialog`, `notification`, `tray`, `window`) and that an unknown name fails with `crust: unknown plugin "nope" — v1 ships fs, dialog, notification, tray, window`. When `config.plugins` is absent, the runtime registers the full plugin array (all native plugins on darwin), and the error lists every name from that array, not those five. The docs' own imports page names 7 `corePlugins`, not 5.
+The `plugins` row says the default is "all five" (`fs`, `dialog`, `notification`, `tray`, `window`) and that an unknown name fails with `crust: unknown plugin "nope", v1 ships fs, dialog, notification, tray, window`. When `config.plugins` is absent, the runtime registers the full plugin array (all native plugins on darwin), and the error lists every name from that array, not those five. The docs' own imports page names 7 `corePlugins`, not 5.
 **Breaks:** a reader believes only five built-ins are on by default and that other plugin names are invalid, when in fact all are registered and the error text differs.
-**Evidence:** `src/runtime-shim.ts:39` `if (!config.plugins || config.plugins.length === 0) return [...core];` and `:44` `— v1 ships ${known.join(", ")}`, where `known` is `core.map(p => p.name)` and `core` is the full native plugin array from `src/runtime.ts:72-79`.
+**Evidence:** `src/runtime-shim.ts:39` `if (!config.plugins || config.plugins.length === 0) return [...core];` and `:44` ` -  v1 ships ${known.join(", ")}`, where `known` is `core.map(p => p.name)` and `core` is the full native plugin array from `src/runtime.ts:72-79`.
 
 ## Coverage
 

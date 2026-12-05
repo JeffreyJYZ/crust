@@ -2,7 +2,7 @@
  * What the ConPTY C unit says about itself, read off its own source.
  *
  * These are read-from-code claims, not measurements: nothing here runs Win32. What they do prove is
- * that the unit cannot quietly acquire the things this layer must not have — a second message pump,
+ * that the unit cannot quietly acquire the things this layer must not have, a second message pump,
  * a `STARTUPINFOEXW` that crosses `bun:ffi`, a spawn without the console attribute, or a bound
  * entry point nobody classified. The Windows runner's `scripts/windows/pty.ts` is the measurement.
  */

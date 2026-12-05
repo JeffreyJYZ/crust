@@ -30,7 +30,7 @@ export function mountPointSeen(): string | null {
 }
 
 /**
- * Parse `hdiutil attach`'s table. It is tab-separated, `/dev/disk*` first and the mount point last, and an image from `diskutil image create from` prints four lines for one mount (scheme, APFS container, slice) — only one names a mount point, and that line is what gets detached.
+ * Parse `hdiutil attach`'s table. It is tab-separated, `/dev/disk*` first and the mount point last, and an image from `diskutil image create from` prints four lines for one mount (scheme, APFS container, slice), only one names a mount point, and that line is what gets detached.
  */
 export function parseAttachment(stdout: string, dmgPath: string): Attachment | undefined {
 	const devices: string[] = [];
@@ -95,7 +95,7 @@ export async function detachImage(target: Attachment): Promise<{ ok: boolean; de
 				: " but the image is still attached";
 		}
 	}
-	return { ok: false, detail: `${last} — ${target.mountPoint} may still be on the desktop` };
+	return { ok: false, detail: `${last}, ${target.mountPoint} may still be on the desktop` };
 }
 
 /** Detach whatever this run left behind. Idempotent, never throws. */

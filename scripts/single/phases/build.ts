@@ -1,5 +1,5 @@
 /**
- * Phase 2: `crust build app.tsx` — the bundle is assembled and ad-hoc signed,
+ * Phase 2: `crust build app.tsx`, the bundle is assembled and ad-hoc signed,
  * then the binary inside it is launched with `/` as its working directory,
  * because that is the cwd a bundle gets from LaunchServices.
  */
@@ -16,7 +16,7 @@ export async function buildPhase(verdict: Verdict, scratch: string, paths: Paths
 		"build",
 		built,
 		build.code !== 0
-			? `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`
+			? `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`
 			: namedBundle
 				? "crust build exited 0 and named the bundle"
 				: `crust build exited 0 but never printed ${paths.bundle}`,
@@ -27,7 +27,7 @@ export async function buildPhase(verdict: Verdict, scratch: string, paths: Paths
 		skip(
 			verdict,
 			["bundle", "binary", "codesign", "app info", "app stop", "app clean"],
-			"not checked — crust build failed",
+			"not checked, crust build failed",
 		);
 		return;
 	}
@@ -74,7 +74,7 @@ export async function buildPhase(verdict: Verdict, scratch: string, paths: Paths
 		"app info",
 		run.matched !== null,
 		run.matched ??
-			`no info answer within ${APP_TIMEOUT_MS / 1000} s with cwd / — ` +
+			`no info answer within ${APP_TIMEOUT_MS / 1000} s with cwd /, ` +
 				(lastLine(run.stdout) || lastLine(run.stderr) || "the binary printed nothing"),
 	);
 

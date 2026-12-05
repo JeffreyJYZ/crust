@@ -2,7 +2,7 @@
  * **The frame rule, as code.** A local array of 4096 bytes or more makes TinyCC's PE code generator
  * emit `mov v, eax; call __chkstk` instead of the inline `sub rsp, imm32` prologue (`v` is the locals
  * plus the 32-byte `func_scratch`, and the branch is `v >= 4096`). Nothing in this unit's link set
- * defines `__chkstk`, so the call jumps into a relocation filled with `-1` — the
+ * defines `__chkstk`, so the call jumps into a relocation filled with `-1`, the
  * `0xFFFFFFFFFFFFFFFF` the Windows runs reported, measured on `windows-latest` with a 4096-byte probe
  * that died and a 2048-byte one that answered 1.
  *

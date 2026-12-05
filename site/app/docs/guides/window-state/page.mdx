@@ -17,7 +17,7 @@ await window.crust.invoke("window-state", "save", { label: "main" });
 | `forget`  | `{ label }` | `{ ok: true, label, removed }`          |
 
 `restore` applies the stored size and then the stored position, and reports the frame it applied. With
-no entry it answers `restored: false` and no `frame` — that is an answer, not a failure, and the
+no entry it answers `restored: false` and no `frame`, that is an answer, not a failure, and the
 window stays at its configured size. `forget` answers `removed: false` when there was nothing stored.
 
 ## Where the file is
@@ -38,7 +38,7 @@ app.on("ready", async () => {
 
 ## positioner
 
-Five places, on the main screen's visible frame — the one that excludes the menu bar and the Dock:
+Five places, on the main screen's visible frame, the one that excludes the menu bar and the Dock:
 
 | command       | arguments   | answers                                   |
 | ------------- | ----------- | ----------------------------------------- |

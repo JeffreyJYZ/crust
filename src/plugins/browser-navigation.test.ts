@@ -1,8 +1,8 @@
 /**
  * The origin gate after `open`. A page can redirect its own surface, so entry checks alone do not
  * hold the boundary: the surface carries a decision and the platform must consult it on every
- * commit. These tests drive that seam at the plugin boundary with a fake platform — the fake's
- * `commit` is what a WKNavigationDelegate / NavigationStarting / decide-policy handler does — so a
+ * commit. These tests drive that seam at the plugin boundary with a fake platform, the fake's
+ * `commit` is what a WKNavigationDelegate / NavigationStarting / decide-policy handler does, so a
  * redirect chain that lands on a foreign origin is refused without touching a real webview.
  */
 import { describe, expect, test } from "bun:test";

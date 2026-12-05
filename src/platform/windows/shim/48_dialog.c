@@ -1,8 +1,8 @@
 // --- the file panels: types, entry points and the filter buffer -------------
 // comdlg32's GetOpenFileNameW/GetSaveFileNameW for files, shell32's SHBrowseForFolderW for a folder.
 // COM's IFileOpenDialog would carry FOS_PICKFOLDERS in one API, but it needs CoCreateInstance, three
-// interface vtables and an IShellItem-to-path step — four more layouts to get wrong in a unit that
-// cannot be run on this machine — and it is modal in exactly the same way.
+// interface vtables and an IShellItem-to-path step, four more layouts to get wrong in a unit that
+// cannot be run on this machine, and it is modal in exactly the same way.
 //
 // EVERY ONE OF THESE IS MODAL ON THE CALLING THREAD, and that is the safe half of the choice. This
 // runs on Bun's main thread: the thread that owns the HWND and the thread COM was initialised on, so
@@ -134,7 +134,7 @@ void shim_dialog_reset(void) {
 }
 
 // `Name|*.txt;*.md\nImages|*.png` -> the NUL-separated wide form, double-terminated. A group with no
-// patterns contributes nothing, because an empty pattern is a filter that matches everything — the
+// patterns contributes nothing, because an empty pattern is a filter that matches everything, the
 // fake this layer must not ship.
 void shim_dialog_filters(const char *src) {
 	int i = 0;

@@ -2,7 +2,7 @@
  * The native half of `crust:notification` on Linux: libnotify, in `80_notify.c`.
  *
  * **Why libnotify and not the D-Bus method.** `notify_notification_show` marshals
- * `org.freedesktop.Notifications.Notify` — including its `susssasa{sv}i` signature — itself. Building
+ * `org.freedesktop.Notifications.Notify`, including its `susssasa{sv}i` signature, itself. Building
  * that variant dictionary by hand would be a second marshalling layer written blind on a machine with
  * no session bus, so libnotify is the mechanism and a machine without it gets a refusal naming
  * `libnotify.so.4` rather than a half-built call.
@@ -15,7 +15,7 @@
  * assembles the unit, `notify-tray-ffi.ts` compiles it into this symbol table, and this file is the
  * TypeScript half that maps `shim_notify_post`'s status onto the plugin's contract.
  *
- * UNPROVEN ON LINUX — written on macOS. The shape, the status mapping and every refusal are measured
+ * UNPROVEN ON LINUX, written on macOS. The shape, the status mapping and every refusal are measured
  * through `notify-tray-fake.ts`; the libnotify calls are not.
  */
 import type {

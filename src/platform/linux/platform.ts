@@ -1,6 +1,6 @@
 /**
  * The Linux `Platform`: GTK's lifecycle and the pump, with every native call behind an injected backend so the class is testable on a machine that has no GTK.
- * UNPROVEN ON REAL GTK: this layer was written on macOS, where neither library exists, so the FFI path has never run against a display server. What is proven is the shape — the five methods, the pump interval, the preflight text and the guarded load.
+ * UNPROVEN ON REAL GTK: this layer was written on macOS, where neither library exists, so the FFI path has never run against a display server. What is proven is the shape, the five methods, the pump interval, the preflight text and the guarded load.
  */
 import type { Platform, WindowHandle, WindowOptions } from "@/app.ts";
 import { unsupportedLifecycle } from "@/app-types.ts";
@@ -27,8 +27,8 @@ export class LinuxPlatform implements Platform {
 	}
 
 	/**
-	 * Bring GTK up. It does not create windows — `openWindows` in `src/app-loop.ts`
-	 * is the single place a configured window is created — and it registers no URI
+	 * Bring GTK up. It does not create windows, `openWindows` in `src/app-loop.ts`
+	 * is the single place a configured window is created, and it registers no URI
 	 * scheme, because every platform loads the page from the URL the window was
 	 * created with.
 	 */
@@ -122,8 +122,8 @@ export class LinuxPlatform implements Platform {
 	/**
 	 * The tracked native window behind a label, for the `crust:window` adapter: the same map
 	 * `window()` reads, pruned the same way, so there is one answer to "which window is this
-	 * label". `win` is a `GtkWindow *` that GTK still holds — a destroyed widget is freed, so a
-	 * stale pointer never leaves here — and `url` is the document it was created with, which is
+	 * label". `win` is a `GtkWindow *` that GTK still holds, a destroyed widget is freed, so a
+	 * stale pointer never leaves here, and `url` is the document it was created with, which is
 	 * what a relative `window.create` resolves against.
 	 */
 	nativeWindow(label: string): NativeWindow | undefined {
@@ -148,8 +148,8 @@ export class LinuxPlatform implements Platform {
 	}
 
 	/**
-	 * Stop the pump, close every window through `destroy` — the production caller
-	 * for the native `shim_window_destroy` — then end the process once. A second
+	 * Stop the pump, close every window through `destroy`, the production caller
+	 * for the native `shim_window_destroy`, then end the process once. A second
 	 * call is a no-op.
 	 */
 	quit(): void {
@@ -172,7 +172,7 @@ export class LinuxPlatform implements Platform {
 
 /**
  * A GTK window takes an absolute URI; a relative one has no document to resolve
- * against and loads nothing, so it becomes `about:blank` — the darwin rule.
+ * against and loads nothing, so it becomes `about:blank`, the darwin rule.
  */
 function absoluteUrl(raw: string): string {
 	return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) ? raw : "about:blank";

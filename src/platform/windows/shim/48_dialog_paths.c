@@ -79,7 +79,7 @@ void shim_dialog_split(void) {
 }
 
 // SHBrowseForFolderW, for `directory: true`. It returns a PIDL, never a path, so the path is read
-// with SHGetPathFromIDListW and the PIDL released with CoTaskMemFree — its allocator, not `free`.
+// with SHGetPathFromIDListW and the PIDL released with CoTaskMemFree, its allocator, not `free`.
 int shim_dialog_folder(const char *title, shim_h owner) {
 	shim_browseinfo info;
 	void *pidl;

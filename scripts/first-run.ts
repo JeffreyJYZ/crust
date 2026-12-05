@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * What a stranger does, from nothing: scaffold, install, build, run — the only check that would notice a scaffold that installs but does not build, or a build whose window never answers.
+ * What a stranger does, from nothing: scaffold, install, build, run, the only check that would notice a scaffold that installs but does not build, or a build whose window never answers.
  * Needs the network for the scaffold's own dependencies, so it is not in CI.
  */
 import { mkdtemp, rm, stat } from "node:fs/promises";
@@ -37,8 +37,8 @@ async function run(
 		spawned.exited,
 	]);
 	const output = `${out}${err}`;
-	if (code === 0) pass(label, `${cmd.join(" ")} — exit 0`);
-	else fail(label, `${cmd.join(" ")} — exit ${code}\n${output.slice(-600)}`);
+	if (code === 0) pass(label, `${cmd.join(" ")}, exit 0`);
+	else fail(label, `${cmd.join(" ")}, exit ${code}\n${output.slice(-600)}`);
 	return { ok: code === 0, output };
 }
 

@@ -4,7 +4,7 @@
  *
  * The bootstrap used to be injected as a whole `<script>…</script>` element *inside* another one.
  * The parser ends the outer element at the inner `</script>`, so the page received
- * `<script nonce="…"><script>(function installCrust(…` and threw `Unexpected token '<'` — the window
+ * `<script nonce="…"><script>(function installCrust(…` and threw `Unexpected token '<'`, the window
  * loaded, `window.crust` never existed, and every page command was missing with no error on screen.
  */
 

@@ -2,7 +2,7 @@
  * The native proof both new units need and neither can get from a plugin test: `cc()` compiles
  * them, links AppKit and WebKit, the runtime `WKNavigationDelegate` really carries its five
  * callbacks, and the find completion block really builds. Every call here passes a null webview,
- * so no window is created, no page loads and no delegate is installed on anything — a suite that
+ * so no window is created, no page loads and no delegate is installed on anything, a suite that
  * opened a window on a machine someone is using would be a defect, not a proof.
  */
 

@@ -14,7 +14,7 @@ export const CHANGE_THRESHOLD = 24;
 /** A pixel counts as "text" when it is this bright or brighter. */
 export const TEXT_THRESHOLD = 140;
 
-/** NSWindowOcclusionStateVisible, bit 2 — the WindowServer's own "on screen". */
+/** NSWindowOcclusionStateVisible, bit 2, the WindowServer's own "on screen". */
 export const OCCLUSION_VISIBLE = 2;
 
 export const DIR = join(tmpdir(), "crust-tray-probe");

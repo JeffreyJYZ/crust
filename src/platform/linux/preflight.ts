@@ -1,12 +1,12 @@
 /**
- * What this platform needs from the machine, in two halves that fail differently, and the asymmetry is the confusing part. GTK3 and WebKitGTK are asked of the runtime — `dlopen` plus one symbol — so they answer about what loads at launch and need no `-dev` package: the shim reaches both through `dlopen`. libc is the one library the shim actually links, so `cc()` needs the `libc.so` linker script, which only the C development package ships — the runtime package carries `libc.so.6` and no script. TinyCC answers `library c not found` when it is absent, and `linkError` turns that into the install line.
+ * What this platform needs from the machine, in two halves that fail differently, and the asymmetry is the confusing part. GTK3 and WebKitGTK are asked of the runtime, `dlopen` plus one symbol, so they answer about what loads at launch and need no `-dev` package: the shim reaches both through `dlopen`. libc is the one library the shim actually links, so `cc()` needs the `libc.so` linker script, which only the C development package ships, the runtime package carries `libc.so.6` and no script. TinyCC answers `library c not found` when it is absent, and `linkError` turns that into the install line.
  * `preflightError` returns a string and never throws, the same contract as the darwin one, because a missing library must name itself instead of ending in a stack trace.
  */
 import { dlopen, FFIType } from "bun:ffi";
 
 /** One library the shim cannot start without, and the symbol that proves it loaded. */
 export interface PreflightEntry {
-	/** Soname, as `dlopen` names it — the runtime object, never the linker alias. */
+	/** Soname, as `dlopen` names it, the runtime object, never the linker alias. */
 	library: string;
 	/** One entry point the shim resolves at launch; its absence is the same failure. */
 	symbol: string;
@@ -20,7 +20,7 @@ const GTK_PKG = "libgtk-3-0";
 const WEBKIT_PKG = "libwebkit2gtk-4.1-0";
 
 /**
- * Every symbol the shim resolves with `shim_sym` — the mandatory ones, not the
+ * Every symbol the shim resolves with `shim_sym`, the mandatory ones, not the
  * optional proof entries (`evaluate_javascript` and friends are deliberately
  * optional so an older WebKitGTK can still launch an app). A partial library that
  * exports only `gtk_init_check` and `webkit_web_view_new` fails here by name
@@ -61,7 +61,7 @@ export const PREFLIGHT: readonly PreflightEntry[] = [
 	{ library: GTK, symbol: "gtk_widget_set_vexpand", pkg: GTK_PKG },
 	{ library: WEBKIT, symbol: "webkit_web_view_load_uri", pkg: WEBKIT_PKG },
 	// The three namespaces a normal app reaches first. All of these are GLib/GIO/GTK, which
-	// libgtk-3.so.0 already depends on — so a machine that has GTK at all has them, and a machine
+	// libgtk-3.so.0 already depends on, so a machine that has GTK at all has them, and a machine
 	// without GTK fails the two window symbols above first.
 	{ library: GTK, symbol: "gtk_clipboard_get", pkg: GTK_PKG },
 	{ library: GTK, symbol: "gtk_clipboard_set_text", pkg: GTK_PKG },
@@ -103,8 +103,8 @@ const LIBC_LINK_FAILURES: readonly RegExp[] = [
 export function linkError(detail: string): string | undefined {
 	if (!LIBC_LINK_FAILURES.some((pattern) => pattern.test(detail))) return undefined;
 	return [
-		`the C shim could not link libc — TinyCC answered "${detail.trim()}", so the libc.so linker script is missing`,
-		`  install ${LIBC_PKG} — the C development package, not the runtime one (libc6-dev on Debian/Ubuntu)`,
+		`the C shim could not link libc, TinyCC answered "${detail.trim()}", so the libc.so linker script is missing`,
+		`  install ${LIBC_PKG}, the C development package, not the runtime one (libc6-dev on Debian/Ubuntu)`,
 		`  ${LIBC_INSTALL_LINE}`,
 		"  GTK3 and WebKitGTK need no -devel package: the shim reaches both through dlopen, so libc is the only thing it links",
 	].join("\n");
@@ -115,7 +115,7 @@ export type LibraryProbe = (entry: PreflightEntry) => boolean;
 
 /**
  * The real probe. `dlopen` with one symbol both loads the library and resolves
- * that entry point, and it throws on either failure — the throw is caught here
+ * that entry point, and it throws on either failure, the throw is caught here
  * so the caller only ever sees a boolean.
  */
 export function dlopenProbe(entry: PreflightEntry): boolean {
@@ -142,7 +142,7 @@ export function preflightError(
 		present = false;
 	}
 	if (present) return undefined;
-	return `${entry.library} not loadable (${entry.symbol} unresolved) — install ${entry.pkg}\n  ${INSTALL_LINE}`;
+	return `${entry.library} not loadable (${entry.symbol} unresolved), install ${entry.pkg}\n  ${INSTALL_LINE}`;
 }
 
 /** Every entry that failed, in `PREFLIGHT` order; empty means the runtime is complete. */

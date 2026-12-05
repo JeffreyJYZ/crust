@@ -1,7 +1,7 @@
 /**
  * The labelled half of `window.capture`: map a label to its `WKWebView *` and hand it to the
  * snapshot promise. Kept apart from the labelled adapter for the same reason the state half is, so
- * the rule that is not WebKit's — an unknown label refuses instead of acting on another window —
+ * the rule that is not WebKit's, an unknown label refuses instead of acting on another window  - 
  * is testable with the picture replaced by a double.
  */
 

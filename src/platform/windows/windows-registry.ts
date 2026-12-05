@@ -1,6 +1,6 @@
 /**
- * The windows a Windows platform tracks. Unlike AppKit, Win32 answers liveness with one call —
- * `IsWindow` returns 0 once the handle is destroyed — so a closed label prunes on read instead of
+ * The windows a Windows platform tracks. Unlike AppKit, Win32 answers liveness with one call  - 
+ * `IsWindow` returns 0 once the handle is destroyed, so a closed label prunes on read instead of
  * being kept addressable, and nothing here needs a visibility/minimised/hidden-app triple.
  */
 import type { WindowHandle } from "@/app.ts";

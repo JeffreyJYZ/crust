@@ -81,7 +81,7 @@ static const pw_watch_t *pw_watch_for(int kind) {
 }
 
 // The observer class, built once and reused. 0 when NSObject is absent or any callback could not be
-// added — the same probe `crust_power_event_class_ready` reports without registering.
+// added, the same probe `crust_power_event_class_ready` reports without registering.
 static void *pw_observer_object(void) {
 	if (pw_observer) return pw_observer;
 	void *cls = objc_getClass("CrustPowerObserver");

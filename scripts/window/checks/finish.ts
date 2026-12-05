@@ -19,7 +19,7 @@ export async function checkEnd(
 		closedLine !== null,
 		closedLine !== null
 			? `the backend printed ${JSON.stringify(closedLine.trim())}`
-			: `window-all-closed never ran — ${exitLine}`,
+			: `window-all-closed never ran, ${exitLine}`,
 	);
 
 	const cleanExit = run.ended === "exit" && run.code === 0 && !run.timedOut;

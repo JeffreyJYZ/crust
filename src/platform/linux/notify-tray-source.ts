@@ -30,7 +30,7 @@ export const NOTIFY_TRAY_PARTS = [notify, tray] as const;
 /** The whole unit, joined on a line boundary so two declarations are never welded together. */
 export const notifyTraySource = NOTIFY_TRAY_PARTS.join("\n");
 
-/** One part from disk — what a source assertion reads, and the same bytes `cc()` compiles. */
+/** One part from disk, what a source assertion reads, and the same bytes `cc()` compiles. */
 export function readNotifyTrayPart(name: string): string {
 	return readFileSync(join(import.meta.dir, "shim", name), "utf8");
 }

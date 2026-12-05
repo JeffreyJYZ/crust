@@ -1,6 +1,6 @@
 /**
  * The Linux clipboard, driven through a fake symbol table: no GTK exists on this machine, so what is
- * proved is the two-pass read, the verdicts and the refusals — not GDK.
+ * proved is the two-pass read, the verdicts and the refusals, not GDK.
  *
  * The two states a page must be able to tell apart are both here: an empty clipboard answers `""`,
  * and a GTK without the entry points is a failure naming `libgtk-3.so.0`, never an empty string.

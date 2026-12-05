@@ -1,5 +1,5 @@
 /**
- * The plugins `startApp` registers: the platform's adapted core four, the window plugin the platform owns, and the runtime's own `app` namespace. Split out of `runtime.ts` because each needs a different instance — AppKit adapters, the running platform, or the `app` singleton.
+ * The plugins `startApp` registers: the platform's adapted core four, the window plugin the platform owns, and the runtime's own `app` namespace. Split out of `runtime.ts` because each needs a different instance, AppKit adapters, the running platform, or the `app` singleton.
  */
 
 import type { ShellConfig } from "@/config";
@@ -27,7 +27,7 @@ export type { NativePluginOptions } from "@/runtime-plugins-other.ts";
 /**
  * The `app` namespace moved to `runtime-app-namespace.ts` when this file crossed the 200-line cap.
  * The re-export goes through the wrapper in `runtime-app-deep-link.ts`, which arms page-side deep-link
- * delivery when a page invokes `app.info()`/`app.invoke()` — the one place a page's `ctx.emit` exists
+ * delivery when a page invokes `app.info()`/`app.invoke()`, the one place a page's `ctx.emit` exists
  * outside the bridge. Every caller keeps importing it from here.
  */
 export { createAppNamespacePlugin } from "./runtime-app-deep-link.ts";

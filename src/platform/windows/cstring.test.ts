@@ -7,7 +7,7 @@ import { createPlatform } from "./platform.ts";
 /**
  * A symbol table that records the raw arguments it was handed. This is the only way to prove the
  * argument encoding on a machine with no user32: the defect it guards against is a JavaScript
- * string reaching an `FFIType.cstring` argument, which bun:ffi throws on before C ever runs —
+ * string reaching an `FFIType.cstring` argument, which bun:ffi throws on before C ever runs  - 
  * measured on Linux against real GTK, where the throw arrived at `createWindow`.
  */
 function recordingBackend(): { backend: WindowsBackend; args: Record<string, unknown[]> } {
@@ -112,7 +112,7 @@ describe("FFI argument encoding", () => {
 		expect(title.length).toBe(1);
 		expect(decode(title)).toBe("\u0000");
 		// An empty userData means "let WebView2 pick its own folder", which C reads as a zero
-		// first byte — so the buffer must exist and be empty-after-NUL, never omitted.
+		// first byte, so the buffer must exist and be empty-after-NUL, never omitted.
 		expectCString(args.webview_new?.[2], "");
 	});
 

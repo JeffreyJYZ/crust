@@ -2,7 +2,7 @@
 // `RegisterEventHotKey` needs no accessibility permission, unlike an NSEvent
 // monitor, and delivers through the Carbon application event target. Every symbol
 // is a hand-written extern: TinyCC reaches no HIToolbox header, and no Carbon
-// struct crosses bun:ffi — the ids stay in C and JS only sees an int.
+// struct crosses bun:ffi, the ids stay in C and JS only sees an int.
 
 typedef struct {
 	unsigned int signature;
@@ -19,7 +19,7 @@ extern long UnregisterEventHotKey(void *ref);
 extern long GetEventParameter(void *event, unsigned int name, unsigned int type, void *outType,
                               unsigned long size, unsigned long *outSize, void *outData);
 // `CreateEvent` is the Carbon form that writes the event into an out parameter and
-// answers OSStatus — not a pointer return. Reading its status as a pointer crashed.
+// answers OSStatus, not a pointer return. Reading its status as a pointer crashed.
 extern long CreateEvent(void *allocator, unsigned int cls, unsigned int kind, double when,
                         unsigned int attributes, void **outEvent);
 extern long SetEventParameter(void *event, unsigned int name, unsigned int type, unsigned long size,
@@ -122,7 +122,7 @@ int shortcut_unregister_all(void) {
 }
 
 // One synthetic press: the event the window server would have sent, built here
-// instead. Deliberately not CGEventPost — that goes through the HID system and
+// instead. Deliberately not CGEventPost, that goes through the HID system and
 // needs an accessibility grant, while this never leaves the process's own target.
 static void *shortcut_press(int id) {
 	void *event = 0;

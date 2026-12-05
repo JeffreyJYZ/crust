@@ -8,7 +8,7 @@ anything else does not compile.
 ## The map
 
 ```ts
-// shared/ipc.ts — imported by the backend and, as a type only, by the page
+// shared/ipc.ts, imported by the backend and, as a type only, by the page
 export type Ipc = {
 	"notes.create": { input: { title: string }; output: { id: string } };
 	"notes.count": { input: void; output: number };
@@ -30,7 +30,7 @@ typedHost<Ipc>(app).command("notes.create", async (input) => {
 });
 ```
 
-`typedHost` registers through `app.command`, so every existing rule still applies — a duplicate name
+`typedHost` registers through `app.command`, so every existing rule still applies, a duplicate name
 is refused, and a registration after `run()` throws. The wrapper is a type surface, not a second
 registry.
 
@@ -42,8 +42,7 @@ const note = await ipc.invoke("notes.create", { title: "a" });
 // note is { id: string }
 ```
 
-`typedClient.invoke` addresses the always-registered `app` namespace's `invoke` command directly —
-the same POST the client's two-argument form sends. Naming it explicitly means a string `input`
+`typedClient.invoke` addresses the always-registered `app` namespace's `invoke` command directly, the same POST the client's two-argument form sends. Naming it explicitly means a string `input`
 stays the command's argument: the client cannot mistake it for a plugin name. No new wire format and
 no second protocol.
 
@@ -73,13 +72,13 @@ await ipc.invokePlugin("fs.readTextFile", { path: "a.txt" }); // plugin command,
 
 Plugins also remain callable directly through `window.crust.invoke(plugin, command, args)` and are
 typed by the plugin's own definition (`SchemaOf`, `ArgsOf`, `ResultOf`). Mixing app and plugin keys
-into one map is fine as long as the keys you write are the names you actually register — the wrapper
+into one map is fine as long as the keys you write are the names you actually register, the wrapper
 splits a plugin key at the first dot and sends the two parts unchanged.
 
 ## The test, and why it looks odd
 
 A type error cannot be asserted at runtime, so the negative cases are `@ts-expect-error` directives.
 That makes them real: an unused directive is itself an error, so if one of those cases ever stops
-being a type error, `bun check` fails on the test file. The runtime half asserts the good path — a
-registration and a call — and the readable copy of the failing cases lives in
+being a type error, `bun check` fails on the test file. The runtime half asserts the good path, a
+registration and a call, and the readable copy of the failing cases lives in
 `docs/agents/typed-ipc-map-errors.ts`.

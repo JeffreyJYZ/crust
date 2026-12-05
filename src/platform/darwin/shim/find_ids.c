@@ -16,7 +16,7 @@ typedef struct {
 	unsigned long size;
 } find_block_descriptor;
 
-// (^)(WKFindResult *result) — the block itself is the hidden first argument.
+// (^)(WKFindResult *result), the block itself is the hidden first argument.
 typedef struct {
 	void *isa;
 	int flags;

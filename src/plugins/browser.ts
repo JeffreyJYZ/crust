@@ -1,5 +1,5 @@
 /**
- * `crust:browser` — an embedded webview surface inside one of the app's windows.
+ * `crust:browser`, an embedded webview surface inside one of the app's windows.
  *
  * The surface is **not** the app's page and not the app's webview: it loads remote content from its
  * own `WKWebViewConfiguration`, so it carries no bridge token, no `window.crust`, and no grant
@@ -99,7 +99,7 @@ export function createBrowserPlugin(
 				const url = readText(args, "url", "open");
 				if (typeof url !== "string") return url;
 				// A relative URL resolves against the validated origin first, and the origin
-				// check runs on the resolved URL — so an escape is refused by the same decision.
+				// check runs on the resolved URL, so an escape is refused by the same decision.
 				const resolved = policy.resolve(url, "open", ctx.origin);
 				if (!resolved.ok) return resolved.failure;
 				const target = resolved.value.url;
@@ -121,7 +121,7 @@ export function createBrowserPlugin(
 					// for ownership. `ctx.window` is the page's routing hint, so a body can name any
 					// open window; falling back to it let a page place a surface over a window it does
 					// not own (B5). A direct host call has no credential and therefore no owner, and
-					// the platform's resolver then uses its own default window — which is the host's
+					// the platform's resolver then uses its own default window, which is the host's
 					// decision to make, not something a page can borrow.
 					...(ctx.owner === undefined ? {} : { owner: ctx.owner }),
 					onPopup,
@@ -182,7 +182,7 @@ export function createBrowserPlugin(
 			},
 			/**
 			 * The surface's own render. `window.capture` snapshots the app's WKWebView and cannot see
-			 * a native sibling, so this is the picture of what was embedded — and its width/height are
+			 * a native sibling, so this is the picture of what was embedded, and its width/height are
 			 * what `setBounds` changed.
 			 */
 			capture: captureCommand({ adapter, mine, missing }),

@@ -1,5 +1,5 @@
 /**
- * `crust:tray.setTooltip` refusals: an adapter that cannot set a tooltip answers `not-implemented` naming `setToolTip:`, a platform with no status item names `NSStatusBar`, and a bad argument is its own typed failure. A tooltip must never be silently dropped — a hover hint that vanished looks identical to one that was applied.
+ * `crust:tray.setTooltip` refusals: an adapter that cannot set a tooltip answers `not-implemented` naming `setToolTip:`, a platform with no status item names `NSStatusBar`, and a bad argument is its own typed failure. A tooltip must never be silently dropped, a hover hint that vanished looks identical to one that was applied.
  */
 
 import { describe, expect, test } from "bun:test";

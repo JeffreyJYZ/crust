@@ -1,5 +1,5 @@
 /**
- * The native half of `crust:opener` on Windows: `ShellExecuteW("open", …)` — the shell's own
+ * The native half of `crust:opener` on Windows: `ShellExecuteW("open", …)`, the shell's own
  * association lookup, which is exactly what a double-click performs. A URL takes the same call, so
  * `openUrl` and `openPath` differ only in what they hand over; `revealItem` is the shell's
  * `/select,` verb, which is what "show me this file" means on Windows.

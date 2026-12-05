@@ -2,7 +2,7 @@
  * Everything the page does to its own frame: the window, the menu bar, and the
  * two listeners that live outside React.
  *
- * The boot effect is the entry point — it reports the mount, reads `boot`, sets
+ * The boot effect is the entry point, it reports the mount, reads `boot`, sets
  * the tray up and either runs the self-check or opens the first note. The tray's
  * clicks arrive as events, so its handlers are read through a ref that stays
  * current; `openNote` changes identity on every keystroke for the same reason.
@@ -35,7 +35,7 @@ export function useChrome(store: Store, files: Files, dialogs: Dialogs): void {
 			setStatus({
 				kind: answer?.ok ? "ok" : "bad",
 				text: answer?.ok
-					? "window closed — reopen it from the Dogear menu-bar item"
+					? "window closed, reopen it from the Dogear menu-bar item"
 					: (answer?.message ?? "close refused"),
 			});
 		} catch (error) {
@@ -94,11 +94,11 @@ export function useChrome(store: Store, files: Files, dialogs: Dialogs): void {
 					kind: "ok",
 					text: `${listed.length} note(s) in ${boot.dir} · bridge ${ready}`,
 				});
-				await report(`boot ok — ${listed.length} note(s) in ${boot.dir} · bridge ${ready}`);
+				await report(`boot ok, ${listed.length} note(s) in ${boot.dir} · bridge ${ready}`);
 			} catch (error) {
 				const why = describe(error);
 				setStatus({ kind: "bad", text: `boot: ${why}` });
-				await report(`boot failed — ${why}`);
+				await report(`boot failed, ${why}`);
 			}
 
 			try {
@@ -126,7 +126,7 @@ export function useChrome(store: Store, files: Files, dialogs: Dialogs): void {
 			return bridge().listen<{ index: number; label: string }>("tray:click", ({ label }) => {
 				// The click leg has no other witness: the page cannot see the menu bar, so the
 				// terminal line is what proves a human clicked a row.
-				logCommand(`tray click — ${label}`).catch(() => undefined);
+				logCommand(`tray click, ${label}`).catch(() => undefined);
 				if (label === "Save now") void actions.current.save();
 				else if (label === "Cancel panel") void actions.current.cancelPanel();
 				else if (label === "Close window") void actions.current.closeWindow();

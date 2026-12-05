@@ -38,7 +38,7 @@ same-arm control spread, while fps is inside it, so this is a frame-time win, no
 The CPU version of the finding was **killed**, not improved: idle CPU was 1.7% before, stayed 1.7%/1.2% in the first pass (`05-pump.md:11-12,47`) and 0.7%/0.8% in both arms of the second (`05-pump.md:92`). No CPU row belongs in a table of wins.
 
 Blocking 6.841 ms at 41.1 ticks/s is about 281 ms of every second spent waiting before your page gets a
-turn (`05-pump.md:44,46`) — that is the difference between an animation that looks smooth and one that
+turn (`05-pump.md:44,46`), that is the difference between an animation that looks smooth and one that
 visibly hitches. Passing `nil` as the deadline makes an empty queue return immediately, and a 0.25 ms
 run-loop slice keeps painting serviced (`05-pump.md:63-68`). A native menu still opens, a window still
 drags, and a capture through `window.capture` still paints (`05-pump.md:119-121`).
@@ -50,14 +50,14 @@ run against itself, which is the only honest bar for a small delta.
 
 | arm | result |
 | --- | --- |
-| invokes at 30/s and at 200/s | free — no frame cost outside the control spread (`07-page-invoke.md:3-4,50-51`) |
+| invokes at 30/s and at 200/s | free, no frame cost outside the control spread (`07-page-invoke.md:3-4,50-51`) |
 | a 30 Hz server-sent event stream | free at 30 Hz and at 120 Hz (`07-page-invoke.md:3-4,52-53`) |
 | webview configuration flags | `drawsBackground`, `wantsLayer`, `layerContentsRedrawPolicy`, `suppressesIncrementalRendering` and a fresh process pool each changed nothing (`03-renderer.md:108-109,119`) |
 | the invoke round trip | 5.8–6.7 µs end to end, and 0.045 ms on a reused socket (`02-hotpaths.md:67-68`; `04-parity.md:106`) |
 | a 1 MB binary result | 40 µs p50 / 100 µs p95 to parse in the page (`07-page-invoke.md:91`) |
 
 So if your app feels slow, it is not the bridge. Look at what your page does per frame, at how often you
-re-render, and at latency — a smooth app still feels broken when a keystroke visibly lags.
+re-render, and at latency, a smooth app still feels broken when a keystroke visibly lags.
 
 ## The overlay
 
@@ -94,7 +94,7 @@ invoke counts and event throughput (`src/perf/overlay/overlay.ts:99-102`).
 Two behaviours worth knowing:
 
 - A window that is not visible draws no frames, and the overlay says `no frames` rather than `0 fps`
-  (`src/perf/overlay/overlay.ts:84-88`). Occluded windows are suspended by the system — battery
+  (`src/perf/overlay/overlay.ts:84-88`). Occluded windows are suspended by the system, battery
   behaviour, not a bug.
 - Exclusion is by bundle entry, not a capability: `mountOverlay` has no capability check
   (`src/perf/overlay/overlay.ts:64-66`). The overlay example's production bundle contains zero
@@ -117,7 +117,7 @@ const sample = await crust.invoke("perf", "sample");
 `crust perf record --app <project-dir> --seconds 10 --out perf.json [--format json|text]` resolves
 `--app` to a directory with `index.html`, a project directory with `public/index.html`, or a bundle with
 `Contents/Resources/public/index.html`; a path with none of those is refused with
-`not an app: … — no index.html or public/index.html` (`src/cli/perf/app-root.ts:18-34`,
+`not an app: …, no index.html or public/index.html` (`src/cli/perf/app-root.ts:18-34`,
 `src/cli/perf/record.ts:62-63`). `--seconds` is the sampling duration; a run whose renderer never
 painted is refused with exit 2 and no sample file (`src/cli/perf/record.ts:119-125`).
 
@@ -143,7 +143,7 @@ real difference.
 
 Rune is a native GPU-rendered framework: a Rust element tree, a display-link-paced render thread, and no
 JavaScript bridge in the desktop path. That buys smoothness crust cannot reach while its UI is a system
-WebView — there is no DOM, no style recalculation, no layout pass, and no compositor handoff between your
+WebView, there is no DOM, no style recalculation, no layout pass, and no compositor handoff between your
 code and the drawable.
 
 Two honest caveats. Rune evaluated GPUI and rejected it, so "GPUI's scene graph" is not the explanation for
@@ -166,8 +166,7 @@ where the time goes:
 | first navigation | 192 (`10-startup.md:43`) |
 | **total** | **608** (harness-corrected: `10-startup.md:58`) |
 
-A bare AppKit program — one `NSWindow`, a stock `WKWebView`, `loadHTMLString`, no crust in the process —
-takes **568 ms p50** to its first `requestAnimationFrame` (`10-startup.md:110`). Adding crust's window
+A bare AppKit program, one `NSWindow`, a stock `WKWebView`, `loadHTMLString`, no crust in the process, takes **568 ms p50** to its first `requestAnimationFrame` (`10-startup.md:110`). Adding crust's window
 configuration, its content world and injected scripts, its scheme handler, its process pool and its
 bridge one at a time moved that by no more than the 21 ms control spread, except the injected scripts
 which were inside it after one contaminated run was excluded (`10-startup-bare.md:57-58`).
@@ -184,7 +183,7 @@ producing the first frame. Two consequences worth knowing:
   paint never paints at all (`10-startup-bare.md:50,73-75`).
 
 What this means for your app: if launch feels slow, the time is WebKit starting and your first paint, not
-crust's initialisation. Keep the first paint simple — a small document that paints something immediately
+crust's initialisation. Keep the first paint simple, a small document that paints something immediately
 and loads the rest afterwards beats a large document that paints once.
 
 ## Measuring your own app

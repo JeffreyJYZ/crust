@@ -23,7 +23,7 @@ Read from source only; no suite was run (each takes the screen, which is the def
 | `e2e-capability.ts` | L27 | `finally` L98 | signal only (nothing between capture and `try` L30) |
 | `first-run.ts` | L76 | `finally` L134 | signal; `mkdtemp` L78 before `try` L81 |
 | `butter-sweep.test.ts` | L53 | `finally` L74 | signal; child exits before restore, which is the correct order |
-| `demo.ts` | **none** | **none** | launches a real `crust dev` window (L23) and exits with it — every path |
+| `demo.ts` | **none** | **none** | launches a real `crust dev` window (L23) and exits with it, every path |
 | `probe-tray.ts` | **none** | **none** | starts a real AppKit app + status bar, restores nothing |
 | `probe-notif.sh` | L10 | last line only | `exit 1` at the missing-binary guard (L17), and no `trap` for kill/Ctrl-C |
 | `probe-vite.sh` | L7 | last line only | no `trap`; a kill or Ctrl-C skips it |
@@ -35,14 +35,12 @@ so no focus theft, but it captures nothing), `e2e-package-nsis.ts` (win32 guard 
 
 ## What the shapes actually mean
 
-- **`process.exit` is not the problem here.** Every suite already uses the safe shape —
-  `process.exit(await main())`, where `main`'s own `finally` runs before the value is returned —
-  or `let code; try { … } finally { restore }` then `process.exit(code)` (`e2e.ts` L156-170,
+- **`process.exit` is not the problem here.** Every suite already uses the safe shape, `process.exit(await main())`, where `main`'s own `finally` runs before the value is returned, or `let code; try { … } finally { restore }` then `process.exit(code)` (`e2e.ts` L156-170,
   `e2e-parity` L153-165, `e2e-dev` L112-126, `e2e-native` L154-167). No suite has
   `try { process.exit(…) } finally { … }`. The unsafe shape is absent, not present.
 - **No entry point installs a signal or exit handler.** `rg 'process\.on\('` over `scripts/`
   returns nothing. So Ctrl-C, a CI timeout, a `kill`, a closed terminal or the harness being
-  stopped leaves the test window frontmost — and that is the leak the owner sees, because it is
+  stopped leaves the test window frontmost, and that is the leak the owner sees, because it is
   the one path nobody rehearses.
 - **The pre-`try` block is the second real leak.** In eight suites the capture is followed by
   scratch setup (`mkdtemp`, `mkdir`, `clearSurvivors`) that is *outside* the `try`, so a throw
@@ -55,7 +53,7 @@ so no focus theft, but it captures nothing), `e2e-package-nsis.ts` (win32 guard 
   so on a path where the app survives, `open -a` can be undone by that window re-activating.
 - **`restoreFocus` cannot detect a poisoned target.** `harness/focus.ts` L65 runs
   `open -a <name>` with no guard, so a suite that captured a *previous* suite's test window
-  restores that window's app — the cascade, reproduced faithfully. This is why the owner sees
+  restores that window's app, the cascade, reproduced faithfully. This is why the owner sees
   every later suite restore to the wrong app.
 - **The guard test does not cover this.** `harness/focus.test.ts` L93-115 lists 12 callers
   (`e2e-capability.ts` is missing) and only asserts the *text* contains
@@ -65,7 +63,7 @@ so no focus theft, but it captures nothing), `e2e-package-nsis.ts` (win32 guard 
 
 1. **One installer in `scripts/harness/focus.ts`, called once per entry point.** It captures at
    module load (before any GUI), then registers `SIGINT`, `SIGTERM`, `SIGHUP`,
-   `uncaughtException`, `unhandledRejection` and `process.on("exit")` — the signal paths run a
+   `uncaughtException`, `unhandledRejection` and `process.on("exit")`, the signal paths run a
    synchronous restore (`Bun.spawnSync(["open","-a",saved])`), because an async `finally` cannot
    run after a signal. This closes the signal leak for all 12 suites at once and is the smallest
    change that makes "every exit path restores" true. Each suite then drops its hand-rolled
@@ -79,6 +77,6 @@ so no focus theft, but it captures nothing), `e2e-package-nsis.ts` (win32 guard 
    `probe-vite.sh`, and move `probe-notif.sh`'s capture above the missing-binary `exit 1`.
 5. **Optional, not required:** pass the run's original app down as `CRUST_FRONTMOST` so an outer
    runner wins over a per-suite capture. Per-suite capture is sufficient *once every path
-   restores* — and today it is not, so this is a second line of defence, not the fix.
+   restores*, and today it is not, so this is a second line of defence, not the fix.
 6. **Extend `harness/focus.test.ts`**: add `e2e-capability.ts` to `CALLERS`, and assert the
    signal registration exists rather than only that the two calls appear in the text.

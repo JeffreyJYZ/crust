@@ -9,7 +9,7 @@ cd ~/dev/worktrees/crust/perf-hotpath && bun docs/reviews/perf/hotbench.ts
 
 Every number below is **measured**: median of 5 reps, warmup 100–200, `n` in each row,
 `performance.now()` around the loop. Allocation is `bun:jsc` `heapStats().mimalloc.malloc_requested`
-delta per op (malloc-requested bytes, not JSC cell bytes — treat as an allocation signal, not an
+delta per op (malloc-requested bytes, not JSC cell bytes, treat as an allocation signal, not an
 exact object size). Three runs agreed on hot rows within ~6%; the largest allocation swings
 (`redactFields`, `rotateChain`) came from allocator reuse, so time is the primary measure.
 
@@ -59,7 +59,7 @@ leaf rows below them; do not add them together.
 | 30 | capability allow (open) | 0.003–0.004 | ~3.6 | on | `src/bridge/server/capabilities.ts:44-48` | No fix needed. |
 | 31 | `logEvent` gate at default `info` | 0.012 | ~4.2 | on | `src/logging/logger.ts:175-185` | Already a two-comparison gate. |
 | 32 | `logEvent`, no logger configured | 0.008–0.009 | ~3.7 | on | `src/logging/logger.ts:176-179` | Already a null check. |
-| — | `await Promise.resolve()` control | 0.060–0.062 | ~16–26 | baseline | bench harness | Subtract from async rows for pure handler work. |
+|, | `await Promise.resolve()` control | 0.060–0.062 | ~16–26 | baseline | bench harness | Subtract from async rows for pure handler work. |
 
 ## Top five
 
@@ -74,7 +74,7 @@ two become the request/response plumbing, not logging.
 
 **Single biggest avoidable one:** debug-level per-invoke redaction (`redactFields` + `buildRecord`
 ≈ 2.2 µs, ~1.5 KB/op, ~35% of the 6 µs handler route). The A/B row measured `0.556` µs filtered
-vs `2.720` µs written with interleaved arms and a `0.558/0.489` µs control — a 2.16 µs difference
+vs `2.720` µs written with interleaved arms and a `0.558/0.489` µs control, a 2.16 µs difference
 against a 0.068 µs control spread. Fix: memoise `isSecretName` and add a marker fast path in
 `redactText`, or move record construction into the sink's already-async task. The file write itself
 is already off the answering path (`logEvent` uses `void …sink.write()`), so making the append
@@ -112,7 +112,7 @@ is already off the answering path (`logEvent` uses `void …sink.write()`), so m
 - Per-event measured: `sseFrame` 0.050–0.052 µs, `emit` no subscriber 0.097–0.110 µs,
   `emit`+enqueue 0.105–0.123 µs, page dispatch with 3 listeners 0.074–0.078 µs.
 - Timers: Cocoa pump at `PUMP_INTERVAL_MS = 16` (`src/app-types.ts:117`, started at
-  `src/app.ts:160`) — ~62.5 tick/s; JS re-arm 0.104–0.112 µs measured, native `shim_pump` call
+  `src/app.ts:160`), ~62.5 tick/s; JS re-arm 0.104–0.112 µs measured, native `shim_pump` call
   **read** (`src/platform/darwin/platform.ts:78-80`). Window closed + lifecycle watches at 250 ms
   (`src/app-watch.ts:20,83-105,131-183`) and deep-link drain at 250 ms (`app-loop.ts:136-140`)
   are **read**: they call native sources not callable headlessly. Frame-memory poll at 400 ms

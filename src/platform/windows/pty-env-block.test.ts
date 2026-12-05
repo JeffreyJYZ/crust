@@ -11,7 +11,7 @@ describe("the CreateProcessW environment block", () => {
 		const bytes = Buffer.from(
 			environmentBlock({ term: "dumb", PATH: "C:\\bin", TERM: "xterm" }),
 		);
-		// PATH, TERM, term — `localeCompare("en")` ordered the lowercase name differently.
+		// PATH, TERM, term, `localeCompare("en")` ordered the lowercase name differently.
 		expect(bytes.toString("utf16le")).toBe("PATH=C:\\bin\0TERM=xterm\0term=dumb\0\0");
 	});
 

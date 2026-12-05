@@ -1,8 +1,8 @@
 /**
  * Run a command, capture both streams, and bound it by a real deadline. Canonical copy lives under
  * `src/cli/perf/` because the shipped CLI uses it; `scripts/harness/run.ts` re-exports it so the
- * e2e proofs keep one implementation. A child that never exits — or one whose helper keeps the
- * stdout pipe open after it does — otherwise waits forever, which reads as a slow run rather than a
+ * e2e proofs keep one implementation. A child that never exits, or one whose helper keeps the
+ * stdout pipe open after it does, otherwise waits forever, which reads as a slow run rather than a
  * failure. On expiry the child's process group gets `SIGTERM`, then `SIGKILL` after a grace period,
  * and `code` stays `null` so no caller can read a give-up as a pass.
  */
@@ -80,7 +80,7 @@ export async function pumpText(
 
 /**
  * Run a command, capture both streams, never throw on a non-zero exit. The child is its own process
- * group (`detached`) so a helper it spawned is signalled too — that helper is exactly what keeps a
+ * group (`detached`) so a helper it spawned is signalled too, that helper is exactly what keeps a
  * pipe open after the parent is gone.
  */
 export async function runCommand(
@@ -138,7 +138,7 @@ export async function runCommand(
 	await raceDelay(pumping, 500);
 
 	if (ended === "timeout") {
-		// The deadline ended it, so its own exit code — often `SIGTERM`'s 143 — is a fact about the kill,
+		// The deadline ended it, so its own exit code, often `SIGTERM`'s 143, is a fact about the kill,
 		// not about the command. `null` is the only code a caller cannot read as a normal exit.
 		code = null;
 		const budgetText = budget >= 1000 ? `${Math.round(budget / 1000)} s` : `${budget} ms`;

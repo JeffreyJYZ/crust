@@ -2,7 +2,7 @@
  * The native half of `crust:notification` on Windows: a balloon, through the notification-area icon.
  *
  * **Why a balloon and not a toast.** A real toast needs `Windows.UI.Notifications` and a registered
- * AppUserModelID, which means a Start-menu shortcut and a COM activation server — neither of which a
+ * AppUserModelID, which means a Start-menu shortcut and a COM activation server, neither of which a
  * `bun:ffi` process can register, and an unregistered toast is silently dropped. `Shell_NotifyIconW`
  * with `NIF_INFO` is the one mechanism that needs no registration, so it is the mechanism here: a
  * balloon on the icon `tray` also uses, in `60_notify_tray.c`.
@@ -17,7 +17,7 @@
  * assembles the unit, `notify-tray-ffi.ts` compiles it into this symbol table, and this file is the
  * TypeScript half that maps `shim_notify_post`'s status onto the plugin's contract.
  *
- * UNPROVEN ON WINDOWS — written on macOS. The shape, the status mapping and every refusal are
+ * UNPROVEN ON WINDOWS, written on macOS. The shape, the status mapping and every refusal are
  * measured through `notify-tray-fake.ts`; the Win32 calls are not.
  */
 import type {

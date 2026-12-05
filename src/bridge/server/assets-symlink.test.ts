@@ -1,7 +1,7 @@
 /**
  * Finding 17: the dev asset route is token-free, so a symlink under `public/` that points at a
  * sibling directory turns a lexical prefix check into an arbitrary local file read. The canonical
- * path — not the requested spelling — is what must stay inside the asset root.
+ * path, not the requested spelling, is what must stay inside the asset root.
  */
 
 import { afterEach, expect, test } from "bun:test";

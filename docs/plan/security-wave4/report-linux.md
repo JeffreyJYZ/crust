@@ -1,8 +1,8 @@
-# Report — Linux native (wave 4)
+# Report, Linux native (wave 4)
 
 Tree: `/Users/jyz/dev/worktrees/crust/merge-main`, base `eef278f`. No commit, push, tag, PR, GUI or e2e.
 
-## 1. Concurrent dialogs — fixed by serialising, with a bounded wait
+## 1. Concurrent dialogs, fixed by serialising, with a bounded wait
 
 **Decision.** Serialise in the adapter, not a bare second-request refusal. The native slot is one global
 dialog; a queued pick waits for the panel ahead of it, so two `Promise.all` picks from one page both get
@@ -19,16 +19,16 @@ before `shim_dialog_open`/`shim_dialog_save` and releases in `finally`. The `ret
 is load-bearing: a bare `return` runs `finally` immediately and releases the slot while the panel is
 still up.
 
-**Test.** `src/platform/linux/dialog-slot.test.ts` — two overlapping picks from one adapter assert the
+**Test.** `src/platform/linux/dialog-slot.test.ts`, two overlapping picks from one adapter assert the
 second native start has not happened synchronously, then each gets its own paths (`/first`, `/second`);
 a cancel case asserts the queued pick starts after the cancelled one; a direct slot case asserts the
 named timeout and that a later claim is still immediate. All four fail against the old adapter.
 
-**Deliberately unchanged.** No native "busy" status and no request ID in C — the queue makes concurrent
+**Deliberately unchanged.** No native "busy" status and no request ID in C, the queue makes concurrent
 starts unreachable through the one adapter registered per Linux run. Native requests made outside the
 adapter would still replace the slot; none exist in crust.
 
-## 2. Keyring 64 KiB — fixed in both directions
+## 2. Keyring 64 KiB, fixed in both directions
 
 **Changed** (`70_keyring.c`). `shim_keyring_set()` now counts the secret and refuses
 `length >= SHIM_KEYRING_MAX` with `shim_error` text naming the 64 KiB buffer, so a credential the read
@@ -46,7 +46,7 @@ and deletion of an already-stored oversized value.
 **Deliberately unchanged.** `keychain.ts` still maps a too-long *read* to a refusal; the new write
 refusal reaches it through the existing native error text, so no TS edit was needed.
 
-## 3. notify/tray failed load — fixed
+## 3. notify/tray failed load, fixed
 
 **Changed** (`80_notify.c`, `81_tray.c`). State is no longer set to `-1` before `dlopen`. Every symbol
 is resolved into `ok` first; any missing symbol routes through `shim_notify_fail()` / `shim_tray_fail()`,
@@ -57,13 +57,12 @@ is declared in the notify unit, which precedes tray in the shared compilation un
 
 **Test.** `security-wave4-native.test.ts` asserts the single cleanup branch, `dlclose` plus handle/pointer
 clearing, state `0`, no `-1` latch, and the first-gap name rule. `notify-tray-source.test.ts` previously
-pinned exactly two libc imports; it now names the three the unit calls (`dlopen`, `dlsym`, `dlclose`) —
-that test encoded the old behaviour and had to change because failure cleanup needs `dlclose`.
+pinned exactly two libc imports; it now names the three the unit calls (`dlopen`, `dlsym`, `dlclose`), that test encoded the old behaviour and had to change because failure cleanup needs `dlclose`.
 
 **Deliberately unchanged.** Successful loads are untouched: state `1` is still set only after every
 symbol resolves.
 
-## 4. Multi-file selection leak — fixed
+## 4. Multi-file selection leak, fixed
 
 **Changed** (`83_dialog.c`). `shim_dlg_collect()` walks the whole `GSList`; only the first 16 names are
 copied, but every name goes through `shim_dlg_free` (the GLib `g_free` resolved by the unit) before
@@ -104,9 +103,9 @@ machine can prove: the >16-selection free with a counting `g_free`, an incomplet
   (an intermediate run was red on other lanes' `src/platform/linux/browser.ts` and
   `src/platform/windows/browser.test.ts`; those were fixed by their owners).
 
-## Continuation 4 — three more Linux dialog findings
+## Continuation 4, three more Linux dialog findings
 
-### 5. Busy guard — added natively as well as in TS
+### 5. Busy guard, added natively as well as in TS
 
 The earlier `dialog-slot.ts` queue already makes a second start unreachable **through the adapter**,
 so one page's two picks cannot replace each other. That is not enough for the shim's own contract:
@@ -118,7 +117,7 @@ releases are unaffected because they run from state `accepted`/`cancelled`, afte
 the result. Keeping the guard in C as well as TS means the invariant cannot be broken by a future caller
 that bypasses TypeScript.
 
-### 6. Truncation — refused, never returned
+### 6. Truncation, refused, never returned
 
 `shim_dlg_copy()` now returns 1 when the source did not fit the 1024-byte buffer (non-NUL at the cut
 point). `shim_dlg_collect()` sets `g_dlg_truncated`, and `shim_dialog_count()` reports `-1` instead of a
@@ -127,7 +126,7 @@ count. No new FFI symbol: `dialog-answer.ts` maps the sentinel to
 panel in a `finally` even on that refusal, so a retry is possible. A 1023-byte path still works; a
 1024-byte path is refused rather than silently becoming a different file.
 
-### 7. `g_object_unref` — both answer paths
+### 7. `g_object_unref`, both answer paths
 
 `gtk_file_chooser_native_new()` returns a referenced GObject. `shim_dialog_release()` now calls
 `shim_dlg_destroy()` and then the already-resolved `shim_dlg_object_unref()` before clearing

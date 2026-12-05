@@ -16,7 +16,7 @@ static int tray_make_target(void) {
 		if (!super) return 0;
 		void *cls = objc_allocateClassPair(super, "CrustStatusTrayTarget", 0);
 		if (!cls) return 0;
-		// "v@:@" — void return, self, _cmd, one object argument.
+		// "v@:@", void return, self, _cmd, one object argument.
 		if (!class_addMethod(cls, sel_registerName("crustTrayItemClicked:"), tray_click_imp,
 		                     "v@:@")) {
 			return 0;

@@ -1,7 +1,7 @@
 /**
  * `window.capture` through the plugin, on the fake adapter: the shape reaches the page, and every
  * way a platform can say no is a typed answer rather than a resolved fake. The one thing this
- * suite cannot prove is a real picture — that is `snapshot-unit.test.ts` and the darwin e2e, which
+ * suite cannot prove is a real picture, that is `snapshot-unit.test.ts` and the darwin e2e, which
  * run WebKit. The flat-pixel rules live in `window-capture-flat.test.ts`.
  */
 

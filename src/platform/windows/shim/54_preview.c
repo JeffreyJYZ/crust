@@ -1,8 +1,8 @@
 // --- preview: an IPreviewHandler hosted in a child HWND ---------------------
 // The Windows answer to QuickLook is not a floating panel: it is the shell's preview handler, created
 // from the file's registered CLSID and hosted in a child window of the app's. The sequence is the one
-// `ShObjIdl_core.idl` describes for `IPreviewHandler` — CoCreateInstance, initialise with the file,
-// `SetWindow` + `SetRect`, `DoPreview` — and `hide` is `Unload` plus a released object plus the child
+// `ShObjIdl_core.idl` describes for `IPreviewHandler`, CoCreateInstance, initialise with the file,
+// `SetWindow` + `SetRect`, `DoPreview`, and `hide` is `Unload` plus a released object plus the child
 // window destroyed. `53_preview_host.c` owns the window and the CLSID lookup; `55_preview_init.c` owns
 // the initialisers and the three placement calls.
 //
@@ -12,7 +12,7 @@
 // HRESULT that stopped it; `preview.ts` turns those into a sentence in the caller's words.
 //
 // The apartment is the app's own: `startup.ts` calls `CoInitializeEx(COINIT_APARTMENTTHREADED)` before
-// any window exists, and COM is affine to that thread — the pump's. Nothing here creates an apartment.
+// any window exists, and COM is affine to that thread, the pump's. Nothing here creates an apartment.
 #define SHIM_PREVIEW_PATH 0x8000
 #define SHIM_PREVIEW_SHOWN 0
 #define SHIM_PREVIEW_NO_HANDLER 1
@@ -40,7 +40,7 @@ static int g_preview_step;
 static int g_preview_hresult;
 
 // `53_preview_host.c` precedes this part and defines the window and CLSID helpers it calls. The rest
-// live in `55_…`, which follows, so they are declared here — one translation unit, one file order.
+// live in `55_…`, which follows, so they are declared here, one translation unit, one file order.
 static int preview_initialize(void *handler);
 static int preview_attach(void *handler, shim_h host, int w, int h);
 static int preview_set_rect(void *handler, int *rect);
@@ -70,7 +70,7 @@ static void preview_clear(void) {
 
 // 0 shown, 1 no-handler, 2 preview-failed. The file's own existence is the caller's check: this side
 // would need another filesystem entry point to ask, and `preview.ts` refuses a path that is not a file
-// before any COM call is made — so `not-a-file` never reaches Windows at all.
+// before any COM call is made, so `not-a-file` never reaches Windows at all.
 int shim_preview_show(const char *bytes, int length, shim_h parent, int x, int y, int w, int h) {
 	void *handler = 0;
 	int hr;
@@ -104,8 +104,8 @@ int shim_preview_show(const char *bytes, int length, shim_h parent, int x, int y
 }
 
 // `SetWindowPos` for the child, then `SetRect` so a handler that caches its draw area follows. The
-// rect is the child's own client rectangle: `SetWindow`'s area is "within the parent hwnd" — the host
-// this unit created — not within the app window.
+// rect is the child's own client rectangle: `SetWindow`'s area is "within the parent hwnd", the host
+// this unit created, not within the app window.
 int shim_preview_size(int x, int y, int w, int h) {
 	int rect[4];
 	if (!g_preview_host || !IsWindow(g_preview_host)) return 0;

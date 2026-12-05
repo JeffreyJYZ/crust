@@ -20,7 +20,7 @@ const stages = lf(
 describe("the probe separates the object from the call", () => {
 	/**
 	 * `Navigate` faulted with a vtable whose slots 3/4/5/6 were four distinct real code addresses. The
-	 * question is binary — is the object callable, or is the call — and two cheap calls answer it: a
+	 * question is binary, is the object callable, or is the call, and two cheap calls answer it: a
 	 * getter on the webview, and the visibility call every sample makes and this layer never has.
 	 */
 	test("get_Source and put_IsVisible run before Navigate", () => {
@@ -45,7 +45,7 @@ describe("the probe separates the object from the call", () => {
 
 describe("the product path makes the controller visible", () => {
 	/**
-	 * `get_IsVisible` starts FALSE and a controller that is never made visible renders nothing — so this is
+	 * `get_IsVisible` starts FALSE and a controller that is never made visible renders nothing, so this is
 	 * not a probe nicety, it is the difference between a green smoke and an app with a blank window. It sits
 	 * in `shim_webview_bind`, after `get_CoreWebView2` and before `put_Bounds`, which is the canonical
 	 * position and the one both the composite and the probe reach.
@@ -89,7 +89,7 @@ describe("the product path makes the controller visible", () => {
 describe("the next run tests the controller shape, not just measures it", () => {
 	/**
 	 * `ctrl_inline` decides whether the fault is ours or WebView2's, so it has to print *before* the call
-	 * that faults — it used to be in the late report, which the one run that needed it never reached.
+	 * that faults, it used to be in the late report, which the one run that needed it never reached.
 	 */
 	test("ctrl_inline prints before Navigate", () => {
 		expect(stages).toContain("shim.shim_ctrl_inline()");
@@ -105,7 +105,7 @@ describe("the next run tests the controller shape, not just measures it", () => 
 	});
 
 	/**
-	 * `shim_controller_begin` answered UI_E_WRONG_THREAD once, before AddRef — that error was a dangling
+	 * `shim_controller_begin` answered UI_E_WRONG_THREAD once, before AddRef, that error was a dangling
 	 * environment, not a thread. The probe now runs one child per shape, so the move is tested without
 	 * changing the product path.
 	 */
@@ -124,7 +124,7 @@ describe("the next run tests the controller shape, not just measures it", () => 
 describe("the URL buffer outlives the call, and NavigateToString is the control", () => {
 	/**
 	 * WebView2 marshals to its browser process lazily, so a wide buffer on the stack is a pointer into a
-	 * returned frame — which is what a fault two frames inside `EmbeddedBrowserWebView.dll` with a valid
+	 * returned frame, which is what a fault two frames inside `EmbeddedBrowserWebView.dll` with a valid
 	 * object looks like. The buffer is static for the process lifetime and must stay that way.
 	 */
 	test("navigate uses a per-surface static wide buffer, never a stack array", () => {

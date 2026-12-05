@@ -5,7 +5,7 @@
  *
  * This exists because the sweep found the defect it pins. `shim_keychain_get` built the
  * class/service/account query and then a *second* dictionary holding only `kSecReturnData` and
- * `kSecMatchLimit`, and searched with the second — a query that names no class says nothing about
+ * `kSecMatchLimit`, and searched with the second, a query that names no class says nothing about
  * what to look for, so every read answered -3 and a secret written by `set` could never be read back.
  * The plugin suite passed because its fake adapter never ran the C.
  */

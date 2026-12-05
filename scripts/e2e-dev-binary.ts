@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * `crust dev` from a compiled binary — the path no other proof covers. Two things only fail inside an executable: the runtime child needs an interpreter and a crust-only machine has no `bun` on PATH, so the binary re-executes itself with `BUN_BE_BUN=1`; and the generated runner names the framework by absolute path while `/$bunfs` is mounted in one process only, so a child gets the materialised copy.
- * Both shapes are exercised (single file and `crust dev --dir`), the interpreter case twice — Bun on PATH and a deliberately bare one are different branches. Survivors are checked after both runs, not only the last. Fixture in `dev-binary/fixture.ts`.
+ * `crust dev` from a compiled binary, the path no other proof covers. Two things only fail inside an executable: the runtime child needs an interpreter and a crust-only machine has no `bun` on PATH, so the binary re-executes itself with `BUN_BE_BUN=1`; and the generated runner names the framework by absolute path while `/$bunfs` is mounted in one process only, so a child gets the materialised copy.
+ * Both shapes are exercised (single file and `crust dev --dir`), the interpreter case twice, Bun on PATH and a deliberately bare one are different branches. Survivors are checked after both runs, not only the last. Fixture in `dev-binary/fixture.ts`.
  */
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -33,8 +33,8 @@ async function main(): Promise<number> {
 	// Armed before any `dev` run opens a window. Its decision is what the `finally` restores;
 	// a Ctrl-C runs no `finally`, so the guard also restores on `exit` and the three signals.
 	const frontmost = guardFocus();
-	// Everything below can throw — a missing binary, a full temp directory, a `pgrep` that
-	// will not answer — so it all sits inside the `try` and the restore is reachable from
+	// Everything below can throw, a missing binary, a full temp directory, a `pgrep` that
+	// will not answer, so it all sits inside the `try` and the restore is reachable from
 	// each of those paths rather than only from the happy one.
 	let workspace: string | undefined;
 	/** Every path this script's own processes name on their argv; filled once known. */
@@ -44,7 +44,7 @@ async function main(): Promise<number> {
 		verdict.check(
 			"binary",
 			hasBinary,
-			hasBinary ? `${BIN}` : `${BIN} is missing — run "bun run build:standalone" first`,
+			hasBinary ? `${BIN}` : `${BIN} is missing, run "bun run build:standalone" first`,
 		);
 		if (!hasBinary) return verdict.report("e2e-dev-binary");
 
@@ -143,7 +143,7 @@ async function main(): Promise<number> {
 
 		// 3. Nothing survives: each probe signalled the process group rather than the parent
 		// alone, so the CLI, its runtime child and WebKit's helpers all had to leave. The
-		// runner directory is checked but never cleared — another lane could own one.
+		// runner directory is checked but never cleared, another lane could own one.
 		const survivors: number[] = [];
 		for (const pattern of [...patterns, RUNNER])
 			survivors.push(...(await survivorsOf(pattern)));

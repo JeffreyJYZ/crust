@@ -2,10 +2,10 @@
  * The page's own view of its DOM: `pageTree` and `focusElement`, installed on `window.crust.a11y`.
  *
  * This is the web half the OS cannot give us. `accessibility.elementCount` walks the app's AX
- * element in a process that is not trusted by default, so it says nothing about web content — and
+ * element in a process that is not trusted by default, so it says nothing about web content, and
  * reading another process's tree needs a trust this app does not have. These two commands do not
  * cross the bridge and do not call a native half: they read and focus the DOM the page already owns.
- * The `note` on a tree answer keeps that distinction explicit — a green tree is the DOM's report,
+ * The `note` on a tree answer keeps that distinction explicit, a green tree is the DOM's report,
  * not evidence that a screen reader can reach the page.
  *
  * Serialised with `Function.prototype.toString()` beside `installInvoke`, so everything it needs
@@ -89,7 +89,7 @@ export function installPageA11y(scope: Record<string, any>, helpers: A11yHelpers
 				return {
 					ok: false,
 					code: "handler-error",
-					message: `a11y.focusElement: focus() threw — ${error instanceof Error ? error.message : String(error)}`,
+					message: `a11y.focusElement: focus() threw, ${error instanceof Error ? error.message : String(error)}`,
 				};
 			}
 			// `document.activeElement` returns the shadow HOST for a node inside a shadow tree; follow

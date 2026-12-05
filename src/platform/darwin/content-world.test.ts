@@ -2,7 +2,7 @@
  * The content world, its two user scripts and where each of them is installed.
  *
  * Nothing here opens a window: a `WKWebView` can be built without one, and registering the scripts
- * is the step that either works or raises. That makes the whole native half provable in the suite —
+ * is the step that either works or raises. That makes the whole native half provable in the suite  - 
  * what a real page then sees is the e2e's job.
  */
 import { describe, expect, test } from "bun:test";

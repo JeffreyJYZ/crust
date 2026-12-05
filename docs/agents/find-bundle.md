@@ -2,7 +2,7 @@
 
 ## What changed
 
-- `src/cli/util.ts`: `findAppBundle(dir, { appName?, outDir? })` now asserts identity — it returns
+- `src/cli/util.ts`: `findAppBundle(dir, { appName?, outDir? })` now asserts identity, it returns
   `<outDir>/<appName>.app` when a name is given, never the first `.app` from `readdir`. Kept the
   name-less scan as an explicitly best-effort fallback. Added `findBuildArtifact(dir, { platform?,
   binaryName?, appName?, outDir? })`, which returns the `.app` on darwin and the flat compiled
@@ -27,12 +27,12 @@
 
 ## Proof
 
-- `bun test src/cli/find-bundle.test.ts` — 7 pass: stale `.app` not chosen, missing expected bundle
+- `bun test src/cli/find-bundle.test.ts`, 7 pass: stale `.app` not chosen, missing expected bundle
   does not fall back to a stale one, custom `outDir` wins over `dist`, `.app` suffix not doubled,
   darwin/linux/win32 artefact answers.
-- `bun check` — clean. `bun test src/cli/{package,notarize,sign,package/options,util}.test.ts` — 15 pass.
+- `bun check`, clean. `bun test src/cli/{package,notarize,sign,package/options,util}.test.ts`, 15 pass.
 - Full `bun run test` had 1-2 failures in `src/platform/windows/frame.test.ts` (A2's in-flight file)
-  and `check:lines` flagged `a11y-page.ts` / `frames.ts` (A1/A2) — none are this lane's files.
+  and `check:lines` flagged `a11y-page.ts` / `frames.ts` (A1/A2), none are this lane's files.
 
 ## Traps
 

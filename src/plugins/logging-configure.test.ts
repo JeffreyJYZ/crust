@@ -1,7 +1,7 @@
 /**
  * `crust:logging`'s one-call `configure`, the counterpart to Butter's `log:configure`: it repoints the
  * live file and moves the level together. The file is page-chosen, so the containment cases here are
- * the point — a relative path, a `..` walk, a sibling that merely starts the root, and a symlink
+ * the point, a relative path, a `..` walk, a sibling that merely starts the root, and a symlink
  * inside the root that resolves outside it are all refused and leave the sink where it was. Nothing
  * here writes outside a temp directory.
  */

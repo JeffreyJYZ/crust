@@ -31,7 +31,7 @@ function formatIssues(source: string, issues: ConfigIssue[]): string {
 	const lines = [`invalid crust config in ${source}:`];
 	for (const issue of issues) {
 		const received = issue.received === undefined ? "" : `, got ${issue.received}`;
-		lines.push(`  ${issue.path || "config"} — expected ${issue.expected}${received}`);
+		lines.push(`  ${issue.path || "config"}, expected ${issue.expected}${received}`);
 	}
 	return lines.join("\n");
 }

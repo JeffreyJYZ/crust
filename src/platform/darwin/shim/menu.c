@@ -2,7 +2,7 @@
 // ⌘Q, ⌘C and ⌘V live on main-menu items, not in the webview: AppKit dispatches a
 // key equivalent to its item's action, and the Edit rows keep a nil target so the
 // action walks to whichever field or view is first responder. An app with no
-// -[NSApp mainMenu] therefore has none of those three shortcuts — that was the
+// -[NSApp mainMenu] therefore has none of those three shortcuts, that was the
 // bug. Every title is built and read here: a short ASCII NSString is a tagged
 // pointer and nothing of that shape may cross bun:ffi.
 
@@ -18,7 +18,7 @@ static obj_t menu_nsstring(const char *s, long long len) {
 	    allocd, sel_registerName("initWithBytes:length:encoding:"), s, (unsigned long)len, 4LL);
 }
 
-// [obj respondsToSelector:sel] — the honest test on an instance, and on a class
+// [obj respondsToSelector:sel], the honest test on an instance, and on a class
 // object the only test for a class method. Nothing here is sent on trust: an
 // uncaught ObjC exception kills the process with no JavaScript error.
 static int menu_has(obj_t obj, const char *selname) {
@@ -53,7 +53,7 @@ static obj_t menu_new(const char *title) {
 	    allocd, sel_registerName("initWithTitle:"), text);
 }
 
-// One row, appended to `menu`. A null action and an empty key make a plain item —
+// One row, appended to `menu`. A null action and an empty key make a plain item  - 
 // the bar entry that owns a submenu. The target stays nil on every row, which is
 // what routes `copy:`/`paste:`/`undo:` to the first responder instead of to crust.
 static obj_t menu_row(obj_t menu, const char *title, const char *action_name, const char *key) {
@@ -103,7 +103,7 @@ static obj_t menu_item(obj_t menu, long long index) {
 }
 
 // NSString content equality, decided in C: -UTF8String and a byte compare. Never a
-// pointer compare — an NSString's identity is not its byte content.
+// pointer compare, an NSString's identity is not its byte content.
 static int menu_key_is(obj_t key, const char *want) {
 	if (!menu_has(key, "UTF8String")) return 0;
 	const char *got =
@@ -183,7 +183,7 @@ int shim_menu_install(const char *app_name) {
 	if (!menu_attach(app_entry, app_menu) || !menu_attach(edit_entry, edit_menu)) return 0;
 
 	// The Edit menu: what makes ⌘C/⌘V reach the focused field or webview. `Z` for
-	// Redo is Shift+⌘Z — a capital key equivalent is how AppKit spells the modifier.
+	// Redo is Shift+⌘Z, a capital key equivalent is how AppKit spells the modifier.
 	if (!menu_row(edit_menu, "Undo", "undo:", "z")) return 0;
 	if (!menu_row(edit_menu, "Redo", "redo:", "Z")) return 0;
 	if (!menu_separator(edit_menu)) return 0;

@@ -1,5 +1,5 @@
 /**
- * `window.create`'s happy path and its two conflict cases. The point is that after it answers, every other command finds the new window by the same label — that is what makes a reopen possible without keeping a hidden window alive.
+ * `window.create`'s happy path and its two conflict cases. The point is that after it answers, every other command finds the new window by the same label, that is what makes a reopen possible without keeping a hidden window alive.
  */
 
 import { beforeEach, describe, expect, test } from "bun:test";
@@ -11,7 +11,7 @@ import { WindowAdapterError } from "./window-types.ts";
 /**
  * The bridge token is process-global module state, set once by the runtime and read by `window.create`.
  * A test file that runs after one which started a real bridge would otherwise inherit its token and
- * assert a URL it never configured — order-dependent, and it only shows under a full-suite run.
+ * assert a URL it never configured, order-dependent, and it only shows under a full-suite run.
  */
 beforeEach(() => setBridgeToken(undefined));
 
@@ -77,7 +77,7 @@ describe("window.create", () => {
 		// No width, height or title was invented: the platform's defaults are its
 		// own, and a plugin that filled them in would silently override them.
 		// An absolute URL is the app's to define in full, so it is handed through
-		// untouched — no label is appended to a URL crust did not compose.
+		// untouched, no label is appended to a URL crust did not compose.
 		expect(adapter.calls).toEqual(["create:docs:-x-:-:https://example.com/docs"]);
 	});
 

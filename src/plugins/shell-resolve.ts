@@ -1,8 +1,8 @@
 /**
  * `crust:shell`'s path rules, and the division of labour between them:
- * - the allow list decides **what** may run, as an absolute real path — an allow-listed program runs wherever it lives, so `/opt/homebrew/bin/ffmpeg` needs no `cwdRoot` containing it;
+ * - the allow list decides **what** may run, as an absolute real path, an allow-listed program runs wherever it lives, so `/opt/homebrew/bin/ffmpeg` needs no `cwdRoot` containing it;
  * - `cwdRoot` decides **where** a working directory and a *relative* program path may point, because a relative path means something only against a `cwd` the page supplies.
- * The list is canonicalised once, so a basename no longer satisfies it — a `/tmp/echo` the page planted is not `echo` — and every check and the spawn itself use the same resolved path.
+ * The list is canonicalised once, so a basename no longer satisfies it, a `/tmp/echo` the page planted is not `echo`, and every check and the spawn itself use the same resolved path.
  */
 
 import { realpathSync } from "node:fs";
@@ -135,7 +135,7 @@ function outsideRoot(
 
 /**
  * The real path a spawn must execute, or the refusal to answer with.
- * A bare name is looked up on PATH and an absolute path is taken as written: both are answered by the allow list alone, because that list is what says *what* may run. Only a relative path is also held to `cwdRoot`, since its target depends on a `cwd` the page supplies. The answer is the real path — the one the allow list was compared against and the one `Bun.spawn` is handed.
+ * A bare name is looked up on PATH and an absolute path is taken as written: both are answered by the allow list alone, because that list is what says *what* may run. Only a relative path is also held to `cwdRoot`, since its target depends on a `cwd` the page supplies. The answer is the real path, the one the allow list was compared against and the one `Bun.spawn` is handed.
  */
 export function resolveProgram(
 	rules: ShellRules,

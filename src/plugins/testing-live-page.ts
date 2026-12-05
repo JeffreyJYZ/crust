@@ -1,7 +1,7 @@
 /**
  * The page for the live webview proof: a button, a React-style tracked input, a console line, and
- * two counters posted back to the harness. rAF frames are a visibility signal — WebKit stops them
- * for a page it considers hidden — while the `setInterval` heartbeat keeps ticking (throttled)
+ * two counters posted back to the harness. rAF frames are a visibility signal, WebKit stops them
+ * for a page it considers hidden, while the `setInterval` heartbeat keeps ticking (throttled)
  * and is the liveness signal. Only the frame/heartbeat routes are test scaffolding.
  */
 export const LIVE_PAGE = `<!doctype html>

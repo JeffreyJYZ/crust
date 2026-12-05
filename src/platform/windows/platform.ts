@@ -1,7 +1,7 @@
 /**
  * The Windows `Platform`: one Win32 window and one WebView2 controller per label, pumped from Bun's
  * main thread because Bun owns the thread and Win32 will not dispatch without a message loop.
- * UNPROVEN ON WINDOWS — this file was written on macOS and has never run against user32, ole32 or
+ * UNPROVEN ON WINDOWS, this file was written on macOS and has never run against user32, ole32 or
  * WebView2, so every ordering claim below is untested. The backend is injected, which is the only
  * reason the five methods can be tested at all.
  */
@@ -132,7 +132,7 @@ export class WindowsPlatform implements Platform {
 		const existing = this.#windows.get(label);
 		if (existing) return existing.handle;
 		if (this.#startError !== undefined)
-			throw new Error(`createWindow: start() failed — ${this.#unavailable}`);
+			throw new Error(`createWindow: start() failed, ${this.#unavailable}`);
 		if (this.#unavailable) throw new Error(this.#unavailable);
 		const shim = this.#shim;
 		if (!shim) throw new Error("createWindow: start() has not run");
@@ -190,7 +190,7 @@ export class WindowsPlatform implements Platform {
 		this.#backend.exit(0);
 	}
 
-	/** No `WM_ACTIVATEAPP` bridge — a listener here would never fire. */
+	/** No `WM_ACTIVATEAPP` bridge, a listener here would never fire. */
 	lifecycle(): ReturnType<typeof unsupportedLifecycle> {
 		return unsupportedLifecycle("WM_ACTIVATEAPP and WM_QUERYENDSESSION messages");
 	}

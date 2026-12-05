@@ -7,7 +7,7 @@ import { VERSION } from "./util.ts";
 export { HINT, type Row } from "./cli-row-shape.ts";
 
 export const HELP = [
-	"crust — a Bun-native desktop app framework",
+	"crust, a Bun-native desktop app framework",
 	"usage:",
 	"crust init",
 	"crust doctor",
@@ -34,7 +34,7 @@ export const ROWS: Row[] = [
 		args: ["build", "--help"],
 		code: 0,
 		out: [
-			"crust build — command help",
+			"crust build, command help",
 			"crust build [file]",
 			"compile the binary",
 			"--sign",
@@ -79,7 +79,7 @@ export const ROWS: Row[] = [
 	bad(
 		"init with a positional and --dir refuses both",
 		["init", "a", "--dir", "b"],
-		["init takes one directory — pass <dir> or --dir, not both"],
+		["init takes one directory, pass <dir> or --dir, not both"],
 	),
 	bad(
 		"init with two scaffolds refuses, naming each",
@@ -108,12 +108,12 @@ export const ROWS: Row[] = [
 	bad(
 		"an unknown --format value is refused before a build",
 		["package", "--format", "zip"],
-		['unknown format "zip" — expected dmg | appimage | nsis'],
+		['unknown format "zip", expected dmg | appimage | nsis'],
 	),
 	bad(
 		"every repeated --format value is checked",
 		["package", "--format", "dmg", "--format", "zip"],
-		['unknown format "zip" — expected dmg | appimage | nsis'],
+		['unknown format "zip", expected dmg | appimage | nsis'],
 	),
 	...["sign", "dmg", "notarize"].map<Row>((verb) =>
 		bad(
@@ -159,7 +159,7 @@ export const ROWS: Row[] = [
 	ok(
 		"--help overrides an unknown option",
 		["build", "--wat", "--help"],
-		["crust build — command help"],
+		["crust build, command help"],
 	),
 	ok("--version short-circuits --format validation", ["--version", "--format", "dmg"], [VERSION]),
 	{

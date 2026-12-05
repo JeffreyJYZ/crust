@@ -2,9 +2,9 @@
 // Two lookups `54_preview.c` needs before COM is involved, kept apart from the show/size/hide
 // lifecycle so neither file carries both responsibilities:
 //
-//   the child HWND  — its own class, with `DefWindowProcW` as the procedure. Nothing here paints: the
+//   the child HWND, its own class, with `DefWindowProcW` as the procedure. Nothing here paints: the
 //                     handler owns every pixel of the rectangle it is given.
-//   the CLSID       — the shell's association database, asked for the file's extension. Its absent
+//   the CLSID, the shell's association database, asked for the file's extension. Its absent
 //                     answer is `no-handler`, the ordinary case for a file type Windows does not
 //                     preview, and it is resolved *without* the file being opened or read.
 //
@@ -14,7 +14,7 @@
 #define SHIM_PREVIEW_ASSOCF 0x400u /* ASSOCF_INIT_IGNOREUNKNOWN */
 #define SHIM_PREVIEW_ASSOCSTR 16u  /* ASSOCSTR_SHELLEXTENSION */
 // WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN: a child of the app window, on screen, and never painted
-// over its own children — which is where the handler's real window lives.
+// over its own children, which is where the handler's real window lives.
 #define SHIM_PREVIEW_CHILD 0x52000000u
 #define SHIM_PREVIEW_CLASS_MAX 16
 
@@ -57,7 +57,7 @@ static shim_h preview_host(shim_h parent, int x, int y, int w, int h) {
 		wc.cls = SHIM_PREVIEW_CLASS;
 		wc.iconSm = 0;
 		// A duplicate registration answers 0 with ERROR_CLASS_ALREADY_EXISTS and the window is still
-		// created against the first atom, so this answer is not checked — `CreateWindowExW` is.
+		// created against the first atom, so this answer is not checked, `CreateWindowExW` is.
 		RegisterClassExW(&wc);
 		g_preview_class = 1;
 	}

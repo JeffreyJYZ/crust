@@ -9,7 +9,7 @@ import type { KeychainFailure } from "./keychain-types";
 /**
  * What a refusal names, per platform. These are the fallbacks when no adapter is passed; the three
  * supported platforms supply one. libsecret's `*_sync` API creates its own main loop, so Linux needs
- * no loop from crust — only libsecret and a Secret Service provider on the session bus.
+ * no loop from crust, only libsecret and a Secret Service provider on the session bus.
  */
 export const REQUIRES: Record<string, string> = {
 	darwin: "SecItemAdd, SecItemCopyMatching and SecItemDelete in Security.framework",

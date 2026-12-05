@@ -1,5 +1,5 @@
 /**
- * The live status-item adapter, driven against the real compiled AppKit unit —
+ * The live status-item adapter, driven against the real compiled AppKit unit  - 
  * no fake can prove the one-live-bar rule, the destroyed guards, the title
  * readback or the click trampoline, because those live in this module's state.
  * No mouse is moved: `activateRow` sends the row's target/action programmatically.
@@ -12,7 +12,7 @@ afterEach(() => {
 	currentStatusBar()?.destroy();
 });
 
-describe("createStatusBar — one live bar per process", () => {
+describe("createStatusBar, one live bar per process", () => {
 	test("a second create throws while one is live, and destroy frees the slot", () => {
 		const bar = createStatusBar();
 		expect(currentStatusBar()).toBe(bar);
@@ -106,7 +106,7 @@ describe("a live status bar", () => {
 		const hits: string[] = [];
 		bar.setMenu([{ label: "Old", onClick: () => hits.push("old") }]);
 
-		// setMenu rebuilds the NSMenu on the SAME NSStatusItem — no destroy/recreate,
+		// setMenu rebuilds the NSMenu on the SAME NSStatusItem, no destroy/recreate,
 		// so the icon does not flicker and the click trampoline is untouched.
 		bar.setMenu([
 			{ label: "New A", onClick: () => hits.push("new-a") },

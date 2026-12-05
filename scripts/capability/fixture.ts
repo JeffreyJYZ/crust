@@ -3,7 +3,7 @@
  * the page-side script that tries to cross them. The probe runs *in the page*: it
  * reads its own `?token=` and `?window=` out of `location.search` and posts an
  * invoke body that claims another window's label. Nothing in Node builds the
- * spoofed body — the browser's own script does.
+ * spoofed body, the browser's own script does.
  */
 import { definePlugin } from "../../src/plugins/define.ts";
 import { startBridge, type BridgeHandle } from "../../src/bridge/server.ts";
@@ -18,7 +18,7 @@ export const ECHO_COMMAND = "echo";
  * A document token is bound to its `?window=` when the bridge serves the page.
  * A holds only `test:echo`; B holds only `test:secret`. A page that holds A's
  * token can still *name* B in its body; configuration decides whether that
- * name carries any authority. Grabs the token from the URL the browser loaded —
+ * name carries any authority. Grabs the token from the URL the browser loaded  - 
  * the exact shape the spoof needs on a platform where the page owns its token.
  */
 export function startFixtureBridge(): BridgeHandle {

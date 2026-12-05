@@ -1,6 +1,6 @@
 /**
  * The second surface, on the real runtime. `42_webview.c` used to keep one `g_web` for the process, so
- * "does a handle table keep two webviews apart" could not be answered without WebView2 — and WebKit's
+ * "does a handle table keep two webviews apart" could not be answered without WebView2, and WebKit's
  * own state is only ever established by a real runtime. This child builds **two** windows, each with
  * its own controller, and checks that the surface table keeps them apart: distinct handles, distinct
  * `ICoreWebView2` pointers, a `put_Bounds` that lands on the controller the handle names, and a close
@@ -20,7 +20,7 @@ import { addr, skipped, slotReport, stage, stageHr } from "./report.ts";
 const APP = "crust-surfaces";
 const USER_DATA = join(tmpdir(), "crust-surfaces-webview2");
 
-/** Two windows, two controllers, two surfaces — and then close one and read the other again. */
+/** Two windows, two controllers, two surfaces, and then close one and read the other again. */
 async function steps(): Promise<number> {
 	await slotReport();
 	const shim = compile();
@@ -134,7 +134,7 @@ async function steps(): Promise<number> {
 
 /**
  * Run in a child, as the other probes do: a fault inside WebView2 is a jump, and a parent cannot
- * report the line it died on. `stdout: "inherit"` is load-bearing — a buffered pipe loses the last
+ * report the line it died on. `stdout: "inherit"` is load-bearing, a buffered pipe loses the last
  * line, which is the one that names the call.
  */
 export async function runSurfaces(): Promise<number> {
@@ -150,7 +150,7 @@ export async function checkSurfaces(verdict: Verdict): Promise<void> {
 		code === 0,
 		code === 0
 			? "two handles kept separate webview, bounds and Navigate state on one environment"
-			: "the two-surface child failed — the last `surface` line above names the call",
+			: "the two-surface child failed, the last `surface` line above names the call",
 	);
 }
 

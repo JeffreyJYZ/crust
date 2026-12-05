@@ -4,7 +4,7 @@
  *
  * It does what the feature promises, in the only order that can prove it: capture the frontmost app,
  * build a window with `activate: false` under a running `NSApplication`, drive that page through
- * `testing`, render it through `window.capture`, then read the frontmost app back — all while the
+ * `testing`, render it through `window.capture`, then read the frontmost app back, all while the
  * human stays in whatever app they were using. Run it through `probe-run` so focus is handed back
  * even if this script dies:
  *
@@ -12,7 +12,7 @@
  *
  * A silent window is the point: no cursor moves, no Accessibility grant is asked for, and the
  * window is 480x320 in the corner. Every assertion is printed as a line, and the exit code is the
- * verdict — 0 only when the page was driven and the frontmost app never changed.
+ * verdict, 0 only when the page was driven and the frontmost app never changed.
  */
 import { captureFrontmost, guardFocus, restoreFocus } from "./e2e-harness.ts";
 

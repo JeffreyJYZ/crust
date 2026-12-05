@@ -77,7 +77,7 @@ Tauri embeds the same system WebView wry exposes: wry builds a `WKWebView` and r
 Correction to the framing: **Rune does not use GPUI.** Its own plan evaluates upstream GPUI and
 rejects forking it (`rune/PLAN.md:61-67`); the analysis is `rune/research/01-gpui-zed-warp.md:23`.
 Rune is described as a "native GPU-rendered Rust UI framework" (`rune/README.md:3`). GPUI itself
-does have an instanced flat scene graph (`rune/research/01-gpui-zed-warp.md:29-49`) — but also
+does have an instanced flat scene graph (`rune/research/01-gpui-zed-warp.md:29-49`), but also
 full-window redraws, no layer compositing, and main-thread animation
 (`rune/research/01-gpui-zed-warp.md:16`, `:68`, `:198-200`). So "GPUI is smooth because of its
 scene graph" is not supported by these sources.
@@ -126,7 +126,7 @@ Three biggest transferable differences: (1) tao's native event loop vs crust's 1
 drains AppKit events every tick; (2) Tauri's custom-protocol invoke with header-carried callbacks
 vs crust's loopback HTTP POST; (3) off-main-thread protocol work and fetch-by-id for large payloads
 vs crust's page-side base64 revive. One inherent gap: Rune's display-link-paced native GPU
-renderer with no JS bridge and no per-frame compositor handoff — unreachable while crust's UI is a
+renderer with no JS bridge and no per-frame compositor handoff, unreachable while crust's UI is a
 system WebView.
 
 Report: `docs/reviews/perf/04-parity.md` (this file, on branch `perf/research`).

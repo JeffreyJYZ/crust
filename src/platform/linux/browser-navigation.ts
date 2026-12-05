@@ -25,7 +25,7 @@ export function navigationAllowed(
 }
 
 /**
- * The surface's own first load is not a committed navigation away from an allowed origin — the plugin
+ * The surface's own first load is not a committed navigation away from an allowed origin, the plugin
  * already checked that URL at `open`. Let it through untouched; a redirect or any later navigation
  * goes through the decision. Returning false for the first load stranded the real GTK surface with an
  * empty document (measured on ubuntu-latest 2026-11-21).

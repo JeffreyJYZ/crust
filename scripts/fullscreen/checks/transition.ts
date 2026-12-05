@@ -49,7 +49,7 @@ export function checkTransition(verdict: Verdict, byTag: Map<string, PageAnswer>
 
 	// A zoomed window stops at the windowed visible frame (840 pt here, under the menu bar and dock),
 	// so that frame is what a zoom can reach. When the display reserves nothing in the windowed state
-	// the two coincide and this measurement cannot tell them apart — said out loud, never passed
+	// the two coincide and this measurement cannot tell them apart, said out loud, never passed
 	// silently, and never the only evidence: the style-mask bit is the definitive read.
 	const reserved = launch === undefined ? 0 : launch.screen.height - launch.screen.availHeight;
 	const aboveFrame =

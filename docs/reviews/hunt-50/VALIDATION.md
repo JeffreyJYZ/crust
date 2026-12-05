@@ -12,7 +12,7 @@ duplicates     ~10, found independently by two lanes (see "convergence" below)
 files          50 reports, each with file:line and a reach path
 ```
 
-## Tier 1 — verified by me, in this order of what a user loses
+## Tier 1, verified by me, in this order of what a user loses
 
 1. **App state is not per-app.** `runtime-plugins.ts:47` builds the fs plugin as
    `createFsPlugin({ allow: fs.scope })` with no app id, and `fs-scope.ts:83` falls back to
@@ -29,7 +29,7 @@ files          50 reports, each with file:line and a reach path
    (`updater-node.ts:145-155`). **Read**; not reproduced, and it is the only finding that can destroy
    an install.
 
-## Tier 2 — high, mechanism read but not reproduced
+## Tier 2, high, mechanism read but not reproduced
 
 ```
 seed → label      a token is bound to the page-chosen ?window= at redemption (lanes 33, 34).
@@ -47,7 +47,7 @@ focus detector    isArmed() receives raw text while the rules run on stripped te
                   quoting the fix hint disarms the check (lane 47). **Read, confirmed.**
 ```
 
-## Tier 3 — the systemic themes, which matter more than any single finding
+## Tier 3, the systemic themes, which matter more than any single finding
 
 Fourteen lanes independently found the same shapes. These are framework decisions, not local bugs:
 
@@ -64,7 +64,7 @@ success reported without proof    doctor's gatekeeper check, dock.progress's mis
 Two lanes reached these separately, from different files:
 
 ```
-sidecar signing       42 and 45, both also citing hunt-20/10-packaging.md — known and dropped
+sidecar signing       42 and 45, both also citing hunt-20/10-packaging.md, known and dropped
 tray modal loop       26 and 28
 seed binding          33 and 34
 documentBase          16 and 30
@@ -74,13 +74,13 @@ shared state root     01 and 05
 
 ## Qualify before fixing
 
-- **`app:invoke` authorising every app command** (lane 15) is *documented* behaviour — `SKILL.md` calls
+- **`app:invoke` authorising every app command** (lane 15) is *documented* behaviour, `SKILL.md` calls
   it "the broad alias that grants every app command, which is what scaffolds ship". The defect is the
   default the scaffolds ship, not the matcher.
 - **`security.capabilities: []` compiling to allow-all** (lane 44) is also documented ("absent or
   empty capabilities allows every command"). Same shape: a documented default that reads backwards.
 - **No live ABI defect** (lane 24): all 115 Windows declarations match their C, but 18 are outside the
-  test that compares them, so the guard — not the code — is what needs fixing.
+  test that compares them, so the guard, not the code, is what needs fixing.
 - **`examples/vite` ships zero assets** (lane 49) is real but is an example, not the framework.
 
 ## What this hunt did not establish

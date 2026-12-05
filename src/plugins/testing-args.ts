@@ -3,7 +3,7 @@
  * reaches a page, and how a page's own refusal becomes a value the bridge can send.
  *
  * Kept apart from the commands so the drive and observe halves share one reading of `label`,
- * `selector` and the answer envelope — a second copy of that parsing is how two commands drift.
+ * `selector` and the answer envelope, a second copy of that parsing is how two commands drift.
  */
 
 import { HOLD_DEFAULT_TTL_MS, HOLD_MAX_TTL_MS, holdBadTtl } from "@/platform/darwin/occlusion.ts";

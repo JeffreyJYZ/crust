@@ -4,7 +4,7 @@
  * **The panel is not a child of the window.** It floats over it as its own window, which is why the
  * teardown is explicit: `previewWindowClosed` for a `window.close` path and `previewOwnerCheck` from
  * the pump for the window's own red button, which never reaches `Platform.destroy`. The panel repaints
- * only while the pump ticks, so a page doing long synchronous work freezes the preview — a visible
+ * only while the pump ticks, so a page doing long synchronous work freezes the preview, a visible
  * failure this layer cannot fix.
  * Like `opener.ts`, this imports no plugin: the adapter is a plain object, and the plugin lane takes
  * it structurally.
@@ -63,7 +63,7 @@ export interface DarwinPreviewAdapter {
 
 /**
  * The window a panel floats over. The platform registers this resolver at construction: only it
- * owns the window registry, and the label reaches the plugin as a bridge hint. 0 means no owner —
+ * owns the window registry, and the label reaches the plugin as a bridge hint. 0 means no owner  - 
  * in a real app `show` then refuses rather than leaving an ownerless system panel on screen.
  */
 let ownerResolver: (label?: string) => number = () => 0;

@@ -1,7 +1,7 @@
 /**
  * Runtime half of `crust:deep-link`, split out of `app-loop.ts` at the 200-line cap. The plugin owns
- * state and emits; this module supplies the two things only a runtime can know — the scheme the
- * bundle registered, and a page-delivery sink — and holds a link that arrives before any page
+ * state and emits; this module supplies the two things only a runtime can know, the scheme the
+ * bundle registered, and a page-delivery sink, and holds a link that arrives before any page
  * armed one, so a click during startup is replayed rather than dropped.
  */
 
@@ -66,7 +66,7 @@ export function queueDeepLink(url: string, link: DeepLink = defaultLink): void {
 }
 
 /**
- * Arm delivery for a page that just invoked a command — the only place a page-side `ctx.emit`
+ * Arm delivery for a page that just invoked a command, the only place a page-side `ctx.emit`
  * exists outside the bridge. Links held from before the page existed are replayed to it.
  */
 export function armDeepLinkPage(emit: PluginContext["emit"]): () => void {

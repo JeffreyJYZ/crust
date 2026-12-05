@@ -4,7 +4,7 @@
 // when the C sources are not on disk (a compiled app carries them under $bunfs).
 //
 // Why it exists, measured 2026-11-25: an accessory app that never activates has a
-// window whose `occlusionState` is 8192 — bit 2, the composited flag, is absent.
+// window whose `occlusionState` is 8192, bit 2, the composited flag, is absent.
 // `takeSnapshot` then never calls its completion handler. Four public wake-ups
 // (orderBack on screen, alpha 0.01, 1x1 alpha 0, -[NSWindow display]) all left the
 // bit at 8192 and all timed out; even an opaque 120x90 window ordered front at

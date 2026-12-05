@@ -1,5 +1,5 @@
 /**
- * Phases 4-8: run the bundle from `/`, and judge the page's own report — the
+ * Phases 4-8: run the bundle from `/`, and judge the page's own report, the
  * step names, the passes, the tray line and the two panels.
  */
 import { probe, type Probe, type Verdict } from "../../e2e-harness.ts";
@@ -31,19 +31,19 @@ export async function runPhase(verdict: Verdict, binary: string, notes: string):
 	const extra = reported.filter((step) => !(STEPS as readonly string[]).includes(step));
 	// Set, not sequence: each step's line reaches the backend as its own bridge message, so
 	// two of them can arrive in either order even though the page awaited them in turn. A
-	// dropped, renamed or repeated step still fails — count, names and duplicates are exact.
+	// dropped, renamed or repeated step still fails, count, names and duplicates are exact.
 	const stepsOk =
 		missing.length === 0 &&
 		extra.length === 0 &&
 		repeated.length === 0 &&
 		reported.length === STEPS.length;
 	const why =
-		`${reported.length} step lines — ` +
+		`${reported.length} step lines, ` +
 		`${missing.length > 0 ? `missing ${missing.join(", ")}` : "none missing"}` +
 		`${extra.length > 0 ? `, unexpected ${extra.join(", ")}` : ""}` +
 		`${repeated.length > 0 ? `, repeated ${repeated.join(", ")}` : ""}` +
 		`${stepsOk ? `: ${reported.join(", ")}` : ""}` +
-		` — ${run.ended === "match" ? "the page printed done, so a step was dropped, renamed or repeated" : run.timedOut ? `no done line within ${APP_TIMEOUT_MS / 1000} s` : "the page stopped early"}`;
+		`, ${run.ended === "match" ? "the page printed done, so a step was dropped, renamed or repeated" : run.timedOut ? `no done line within ${APP_TIMEOUT_MS / 1000} s` : "the page stopped early"}`;
 	verdict.check(
 		"step names",
 		stepsOk,
@@ -74,7 +74,7 @@ export async function runPhase(verdict: Verdict, binary: string, notes: string):
 
 		// ---- 8. both sheets are up, and stay pending ----------------------
 		// A pick needs a human, so a run that reports one means something other
-		// than this app answered — and a run that reports cancellation is a
+		// than this app answered, and a run that reports cancellation is a
 		// different fact than the sheet being up. Only "still pending" is this
 		// proof's pass, for the open panel and the save panel alike.
 		const sheets = [
@@ -89,14 +89,14 @@ export async function runPhase(verdict: Verdict, binary: string, notes: string):
 				pending,
 				pending
 					? `${sheet.cls} is up and unresolved, as the app reports it: ${JSON.stringify(detail)}`
-					: `page reported ${JSON.stringify(detail) || `no ${sheet.step} line`} — expected the sheet to stay pending`,
+					: `page reported ${JSON.stringify(detail) || `no ${sheet.step} line`}, expected the sheet to stay pending`,
 			);
 		}
 	} else {
 		skip(
 			verdict,
 			["steps pass", "tray reported", "sheet pending", "save sheet pending"],
-			"not checked — the page did not report every step",
+			"not checked, the page did not report every step",
 		);
 		// The page's own lines are the evidence for the failure above.
 		console.log(run.stdout + run.stderr);

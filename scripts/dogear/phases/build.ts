@@ -38,15 +38,15 @@ export async function buildPhase(verdict: Verdict, scratch: string): Promise<Bui
 		"install",
 		installed,
 		install.code !== 0
-			? `bun install exited ${install.code} — ${lastLine(install.stderr) || lastLine(install.stdout)}`
+			? `bun install exited ${install.code}, ${lastLine(install.stderr) || lastLine(install.stdout)}`
 			: !linked
-				? "node_modules/crust is missing — the example cannot import the framework"
+				? "node_modules/crust is missing, the example cannot import the framework"
 				: !viteBin
-					? "node_modules/.bin/vite is missing — the example's build command would fail"
+					? "node_modules/.bin/vite is missing, the example's build command would fail"
 					: "bun install linked the checkout and installed the front end",
 	);
 	if (!installed) {
-		skip(verdict, ["build", ...AFTER_BUILD], "not checked — the example copy did not install");
+		skip(verdict, ["build", ...AFTER_BUILD], "not checked, the example copy did not install");
 		return undefined;
 	}
 
@@ -64,10 +64,10 @@ export async function buildPhase(verdict: Verdict, scratch: string): Promise<Bui
 			? namedBundle
 				? "crust build exited 0 and named the bundle"
 				: `crust build exited 0 but never printed ${bundle}`
-			: `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
+			: `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
 	);
 	if (!buildOk) {
-		skip(verdict, AFTER_BUILD, "not checked — crust build failed");
+		skip(verdict, AFTER_BUILD, "not checked, crust build failed");
 		if (!built) console.log(build.stdout + build.stderr);
 		return undefined;
 	}
@@ -90,7 +90,7 @@ export async function buildPhase(verdict: Verdict, scratch: string): Promise<Bui
 			: `${binary} is missing`,
 	);
 	if (!executable) {
-		skip(verdict, AFTER_RUN, "not checked — the bundle holds no executable");
+		skip(verdict, AFTER_RUN, "not checked, the bundle holds no executable");
 		return { bundle, binary, runnable: false };
 	}
 

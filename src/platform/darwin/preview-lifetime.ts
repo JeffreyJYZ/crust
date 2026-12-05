@@ -1,7 +1,7 @@
 /**
  * The panel's lifetime outside a `show`: when it must be ordered out, and when the pump must check it.
  * Split from `preview.ts` at the line cap, and along a real seam: the adapter builds and shows a
- * panel, while these three answer "is one still up, and whose is it" — the state a quit and a window
+ * panel, while these three answer "is one still up, and whose is it", the state a quit and a window
  * close race against.
  *
  * **The panel is not a child of the window.** It floats over it as its own window, which is why
@@ -10,7 +10,7 @@
  */
 import { darwinPreviewNative, type PreviewNative } from "./preview-unit.ts";
 
-/** Whether any panel has been shown in this process — the pump's poll must cost nothing otherwise. */
+/** Whether any panel has been shown in this process, the pump's poll must cost nothing otherwise. */
 let previewShown = false;
 
 /** Called by the adapter when a `show` succeeded, so the poll and both teardowns arm themselves. */
@@ -44,7 +44,7 @@ export function previewWindowClosed(
 /**
  * Hide the panel unconditionally because the process is going away. A quit never reached
  * `previewWindowClosed` (that needs a window close) and `previewOwnerCheck` runs on the pump, which
- * `quit()` stops — so the panel, its owner registration and the observer were left to process exit.
+ * `quit()` stops, so the panel, its owner registration and the observer were left to process exit.
  */
 export function previewQuit(native: PreviewNative = darwinPreviewNative()): boolean {
 	if (!previewShown) return false;

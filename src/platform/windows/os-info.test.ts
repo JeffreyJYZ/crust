@@ -3,7 +3,7 @@
  * one: `RtlGetVersion` is the only call that reports the real build, and a component it could not
  * read must be a failure rather than the `-1.-1.-1` a naive join would print.
  *
- * The rest of `info` — `platform`, `arch`, `family`, `exeExtension`, `hostname` — is read from Bun in
+ * The rest of `info`, `platform`, `arch`, `family`, `exeExtension`, `hostname`, is read from Bun in
  * `src/plugins/os.ts`, so it is not this adapter's claim.
  */
 import { describe, expect, test } from "bun:test";

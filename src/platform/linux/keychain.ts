@@ -2,13 +2,13 @@
  * The native half of `crust:keychain` on Linux: libsecret's synchronous simple API over the same
  * dlopen'd C shim GTK and WebKitGTK use. Verified 2026-11-18 from libsecret's own source:
  * `_secret_sync_new` creates a private `GMainContext` + `GMainLoop` and `_secret_sync_on_result`
- * quits it, so the `*_sync` calls need no running main loop in the caller — only a session bus and a
+ * quits it, so the `*_sync` calls need no running main loop in the caller, only a session bus and a
  * Secret Service provider (gnome-keyring / ksecretservice / KWallet). Chromium uses the same sync API
  * from a headless utility process, which is the real-world proof.
  *
  * The library is optional: nothing opens it until the first command, and a missing library or symbol
  * becomes a named error that names both libsecret and the package to install. GLib memory never
- * crosses bun:ffi — the C side copies the secret into a static buffer and frees the GError itself.
+ * crosses bun:ffi, the C side copies the secret into a static buffer and frees the GError itself.
  */
 
 import type { KeychainAdapter } from "@/plugins/keychain";

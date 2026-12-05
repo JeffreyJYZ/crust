@@ -1,5 +1,5 @@
 /**
- * `crust:menu` — the app menu and a context menu, the part of Tauri's `menu` surface a page can ask for: replace the main menu, pop one at a point, restore the default bar.
+ * `crust:menu`, the app menu and a context menu, the part of Tauri's `menu` surface a page can ask for: replace the main menu, pop one at a point, restore the default bar.
  * The grammar is `menu-spec.ts` and macOS supplies `darwinMenuAdapter()`, so a caller with no adapter gets a typed `NotImplemented` naming `NSMenu` rather than a silent no-op. Every selection is pushed as `menu` with `{ id }`, where `id` is the item's own or its label.
  */
 

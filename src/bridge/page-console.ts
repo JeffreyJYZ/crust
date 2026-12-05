@@ -4,7 +4,7 @@
  * It runs in the page's own world at document start, beside `window.crustInvoke` and for the same
  * reason: the page's `console` object lives in that world, so patching it from anywhere else
  * records nothing. It carries no credential, opens no request and touches nothing the credential
- * lives in, so the bridge's isolation is unchanged — it only adds a `window.__crustConsole` array
+ * lives in, so the bridge's isolation is unchanged, it only adds a `window.__crustConsole` array
  * that `testing.console` reads back, and dispatches one `crust:log` DOM event per entry. The
  * content-world script, which owns the credential, relays that event to `POST /_crust/log`.
  *

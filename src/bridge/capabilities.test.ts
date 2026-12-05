@@ -98,7 +98,7 @@ describe("present capabilities deny by default", () => {
 			withSecurity({ capabilities: CAPABILITIES, grants: { admin: ["panels"] } }),
 		);
 		// With no `?window=` the document route binds the token to the default label `main`, which
-		// holds nothing here. The body claiming `admin` must not become authority — it only routes.
+		// holds nothing here. The body claiming `admin` must not become authority, it only routes.
 		const served = await fetch(`${bridge.url}/?token=${bridge.token}`, { redirect: "manual" });
 		const location = served.headers.get("location");
 		if (location === null) throw new Error("the document route did not mint a token");
@@ -119,7 +119,7 @@ describe("present capabilities deny by default", () => {
 		);
 		const requestHeaders = headers(bridge, { authorization: `Bearer ${bridge.token}` });
 		// `fs.readTextFile` is covered by `fs:read*`, so the gate lets it through and the handler's
-		// own answer (a 404 for a missing file) is what comes back — never a `forbidden`.
+		// own answer (a 404 for a missing file) is what comes back, never a `forbidden`.
 		const read = await invoke(bridge, requestHeaders, {
 			plugin: "fs",
 			command: "readTextFile",

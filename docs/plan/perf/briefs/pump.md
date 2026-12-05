@@ -23,14 +23,13 @@ Establish, on this machine, with the labels `measured`:
 
 1. **Cost of one tick.** Instrument the pump temporarily (a counter and a monotonic sum, guarded so it is
    off by default) and print mean/p95 tick duration and ticks/second over 10 s with the bridge idle and
-   with a 60 fps canvas animation running. That tells us whether the pump costs 0.2 ms or 4 ms per tick —
-   they imply completely different fixes.
+   with a 60 fps canvas animation running. That tells us whether the pump costs 0.2 ms or 4 ms per tick, they imply completely different fixes.
 2. **Process CPU at idle** for a built app doing nothing, over 10 s (`ps -o time=`/`pcpu` sampled twice, or
-   `top -l 2` second sample — the first sample is a lifetime average and is not valid).
+   `top -l 2` second sample, the first sample is a lifetime average and is not valid).
 3. **Frame-time p95** of the animating probe page from the page's own `requestAnimationFrame` deltas.
 
 Then change something, re-measure the same three, and report before/after as a table. If the numbers say
-the pump is not the problem, say so and stop — a wrong structural fix costs more than a missing one.
+the pump is not the problem, say so and stop, a wrong structural fix costs more than a missing one.
 
 Record `sysctl -n vm.loadavg` and the `bun` process count before and after every run, label any run over
 2.0 `contaminated`, interleave A/B arms rather than batching, and keep a same-flag-vs-itself control row

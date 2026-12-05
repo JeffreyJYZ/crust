@@ -1,7 +1,7 @@
 /**
  * A dev-server page never passes through the bridge document route, so the Vite plugin
  * injects the handshake token. It must be the token minted for that page's window label,
- * not main's — otherwise every dev window runs with main's grants.
+ * not main's, otherwise every dev window runs with main's grants.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

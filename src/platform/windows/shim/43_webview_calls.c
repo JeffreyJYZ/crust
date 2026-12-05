@@ -3,18 +3,18 @@
 // seam: this file is every call whose subject is one *surface*, so the first argument is the handle and
 // nothing here needs a window. `42_webview.c` owns the window-keyed half (bind, size, create, close).
 //
-// Every one of these answers a typed refusal for a handle that names no live surface — 0, or `E_FAIL`
-// from the vtable helper — rather than reading entry 0 by accident. A second surface makes "the wrong
+// Every one of these answers a typed refusal for a handle that names no live surface, 0, or `E_FAIL`
+// from the vtable helper, rather than reading entry 0 by accident. A second surface makes "the wrong
 // webview answered" a real failure mode, and a handle is the only thing that keeps them apart.
 
 // Navigate the webview at `handle`. `url` is the value the caller already resolved, and it is the same
 // value darwin hands to `loadRequest:`.
 //
 // **The wide buffer is per surface and static, must stay static, and must not go back to one shared
-// buffer — for a reason measured, not assumed.** A local `shim_wchar target[2048]` is 4096 bytes of
+// buffer, for a reason measured, not assumed.** A local `shim_wchar target[2048]` is 4096 bytes of
 // frame, and with TinyCC's 32-byte scratch that is 4128: at 4096 TinyCC stops emitting the inline
 // `push rbp; mov rbp,rsp; sub rsp,imm32` prologue and emits `call __chkstk`, which nothing in this
-// unit's link set defines, so the call landed in a relocation filled with -1 — the
+// unit's link set defines, so the call landed in a relocation filled with -1, the
 // `0xFFFFFFFFFFFFFFFF` every failing run reported. Windows ARM64 needs the same helper at the same
 // threshold, so the rule is not x64-only, and `frame.test.ts` fails the gate on any local array here
 // that reaches 4096 bytes. Shared between surfaces it was also a latent defect: WebView2 marshals a
@@ -35,7 +35,7 @@ int shim_webview_navigate(int handle, const char *url) {
 // `NavigateToString` with a fixed document, from a static buffer: the same string path with the URL
 // parse removed. S_OK here and a fault in `Navigate` makes it a precise report about `Navigate`; a fault
 // here too means every string-input method on that webview faults. One buffer serves every surface
-// because the document is a constant — unlike the URL, nothing can overwrite it with another value.
+// because the document is a constant, unlike the URL, nothing can overwrite it with another value.
 static shim_wchar g_html[512];
 
 int shim_webview_navigate_string(int handle) {
@@ -52,7 +52,7 @@ int shim_navigate_hresult(int handle) {
 
 // ICoreWebView2 slot 4 (`get_Source`): S_OK proves the webview object is callable at all, which is what
 // separates "the object is unusable" from "Navigate is the fault". The BSTR it answers is leaked on
-// purpose — a probe never frees it, and only the HRESULT is read.
+// purpose, a probe never frees it, and only the HRESULT is read.
 int shim_webview_source(int handle) { return wv2_get_source(shim_surface_web(handle)); }
 
 // ICoreWebView2Controller slot 4 (`put_IsVisible(TRUE)`): what every sample calls after creating the

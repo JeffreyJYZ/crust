@@ -1,7 +1,7 @@
 /**
  * The capability half of the allow-all pair is a silent default, so the only cheap proof is that the
  * warning fires for exactly the shapes that take the open path and says nothing for a narrowed table.
- * A call with no log configured must also be a no-op — `logEvent` already guards that, and a test that
+ * A call with no log configured must also be a no-op, `logEvent` already guards that, and a test that
  * started an app to prove it would create a log directory as a side effect.
  */
 

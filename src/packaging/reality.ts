@@ -5,7 +5,7 @@ import type { SignResult } from "./sign.ts";
  */
 export function signingReality(result: SignResult): string[] {
 	const lines = [
-		`signed ${result.appPath} — ${result.mode}${result.hardenedRuntime ? " + hardened runtime" : ""}`,
+		`signed ${result.appPath}, ${result.mode}${result.hardenedRuntime ? " + hardened runtime" : ""}`,
 	];
 
 	if (result.mode === "adhoc") {
@@ -23,7 +23,7 @@ export function signingReality(result: SignResult): string[] {
 	if (result.entitled) {
 		lines.push(
 			"com.apple.security.cs.allow-jit is sealed. Its necessity is unproven for Bun's " +
-				"runtime — codegen ran under --options runtime with no entitlement at all. " +
+				"runtime, codegen ran under --options runtime with no entitlement at all. " +
 				"WKWebView's WebContent process is the unmeasured case.",
 		);
 	}

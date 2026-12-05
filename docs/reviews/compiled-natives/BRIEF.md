@@ -24,7 +24,7 @@ that installs nothing looks like an empty menu, and a keychain that silently wri
 
 - Where the compiled app's native modules are looked up, and why the lookup fails under `/$bunfs`.
   `src/cli/util.ts` and `src/cli/framework.ts` already special-case `import.meta.dir.includes("/$bunfs")`,
-  so the codebase knows about the embedded tree — the platform load path apparently does not.
+  so the codebase knows about the embedded tree, the platform load path apparently does not.
 - Whether the failure is a swallowed `catch`, a dynamic `import("@/…")` whose alias no longer resolves
   in the app's bundle, or a genuine missing file in the artefact.
 - Whether `bun build --compile` embeds the platform TypeScript at all, or whether a built app is

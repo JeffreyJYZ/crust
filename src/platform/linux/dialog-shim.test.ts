@@ -50,7 +50,7 @@ describe("the dialog part's entry points", () => {
 
 	/**
 	 * Optional, never mandatory: GtkFileChooserNative is GTK 3.20, and a machine with an older GTK
-	 * must still launch an app — the same rule the window API part follows.
+	 * must still launch an app, the same rule the window API part follows.
 	 */
 	test("resolves every entry point optionally, so an old GTK still launches", () => {
 		expect(PART).toContain("shim_sym_or_null(gtk, name)");

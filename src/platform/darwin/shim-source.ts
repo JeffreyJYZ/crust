@@ -1,5 +1,5 @@
 /**
- * The AppKit shim, as one compilation unit assembled from parts. It must stay one unit: the parts share statics (`panel_paths`, `panel_sheet_panel`, the sheet block) and carry no `#include` at all — every Objective-C symbol is a hand-written `extern`, which is what lets TinyCC compile it with no SDK — so the order below is load-bearing, not layout.
+ * The AppKit shim, as one compilation unit assembled from parts. It must stay one unit: the parts share statics (`panel_paths`, `panel_sheet_panel`, the sheet block) and carry no `#include` at all, every Objective-C symbol is a hand-written `extern`, which is what lets TinyCC compile it with no SDK, so the order below is load-bearing, not layout.
  * The order is this explicit list of text imports, not a filename sort: `SHIM_PARTS.join("\n")`
  * below is the only concatenation order the compiler sees. Part names describe their contents,
  * so a rename cannot silently reorder link-critical declarations. `arity.test.ts` path-sorts

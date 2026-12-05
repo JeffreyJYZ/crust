@@ -2,11 +2,11 @@
 /**
  * Verify the assets a release tag actually published, not the ones it should have: every
  * expected `crust-<version>-<os>-<arch>` is downloaded from the GitHub Release, checked for
- * a plausible size and the right executable container, and — only for this machine's own
- * platform — executed to read `crust --version`.
+ * a plausible size and the right executable container, and, only for this machine's own
+ * platform, executed to read `crust --version`.
  *
  * Why this is a second script beside `scripts/verify-release.ts`: that one reads a *locally
- * built macOS `.app`* — plist keys, an ad-hoc signature, a quarantine attribute — and never
+ * built macOS `.app`*, plist keys, an ad-hoc signature, a quarantine attribute, and never
  * touches the network. This one reads *published release assets* on any OS, never touches a
  * bundle, and cannot judge a signature. Two artefacts, two failure modes, two runners;
  * overloading one script would make both lie about what they checked.

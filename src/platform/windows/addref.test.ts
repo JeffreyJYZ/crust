@@ -1,7 +1,7 @@
 /**
  * The COM reference rule this layer broke for ten rounds: the out-parameter of a completion handler is
  * *borrowed*. WebView2 drops its reference when our `Invoke` returns, so anything kept past the callback
- * must be AddRef'd first — otherwise the environment is freed under us and every later call reads
+ * must be AddRef'd first, otherwise the environment is freed under us and every later call reads
  * recycled memory.
  *
  * Split from `handler.test.ts` when that file outgrew the line cap.
@@ -17,7 +17,7 @@ describe("a borrowed out-parameter is AddRef'd before it is stored", () => {
 	 * WebView2 drops its reference to a completion handler's out-parameter the moment `Invoke` returns.
 	 * Ten rounds were spent on thread ids and vtable slots before this: the environment was freed under
 	 * us, the controller it handed back was borrowed too, and by the time we read either one the memory
-	 * had been recycled — `0xffffffff` where a vtable belongs, `UI_E_WRONG_THREAD` from a dead object.
+	 * had been recycled, `0xffffffff` where a vtable belongs, `UI_E_WRONG_THREAD` from a dead object.
 	 */
 	test("AddRef happens through the guard, on slot 1, before the store", () => {
 		expect(com).toContain("static int handler_addref_object(void *obj) {");

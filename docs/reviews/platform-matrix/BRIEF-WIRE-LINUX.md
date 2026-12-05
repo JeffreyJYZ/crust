@@ -14,30 +14,30 @@ src/runtime-plugins-other.ts   otherPlatformPlugins(parts)  →  windowPlugins(o
 ## What to do
 
 1. **`windowPlugins(os)`** gains the linux arm: `linuxWindowAdapter(platform)` for `os === "linux"`,
-   the bare plugin for anything else. It needs the `LinuxPlatform` instance — read how the Windows
+   the bare plugin for anything else. It needs the `LinuxPlatform` instance, read how the Windows
    arm gets its platform (`activeWindowsPlatform()` in `src/platform/windows/active-platform.ts`) and
    do the same for Linux **only if that is genuinely the cleanest option**; the alternative is passing
    the platform through from `runtime.ts`, which is now fair game because the Windows lane that owned
    that file has landed. Say which you chose and why in one line.
-2. **`positioner`** — check whether the Linux adapter can honestly serve it. If its nine placements
+2. **`positioner`**, check whether the Linux adapter can honestly serve it. If its nine placements
    are computable from GTK's work area, wire it; if not, leave the bare refusal and say so. Do not
    port darwin's bottom-left math into a platform whose origin differs.
-3. **Tests** — extend `src/runtime-plugins-windows.test.ts` (or add the linux twin beside it) so the
+3. **Tests**, extend `src/runtime-plugins-windows.test.ts` (or add the linux twin beside it) so the
    linux arm is asserted: `os = "linux"` registers an adapter that answers a real result where it used
    to answer `not-implemented`, and no namespace is registered twice. The existing test already pins
-   the win32 arm and that linux stayed bare — that last assertion now changes, deliberately.
+   the win32 arm and that linux stayed bare, that last assertion now changes, deliberately.
 4. **Nothing else.** `src/platform/linux/**` is settled and its tests pass; do not rewrite them.
 
 ## Own
 
 `src/runtime-plugins-other.ts`, `src/runtime-plugins.ts` (only if the platform must be passed),
 `src/platform/linux/active-platform.ts` if you create one, and the registry test file. Do not touch
-`src/platform/windows/**` — a lane is editing it right now — and do not touch `src/platform/darwin/**`.
+`src/platform/windows/**`, a lane is editing it right now, and do not touch `src/platform/darwin/**`.
 
 ## Rules
 
 - One tree, no worktree. `rg`/`fd`, never `grep`/`find`; `sd`, never `sed`. Never `bun fmt` without a
-  path list. 200-line cap — split, never trim.
+  path list. 200-line cap, split, never trim.
 - **No GTK on this machine.** The wiring is testable through the fake shim; display behaviour is not.
   Label what you measured.
 - Never `agent-desktop`, never move the cursor, never launch a GUI app.

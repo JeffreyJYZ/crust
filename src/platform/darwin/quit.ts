@@ -31,7 +31,7 @@ export function runQuit(steps: QuitSteps): never {
 	settleForQuit(steps.drains ?? {});
 	for (const label of steps.labels()) steps.destroy(label);
 	// `-terminate:` runs `applicationShouldTerminate:`, which defers with NSTerminateLater when a
-	// before-quit watcher exists — right for a user's ⌘Q, wrong here: this path IS the decision, and
+	// before-quit watcher exists, right for a user's ⌘Q, wrong here: this path IS the decision, and
 	// deferring spins a nested run loop for a reply nothing sends (a windowless process alive 40 s).
 	if (steps.immediate !== undefined) {
 		try {

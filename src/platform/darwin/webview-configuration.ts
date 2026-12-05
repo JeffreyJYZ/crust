@@ -3,7 +3,7 @@
  * exactly one.
  *
  * A `WKURLSchemeHandler` can only be registered on a configuration, and WebKit copies that
- * configuration when a webview is created — so a handler registered afterwards never reaches a
+ * configuration when a webview is created, so a handler registered afterwards never reaches a
  * webview that already exists (measured 2026-11-16: a page loaded after
  * `setURLSchemeHandler:forURLScheme:` on its own configuration still failed its fetch, while the
  * same call before the webview was created serves bytes). A single configuration for the process

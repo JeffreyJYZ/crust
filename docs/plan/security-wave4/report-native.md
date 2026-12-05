@@ -1,10 +1,10 @@
-# Report — native crash, snapshot and find slots
+# Report, native crash, snapshot and find slots
 
 Lane owns findings 37 and 38. No app launched, no GUI run, no e2e, no commit or push. Files changed:
 `shim/crash_install.c`, `shim/snapshot_ids.c`, `shim/snapshot.c`, `shim/find_ids.c`, `shim/find.c`,
 `crash.ts`, plus four new test files.
 
-## 37 — crash dispositions
+## 37, crash dispositions
 
 **Verified mechanism, restated without the overstatement.** The verify lane found no fd corruption:
 on a partial install `cr_fd` stays `-1` and `crash.c:84-85` takes `_exit(70)`; no handler ever writes
@@ -25,7 +25,7 @@ a later disarm does not clobber them, and (c) a failed arm does not block a late
 was measured against the `HEAD` shim: 2 tests failed, with dispositions read back as `0` (SIG_DFL)
 and as a crust handler; fixed tree: 3 pass. No real signal is installed or sent.
 
-## 38 — completion identity
+## 38, completion identity
 
 **Change.** `snapshot_ids.c` and `find_ids.c` no longer use a four-slot ring with a shared id table.
 Each operation allocates a block with its id captured in the block memory; the invoke reads the id
@@ -83,6 +83,6 @@ request, while its own id still can. Green tree: 5 + 2 tests pass.
 
 - `bun check <touched TS files>` → `✓ No type errors in 26 files [225.64ms]`
 - `bun test <owned files plus their test files>` → `71 pass / 0 fail; 217 expect() calls; [1.51s]`
-- `bun run check:lines` → `check:lines  FAIL  4 file(s) exceed 200 lines` — all four are in another
+- `bun run check:lines` → `check:lines  FAIL  4 file(s) exceed 200 lines`, all four are in another
   lane's `src/platform/**` set (`browser.ts` x3, `window-adapter.test.ts`); none is mine. My largest
   touched file is `shim/snapshot.c` at 189 lines.

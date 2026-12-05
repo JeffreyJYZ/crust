@@ -1,5 +1,5 @@
 /**
- * `crust:i18n` — the language the app should speak, and the catalogue that answers in it. The only native half is the preferred language read; the catalogue is plain data a caller supplies, so the same plugin works where `NSLocale` is unreachable once messages are loaded.
+ * `crust:i18n`, the language the app should speak, and the catalogue that answers in it. The only native half is the preferred language read; the catalogue is plain data a caller supplies, so the same plugin works where `NSLocale` is unreachable once messages are loaded.
  * This file is the command surface: it resolves which locale to answer in and hands the text rules to `i18n-messages.ts`. A catalogue is `locale → key → text`, and `translate` resolves `key`, then the plural form `vars.count` selects (`key_zero`/`key_one`/`key_two`/`key_few`/`key_many`/`key_other`), then interpolates `{name}` from `vars`. Every answer also names the document direction `dir`, so a page can set `lang` and `dir` without re-deriving them.
  * `setLocale` is in-memory on purpose: macOS keeps the language list in System Settings, so an app cannot change it, and pretending otherwise would report a language the system does not use.
  * `load` reads a directory of `*.json` files into the catalogue at runtime, so an app need not hand-write an import per locale; the on-disk reader lives in `i18n-load.ts` and is injectable for tests.
@@ -77,8 +77,8 @@ export function createI18nPlugin(options: I18nOptions = {}): I18nPlugin {
 		name: "i18n",
 		commands: {
 			/**
-			 * The language the app speaks. Same resolution as `translate` — page choice, configured
-			 * locale, then system — so the indicator cannot name one language while the text is in another.
+			 * The language the app speaks. Same resolution as `translate`, page choice, configured
+			 * locale, then system, so the indicator cannot name one language while the text is in another.
 			 */
 			locale: (): LocaleResult | NotImplemented => {
 				const chosen = preferred() ?? Object.keys(catalogue)[0];

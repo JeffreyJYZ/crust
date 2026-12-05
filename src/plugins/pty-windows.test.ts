@@ -1,6 +1,6 @@
 /**
  * `crust:pty` on the Windows arm: the plugin hands every command to the ConPTY backend it was
- * given, and keeps the parts a platform does not decide — base64 frames, the child's own exit
+ * given, and keeps the parts a platform does not decide, base64 frames, the child's own exit
  * status, the handle map, and the reap.
  *
  * The backend is a stand-in, so this runs on macOS. The real console and its shell are proven on a

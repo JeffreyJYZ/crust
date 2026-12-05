@@ -1,7 +1,7 @@
 /**
  * Five superseded captures must not share a completion identity. The C unit is compiled with a
  * probe appended that mints blocks and invokes them directly, so the misattribution is visible as
- * the id the sink receives — no WebKit render and no window are needed.
+ * the id the sink receives, no WebKit render and no window are needed.
  */
 import { cc, FFIType } from "bun:ffi";
 import { describe, expect, test } from "bun:test";

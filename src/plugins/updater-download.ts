@@ -1,8 +1,8 @@
 /**
  * `updater.download`'s body: fetch, verify, and hand `install` something it can name. A digest is
  * mandatory and a signature is verified with the config's pinned key alone, so nothing reaches the
- * receipt that this run did not check; what the bytes turn out to be — a file, a bundle, or a zip
- * extracted into a directory — is {@link materialiseArtifact}'s call.
+ * receipt that this run did not check; what the bytes turn out to be, a file, a bundle, or a zip
+ * extracted into a directory, is {@link materialiseArtifact}'s call.
  */
 
 import { dirname } from "node:path";

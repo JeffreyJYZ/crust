@@ -1,7 +1,7 @@
 /**
  * The Windows equivalent of `darwin/arity.test.ts`, plus the width half: every `bun:ffi` declaration
- * is checked against the C function it names. Nothing here needs Windows — the source is parsed, not
- * executed — so the audit runs on the darwin CI runner as well as on a Windows arm runner.
+ * is checked against the C function it names. Nothing here needs Windows, the source is parsed, not
+ * executed, so the audit runs on the darwin CI runner as well as on a Windows arm runner.
  *
  * Widths alone do not catch the arm64 defect: a 16-byte `RECT` is 16 bytes on both ABIs, but x64
  * passes it by pointer and ARM64 passes it in consecutive general-purpose registers. The last test

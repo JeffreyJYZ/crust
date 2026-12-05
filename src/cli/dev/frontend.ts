@@ -28,7 +28,7 @@ export function bridgeEnv(
 }
 
 /**
- * Wait until a URL accepts a connection, or the deadline passes. A refused connection fails immediately, so a 100 ms poll costs almost nothing, and any answer counts — including a 404 — because the window only needs the server up. It exists because the window's load is issued exactly once: without the wait, a cold start loses the race against Vite's first listen and the page never appears.
+ * Wait until a URL accepts a connection, or the deadline passes. A refused connection fails immediately, so a 100 ms poll costs almost nothing, and any answer counts, including a 404, because the window only needs the server up. It exists because the window's load is issued exactly once: without the wait, a cold start loses the race against Vite's first listen and the page never appears.
  */
 export async function waitForDevServer(url: string, timeoutMs: number): Promise<boolean> {
 	const target = new URL(url);

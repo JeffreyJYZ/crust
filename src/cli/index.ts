@@ -65,7 +65,7 @@ for (const name of Object.keys(COMMANDS) as CommandName[]) {
 	if (name === "wrap") command.usage("wrap <url>");
 	if (name === "dev") command.usage("dev [file]");
 	if (name === "build") command.usage("build [file]");
-	command.example(`crust ${name} — command help\n  ${COMMAND_DESCRIPTIONS[name]}`);
+	command.example(`crust ${name}, command help\n  ${COMMAND_DESCRIPTIONS[name]}`);
 	// Options are registered once, globally; cac includes them in every
 	// command's help, so command-level copies would only print them twice.
 	// The real dispatch. `main` invokes this action after validation; cac's own

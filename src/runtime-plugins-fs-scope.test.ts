@@ -1,7 +1,7 @@
 /**
  * Regression: the non-darwin arm builds `scoped` before the darwin-only dynamic import that used to
  * declare `createFsPlugin`. With `fs.scope` set, `scoped` reached that binding while it was still in
- * its temporal dead zone — `ReferenceError: Cannot access 'createFsPlugin' before initialization` — so
+ * its temporal dead zone, `ReferenceError: Cannot access 'createFsPlugin' before initialization`, so
  * every Windows and Linux app with a filesystem scope died at startup (`v0.1.32`). `scoped` must see
  * a `createFsPlugin` that is already initialised on this arm.
  */
@@ -38,7 +38,7 @@ describe("fs.scope on a platform with no darwin layer", () => {
 	test("win32 replaces the core fs with a freshly built plugin", async () => {
 		const fs = await scopedFs("win32");
 		// `scoped` calls createFsPlugin, which builds a new instance. If it were skipped, the core
-		// plugin would come through unchanged — and before the fix, it threw before returning at all.
+		// plugin would come through unchanged, and before the fix, it threw before returning at all.
 		expect(fs).not.toBe(fsPlugin);
 	});
 });

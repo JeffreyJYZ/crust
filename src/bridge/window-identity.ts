@@ -3,8 +3,8 @@
  *
  * The document URL carries it: `windowUrl` appends `?window=<label>` when the configured URL names
  * no window, so the page itself knows which window it is from `location.search`. The bridge then
- * reads that parameter twice — from the document request, to inject it into the page client, and
- * from the invoke request, to hand it to the handler as `ctx.window` — and both use this parser, so
+ * reads that parameter twice, from the document request, to inject it into the page client, and
+ * from the invoke request, to hand it to the handler as `ctx.window`, and both use this parser, so
  * the two can never disagree about what a label is.
  *
  * The same URL also carries `?token=<token>` for a bridge-served document, and *that* is a
@@ -27,7 +27,7 @@ export const WINDOW_PARAM = "window";
 
 /**
  * The label a token is bound to when no document labeled it: the process token serves the
- * dev-server path, where Vite — not the bridge — served the page and no `?window=` was observed.
+ * dev-server path, where Vite, not the bridge, served the page and no `?window=` was observed.
  */
 export const DEFAULT_WINDOW_LABEL = "main";
 
@@ -64,7 +64,7 @@ export function currentBridgeToken(): string | undefined {
  * The same handle, with the token it recorded cleared when it stops.
  *
  * The recorded token is process-wide because `window.create` has no bridge in scope, so the writer
- * is the only place that can undo it — and a stopped bridge must not leave it behind: the next
+ * is the only place that can undo it, and a stopped bridge must not leave it behind: the next
  * window would carry a dead credential and the document route would answer `401`. Wrapping the
  * handle here means every caller of `startApp` gets the clear, including a test that only stops the
  * bridge in its teardown, so no test file can leave a token for the next one.
@@ -81,8 +81,8 @@ export function tokenClearedOnStop(handle: BridgeHandle): BridgeHandle {
 }
 
 /**
- * Whether a URL points at this app's own bridge. A page-created window may name an absolute URL —
- * `/spare/child/absolute` reached through `location.origin` is the usual shape — and the document
+ * Whether a URL points at this app's own bridge. A page-created window may name an absolute URL  - 
+ * `/spare/child/absolute` reached through `location.origin` is the usual shape, and the document
  * route refuses a request with no token, so "absolute" cannot mean "carries no credential". The
  * comparison is on the origin the bridge recorded, so a genuinely foreign URL still passes through
  * untouched and the token never leaves the app's own origin.
@@ -110,7 +110,7 @@ export function windowLabelFromSearch(search: string): string | undefined {
 
 /**
  * Append `?window=<label>` unless the URL already names a window, in which case it is returned
- * byte-exact — an app that opened its window with its own `window=` parameter said what it wants.
+ * byte-exact, an app that opened its window with its own `window=` parameter said what it wants.
  *
  * The existing query is kept verbatim rather than re-encoded, because a URL the app configured is
  * the app's to define. The reference stays a *path* reference, never a query-only one: a query on
@@ -144,7 +144,7 @@ export function tokenFromSearch(search: string): string | undefined {
  * stale one on an app-configured URL would otherwise shadow the live credential and every page load
  * would answer `401`. Keys are compared decoded, the way `tokenFromSearch` reads them, so an encoded
  * `%74oken=` cannot slip past the removal. A relative reference stays relative for the same reason
- * `withWindowLabel`'s does — a query on `child/x` does not move the document.
+ * `withWindowLabel`'s does, a query on `child/x` does not move the document.
  */
 export function withToken(url: string, token: string): string {
 	const hashAt = url.indexOf("#");

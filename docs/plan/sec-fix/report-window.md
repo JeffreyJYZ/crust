@@ -1,4 +1,4 @@
-# Report — close the `window.create` capability boundary
+# Report, close the `window.create` capability boundary
 
 ## Invariant
 
@@ -33,7 +33,7 @@ The invariant is enforced by a bridge-owned policy, not by a gate inside the plu
 ## Tests
 
 Hole-catcher (would have caught the escalation): **"window.create refuses a label whose grants
-exceed the caller's"** — a worker page names `admin`, which exists in `grants` with no live window;
+exceed the caller's"**, a worker page names `admin`, which exists in `grants` with no live window;
 the create is refused with `unauthorized-label`, no adapter call happens, and
 `documentTokenCount()` is unchanged.
 
@@ -49,7 +49,7 @@ the create is refused with `unauthorized-label`, no adapter call happens, and
   proving the seed is never appended.
 - `src/bridge/document-token.test.ts`: updated to assert a recorded process token never rides on a
   page-initiated create.
-- `src/app-windows.test.ts`: unchanged and green — configured windows still open at startup.
+- `src/app-windows.test.ts`: unchanged and green, configured windows still open at startup.
 
 ## Gate
 
@@ -59,7 +59,7 @@ Commands run in the brief's order:
   `scripts/build-native/plan.ts`, an untracked file owned by another lane (syntax errors at :45).
   Not touched here.
 - `bun test src/bridge src/plugins/window.test.ts src/plugins/window-create.test.ts` →
-  `Ran 210 tests across 34 files. [1148.00ms]` — `210 pass`, `0 fail`.
+  `Ran 210 tests across 34 files. [1148.00ms]`, `210 pass`, `0 fail`.
 
 Extra verification: scoped `bun check` over every file touched here →
 `✓ No type errors in 488 files [98.75ms]`; `bun run check:lines` →
@@ -78,7 +78,7 @@ here: a lane must not launch a GUI. The fixture was updated in this change (sect
   opens at startup, so a create would be `duplicate-label`. A grants entry declares a label without
   opening one.
 - Declared in grants: `relative`, `absolute`, `spawn` with `windows` (`window:*`) plus `reporting`
-  (`app:*`) — exactly the driver's grants, so each creates and its child page can report.
+  (`app:*`), exactly the driver's grants, so each creates and its child page can report.
   `main`/`other` remain the only startup windows and hold the same two capabilities.
 - Adversarial `master` is declared with `windows` + `reporting` + `privileged` (`shell:spawn`), one
   action the driver lacks. `page.ts` reports `escalate` and `escalatelist`; `negatives.ts` asserts
@@ -87,11 +87,11 @@ here: a lane must not launch a GUI. The fixture was updated in this change (sect
   `scripts/window/checks/creates.ts:77-80` now names a non-seeding token.
 - Proof without GUI: `scripts/window/fixture/config.test.ts` loads `CONFIG_SOURCE` through crust's
   `loadConfig`, asserts the two startup labels, that `relative`/`absolute`/`spawn`/`master` are
-  declared, that the driver references each, and that `master` is not a startup window — pass.
+  declared, that the driver references each, and that `master` is not a startup window, pass.
   `src/bridge/window-create-policy.test.ts` drives a real bridge: grants-only `child` opens,
-  `master` with an extra grant is refused before any adapter create — pass.
+  `master` with an extra grant is refused before any adapter create, pass.
 - Re-run after the fixture change: `bun test src/bridge src/plugins/window.test.ts
-  src/plugins/window-create.test.ts` → `Ran 211 tests across 35 files` — 211 pass, 0 fail.
+  src/plugins/window-create.test.ts` → `Ran 211 tests across 35 files`, 211 pass, 0 fail.
   Scoped `bun check` → `✓ No type errors in 502 files`; `check:lines` PASS.
 
 When the coordinator runs `bun run e2e:window`, every assertion must PASS: `create relative`,
@@ -103,7 +103,7 @@ assertion count is one above the previously recorded 64). A red `create relative
 `create` means the grants-only labels were not declared; a red `escalate refused` means the subset
 gate is broken.
 
-## Second pass — the adversarial review
+## Second pass, the adversarial review
 
 Addressed all three items in `docs/plan/sec-fix/review-window.md`. Nothing under `scripts/window/**`
 was touched here; that lane's fixture and its test `a grants-only child opens; a label with an extra
@@ -124,7 +124,7 @@ each asserts the exact adapter call with no token) and `leading whitespace on a 
 normalised before the token is appended`. These are the variants the review measured as leaking
 before this change.
 
-### 2. Empty grants — an explicit decision
+### 2. Empty grants, an explicit decision
 
 A declared label with no grants is an **allowed child with no authority**, not a refusal. Config
 declared it, so the author intended it to be creatable; its empty action set fits every caller, and

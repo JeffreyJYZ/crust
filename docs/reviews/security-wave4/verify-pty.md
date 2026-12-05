@@ -1,4 +1,4 @@
-# Verify — PTY environment and download restatements (34, 35, 36)
+# Verify, PTY environment and download restatements (34, 35, 36)
 
 Tree: main at `eef278f`. Method: source reading plus existing tests only; no app launch, GUI, e2e,
 process spawn, commit or push. Findings 34/35 touch files another lane owns, so they are read-only.
@@ -9,10 +9,10 @@ Verdict table: finding | verdict | severity (mine) | decisive file:line | one-li
 | 34 | confirmed but overstated | Medium | `src/platform/darwin/shim/downloads/api.c:70`, `src/platform/darwin/shim/downloads/delegate.c:54-56` | Same slot accounting as finding 12; decrement-before-slot adds no new mechanism; High is overstated. |
 | 35 | confirmed | Low | `src/plugins/downloads.ts:82-84`, `src/platform/darwin/shim/downloads/api.c:36-44` | Guard bug is finding 26; the retryable-installer detail is true in C and already C-tested. |
 
-## 36 — PTY inherits the development handshake environment
+## 36, PTY inherits the development handshake environment
 
 **What the code does.** `pty.open` builds the child environment inline:
-`src/plugins/pty.ts:105-112` — `term = pty.open({ shell: host, cols: parsed.cols, rows: parsed.rows,
+`src/plugins/pty.ts:105-112`, `term = pty.open({ shell: host, cols: parsed.cols, rows: parsed.rows,
 cwd: homeDir(), env: { ...process.env, TERM: "xterm-256color" } as Record<string, string>,
 onData: ... })`. There is no `childEnv()` call. `childEnv()` copies `process.env`, applies an overlay
 and deletes only `BRIDGE_TOKEN_VAR` (`src/plugins/child-env.ts:15-18`); even that narrow scrub is
@@ -32,7 +32,7 @@ env: request.env, terminal: term })` (`src/plugins/pty-posix.ts:20-25`), so the 
 Windows-only even though the finding names ConPTY.
 
 What is in that environment, in dev only: `publishDevHandshake()` writes
-`{ url, token, tokens }` — one token per configured label — to a file outside the project root with
+`{ url, token, tokens }`, one token per configured label, to a file outside the project root with
 mode 0600, then sets `process.env.CRUST_DEV_FILE = handshake`, `CRUST_BRIDGE_URL` and
 `CRUST_BRIDGE_TOKEN` (`src/runtime-host.ts:81-103`). The file is published only when
 `runConfig.dev?.url` is set (`src/runtime.ts:137-145`), so a built app never has it. Thus a PTY child
@@ -45,16 +45,16 @@ does not stop a shell running as the same user.
 the `pty:open` action (`site/public/SKILL.md:180-183`), enforced per token-bound label with
 deny-by-default when capabilities are configured (`src/bridge/server/capabilities.ts:8-11,100-103`).
 An app with no capability list stays allow-all (`capabilities.ts:45-51,83-84`), so there the grant is
-automatic. This is the same shape as finding 33 — dev-only and grant-gated — which the sibling
+automatic. This is the same shape as finding 33, dev-only and grant-gated, which the sibling
 verdict already downgraded to Medium (`verify-bridge.md:11`). Here the downgrade goes further:
 `pty:open` is itself an unconstrained login shell, and the page drives it with `pty.write`
 (`src/plugins/pty.ts:146-157`). Tests type `stty size`, `echo marker-$((6*7))\n` and `exit 3`
-(`src/plugins/pty.test.ts:56-96`) — proof that the grant already includes arbitrary local command
+(`src/plugins/pty.test.ts:56-96`), proof that the grant already includes arbitrary local command
 execution. Reading `%CRUST_DEV_FILE%` and `type`-ing it adds no new authority for that page; the
 cross-window tokens merely duplicate what its shell can do as the OS user. High is overstated: Low.
 
 **Smallest correct fix.** Change `src/plugins/pty.ts:110` to `env: childEnv({ TERM: "xterm-256color" })`,
-and extend `childEnv()` (`src/plugins/child-env.ts:15-18`) to delete `CRUST_DEV_FILE` as well — both
+and extend `childEnv()` (`src/plugins/child-env.ts:15-18`) to delete `CRUST_DEV_FILE` as well, both
 spawn paths then need the same deletion, exactly as finding 11 asks (`verify-process.md:71`). A
 minimal environment allowlist would be stronger but is a separate policy change.
 
@@ -63,7 +63,7 @@ minimal environment allowlist would be stronger but is a separate policy change.
 child lacks `CRUST_BRIDGE_TOKEN` or `CRUST_DEV_FILE`. Add one against the fake backend in
 `src/plugins/pty-lifecycle.test.ts`, checking the captured `request.env`.
 
-## 34 — pending-plus-active slot overflow versus finding 12
+## 34, pending-plus-active slot overflow versus finding 12
 
 **What the code does.** There are 32 slots (`src/platform/darwin/shim/downloads/prelude.c:20,29-30`),
 and `dl_free_slot()` returns the first slot whose `dl_downloads[i]` is empty, else -1
@@ -81,7 +81,7 @@ successful start (`src/platform/darwin/downloads.ts:151-155`, `src/plugins/downl
 **What that means.** The mechanism, the precondition and the consequence are exactly finding 12,
 already confirmed at Medium in `verify-process.md:12,74-89`: the pending count and the active-slot
 count are separate budgets. The "decrement before allocating" detail is extra C precision, but it
-does not change reachability or impact — decrementing after the failed allocation would leave the
+does not change reachability or impact, decrementing after the failed allocation would leave the
 counter stuck instead of merely untracked, and both still allow the 33rd start. 34 therefore adds no
 mechanism 12 missed, and its High repeats the overstatement; Medium, as in 12.
 
@@ -89,11 +89,11 @@ mechanism 12 missed, and its High repeats the overstatement; Medium, as in 12.
 start that has nowhere to land. Separately, the no-slot path in `dl_start_done` should cancel the
 download and report a failure to JS instead of returning silently.
 
-**Test needed.** Yes — none exists. `src/platform/darwin/downloads-ownership.test.ts:25-51` covers
+**Test needed.** Yes, none exists. `src/platform/darwin/downloads-ownership.test.ts:25-51` covers
 out-of-order completions with two downloads, not 32 filled slots plus a 33rd start; a C probe must
 fill all slots and assert the refusal. Already requested in `verify-process.md:88-89`.
 
-## 35 — install flag versus finding 26
+## 35, install flag versus finding 26
 
 **What the code does.** `install()` is `if (installed || !native) return; installed = true;
 native.install(directory, …)` (`src/plugins/downloads.ts:81-84`), with no catch and no reset, so a
@@ -105,8 +105,7 @@ class build: on each failed `class_addMethod` it calls `objc_disposeClassPair(cl
 (`src/platform/darwin/shim/downloads/api.c:39-55`), with the comment "A half-built class must be
 disposed before returning: the cache stays empty so a retry can build it again, instead of being
 wedged forever by the first failed selector" (`api.c:36-38`). `dl_delegate_class` is assigned only
-after `objc_registerClassPair` succeeds (`api.c:56-57`), so a retry re-enters class construction —
-except for an alloc/init failure after registration (`api.c:59-63`), where only the delegate creation
+after `objc_registerClassPair` succeeds (`api.c:56-57`), so a retry re-enters class construction, except for an alloc/init failure after registration (`api.c:59-63`), where only the delegate creation
 is retried. The adapter turns a zero return into a throw
 (`src/platform/darwin/downloads.ts:138-145`). The retryable behaviour is directly tested:
 `fail_add = 1; if (dl_install((void *)7) != 0) …; if (dl_install((void *)7) != 1) …`
@@ -115,7 +114,7 @@ class and a retry succeeds"). So the detail is true, and the TS guard does defea
 add a second defect beyond 26, hence Low, matching 26.
 
 **Smallest correct fix.** Assign `installed = true` only after `native.install(...)` returns (or
-reset it in a catch), `src/plugins/downloads.ts:82-84` — the fix already proposed for 26.
+reset it in a catch), `src/plugins/downloads.ts:82-84`, the fix already proposed for 26.
 
 **Test needed.** Yes: a fake adapter whose first `install` throws and second succeeds. The current
 fake always succeeds (`src/plugins/downloads-fake.ts:36`) and `src/plugins/downloads.test.ts:28-41`

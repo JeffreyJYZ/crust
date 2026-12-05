@@ -52,7 +52,7 @@ export async function checkTravel(stage: Stage): Promise<void> {
 	// ---- checkout-only specifiers -------------------------------------
 	// A bare `@/x` import resolves through tsconfig `paths`, which is not in
 	// `files`. If the source uses it and no shipped config defines it, the
-	// installed package cannot load that module — on any machine, for everyone.
+	// installed package cannot load that module, on any machine, for everyone.
 	const sources = [...listing].filter((path) => /\.(ts|tsx)$/.test(path));
 	const aliased: string[] = [];
 	for (const path of sources) {

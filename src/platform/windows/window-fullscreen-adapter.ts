@@ -4,7 +4,7 @@
  *
  * Split from `window-style-adapter.ts` because it is the one style member that keeps state: entering
  * saves the style and the window rect, leaving puts both back, and `isFullscreen` is "a record exists
- * and the style still carries `WS_POPUP`". That last half is what makes it a read rather than a flag —
+ * and the style still carries `WS_POPUP`". That last half is what makes it a read rather than a flag  - 
  * a style someone else rewrote reads as "not fullscreen", and the record is deleted only after the
  * restore succeeded, so a refused `SetWindowPos` can be retried instead of losing the frame.
  */
@@ -33,14 +33,14 @@ export function windowsFullscreenAdapter(
 	require: (label: string) => WindowsNativeWindow,
 ): WindowsFullscreenNative {
 	/**
-	 * Keyed by label — the app's stable name for a window. HWNDs are recycled by Win32, so a record
+	 * Keyed by label, the app's stable name for a window. HWNDs are recycled by Win32, so a record
 	 * keyed by hwnd alone survived a close and could restore a dead window's style and frame onto a
 	 * new window that reused the handle. A record is also checked against the current hwnd and the
 	 * `WS_POPUP` bit before it is trusted; a new window in the normal style drops it instead.
 	 */
 	const fullscreen = new Map<string, Saved>();
 
-	/** The live record for a label, or undefined — dropping any stale one on the way. */
+	/** The live record for a label, or undefined, dropping any stale one on the way. */
 	const live = (native: WindowsNativeWindow, label: string): Saved | undefined => {
 		const saved = fullscreen.get(label);
 		if (saved === undefined) return undefined;

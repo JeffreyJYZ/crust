@@ -1,6 +1,6 @@
 /**
  * What a Windows machine must have before a crust window can exist: the WebView2 runtime, and every
- * Win32 and COM entry point the shim calls. Probed, never assumed — WebView2 is a separate install
+ * Win32 and COM entry point the shim calls. Probed, never assumed, WebView2 is a separate install
  * on Windows 10 and a different build on every machine, and an unresolvable export is a crash with
  * no JavaScript error to catch.
  */

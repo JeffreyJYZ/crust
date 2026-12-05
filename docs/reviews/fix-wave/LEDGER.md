@@ -1,4 +1,4 @@
-# Fix wave — what each lane closed
+# Fix wave, what each lane closed
 
 Reports live under `../defects-wave3/`; this file is the ledger of what landed.
 
@@ -12,7 +12,7 @@ Reports live under `../defects-wave3/`; this file is the ledger of what landed.
 | 01#6 byte cap vs UTF-16         | bridge         | `invoke.ts` measures `byteLength`, not `text.length`                  | same                        |
 | 01#7 unescaped SSE event name   | bridge         | `events.ts` refuses/strips a newline in the name                      | same                        |
 | 20#3 token file 0644            | bridge         | `runtime.ts` writes the temp handshake with `mode: 0o600`             | `runtime` suite             |
-| 20#4 docstring vs origin gate   | bridge         | `server.ts` states the real posture: absent origin allowed, token is the credential | — |
+| 20#4 docstring vs origin gate   | bridge         | `server.ts` states the real posture: absent origin allowed, token is the credential |, |
 | 20#1 token in the public doc    | token-lane     | token rides the navigation URL; the document answers 401 without it    | `server-document.test.ts`   |
 | 02#1 frame scanner blind spots  | windows-frames | `frames.ts` parses pointers, 2-D bounds, initialisers, multi-declarator | `frame.test.ts`          |
 | 02#3 preflight never ran        | windows-frames | `backend-default.ts` resolves every `PREFLIGHT` entry, sets `missing` | `preflight.test.ts`         |
@@ -31,7 +31,7 @@ Reports live under `../defects-wave3/`; this file is the ledger of what landed.
 | 04#2 selector arity             | darwin         | `window_state.c` passes an explicit nil sender                     | `window-state-arity.test.ts` |
 | 05#1 flag swallows next flag    | cli            | `parse.ts` peeks; a flag-looking token is left unconsumed             | `parse.test.ts`             |
 | 05#2 doctor false-fail          | cli            | `environment.ts` uses `SINGLE_EXTENSIONS`                             | `doctor/command.test.ts`    |
-| 05#3/#4 help text               | cli            | `usage.ts` names `.html` and the `main.ts` fallback                   | —                           |
+| 05#3/#4 help text               | cli            | `usage.ts` names `.html` and the `main.ts` fallback                   |, |
 | 05#5 help/version validation    | cli            | `parse.ts` pre-scans both and short-circuits                          | `parse.test.ts`             |
 | 18#1 default-export heuristic   | cli            | new `single-export.ts` blanks strings/comments before matching        | `single-page.test.ts`       |
 | 18#2 React 17 accepted          | cli            | new `single-react.ts` requires React 18+ and matching majors          | same                        |
@@ -90,7 +90,7 @@ Reports live under `../defects-wave3/`; this file is the ledger of what landed.
 | 21 permissions (new)            | permissions    | `security.capabilities` + `grants`, gated in `createRunner`             | `capabilities.test.ts`      |
 | 22 min size on every platform   | minsize        | `minHeight` key, `WM_GETMINMAXINFO`, floor = configured minimum        | `min-size.test.ts`          |
 
-**Nothing is open.** The two rows that said `open` after wave 3 — the token in the document and the
-dead `userDataDir` — were closed by the token lane and by `app-loop.ts` deriving the folder from
+**Nothing is open.** The two rows that said `open` after wave 3, the token in the document and the
+dead `userDataDir`, were closed by the token lane and by `app-loop.ts` deriving the folder from
 `app.id`, and the two gaps the parity page could not see (no permission model, no per-platform
 minimum size) are now features with their own tests.

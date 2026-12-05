@@ -1,7 +1,7 @@
 /**
  * The Linux dialog adapter, proved without GTK: every assertion is about the arguments that reach C
  * and the status machine that answers them. The panel itself needs a person to click it and a display
- * server to show it, and this machine has neither — so the click is what these tests deliberately do
+ * server to show it, and this machine has neither, so the click is what these tests deliberately do
  * not claim, and the cancel path is what they do.
  */
 import { describe, expect, test } from "bun:test";
@@ -118,7 +118,7 @@ describe("dialog.cancel on Linux", () => {
 	/**
 	 * The whole reason this platform shows the panel instead of running it: the pump keeps turning,
 	 * so a page can end a panel it no longer wants and its own pick answers the empty list a cancel
-	 * means — the same answer a human's Cancel button gives.
+	 * means, the same answer a human's Cancel button gives.
 	 */
 	test("ends a pending panel, and the pending pick answers an empty list", async () => {
 		const fake = fakeDialogShim();

@@ -1,6 +1,6 @@
 /**
  * The trust-probe commands of `crust:accessibility`: whether this process may use the AX API, the one
- * system prompt that grants it, and a count of the app's own window's AX children — the measurement
+ * system prompt that grants it, and a count of the app's own window's AX children, the measurement
  * that proves a window exposes a tree instead of only claiming to.
  * Split out of `accessibility.ts` so the page-facing announce/title/focus trio fits beside it without
  * either file passing the line cap. Every refusal is a typed value, never a throw.
@@ -92,7 +92,7 @@ export function trustCommands(
 		/**
 		 * Count the AX children of the app's own first window. Measured 2026-11-16: a process reading
 		 * its own pid is answered by AppKit locally rather than by the system AX server, so an empty
-		 * window list can come back while the window is on screen — the refusal says that instead of
+		 * window list can come back while the window is on screen, the refusal says that instead of
 		 * claiming no window exists.
 		 *
 		 * `testing.activation` reaches this read first: `none` refuses by name rather than handing back
@@ -125,14 +125,14 @@ export function trustCommands(
 			if (report.status === AX_STATUS.noWindowsListed) {
 				return notImplemented(
 					`accessibility.elementCount: 0 elements, because AX listed no windows for this ` +
-						`process — ${report.reason}. A process reading its own AX tree is answered by ` +
+						`process, ${report.reason}. A process reading its own AX tree is answered by ` +
 						"AppKit locally, not by the system AX server, so this is not evidence that the " +
 						"window is missing; accessibility.trusted reports whether AX is available.",
 					"AXUIElementCopyAttributeValue (AXWindows)",
 				);
 			}
 			return notImplemented(
-				`accessibility.elementCount: the AX API refused the walk — ${report.reason}`,
+				`accessibility.elementCount: the AX API refused the walk, ${report.reason}`,
 				"AXUIElementCopyAttributeValue",
 			);
 		},

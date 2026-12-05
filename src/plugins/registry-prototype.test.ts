@@ -1,6 +1,6 @@
 /**
  * A command name is wire data. The registry must answer `unknown-command` for every name that is
- * not an own key — including inherited `Object.prototype` members — without refusing an app that
+ * not an own key, including inherited `Object.prototype` members, without refusing an app that
  * deliberately registers a command under one of those names.
  */
 import { describe, expect, test } from "bun:test";

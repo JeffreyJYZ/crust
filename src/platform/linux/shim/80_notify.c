@@ -4,16 +4,16 @@
 // `shim-source.ts`, `shim-ffi.ts` and the shared `PREFLIGHT` table are untouched by it.
 //
 // No #include: libnotify, GLib and GObject are reached through dlopen/dlsym, so the unit links
-// nothing but libc — the same rule the window shim follows, and the reason a machine without
+// nothing but libc, the same rule the window shim follows, and the reason a machine without
 // libnotify gets a named refusal instead of a load-time fault.
 //
 // **Why libnotify and not the D-Bus method.** `notify_notification_show` marshals
-// `org.freedesktop.Notifications.Notify` itself, including the `susssasa{sv}i` signature — a variant
+// `org.freedesktop.Notifications.Notify` itself, including the `susssasa{sv}i` signature, a variant
 // dictionary built by hand would be a second marshalling layer written blind. So: libnotify when the
 // library resolves, and a refusal that names `libnotify.so.4` when it does not.
 //
 // Nothing but ints and NUL-terminated strings crosses bun:ffi. A `GError` is read here and copied
-// into this unit's own buffer; GLib memory goes back through `g_error_free`, never `free` — Bun
+// into this unit's own buffer; GLib memory goes back through `g_error_free`, never `free`, Bun
 // exports its own allocator, so handing it a GLib block faults (measured on ubuntu-sandbox).
 
 typedef void GError;
@@ -91,7 +91,7 @@ static int (*notify_notification_close)(void *note, GError **error);
 static void (*g_object_unref)(GObject *object);
 static void (*g_error_free)(GError *error);
 
-// `GError` is `{ GQuark domain; gint code; gchar *message; }` — 32-bit, 32-bit, pointer.
+// `GError` is `{ GQuark domain; gint code; gchar *message; }`, 32-bit, 32-bit, pointer.
 typedef struct {
 	unsigned int domain;
 	int code;

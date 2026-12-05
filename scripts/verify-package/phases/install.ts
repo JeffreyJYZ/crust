@@ -31,7 +31,7 @@ export async function checkInstall(
 	check(
 		"node_modules/.bin/crust exists",
 		cliStat !== undefined,
-		`${cli} missing — the manifest's bin was not linked`,
+		`${cli} missing, the manifest's bin was not linked`,
 	);
 	if (!cliStat) return;
 
@@ -106,7 +106,7 @@ export async function checkInstall(
 	);
 
 	// `crust init` is the first command a user runs, and it reads the
-	// templates through `crustRoot` — so this proves the templates were
+	// templates through `crustRoot`, so this proves the templates were
 	// found at their installed path, not only that they exist in a tarball.
 	const scaffold = await run([cli, "init", "probe", "--react"], { cwd: consumer });
 	check(
@@ -134,7 +134,7 @@ export async function checkInstall(
 	);
 	if (!templateFiles.includes("gitignore")) {
 		console.log(
-			"  note  templates/react ships no gitignore, so the scaffold has none — " +
+			"  note  templates/react ships no gitignore, so the scaffold has none, " +
 				"an app scaffolded with --react commits node_modules and dist",
 		);
 	}

@@ -19,7 +19,7 @@ export function prepareRead(
 	if (statement.readonly) return statement;
 	return sqlFailure(
 		new Error(
-			`database.${command} is read-only — use database.exec to change data; ` +
+			`database.${command} is read-only, use database.exec to change data; ` +
 				"this command may not write, even through INSERT … RETURNING or a CTE",
 		),
 	);

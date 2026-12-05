@@ -2,26 +2,26 @@
 
 ## Findings
 
-### 1. A dangling symlink escapes the fs scope — HIGH
+### 1. A dangling symlink escapes the fs scope, HIGH
 `src/plugins/fs-scope-path.ts:20`
 `canonical()` calls `realpath(absolute)`; when the leaf is a symlink whose target does not exist (or has a missing component) `realpath` fails, and the fallback resolves only the parent and re-appends the symlink's own name. The check therefore sees the in-scope symlink path while the following `Bun.write(file, contents)` in `fs.ts:127` follows the symlink and writes to its target outside the scope.
 **Breaks:** A page confined to its data directory writes to any path a pre-existing dangling symlink points at, defeating the whole `fs.scope` boundary.
-**Evidence:** probe: `link -> /tmp/.../outside/secret.txt` (target absent); `canonical(link)` returns the in-scope `.../scope/link`, `contains(scope, canonical) === true`, then `Bun.write(link, "PWNED")` created `/tmp/.../outside/secret.txt` containing `PWNED`. The comment at `fs-scope-path.ts:17-18` even claims the check names "the directory a write will land in rather than the symlink in front of it" — the exact opposite for this case.
+**Evidence:** probe: `link -> /tmp/.../outside/secret.txt` (target absent); `canonical(link)` returns the in-scope `.../scope/link`, `contains(scope, canonical) === true`, then `Bun.write(link, "PWNED")` created `/tmp/.../outside/secret.txt` containing `PWNED`. The comment at `fs-scope-path.ts:17-18` even claims the check names "the directory a write will land in rather than the symlink in front of it", the exact opposite for this case.
 **Fix shape:** detect a symlink leaf with `lstat`/`readlink` and resolve its target even when the target is missing (lexically append the remainder), or reject symlink leaves in scope commands.
 
-### 2. A dangling symlink escapes the downloads destination check — HIGH
+### 2. A dangling symlink escapes the downloads destination check, HIGH
 `src/plugins/downloads-scope.ts:36`
 `destination()` checks `inside(canonical(root), canonical(target))`, but its `canonical()` has the same missing-leaf fallback as the fs scope: a symlink whose target does not exist resolves to the symlink's own in-scope path, so the check passes. The function returns the original `target` (`downloads-scope.ts:67`), which WebKit then writes through to the outside target.
 **Breaks:** `downloads.setDirectory` accepts a directory whose path is a dangling symlink to anywhere on disk; downloads land outside the app's data root.
 **Evidence:** probe: `destination(scope, danglingLinkInsideScope)` returned `.../scope/dllink` (accepted) though `dllink -> .../outside/dl.txt`; no `bad-request` was thrown. The test suite only covers a symlink to an **existing** outside dir (`downloads-scope.test.ts:44`), which `realpath` catches.
 
-### 3. `fs.list` follows a symlink out of scope for an unchecked size read — MEDIUM
+### 3. `fs.list` follows a symlink out of scope for an unchecked size read, MEDIUM
 `src/plugins/fs.ts:138`
-After `scoped(dir)` bounds the directory, `list()` calls `statPath(full)` on each entry. For a symlink entry `entry.isDirectory()` is false, so `stat` follows the link to its target without any `scope.check` on that target — an implicit read of a path the scope would refuse directly.
+After `scoped(dir)` bounds the directory, `list()` calls `statPath(full)` on each entry. For a symlink entry `entry.isDirectory()` is false, so `stat` follows the link to its target without any `scope.check` on that target, an implicit read of a path the scope would refuse directly.
 **Breaks:** A page confined to its data directory learns the existence and exact byte size of any file a symlink inside the scope points to, while `fs.stat` on that same target correctly answers `outside-scope`.
 **Evidence:** probe: scope dir contains `leak -> <outside>/secret.dat` (12345 bytes). `list` returned `{ name: "leak", size: 12345 }`; `stat({path:<outside>/secret.dat})` answered `code: "outside-scope"`. The declared size is the target's, not the link's.
 
-### 4. `clipboard.readImage` treats a zero-length non-byte answer as an empty pasteboard — LOW
+### 4. `clipboard.readImage` treats a zero-length non-byte answer as an empty pasteboard, LOW
 `src/plugins/clipboard-image.ts:41`
 `png.length === 0` is checked before `png instanceof Uint8Array`, so any zero-length non-byte value from an adapter is reported as `{ ok: true, png: null }` (empty clipboard) rather than the typed `handler-error` the next lines intend. `clipboard-image.test.ts:67` claims to prove "an adapter answering something other than bytes is refused" but uses a 9-character string, so the zero-length path is never exercised.
 **Breaks:** A host adapter that returns `""` or `[]` for "no image" instead of the documented `null` silently reads as an empty pasteboard; the adapter mistake is hidden.

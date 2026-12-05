@@ -1,4 +1,4 @@
-# Security review findings — wave 3 (incoming, unverified)
+# Security review findings, wave 3 (incoming, unverified)
 
 Provenance: pasted into the session by the owner on 2026-12-01. Reproduced as received. Nothing in this
 file has been checked against the tree yet; the verification reports live beside it.
@@ -8,7 +8,7 @@ Scope as claimed by the review: `runtime-host.ts`, `shell.ts`, `shell-stream.ts`
 
 ## Findings confirmed so far
 
-### 1. Child processes inherit the bridge credential — security issue.
+### 1. Child processes inherit the bridge credential, security issue.
 
 I verified this in the current source, not just in an old review:
 
@@ -32,7 +32,7 @@ This creates a potential resource-exhaustion path if a declared sidecar produces
 I'm checking the related tests and later review notes before deciding whether to classify it as an
 outstanding defect.
 
-### 3. A window can be created with another window's privileges — high-severity privilege escalation.
+### 3. A window can be created with another window's privileges, high-severity privilege escalation.
 
 I traced this end to end in the current source:
 
@@ -53,7 +53,7 @@ The existing capability-binding tests verify that a page cannot simply change it
 they do not test this window.create route. Relevant source: runtime.ts, window-create.ts, handler.ts.
 
 A proper fix is to stop giving window.create the process seed. The host should mint a child document
-token only after checking that the caller is authorised to create that specific label — or, more simply,
+token only after checking that the caller is authorised to create that specific label, or, more simply,
 prevent a page from selecting a more privileged label.
 
 ## More issues confirmed in the current source

@@ -4,7 +4,7 @@ import { fakeShim } from "./backend-shim-fake.ts";
 
 /**
  * The seam an embedded surface needs: one positioned container per window, the app's own webview as
- * its main child, and a rectangle in points for anything placed over it. No GTK is touched — the
+ * its main child, and a rectangle in points for anything placed over it. No GTK is touched, the
  * symbol table records exactly what C would receive, which is the part a fake can prove and a Mac
  * cannot.
  */
@@ -48,7 +48,7 @@ describe("the window's container", () => {
 		gtk.load();
 		const created = gtk.createWindow({ label: "main" }, URL);
 		// The C side routes this into the container's main child, so the window and its own page are
-		// what the attach carries — a surface is placed, never attached.
+		// what the attach carries, a surface is placed, never attached.
 		expect(args.window_attach).toEqual([created.win, created.web]);
 	});
 });

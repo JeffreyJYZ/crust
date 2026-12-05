@@ -9,9 +9,9 @@ browser surface and swap tabs without rebuilding the surface.
 
 `open` takes exactly one geometry form:
 
-- `bounds: { x, y, width, height }` — the absolute rectangle in window points. Unchanged from the
+- `bounds: { x, y, width, height }`, the absolute rectangle in window points. Unchanged from the
   first browser wave; every existing caller keeps working.
-- `insets: { top, right, bottom, left }` — four margins resolved by the platform against the host
+- `insets: { top, right, bottom, left }`, four margins resolved by the platform against the host
   content view. The platform re-resolves them when the window resizes.
 
 Both at once is a `bad-request`; neither is a `bad-request`. A negative margin is a `bad-request`.
@@ -85,11 +85,11 @@ A fake can prove the call order and the store rules. It cannot prove:
 
 ## CI and e2e jobs
 
-- macOS: `bun run e2e:browser` (`scripts/e2e-browser.ts`) — a real second WKWebView in a real
+- macOS: `bun run e2e:browser` (`scripts/e2e-browser.ts`), a real second WKWebView in a real
   window. The fixture now calls `update({ visible })` and the run asserts both answers.
-- Linux: `scripts/linux/proof-browser.ts` on the ubuntu gate — a real `WebKitWebView` in a real
+- Linux: `scripts/linux/proof-browser.ts` on the ubuntu gate, a real `WebKitWebView` in a real
   `GtkOverlay`, with GTK's own allocation read back.
-- Windows: `scripts/windows/browser.ts` on the windows gate — a real child HWND and WebView2
+- Windows: `scripts/windows/browser.ts` on the windows gate, a real child HWND and WebView2
   controller.
 
 The per-platform adapter suites (`src/platform/*/browser-update*.test.ts`) run everywhere without a

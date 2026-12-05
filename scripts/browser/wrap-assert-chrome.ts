@@ -1,7 +1,7 @@
 /**
  * The six defects the page's first real run found, each asserted as the fact that fixes it. Kept
  * apart from the call-sequence checks so neither file carries two unrelated sets of rules, and so a
- * failure names the thing a person would notice — a missing control, a surface 33 points too high,
+ * failure names the thing a person would notice, a missing control, a surface 33 points too high,
  * a red border with no sentence left.
  */
 

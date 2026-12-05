@@ -1,4 +1,4 @@
-# Lane F6 — fix-platform-wiring
+# Lane F6, fix-platform-wiring
 
 - Non-darwin branch selected no screen adapter: `linuxScreenAdapter`/`windowsScreenAdapter` were compiled and tested but never imported. `src/runtime-non-darwin.ts` now picks one by `process.platform` and injects fakes for tests; `runtime-plugins.ts` calls it.
 - The report's namespace list says `shortcuts`; the actual plugin name is `shortcut` singular (`src/plugins/shortcuts.ts:... name: "shortcut"`). Test against the code, not the report.

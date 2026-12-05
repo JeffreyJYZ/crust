@@ -17,7 +17,7 @@ const FRONTEND_HINT =
 	"run its build (for Vite, `bun --bun ./node_modules/.bin/vite build`) then `crust build`";
 
 /**
- * Run `build.beforeBuildCommand` (if any), then read `build.assets`. The command runs first and its non-zero exit aborts, so a framework app never ships whatever sat in its asset directory from an earlier run; stdio is inherited, so the frontend's own output is the user's to read. The directory is read and checked only after it returns — "exited 0" is not the same fact as "produced an index.html". Returns rather than throws so `build` prints one line in its own format.
+ * Run `build.beforeBuildCommand` (if any), then read `build.assets`. The command runs first and its non-zero exit aborts, so a framework app never ships whatever sat in its asset directory from an earlier run; stdio is inherited, so the frontend's own output is the user's to read. The directory is read and checked only after it returns, "exited 0" is not the same fact as "produced an index.html". Returns rather than throws so `build` prints one line in its own format.
  */
 export async function resolveAssets(
 	dir: string,
@@ -32,7 +32,7 @@ export async function resolveAssets(
 			return {
 				ok: false,
 				failure:
-					`build.beforeBuildCommand \`${command}\` exited with ${code} — ` +
+					`build.beforeBuildCommand \`${command}\` exited with ${code}, ` +
 					"the frontend build failed, so nothing was packaged",
 			};
 		}
@@ -54,7 +54,7 @@ export async function resolveAssets(
 				ok: false,
 				failure:
 					`build.assets "${setting}" is ${outDir}, where crust build writes its own ` +
-					"output — point it at the frontend's directory (for Vite, dist/web) so a " +
+					"output, point it at the frontend's directory (for Vite, dist/web) so a " +
 					"second build cannot embed its own binary",
 			};
 		}
@@ -62,7 +62,7 @@ export async function resolveAssets(
 			return {
 				ok: false,
 				failure:
-					`build.assets "${setting}" is not a directory (resolved to ${assetsDir}) — ` +
+					`build.assets "${setting}" is not a directory (resolved to ${assetsDir}), ` +
 					(built
 						? "the frontend build produced nothing there, so nothing was packaged"
 						: `the frontend has not been built yet; ${FRONTEND_HINT}`),
@@ -72,7 +72,7 @@ export async function resolveAssets(
 			return {
 				ok: false,
 				failure:
-					`build.assets "${setting}" holds no index.html (looked in ${assetsDir}) — ` +
+					`build.assets "${setting}" holds no index.html (looked in ${assetsDir}), ` +
 					(built
 						? "the frontend build produced nothing there, so nothing was packaged"
 						: `the frontend has not been built yet; ${FRONTEND_HINT}`),

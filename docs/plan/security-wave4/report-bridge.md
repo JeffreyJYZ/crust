@@ -1,17 +1,17 @@
-# Report — bridge authorisation and lifecycle (findings 14, 15, 16, 27, 32)
+# Report, bridge authorisation and lifecycle (findings 14, 15, 16, 27, 32)
 
 Tree: `/Users/jyz/dev/worktrees/crust/merge-main`, base `eef278f`. Owned files: `src/bridge/**` and
 `src/plugins/window.ts`. No commit, push, tag, PR, GUI or e2e run. All behavioural tests were
 written first: 9 of the original 11 failed on the base tree; all 15 pass after the changes.
 
-## Finding 14 — window-private events are scoped
+## Finding 14, window-private events are scoped
 
 **Changed.** `Events.emit(event, data, label?)` filters only when a label is supplied; with none it
 stays the process-wide broadcast. `Events.stream(port, cors?, label?, token?)` records the label and
 token bound at stream open; `handler.ts` passes `state.labels.get(credential)` and the credential.
-`createRunner` wraps each request's `ctx.emit`: the window-private names — `shell-output`,
+`createRunner` wraps each request's `ctx.emit`: the window-private names, `shell-output`,
 `sidecar-stdout`, `sidecar-exit`, `download:started`, `download:progress`, `download:finished`,
-`download:failed` — go through `emitScoped` with the token's authority label; every other event
+`download:failed`, go through `emitScoped` with the token's authority label; every other event
 stays app-wide. `Events.revokeToken(token)` detaches a revoked credential's stream.
 
 **Test.** `src/bridge/server/event-scope.test.ts`: (1) a `worker` token and an `admin` token each
@@ -23,7 +23,7 @@ an unlabelled subscriber receives unscoped frames but not a labelled one.
 so the private-event names are listed in `src/bridge/server/event-scope.ts`; if that lane renames a
 private event it must update that set. `bridge.emit()` from the host is still unscoped by design.
 
-## Finding 15 — a window command may target only itself by default
+## Finding 15, a window command may target only itself by default
 
 **Changed.** `createRunner` applies `targetAllowed` after the existing capability check. For
 `plugin === "window"`, an `args.label` different from the token-bound `authority` is refused with
@@ -37,7 +37,7 @@ capture groups without editing their modules.
 may close itself; an admin holding `window:manage` may close worker; an app with no capability
 table keeps the old cross-window behaviour.
 
-## Authoritative owner on `PluginContext` — the nav lane's gap
+## Authoritative owner on `PluginContext`, the nav lane's gap
 
 **Changed.** `src/bridge/server/event-scope.ts` augments `PluginContext` with a `readonly owner?:
 string` field. `createRunner` sets `owner` from `authority`, the label bound to the presenting
@@ -54,7 +54,7 @@ when no hint is sent.
 must switch their ownership checks from `ctx.window`/`BrowserOpenInput.owner` to `ctx.owner`. That
 change is not in this lane's file list and was deliberately not made here.
 
-## Finding 16 — document tokens die with the window
+## Finding 16, document tokens die with the window
 
 **Changed.** `DocumentTokenLedger` gained `forget(token)` and `forgetLabel(label)`; `forgetLabel`
 is built on `forget`, and the 256-mint eviction is unchanged as the backstop. `startBridge` puts a
@@ -70,7 +70,7 @@ second test proves closing `admin` revokes the admin token, not the worker calle
 revocation covers the case where a controller closes another window, which a single caller token
 would not.
 
-## Finding 32 — admit invokes before buffering the body
+## Finding 32, admit invokes before buffering the body
 
 **Changed.** `createRequestLimiter()` bounds in-flight invokes to 32 per presenting token and 48
 across the bridge. `invokeRequest` awaits a permit before reading or parsing any body and releases
@@ -95,7 +95,7 @@ request wait a measured 20–1000 ms before a `429` that names `per-token limit 
 custom ceilings (4 per token, 6 total, 30 ms wait) proves a 429 caused solely by the global cap,
 that its wait is bounded, and that a queued request receives a slot when one is released.
 
-## Finding 27 — reload after token scrub (deferred)
+## Finding 27, reload after token scrub (deferred)
 
 **Chosen mechanism: native reattachment.** Native keeps the current document token for each
 webview/window instance in memory and, when `navigation.reload()` or a `navigation.loadUrl()` for a

@@ -1,7 +1,7 @@
 /**
  * A child that dies at the deadline is a kill, not a clean exit. The kill's own exit code must
  * never reach a caller as `code === 0`, or an e2e `exit 0` assertion reads a killed app as a pass.
- * A child that really exits 0 on its own — including when the probe stops it after a match — must
+ * A child that really exits 0 on its own, including when the probe stops it after a match, must
  * keep reporting 0, so the fix cannot simply null every code.
  */
 import { expect, test } from "bun:test";

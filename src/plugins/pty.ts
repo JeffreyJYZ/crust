@@ -1,5 +1,5 @@
 /**
- * `crust:pty` — a real pseudo-terminal a page drives: open a shell, write keystrokes, read its bytes, resize, close.
+ * `crust:pty`, a real pseudo-terminal a page drives: open a shell, write keystrokes, read its bytes, resize, close.
  *
  * The pty itself is the platform's: `Bun.Terminal` on POSIX (`pty-posix.ts`) and a ConPTY shim on
  * Windows (`platform/windows/pty-conpty.ts`). This file owns the handles, the argument readers and

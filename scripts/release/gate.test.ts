@@ -1,7 +1,7 @@
 /**
- * The gate's job is to report what every step did — and to leave a failure count the
+ * The gate's job is to report what every step did, and to leave a failure count the
  * release script checks before it bumps a version. `bun test` writes its totals to
- * stderr, so a stdout-only read leaves "totals not parsed" — the exact regression this guards.
+ * stderr, so a stdout-only read leaves "totals not parsed", the exact regression this guards.
  */
 import { expect, mock, test } from "bun:test";
 import { checkChangelog } from "../check-changelog.ts";
@@ -140,16 +140,16 @@ const releaseSource = await Bun.file(new URL("../release.ts", import.meta.url)).
 const at = (needle: string): number => releaseSource.indexOf(needle);
 
 test("a written entry lets the release proceed", () => {
-	const text = "## [0.2.28] — 2026-11-29\n\n## [0.2.29] — 2026-11-30\n";
+	const text = "## [0.2.28] - 2026-11-29\n\n## [0.2.29] - 2026-11-30\n";
 	expect(missingEntry(text, "0.2.29")).toBeUndefined();
 });
 
 test("a missing entry fails with the exact sentence", () => {
-	expect(missingEntry("## [0.2.28] — 2026-11-29\n", "0.2.29")).toBe(
-		'CHANGELOG.md has no "## [0.2.29]" section — write it before tagging',
+	expect(missingEntry("## [0.2.28] - 2026-11-29\n", "0.2.29")).toBe(
+		'CHANGELOG.md has no "## [0.2.29]" section, write it before tagging',
 	);
 	// A shorter version's heading must not stand in for the target.
-	expect(hasSection("## [0.2.2] — old\n", "0.2.29")).toBe(false);
+	expect(hasSection("## [0.2.2], old\n", "0.2.29")).toBe(false);
 });
 
 test("the check runs before --dry and before the gate, and refuses in both", () => {
@@ -177,13 +177,13 @@ test("only version-shaped tags at or above the floor are checked", () => {
 });
 
 test("four documented tags pass", () => {
-	const text = [25, 26, 27, 28].map((n) => `## [0.2.${n}] — 2026-11-29\n`).join("");
+	const text = [25, 26, 27, 28].map((n) => `## [0.2.${n}] - 2026-11-29\n`).join("");
 	const tags = [28, 27, 26, 25].map((n) => `v0.2.${n}`);
 	expect(checkChangelog(text, tags, "0.2.28")).toEqual({ missing: [], count: 4 });
 });
 
 test("each missing version is named, including package.json's", () => {
-	const text = "## [0.2.28] — 2026-11-29\n## [0.2.25] — 2026-11-29\n";
+	const text = "## [0.2.28] - 2026-11-29\n## [0.2.25] - 2026-11-29\n";
 	const tags = ["v0.2.28", "v0.2.27", "v0.2.25", "v0.1.9"];
 	expect(checkChangelog(text, tags, "0.2.29")).toEqual({
 		count: 3,

@@ -8,7 +8,7 @@ import { mark } from "./proofs.ts";
 
 /** An unavailable surface is not a pass, so it records nothing: the summary counts only what ran. */
 function skipped(name: string, why: string): boolean {
-	console.log(`${name.padEnd(9)} unavailable — ${why}`);
+	console.log(`${name.padEnd(9)} unavailable, ${why}`);
 	return true;
 }
 

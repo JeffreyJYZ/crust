@@ -1,4 +1,4 @@
-# G — re-measure the pump fix against a freshly built shim
+# G, re-measure the pump fix against a freshly built shim
 
 Branch `fix/occlusion-hold`, one tree, no worktree. No commit, no push, no CI watch.
 
@@ -11,7 +11,7 @@ bun run build:native
 ```
 
 `package.json:60` maps it to `bun run scripts/build-native.ts`. That script writes the source from
-`auditSource(shimSource)` — the current `shim/app.c` included — into `dist/native/.build/`
+`auditSource(shimSource)`, the current `shim/app.c` included, into `dist/native/.build/`
 and compiles it with the contract command:
 
 ```
@@ -98,7 +98,7 @@ release asset (`native-resolve.ts:63-101`).
 - App built from this checkout **after** the rebuild: the new 13:08 dylib from `Contents/Frameworks`
   (and any `crust dev` from the repo root now loads the new `dist/native` file directly). Fix present.
 - App built from a **published crust release**, with no checkout `dist/native`, still resolves
-  `~/.cache/crust/native/<tag>/libcrust-shim-darwin-arm64.dylib` or the release asset — both keyed
+  `~/.cache/crust/native/<tag>/libcrust-shim-darwin-arm64.dylib` or the release asset, both keyed
   on the release tag, both from 2026-11-29. Those users keep the stale shim until a tag ships a
   rebuilt artefact. This rebuild does not change that path.
 

@@ -1,7 +1,7 @@
 /**
  * `crust:network`'s connectivity half: `status()` and `onChange()`. These are the two commands that
  * answer "does this machine have a path to the network", which is a different question from the
- * interception four — the namesake the coverage audit found, where crust only had the interceptor.
+ * interception four, the namesake the coverage audit found, where crust only had the interceptor.
  *
  * Every test injects a fake adapter, so no reachability target and no dispatch queue is installed.
  */

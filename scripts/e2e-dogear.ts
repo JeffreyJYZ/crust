@@ -1,6 +1,6 @@
 /**
  * E2E for `examples/dogear`, the widest surface here: page-called `fs`, the window title, a menu-bar item and AppKit's folder picker, all judged by the page's own `DOGEAR_SELFCHECK` lines after a real build launched with cwd `/`.
- * The false pass to avoid is matching `PASS` without reading step names — ten passing lines still exit 0 — so the expected names are asserted as a set, and the two panel steps pass as "sheet up and still pending". The example is copied and its `github:` crust pin rewritten to `file:<repo>` so the framework under test is this tree; `dogear/fixture.ts`.
+ * The false pass to avoid is matching `PASS` without reading step names, ten passing lines still exit 0, so the expected names are asserted as a set, and the two panel steps pass as "sheet up and still pending". The example is copied and its `github:` crust pin rewritten to `file:<repo>` so the framework under test is this tree; `dogear/fixture.ts`.
  */
 
 import { mkdtemp, rm, stat } from "node:fs/promises";
@@ -37,7 +37,7 @@ async function main(): Promise<number> {
 		binary = await proof(verdict, scratch, notes);
 	} finally {
 		// A leaked bundle carries the scratch path in its argv, so it is clearable,
-		// and the tree goes either way — a throw is not a reason to leave both.
+		// and the tree goes either way, a throw is not a reason to leave both.
 		if (binary !== undefined) await clearSurvivors(binary).catch(() => undefined);
 		if (scratch !== undefined)
 			await rm(scratch, { recursive: true, force: true }).catch(() => undefined);

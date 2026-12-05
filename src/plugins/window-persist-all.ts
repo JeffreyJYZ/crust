@@ -1,5 +1,5 @@
 /**
- * `window-state`'s every-window commands: one read of the state file, one write, and every window named in the answer — `saved`/`skipped` on a save, `restored`/`missing` on a restore. The frame seam is injected by `window-persist.ts`, so the adapter checks and the four-number validation live in one place.
+ * `window-state`'s every-window commands: one read of the state file, one write, and every window named in the answer, `saved`/`skipped` on a save, `restored`/`missing` on a restore. The frame seam is injected by `window-persist.ts`, so the adapter checks and the four-number validation live in one place.
  */
 
 import type { NotImplemented } from "./define";

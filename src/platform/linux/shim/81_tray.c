@@ -97,8 +97,8 @@ static void shim_tray_on_popup(void *icon, unsigned int button, unsigned int whe
 	if (g_menu) gtk_menu_popup_at_pointer(g_menu, 0);
 }
 
-// The status icon, created once. The contract has no icon member — `TrayOptions.icon` belongs to the
-// draft `set` call and nothing reads it — so the theme's generic application icon is what shows.
+// The status icon, created once. The contract has no icon member, `TrayOptions.icon` belongs to the
+// draft `set` call and nothing reads it, so the theme's generic application icon is what shows.
 static int shim_tray_icon(void) {
 	if (g_icon) return 1;
 	g_icon = gtk_status_icon_new_from_icon_name("application-x-executable");

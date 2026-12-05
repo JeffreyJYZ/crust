@@ -13,7 +13,7 @@ export interface SheetReadings {
 
 /**
  * Await a sheet already on screen, without blocking. `-runModal` stops the JavaScript thread, the Cocoa pump and every in-flight invoke for as long as the panel is up; a sheet plus this `setTimeout` poll leaves all three running, so the pump's own timer gets a turn between reads.
- * Rejections are malformed answers, never a user's choice: a response that is neither OK nor Cancel, a path count outside `0…PANEL_MAX_PATHS` (impossible from the C storage, so the read is not the one written), or an OK with an empty list or empty string — OK means "the user picked". Cancel resolves `{ paths: [] }`, never `not-implemented`. `abandoned` is the page's own cancel reaching the wait: checked before every read, so a cancelled sheet immediately replaced can never report the replacement's answer as its own.
+ * Rejections are malformed answers, never a user's choice: a response that is neither OK nor Cancel, a path count outside `0…PANEL_MAX_PATHS` (impossible from the C storage, so the read is not the one written), or an OK with an empty list or empty string, OK means "the user picked". Cancel resolves `{ paths: [] }`, never `not-implemented`. `abandoned` is the page's own cancel reaching the wait: checked before every read, so a cancelled sheet immediately replaced can never report the replacement's answer as its own.
  */
 export async function awaitSheetResult(
 	readings: SheetReadings,

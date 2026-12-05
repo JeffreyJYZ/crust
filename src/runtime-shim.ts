@@ -41,7 +41,7 @@ export function selectedPlugins(
 	const known = core.map((plugin) => plugin.name);
 	for (const name of wanted) {
 		if (!known.includes(name)) {
-			throw new Error(`crust: unknown plugin "${name}" — v1 ships ${known.join(", ")}`);
+			throw new Error(`crust: unknown plugin "${name}", v1 ships ${known.join(", ")}`);
 		}
 	}
 	return core.filter((plugin) => wanted.includes(plugin.name));

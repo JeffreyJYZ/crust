@@ -1,6 +1,6 @@
 /**
- * `crust dev app.tsx` — one file, no config, one window. The bundle goes to `<dir>/.crust/single` and is served from disk, so a rebuild replaces files and the window reloads itself while the runtime process is never restarted; a failed build prints and leaves the last good bundle, which is why the window survives a half-typed file.
- * Only the entry file is watched — a file it imports is not, the documented limit of the convenience (`site/app/docs`).
+ * `crust dev app.tsx`, one file, no config, one window. The bundle goes to `<dir>/.crust/single` and is served from disk, so a rebuild replaces files and the window reloads itself while the runtime process is never restarted; a failed build prints and leaves the last good bundle, which is why the window survives a half-typed file.
+ * Only the entry file is watched, a file it imports is not, the documented limit of the convenience (`site/app/docs`).
  */
 
 import { watch } from "node:fs";
@@ -13,7 +13,7 @@ import { line } from "../util.ts";
 import { interpreter } from "./interpreter.ts";
 
 export async function devSingle(app: SingleApp): Promise<number> {
-	console.log(`crust dev — ${app.file} (one file)`);
+	console.log(`crust dev, ${app.file} (one file)`);
 
 	// The first build is the one that can stop the launch: with no good bundle
 	// there is nothing to serve, and a window on a broken page is worse than a
@@ -61,11 +61,11 @@ export async function devSingle(app: SingleApp): Promise<number> {
 		building = true;
 		try {
 			await buildPage(app, { dev: true });
-			line("page", "rebuilt — the window reloads itself");
+			line("page", "rebuilt, the window reloads itself");
 		} catch (error) {
 			// The written page is untouched by a failed build, so the window keeps
 			// the last good bundle and only this message appears.
-			console.error("  page      build failed — the last good page stays");
+			console.error("  page      build failed, the last good page stays");
 			const text = error instanceof Error ? error.message : String(error);
 			for (const row of text.split("\n")) console.error(`            ${row}`);
 		} finally {

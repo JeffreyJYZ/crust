@@ -1,7 +1,7 @@
 /**
  * A recording fake for `crust:navigation`, shared by the two suites so the delegate's callback
  * has one home instead of two copies. It answers what the test asked for and keeps the
- * listener `start` registered, so a test can fire a callback the way WebKit would — no window,
+ * listener `start` registered, so a test can fire a callback the way WebKit would, no window,
  * no page and no delegate class is ever built.
  */
 

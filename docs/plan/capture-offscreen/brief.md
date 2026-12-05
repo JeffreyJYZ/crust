@@ -16,7 +16,7 @@ fullscreen.
 - **Nothing in that path considers window visibility, window ordering, or Spaces.** There is no
   `collectionBehavior`, no `orderFront`, no `orderOut`, no space check anywhere in the snapshot unit.
 - The unit answers statuses rather than throwing: `0 started`, `1 no webview or no snapshot selector`,
-  `2 the configuration did not build`, `3 the completion block could not be built` — mapped by
+  `2 the configuration did not build`, `3 the completion block could not be built`, mapped by
   `snapshotStartReason(status)`.
 - `crust` never activates or moves a window for a capture: the capture is documented as not taking
   focus (`activation: "none"` on the testing side), and the crust rule is that a probe must never steal
@@ -25,14 +25,14 @@ fullscreen.
 ## The invariant that must not break
 
 Capture must stay **non-activating and non-moving**. A fix that orders the window front, activates the
-app, jumps Spaces, or resizes the window to make the snapshot succeed is not acceptable — it steals the
+app, jumps Spaces, or resizes the window to make the snapshot succeed is not acceptable, it steals the
 screen from a human who is using a fullscreen app, which is the worst outcome this repo has a rule
 against. If a capture genuinely cannot be produced in some state, it must answer a named error, not a
 blank png and not a hang.
 
 ## What each lane owns
 
-**Lane A — fix (owns `src/platform/darwin/shim/12*_snapshot*.c`, `snapshot.ts`, `snapshot-unit.ts`,
+**Lane A, fix (owns `src/platform/darwin/shim/12*_snapshot*.c`, `snapshot.ts`, `snapshot-unit.ts`,
 `snapshot-unit.test.ts`).**
 
 - Find why the snapshot produces no png when the window is not in the active Space, and fix it at the
@@ -46,7 +46,7 @@ blank png and not a hang.
   the *state* (`window not ordered in`, `webview not in a visible window`) is worth more than an
   assertion that cannot go red.
 
-**Lane B — measurement (owns only its own new probe file; no edits to the unit or the shim).**
+**Lane B, measurement (owns only its own new probe file; no edits to the unit or the shim).**
 
 - Measure, on this machine, which of these states answer a png today and which do not: window ordered
   front and on screen; window ordered front at `-4000,-4000` (offscreen coordinates, as
@@ -56,7 +56,7 @@ blank png and not a hang.
 - Never take focus, never move a window, never park the cursor. Use `activation: "none"` and offscreen
   coordinates; if a state can only be reached by activating, say so instead of doing it.
 
-**Lane C — docs (opens only after A's PR exists; owns `site/app/docs/reference/api-window/page.mdx`
+**Lane C, docs (opens only after A's PR exists; owns `site/app/docs/reference/api-window/page.mdx`
 and the `window.capture` section of `site/public/SKILL.md`).**
 
 - State what `window.capture` requires of the window and what it answers when it cannot produce a
@@ -67,7 +67,7 @@ and the `window.capture` section of `site/public/SKILL.md`).**
 
 - `bun check`, `bun run test`, `bun run check:lines`, plus whichever e2e owns the path. Every file at or
   under 200 lines; split rather than trim a comment that records a measured reason.
-- Never run `bun fmt` without a path list — it rewrites sibling lanes' in-flight files.
+- Never run `bun fmt` without a path list, it rewrites sibling lanes' in-flight files.
 - Push over HTTPS as jyzbot with `GIT_ASKPASS=/Users/jyz/dev/bin/git-askpass-gh`; one PR per lane; do not
   merge. Do not touch another lane's files, and do not edit `CHANGELOG.md` (the release owner writes it).
 - Never take focus, move a window, park the cursor, or launch a GUI app in a loop. One launch per probe,

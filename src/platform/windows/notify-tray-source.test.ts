@@ -2,7 +2,7 @@
  * What the notification + tray C unit says about itself, read off its own source.
  *
  * These are read-from-code claims, not measurements: nothing here runs Win32. What they do prove is
- * that the unit cannot quietly acquire the three things this layer must not have — a second message
+ * that the unit cannot quietly acquire the three things this layer must not have, a second message
  * pump, a `NOTIFYICONDATAW` that crosses `bun:ffi`, or a bound entry point nobody classified.
  */
 import { describe, expect, test } from "bun:test";

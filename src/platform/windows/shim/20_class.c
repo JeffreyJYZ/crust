@@ -25,7 +25,7 @@ int shim_webview_live(void);
 void shim_child_relayout(shim_h parent);
 
 // Every crust window shares this procedure, so a title-bar close reaches DestroyWindow and WM_DESTROY.
-// It releases the controller slot and posts the quit only when the last window is gone — the runtime's
+// It releases the controller slot and posts the quit only when the last window is gone, the runtime's
 // window-all-closed watcher owns the decision, so closing one of three must not end the app.
 // A minimised window still reports IsWindow.
 shim_i64 shim_wndproc(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp) {
@@ -78,7 +78,7 @@ shim_i64 shim_wndproc(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp) {
 
 // --- the class name, kept for the child a browser surface needs -------------
 // A child window is created from the same registered class, and CreateWindowExW resolves a class
-// by name — the atom is never handed out. The name is copied here once, so a surface does not have to
+// by name, the atom is never handed out. The name is copied here once, so a surface does not have to
 // be told the app's name a second time.
 static shim_wchar g_class_name[256];
 static int g_class_named;

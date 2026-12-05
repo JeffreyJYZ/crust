@@ -50,7 +50,7 @@ describe("the configuration is the one a handler registers on", () => {
 
 	/**
 	 * The real precondition, in the app's own order: register first, build the webview second.
-	 * A refusal here means `setURLSchemeHandler:forURLScheme:` raised — which is a SIGABRT in a
+	 * A refusal here means `setURLSchemeHandler:forURLScheme:` raised, which is a SIGABRT in a
 	 * launch, so this is the check that the feature is reachable at all.
 	 */
 	test("setURLSchemeHandler:forURLScheme: lands on it without raising", () => {

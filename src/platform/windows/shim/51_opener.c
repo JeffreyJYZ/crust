@@ -1,7 +1,7 @@
 // --- opener ----------------------------------------------------------------
 // ShellExecuteW with the "open" verb: the shell's own association lookup, which is what a
-// double-click performs. A URL takes the same call — the shell resolves `https:` to the default
-// browser — so `openUrl` and `openPath` differ only in what they hand over.
+// double-click performs. A URL takes the same call, the shell resolves `https:` to the default
+// browser, so `openUrl` and `openPath` differ only in what they hand over.
 //
 // **The return value is not an error code.** ShellExecuteW answers an HINSTANCE, and anything at or
 // below 32 is a `SE_ERR_*` value (2 file not found, 5 access denied, 31 no association), so the
@@ -21,7 +21,7 @@ static shim_wchar g_opener_params[SHIM_OPENER_CHARS];
 static char g_opener_reason[256];
 
 // The two literals as code units, not `L"open"`/`L"explorer.exe"`: TinyCC has no Windows SDK here,
-// and its wide literal type is not this unit's `shim_wchar` — passing one is an incompatible pointer
+// and its wide literal type is not this unit's `shim_wchar`, passing one is an incompatible pointer
 // (measured: `assignment from incompatible pointer type` at every call site).
 static const shim_wchar SHIM_VERB_OPEN[] = {'o', 'p', 'e', 'n', 0};
 static const shim_wchar SHIM_EXPLORER[] = {'e', 'x', 'p', 'l', 'o', 'r', 'e', 'r', '.', 'e',

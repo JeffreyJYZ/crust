@@ -1,7 +1,7 @@
 /**
  * `window.create`'s `activate: false`, proved the way the decision is made: through recording
- * doubles instead of an `NSWindow`. The property that matters is negative — a passive create never
- * sends the selector that steals the front — so the assertion is on an empty recording, which a
+ * doubles instead of an `NSWindow`. The property that matters is negative, a passive create never
+ * sends the selector that steals the front, so the assertion is on an empty recording, which a
  * test that merely restated a constant could not see.
  */
 import { beforeEach, describe, expect, test } from "bun:test";

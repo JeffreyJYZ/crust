@@ -2,7 +2,7 @@
  * `crust:single-instance`'s lock file: O_EXCL creation, stale-pid takeover and
  * release, kept apart from the plugin contract so the takeover race is readable
  * on its own. A takeover never unlinks a lock whose bytes changed since they
- * were read — a competing waiter may have replaced a stale lock with its own
+ * were read, a competing waiter may have replaced a stale lock with its own
  * live one in between, and deleting that would let both processes believe they won.
  */
 

@@ -126,7 +126,7 @@ export async function startLivePage(): Promise<LivePage> {
 		facts.composited = compositedAvailable(web);
 		if (facts.composited) releasePrime = holdComposited(web).release;
 		// Trap: WebKit suspends rendering for a window it considers occluded, and a suspended
-		// webview never services the evaluate callback — "the page did not answer". This window
+		// webview never services the evaluate callback, "the page did not answer". This window
 		// is off every display, so the page boots `visibilityState=hidden` with zero frames
 		// unless this private selector is applied. Before orderFrontRegardless: WebKit caches
 		// occlusion at first visibility. Dev-only scaffold, never a shipped default;

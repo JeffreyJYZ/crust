@@ -7,7 +7,7 @@
 shim_i64 shim_tray_proc(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp);
 int shim_tray_menu_open(shim_h hwnd);
 
-// 1 when every entry point resolved, 0 when one did not — named by `shim_notify_missing`. Asked
+// 1 when every entry point resolved, 0 when one did not, named by `shim_notify_missing`. Asked
 // before any other call, because a null pointer here is a call to address zero, not a bad return.
 //
 // **Retryable.** `g_state` is latched to 1 only on a full resolve; a failure leaves it 0, so a

@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
-// text and is materialised before `cc()` sees it — the device `opener.ts` uses.
+// text and is materialised before `cc()` sees it, the device `opener.ts` uses.
 import crashPart from "./shim/crash.c" with { type: "text" };
 import installPart from "./shim/crash_install.c" with { type: "text" };
 
@@ -148,7 +148,7 @@ export function disarmCrashHandlers(): CrashArm {
 		};
 	}
 	// The C unit answers the signal it could not clear, so a partial disarm is visible here
-	// instead of reported as "fully restored" — the caller is told which handler still lives.
+	// instead of reported as "fully restored", the caller is told which handler still lives.
 	const status = Number(compiled.symbols.crust_crash_disarm() ?? 0);
 	return {
 		armed: crashArmed(),

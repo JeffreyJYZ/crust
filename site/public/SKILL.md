@@ -1,6 +1,6 @@
 ---
 name: crust
-description: You MUST use this when developing with crust — building, running, packaging or debugging a crust desktop app (Bun backend plus the system WebView, no Rust and no bundled Chromium). Covers crust init, crust.config.ts, main.ts commands, the window.crust page API, capability grants, window.capture and the testing namespace, and signed releases. Not for Tauri, Electron, or a plain web app with no native window.
+description: You MUST use this when developing with crust, building, running, packaging or debugging a crust desktop app (Bun backend plus the system WebView, no Rust and no bundled Chromium). Covers crust init, crust.config.ts, main.ts commands, the window.crust page API, capability grants, window.capture and the testing namespace, and signed releases. Not for Tauri, Electron, or a plain web app with no native window.
 ---
 
 # Building with crust
@@ -11,14 +11,13 @@ and they talk over a loopback bridge with a bearer token. macOS 13+, Linux (GTK3
 Windows (WebView2), x64 and arm64.
 
 This file is the working surface: everything here is enough to build, run and verify an app. It is
-not the full reference — when a table stops, the command reference is at
+not the full reference, when a table stops, the command reference is at
 <https://crust.jyz.land/docs/reference/api>, one page per area and indexed by namespace. The docs
 index is <https://crust.jyz.land/docs>.
 
 Where a released app carries the prebuilt native library, launch loads it instead of compiling:
 it is built once in CI, signed with the app, and named for the machine's architecture. From a
-checkout there is no artefact, so `crust dev` may compile the shim with TinyCC on first launch —
-that fallback is why developing needs no SDK and no per-arch build step. App code is unchanged
+checkout there is no artefact, so `crust dev` may compile the shim with TinyCC on first launch, that fallback is why developing needs no SDK and no per-arch build step. App code is unchanged
 either way: the library exports the same symbols the FFI declarations already name.
 
 A `crust build` that would bundle a `dist/native` shim older than the shim C sources refuses with
@@ -36,7 +35,7 @@ cd my-app && bun install
 bun run dev        # crust dev
 ```
 
-`brew install JeffreyJYZ/tap/crust` gives the same CLI on macOS, and `bun add -g github:JeffreyJYZ/crust#v0.2.40` installs that tag globally as `~/.bun/bin/crust` on any platform (`bun add -g crust` is a different, unrelated npm package — always name the `github:` specifier). Release binaries for all six platform/arch pairs are on the releases page; a bun global sits earlier on `PATH` than Homebrew's prefix, so where both exist the bun copy answers `crust`.
+`brew install JeffreyJYZ/tap/crust` gives the same CLI on macOS, and `bun add -g github:JeffreyJYZ/crust#v0.2.40` installs that tag globally as `~/.bun/bin/crust` on any platform (`bun add -g crust` is a different, unrelated npm package, always name the `github:` specifier). Release binaries for all six platform/arch pairs are on the releases page; a bun global sits earlier on `PATH` than Homebrew's prefix, so where both exist the bun copy answers `crust`.
 
 ## What a scaffold is
 
@@ -73,7 +72,7 @@ export default {
 | `name` | required | also the bundle name: `name.app` |
 | `version` | required | `CFBundleShortVersionString` |
 | `icon` | unset | **PNG**, resolved from the project dir. macOS converts to `.icns`; other platforms carry the PNG |
-| `activate` | `"always"` | `"always"` / `"first"` / `"never"` — when a window create brings the app forward |
+| `activate` | `"always"` | `"always"` / `"first"` / `"never"`, when a window create brings the app forward |
 
 ### `windows[]`
 
@@ -82,7 +81,7 @@ export default {
 
 ### `testing`
 
-`activation` — `"auto"` (default: an ordinary launch), `"none"` (never activates at launch, and
+`activation`, `"auto"` (default: an ordinary launch), `"none"` (never activates at launch, and
 `accessibility.elementCount` answers `needs-activation`) or `"on-demand"` (activates once for the
 first accessibility read that needs it). Page-level `testing.*` and `window.capture` work in all
 three, so a probe sees and drives a page without stealing focus. Pair with
@@ -91,26 +90,26 @@ making it key.
 
 ### `dev`
 
-`url` — one dev-server origin every window loads verbatim; `windows[].url` is then ignored and that
-origin becomes the one extra origin the bridge allows. `beforeDevCommand` — started, not awaited.
+`url`, one dev-server origin every window loads verbatim; `windows[].url` is then ignored and that
+origin becomes the one extra origin the bridge allows. `beforeDevCommand`, started, not awaited.
 Vite needs `strictPort: true`, or a moved port makes every invoke `bad-origin`.
 
 ### `build`
 
-`assets` (`"public"`) — the directory embedded, must hold `index.html`; `beforeBuildCommand` — run to
+`assets` (`"public"`), the directory embedded, must hold `index.html`; `beforeBuildCommand`, run to
 completion, a non-zero exit aborts the build; `minimumSystemVersion` (`"13.0"`); `urlScheme`; and
-`sidecars` — executables copied beside the binary at `0755` that `sidecar.spawn` may run. A sidecar
+`sidecars`, executables copied beside the binary at `0755` that `sidecar.spawn` may run. A sidecar
 path that resolves through a symlink to a file outside the project is refused at validation and build.
 
 ### `shell`, `sidecar`, `pty`
 
-All three give a spawned child an explicit environment — `PATH HOME TMPDIR TMP TEMP LANG LC_ALL SHELL
+All three give a spawned child an explicit environment, `PATH HOME TMPDIR TMP TEMP LANG LC_ALL SHELL
 USER LOGNAME SSH_AUTH_SOCK USERPROFILE SystemRoot` and nothing else. Add names with `envPassthrough`
 on the same section; the bridge token, dev handshake path and crash-guard token are refused by name, so
 a tool that needs `GIT_*`, a proxy variable or `JAVA_HOME` must have it listed. `shell` also carries `allow` and
 `cwdRoot`.
 
-### `security` — read this one carefully
+### `security`, read this one carefully
 
 ```ts
 security: {
@@ -123,17 +122,17 @@ security: {
   the runtime logs one `security.capabilities-open` warning at startup so the open default is visible.
 - **Present and non-empty denies by default.** A label with no `grants` entry holds nothing, and
   each namespace a page calls needs its own `capabilities` entry with the actions it may use plus
-  that capability in the label's `grants` — granting one namespace does not grant another.
+  that capability in the label's `grants`, granting one namespace does not grant another.
 - An action is `plugin:command` with `*` as the only metacharacter: `fs:*`, `dialog:openPanel`.
 - App commands can be narrowed: `app:<name>` (e.g. `app:notes.save`). `app:invoke` is the broad
-  alias that grants every app command, present and future — useful while sketching, wrong in a
+  alias that grants every app command, present and future, useful while sketching, wrong in a
   shipped app.
 - **A grant is per window label, bound to the token when its document was served.** A page
   writing `"window": "admin"` in its own invoke body can address that window but cannot hold its
   grants. A command naming a `window` label that is not the caller's own needs the `window:manage`
   action. `window:*` still covers it; apps with no capability table are unaffected.
-- **A runtime `window.create` target must be declared first** — a key in `grants` or a `windows[]`
-  entry — and its grants must be a subset of the caller's: an undeclared label answers
+- **A runtime `window.create` target must be declared first**, a key in `grants` or a `windows[]`
+  entry, and its grants must be a subset of the caller's: an undeclared label answers
   `undeclared-window`, one with broader grants answers `unauthorized-label`, both before any document
   token exists.
 - This is authorisation, not a sandbox. A label holding `fs:*` reaches every path `fs` can.
@@ -149,7 +148,7 @@ restarting the backend and rotating the bridge token, and `singleInstance.id` na
 runs beside the user's copy instead of raising it.
 
 **Reaching an external service needs a CSP entry.** A built app serves `connect-src 'self'`, so a page's
-`fetch`, `WebSocket` or `EventSource` to a provider is refused — while the same call works in `crust dev`,
+`fetch`, `WebSocket` or `EventSource` to a provider is refused, while the same call works in `crust dev`,
 which sets no policy and only warns about the difference. `security.csp` replaces the whole policy
 (`connect-src 'self' https://api.example.com wss://api.example.com`); a single-file app declares it as one
 `crust-security:` JSON line, `//` in a module or `<!-- -->` in `.html`. Microphone capture needs nothing
@@ -184,7 +183,7 @@ Handlers run on the pump thread, so keep them fast. An async handler is awaited 
 ## Built-ins and capabilities
 
 These are the built-in namespaces: each registers before your code runs, as do `app` and
-`single-instance` — with four exceptions, so no count in prose can stay true. `updater` registers
+`single-instance`, with four exceptions, so no count in prose can stay true. `updater` registers
 only when the config has an `updater` section, and `pty` only when it has a `pty` one (so `pty` is
 absent from the list below, which is generated without a config); `testing` only when the process
 starts with `CRUST_TEST=1`; and a non-empty `plugins` array narrows the built-ins to exactly the
@@ -193,13 +192,13 @@ your own plugins, never a built-in, so a page may call `store.get` with no regis
 
 `pty` is a real terminal a page drives: `pty: {}` in the config registers it, `{ shell }` picks the
 one program it may run (absent is the login shell, and `open`'s `program` is accepted only when it
-resolves to that same one), and a window label needs the `pty:open` action — a `shell` grant never
+resolves to that same one), and a window label needs the `pty:open` action, a `shell` grant never
 implies it. Commands are `open/write/resize/close/list`; output arrives as `pty-data` events whose
 `chunk` is **base64** (decode to bytes, never to text), and `pty-exit` carries the child's own code
 and signal. macOS and Linux run it over `Bun.Terminal`; Windows runs it over a ConPTY
 pseudo-console, with `pty.shell` (`cmd.exe` by default) as the program.
 
-A namespace still needs its own capability and grant before a page may call it — see `security`
+A namespace still needs its own capability and grant before a page may call it, see `security`
 above. For `store.get`:
 
 ```ts
@@ -222,29 +221,28 @@ const files  = await window.crust.invoke("fs", "list", { path: "." }); // plugin
 **App commands are never called through the `app` namespace.** `invoke("greet", args)` is the only
 form: the client turns it into `app.invoke { name: "greet", args }`, and the grant resolves as
 `app:greet`. `invoke("app", "greet", args)` addresses a namespace named `app` that has no such
-command, so it answers `unknown-command` — and a grant of `app:greet` would not authorise it either.
+command, so it answers `unknown-command`, and a grant of `app:greet` would not authorise it either.
 
 `await window.crust.ready` resolves on the first exchange that proves the bridge answered: an SSE
-frame, a 2xx, or an `ok:true` envelope carrying a typed command failure. A 4xx **refusal body** —
-stale token, bad origin, no route — rejects with a `CrustInvokeError` carrying `code:
+frame, a 2xx, or an `ok:true` envelope carrying a typed command failure. A 4xx **refusal body**, stale token, bad origin, no route, rejects with a `CrustInvokeError` carrying `code:
 "bridge-refused"` and the HTTP `status`; a command's own 4xx does not. A handler throw (5xx) still
 proves reachability and resolves `ready`; a status-0 transport failure leaves it pending.
 
 **A 429 also rejects `ready`, permanently, and it is not a refusal of this page.** The admission
 limit is at most 32 in-flight invokes per token and 48 bridge-wide; a page whose *first* exchange is
 refused because other windows hold all 48 gets `bridge-refused` with `status: 429`, and the client
-latches that rejection — later `await crust.ready` throws forever and the window receives no events.
+latches that rejection, later `await crust.ready` throws forever and the window receives no events.
 Retry the invoke rather than treating it as a bad token or a dead bridge, and expect no
 `Retry-After`.
 `crust.once(event, timeoutMs?)` rejects with `code: "once-timeout"`
 after `timeoutMs` (default 30s) and drops its waiter; without the timeout an event with no emitter
 stayed pending for the page's whole life.
 
-- `window.crust` is injected by the bridge. **Never import crust in page code** — two clients.
+- `window.crust` is injected by the bridge. **Never import crust in page code**, two clients.
 - A refused command rejects with a `code`. A command answering a typed failure
   (`{ ok: false, code }`) resolves with it and the transport carries a 4xx/5xx.
-- `window.crust.a11y.pageTree(selector)` returns `{ nodes }` — each
-  `{ role, label, focusable, readingOrder }` — the DOM's view, not the OS accessibility tree.
+- `window.crust.a11y.pageTree(selector)` returns `{ nodes }`, each
+  `{ role, label, focusable, readingOrder }`, the DOM's view, not the OS accessibility tree.
   `focusElement(selector)` answers `{ active: { role, label } }`, what actually took focus.
 - In `next dev` there is no `window.crust`, because nothing injects the client into a document the
   Next dev server serves. A built app works.
@@ -252,51 +250,51 @@ stayed pending for the page's whole life.
 ## Plugin namespaces
 
 <!-- skill:commands:begin -->
-- `accessibility` — trusted prompt elementCount announce title focus
-- `autostart` — enable disable isEnabled
-- `browser` — open navigate state setBounds update close capture
-- `clipboard` — read write readImage writeImage
-- `crash-reporter` — last list report configure clear install uninstall
-- `database` — open close exec query get
-- `deep-link` — scheme url
-- `dialog` — openPanel savePanel cancel
-- `dock` — badge badgeLabel bounce progress
-- `downloads` — list start cancel directory setDirectory
-- `findinpage` — search next previous clear
-- `fs` — readTextFile writeTextFile list stat remove rename readBinary writeBinary mkdir scopeList
+- `accessibility`, trusted prompt elementCount announce title focus
+- `autostart`, enable disable isEnabled
+- `browser`, open navigate state setBounds update close capture
+- `clipboard`, read write readImage writeImage
+- `crash-reporter`, last list report configure clear install uninstall
+- `database`, open close exec query get
+- `deep-link`, scheme url
+- `dialog`, openPanel savePanel cancel
+- `dock`, badge badgeLabel bounce progress
+- `downloads`, list start cancel directory setDirectory
+- `findinpage`, search next previous clear
+- `fs`, readTextFile writeTextFile list stat remove rename readBinary writeBinary mkdir scopeList
   scopeAllow scopeRevoke
-- `i18n` — locale setLocale messages translate load
-- `keychain` — set get delete list
-- `logging` — setLevel level configure write tail
-- `menu` — setAppMenu showContext reset read isDefault
-- `navigation` — start stop state reload goBack goForward loadUrl
-- `network` — status onChange rules setRules log clearLog
-- `notification` — requestPermission notify
-- `opener` — openPath openUrl revealItem
-- `os` — info paths locale
-- `positioner` — center topLeft topRight bottomLeft bottomRight topCenter bottomCenter leftCenter
+- `i18n`, locale setLocale messages translate load
+- `keychain`, set get delete list
+- `logging`, setLevel level configure write tail
+- `menu`, setAppMenu showContext reset read isDefault
+- `navigation`, start stop state reload goBack goForward loadUrl
+- `network`, status onChange rules setRules log clearLog
+- `notification`, requestPermission notify
+- `opener`, openPath openUrl revealItem
+- `os`, info paths locale
+- `positioner`, center topLeft topRight bottomLeft bottomRight topCenter bottomCenter leftCenter
   rightCenter
-- `power` — state idleSeconds sleepPrevent sleepAllow onSleep onLock onWake onScreenSleep
+- `power`, state idleSeconds sleepPrevent sleepAllow onSleep onLock onWake onScreenSleep
   onScreenWake onUnlock
-- `preview` — show hide
-- `screen` — list primary
-- `shell` — spawn output write close kill list
-- `shortcut` — register unregister unregisterAll isRegistered list
-- `sidecar` — spawn write list kill
-- `store` — get set delete keys clear save
-- `stronghold` — open close set get delete keys
-- `theme` — current set reset
-- `tray` — setTitle setTooltip setMenu show hide destroy
-- `window` — create close focus setTitle list isOpen label setSize getSize setPosition getPosition
+- `preview`, show hide
+- `screen`, list primary
+- `shell`, spawn output write close kill list
+- `shortcut`, register unregister unregisterAll isRegistered list
+- `sidecar`, spawn write list kill
+- `store`, get set delete keys clear save
+- `stronghold`, open close set get delete keys
+- `theme`, current set reset
+- `tray`, setTitle setTooltip setMenu show hide destroy
+- `window`, create close focus setTitle list isOpen label setSize getSize setPosition getPosition
   setAlwaysOnTop isAlwaysOnTop setFullscreen isFullscreen minimize unminimize isMinimized maximize
   isMaximized setDecorations isDecorated setOpacity opacity setCursor setCursorVisible capture
-- `window-state` — save restore forget saveAll restoreAll forgetAll
+- `window-state`, save restore forget saveAll restoreAll forgetAll
 <!-- skill:commands:end -->
 
-Each has commands with documented args, answers and failure codes — `fs.readBinary`,
+Each has commands with documented args, answers and failure codes, `fs.readBinary`,
 `tray.setTooltip`, `power.onSleep`, `updater.install`. A capability must grant the namespace before a
 page may call it (see above). Every command is `invoke("<namespace>", "<command>", { args })`. The
-eight a first app reaches for are below — names and arg shapes only; answers and codes live in the
+eight a first app reaches for are below, names and arg shapes only; answers and codes live in the
 /reference/api pages linked at the top.
 
 | namespace | commands → args |
@@ -314,7 +312,7 @@ eight a first app reaches for are below — names and arg shapes only; answers a
 
 An ad-hoc signed macOS bundle has no `application-identifier` entitlement, so the OS refuses
 `keychain.set` with `handler-error`. A later `get` answering `found: false` then means "nothing was
-stored", not "nothing stored yet" — check the answer of `set`. There is no framework-level plaintext
+stored", not "nothing stored yet", check the answer of `set`. There is no framework-level plaintext
 fallback: use `stronghold` for a secret an ad-hoc build must keep. Windows and Linux have no such
 entitlement. `service`/`account` may not contain a NUL (nor a backslash on Windows); `secret` may be
 empty but not NUL-bearing.
@@ -350,11 +348,11 @@ Linux build imports `crust/native/linux` and carries no AppKit or Win32 code. Th
 
 `--dir <path>` and `--config <path>` work on all of them.
 
-`crust sign`, `crust dmg` and `crust notarize` are gone — each prints `crust: unknown command "<verb>"`. Use the `crust build` stages in order: build → ad-hoc sign → `--sign` → `--notarize` → `--dmg`. `--notarize` needs `--sign`; the dmg is built from the stapled app and is not itself notarized.
+`crust sign`, `crust dmg` and `crust notarize` are gone, each prints `crust: unknown command "<verb>"`. Use the `crust build` stages in order: build → ad-hoc sign → `--sign` → `--notarize` → `--dmg`. `--notarize` needs `--sign`; the dmg is built from the stapled app and is not itself notarized.
 
 ## Signing, and where it stops
 
-`crust build --sign` seals a hardened-runtime signature with whatever identity `CRUST_SIGNING_IDENTITY` names. Measured on disk with an Apple Development certificate: `flags=0x10000(runtime)` and a passing `codesign --verify --strict --deep`. The entitlement pair is conditional — an app shipping a prebuilt shim gets `allow-jit` only; an app compiling the shim at launch also gets `allow-unsigned-executable-memory`.
+`crust build --sign` seals a hardened-runtime signature with whatever identity `CRUST_SIGNING_IDENTITY` names. Measured on disk with an Apple Development certificate: `flags=0x10000(runtime)` and a passing `codesign --verify --strict --deep`. The entitlement pair is conditional, an app shipping a prebuilt shim gets `allow-jit` only; an app compiling the shim at launch also gets `allow-unsigned-executable-memory`.
 
 That proves the signature and the entitlements, not that the app opens on another Mac. An Apple Development certificate signs for development, not for distribution. Distribution needs a **Developer ID Application** identity plus a notarised ticket; neither ships with crust, and notarisation needs a `notarytool` keychain profile made with `xcrun notarytool store-credentials`. Without both, a recipient's Gatekeeper refuses the bundle exactly as it refuses an ad-hoc build.
 
@@ -399,11 +397,11 @@ The measured costs and the honest comparison with Tauri and native-Rust framewor
 ## Validate an app
 
 There is no `report` command: evidence is the doctor's lines, the build's exit code, and the
-process's own stdout. Check in that order — each layer answers a question the one before cannot.
+process's own stdout. Check in that order, each layer answers a question the one before cannot.
 
-**`crust doctor`** prints `crust doctor — <dir>` and then one aligned line per launch check, in the
+**`crust doctor`** prints `crust doctor, <dir>` and then one aligned line per launch check, in the
 order a failure happens: `  <name>  [ok|fail|note] <detail>`. The names are `platform` (macOS x64 or
-arm64), `bun`, `config` — or the single file that needs none — `macos` against
+arm64), `bun`, `config`, or the single file that needs none, `macos` against
 `build.minimumSystemVersion`, `shim` (the C shim compiled with `cc()` exactly as launch compiles it),
 `bridge` (the app's own derived port bound and one invoke answered `pong`, then released), `dev port`
 / `dev url` only when `dev.url` is set, `backend` (`src/main.ts`, else `main.ts`), `dev watch` for a
@@ -414,36 +412,36 @@ with `gatekeeper` when a `.app` is in `dist/`. After those lines comes the `exte
 compilers, then a verdict per native source file, or one line when the project has no `native/` dir.
 Exit 0 ends `all checks passed`; any `[fail]` ends `N checks failed` on stderr with
 exit 1. It needs no build: with nothing in `dist/`, `bundle` is a `[note]` telling you to run
-`crust build` first. A red line is the check that refused, in its own words — a `bridge` note about a
+`crust build` first. A red line is the check that refused, in its own words, a `bridge` note about a
 busy port means the page origin moves and origin-scoped storage does not follow, and a red `assets`
 line names the missing directory and the command that should produce it, which is the blank window's
 usual cause.
 
 **`crust build`** is the second layer, and its exit code is the verdict: `0` after lines for
 `assets`, `binary`, `app`, `sign` and `gatekeeper`, or `1` with `crust build: <reason>` on stderr
-naming the thing to fix — a missing `app.icon`, no backend entry, a frontend command that failed.
+naming the thing to fix, a missing `app.icon`, no backend entry, a frontend command that failed.
 macOS assembles `dist/<app.name>.app` around the compiled binary and ad-hoc signs it, printing
 `sign  ad-hoc (codesign --sign -)` and `gatekeeper  refused on another machine until a Developer ID
 signature exists`: a build that runs here is not yet a build that runs for a recipient. Linux and
 Windows produce the flat `dist/crust-app` (`crust-app.exe` on Windows) and print
-`sign  none — codesign is macOS-only`.
+`sign  none, codesign is macOS-only`.
 
 **Run the binary, not `open`.** The build's closing line suggests `open <path>`, but `open` goes
 through LaunchServices: it can raise a Gatekeeper dialog and it never tells you which process ran.
-Launch the executable inside the bundle instead — `dist/<app.name>.app/Contents/MacOS/crust-app` on
-macOS, the flat binary elsewhere — and keep its stdout, because that is the only output you get.
+Launch the executable inside the bundle instead, `dist/<app.name>.app/Contents/MacOS/crust-app` on
+macOS, the flat binary elsewhere, and keep its stdout, because that is the only output you get.
 
 **The round trip is the proof.** Both directions work when a handler's line appears after a page
 call. `examples/hello/main.ts` prints this for one window and one `invoke("greet", { name })`:
 
 ```
-  window    Hello crust is open — 900x640
+  window    Hello crust is open, 900x640
   greet     hello Ada (page call answered)
 ```
 
 `window` means the window mounted and `ready` ran; `(page call answered)` means the page's
 `window.crust.invoke` crossed the bridge, reached the handler and came back. A window with no such
-line means the call never left the page or was refused — read that as transport, not as a rendering
+line means the call never left the page or was refused, read that as transport, not as a rendering
 fault.
 
 **What a failure looks like.** The codes below are the bridge's vocabulary, and a refusal rejects
@@ -452,14 +450,14 @@ page calls needs both an action and a `grants` entry for that window's label (`s
 why). `bad-origin` is the second: `dev.url` without `strictPort` moves the port under a running
 page.
 
-**The run's own record is on disk.** crust logs the run itself — app and window lifecycle, every
-invoke with `durMs` and a `code`, page console and errors — as JSON lines in
+**The run's own record is on disk.** crust logs the run itself, app and window lifecycle, every
+invoke with `durMs` and a `code`, page console and errors, as JSON lines in
 `~/Library/Application Support/<app.id>/logs/app.jsonl`, rotating into `app.1.jsonl`… and keeping
 framework `warn` and above in `errors.jsonl`. Your own code writes to the same file with `import { log } from
-"crust"` and `log.info("sync finished", { files: 12, ms: 340 })` — the fields land as JSON, `source`
+"crust"` and `log.info("sync finished", { files: 12, ms: 340 })`, the fields land as JSON, `source`
 is `app`, and the configured level filters it like any framework line. Read the tail from the page
 with `window.crust.invoke("logging", "tail", { level, source, since, limit })`, or let `crust dev`
-stream lifecycle and refusals to the terminal — it starts at `info`, and the level is `--log-level
+stream lifecycle and refusals to the terminal, it starts at `info`, and the level is `--log-level
 debug` for one run, `CRUST_LOG=debug` for a shell, or `logging.level: "debug"` in `crust.config.ts`;
 `debug` adds a line per invoke.
 
@@ -469,7 +467,7 @@ Past the round trip, two surfaces let an agent see and drive the page it built w
 machine.
 
 **`window.capture { label }`** answers `{ ok, label, width, height, scale, png }`. `png` is base64
-with no `data:` prefix, and `width`/`height` are page pixels — the point size times `scale`, so a
+with no `data:` prefix, and `width`/`height` are page pixels, the point size times `scale`, so a
 900×640 window on a Retina display comes back 1800×1280 at `scale: 2`. It is the webview's own
 render, never the display: no Screen Recording grant is asked for and none is needed, and a platform
 whose webview cannot render a picture answers `not-implemented` naming the API rather than falling
@@ -484,7 +482,7 @@ it need not answer `no-completion` at all. Pass
 `window.capture { label, ignoreOcclusion: true }` from automation to disable WebKit's occlusion
 detection for that one capture and restore it afterwards; it is unsupported SPI, it never activates or
 moves anything, and a WebKit update that drops the selector answers the named `occlusion-unavailable`
-code instead of stalling. Do not use it in a shipped screenshot path — show the window instead. For a
+code instead of stalling. Do not use it in a shipped screenshot path, show the window instead. For a
 hold that survives across commands, use `testing.hold` below.
 
 `ignoreOcclusion` cannot wake a view WebKit has already stopped compositing, which is the state a
@@ -495,31 +493,31 @@ picture, not `no-completion`. Harness-only: a production bundle answers `prime-u
 anything is sent, because a shipped app that needs a screenshot should show or activate its window
 rather than reach for private API.
 
-**Long-lived hold.** `testing.hold { label, ttlMs? }` takes both bits above — the WebKit occlusion
-disable and the AppKit composited bit — and keeps them up under `label` until `testing.release
+**Long-lived hold.** `testing.hold { label, ttlMs? }` takes both bits above, the WebKit occlusion
+disable and the AppKit composited bit, and keeps them up under `label` until `testing.release
 { label }`, TTL expiry, window close or app exit. It is harness-only (`CRUST_TEST=1`) and needs no
 `prime` argument: the composited bit stays up across captures and evals, and a capture racing the
 hold only adds to the same ref count, so its cleanup cannot restore a bit under a live hold. `ttlMs`
 is an integer in `1..600000` milliseconds, `30000` by default; an out-of-range value is
 `bad-request`, never clamped. The answer is `{ ok, label, ttlMs, expiresAt }`; `release` answers
-`{ ok, label, released: true }`. `label` is required and non-empty on both — it is the hold's
+`{ ok, label, released: true }`. `label` is required and non-empty on both, it is the hold's
 registry key for release, with no first-window default. No answer is `ok` unless both bits were
 actually held, and a failed hold releases whatever it took before answering.
 
 Named failures, all typed `{ ok: false, code, message }` values rather than thrown errors:
-`occlusion-unavailable` — "crust: testing.hold: harness-only occlusion hold is unavailable in a
+`occlusion-unavailable`, "crust: testing.hold: harness-only occlusion hold is unavailable in a
 production bundle; no hold was started", or "crust: testing.hold: unsupported WebKit
 _setWindowOcclusionDetectionEnabled: is absent on this macOS; no hold was started";
-`prime-unavailable` — "crust: testing.hold prime-unavailable: the harness-only composited-bit
+`prime-unavailable`, "crust: testing.hold prime-unavailable: the harness-only composited-bit
 override cannot be used here; no hold was started";
-`duplicate-label` — "crust: testing.hold: a hold labelled ${JSON.stringify(label)} is already
+`duplicate-label`, "crust: testing.hold: a hold labelled ${JSON.stringify(label)} is already
 active; release it first or pick another label";
-`not-found` — "crust: testing.release: no hold labelled ${JSON.stringify(label)}", or "crust:
+`not-found`, "crust: testing.release: no hold labelled ${JSON.stringify(label)}", or "crust:
 testing.release: hold ${JSON.stringify(label)} has expired and was already released";
-`bad-request` — 'crust: testing.hold: "label" must be a non-empty string when given, got
+`bad-request`, 'crust: testing.hold: "label" must be a non-empty string when given, got
 ${JSON.stringify(label)}' or 'crust: testing.hold: "ttlMs" must be an integer in 1..600000, got
-${JSON.stringify(ttlMs)}'; `unknown-plugin` — the gate is off, so no `testing` namespace exists;
-`not-implemented` — a platform without the hold/release adapter pair, naming the pair in `requires`.
+${JSON.stringify(ttlMs)}'; `unknown-plugin`, the gate is off, so no `testing` namespace exists;
+`not-implemented`, a platform without the hold/release adapter pair, naming the pair in `requires`.
 
 A hold is for driven runs and pixel work, not for performance numbers: once an inactive window's
 display link suspends again it renders 0 fps, so a frame count taken through a held probe measures
@@ -528,11 +526,10 @@ dev-only probe scaffold, and fail when the drawn frame count is zero.
 
 An `ok: true` capture promises a picture, not that the page drew content: a view WebKit never
 composited used to answer `ok` with a one-colour PNG. That state now answers `handler-error` naming
-`no-picture`, and the refusal needs both a flat image and a view that reports it never composited —
-a page that genuinely draws one colour is unaffected. A probe that must capture such a view passes
+`no-picture`, and the refusal needs both a flat image and a view that reports it never composited, a page that genuinely draws one colour is unaffected. A probe that must capture such a view passes
 `prime: true` (harness-only, documented above); a shipped app cannot, and shows its window instead.
 
-Measured on this machine with a fullscreen Ghostty frontmost and the probe window off its Space — the
+Measured on this machine with a fullscreen Ghostty frontmost and the probe window off its Space, the
 reported condition, confirmed:
 
 ```text
@@ -541,8 +538,8 @@ capture ignoreOcclusion=true:    40ms ok blank  same numbers
 capture prime=true:              34ms ok real   bytes=12248 pixels=614400 opaque=614400 colours=4 differing=460800
 ```
 
-`prime` is confirmed in that state: bare and `ignoreOcclusion` are useless there — both return a
-blank picture, and `ignoreOcclusion` only cuts the 1373 ms blank answer to 40 ms — while `prime`
+`prime` is confirmed in that state: bare and `ignoreOcclusion` are useless there, both return a
+blank picture, and `ignoreOcclusion` only cuts the 1373 ms blank answer to 40 ms, while `prime`
 returns a real four-colour picture in 34 ms. The dangerous part is the blank answer: the capture
 answers `ok: true` with a valid PNG of 12214 bytes, 614400 opaque pixels, one colour and zero
 differing pixels, instead of the `no-completion` error. `ok` promises a picture, not that the page
@@ -553,36 +550,36 @@ that check.
 
 **`browser.capture { label }`** is the picture of an embedded browser surface, which `window.capture`
 cannot see: the surface is a native sibling view, so it is missing from the app's own webview render.
-It answers `{ ok, width, height, scale, png }` at the surface's page pixels — an unknown label is
+It answers `{ ok, width, height, scale, png }` at the surface's page pixels, an unknown label is
 `not-found`. `capture` is macOS-only: WebView2 needs an `IStream` for `CapturePreview` and WebKitGTK's
 `get_snapshot` answers a cairo surface, so both name the call instead of screenshotting the screen. The
 surface itself works on all three.
 The embedded page carries no bridge token and no `window.crust`.
 
-**`testing`** drives that same page. Every command takes `label` too — omitted means the app's first
+**`testing`** drives that same page. Every command takes `label` too, omitted means the app's first
 open window, except `hold` and `release`, where `label` is required as the hold's registry key.
 
 | command | args → answer |
 | --- | --- |
-| `click` | `{ selector }` → `{ ok, clicked }` — scrolls into view, focuses, then clicks |
-| `clickAt` | `{ x, y }` → `{ ok, clicked }` — whatever `elementFromPoint` finds there |
+| `click` | `{ selector }` → `{ ok, clicked }`, scrolls into view, focuses, then clicks |
+| `clickAt` | `{ x, y }` → `{ ok, clicked }`, whatever `elementFromPoint` finds there |
 | `type` | `{ selector, text }` → `{ ok, value }`, the field read back |
 | `key` | `{ key, modifiers? }` → `{ ok, key, modifiers, target }`, `target` being the tag it reached |
-| `hover` | `{ selector }` → `{ ok, hovered }` — `mouseover` then `mousemove` at its centre |
+| `hover` | `{ selector }` → `{ ok, hovered }`, `mouseover` then `mousemove` at its centre |
 | `query` | `{ selector }` → `{ ok, exists, visible, rect, text, value, attributes }` |
 | `waitFor` | `{ selector, timeoutMs? }` → `{ ok, found, waitedMs }`, 5000 ms by default |
 | `console` | `{ since? }` → `{ ok, hooked, entries }`, each entry `{ level, args, at }` |
 | `hold` | `{ label, ttlMs? }` → `{ ok, label, ttlMs, expiresAt }`, bounded occlusion + composited hold |
 | `release` | `{ label }` → `{ ok, label, released: true }`, ends that hold early |
 
-A selector that matches nothing is `not-found` — except in `query`, which answers `exists: false`
+A selector that matches nothing is `not-found`, except in `query`, which answers `exists: false`
 instead, so `query` is the call when the absence is the finding. `value` is `null` for an element
 with no value, keeping `""` distinguishable. `console` reads what the bridge's page-world tap
 recorded from document start, filtered by millisecond `since`; a page without that tap answers
 `not-implemented` rather than `[]`.
 
 Two caveats decide whether a run is real. **`testing` exists only when the process starts with
-`CRUST_TEST=1`** — otherwise the namespace is not registered and every call answers `unknown-plugin`,
+`CRUST_TEST=1`**, otherwise the namespace is not registered and every call answers `unknown-plugin`,
 which is the point: a shipped build cannot be driven. And it **drives the page with DOM events, not
 OS input**, so nothing moves a cursor and no Accessibility grant is involved; a synthetic `key` is
 one `KeyboardEvent` the page sees and no browser default follows it, so `key: "Enter"` submits
@@ -602,7 +599,7 @@ itself with `activate: false`, so a run never takes the human's front.
 
 That is also why `type` does not assign `.value`. A plain assignment leaves a framework's tracker
 holding its own copy of the value, so React sees no change, re-renders nothing, and the test passes
-over a stale field. `type` calls the prototype's value setter — under the tracker — then dispatches a
+over a stale field. `type` calls the prototype's value setter, under the tracker, then dispatches a
 bubbling `input` event, and answers the field's own value read back after it.
 
 A run is a few calls and a second look:
@@ -616,8 +613,7 @@ const status = await window.crust.invoke("testing", "query", { selector: "#statu
 const after = await window.crust.invoke("window", "capture", { label: "main" });
 ```
 
-`status.text` is what changed; the two `png`s are what the page looked like. Capture one at a time —
-a second capture supersedes an unanswered first, and one WebKit does not answer within 5 s fails
+`status.text` is what changed; the two `png`s are what the page looked like. Capture one at a time, a second capture supersedes an unanswered first, and one WebKit does not answer within 5 s fails
 rather than hangs. Once `security.capabilities` is present both namespaces need their own action and
 grant: `window:*` for `capture`, `testing:*` for the rest.
 
@@ -628,13 +624,13 @@ grant: `window:*` for `capture`, `testing:*` for the rest.
 `too-many-requests` (429, over 32 in flight on one token or 48 bridge-wide with no slot in 40 ms),
 `not-implemented`, `outside-scope` (403, an `fs` path resolving outside every `fs.scope` prefix).
 `preview-failed` means the panel exists but this `show`/`hide` call refused it, with the native reason
-and no `requires` field — `not-implemented` is only for a platform with no panel. `shell` answers a
+and no `requires` field, `not-implemented` is only for a platform with no panel. `shell` answers a
 typed `{ ok: false, code, message }` value instead of rejecting, with its own codes
 (`program-not-allowed`, `program-outside-root`, `cwd-not-allowed`, `env-not-allowed`, and others).
 
 ## Gotchas that cost time
 
-- **`forbidden` is a missing grant, not a bug** — add the namespace's capability to that window
+- **`forbidden` is a missing grant, not a bug**, add the namespace's capability to that window
   label's `grants`; `security` above has the rule.
 - **`dev.url` must be `strictPort`.** A port move is `bad-origin` on every invoke.
 - **`app.icon` is a PNG**, not SVG/ICO. A missing file fails the build by name.
@@ -644,14 +640,14 @@ typed `{ ok: false, code, message }` value instead of rejecting, with its own co
   the updater refuses `unsupported-platform`.
 - **A window's URL must be same-origin as the bridge** unless `dev.url` names it. Absolute foreign
   origins are refused.
-- **`bun test` in your app is yours, not crust's** — crust's own suite is not part of your project.
-- **`security.microphone` grants capture in a built macOS bundle only** — `crust dev` denies
+- **`bun test` in your app is yours, not crust's**, crust's own suite is not part of your project.
+- **`security.microphone` grants capture in a built macOS bundle only**, `crust dev` denies
   `getUserMedia` because an unbundled run carries no purpose string, and Windows and Linux deny it
   today; test capture in a `crust build` app.
 
 ## Full reference
 
 `/docs/start/first-app`, `/docs/reference/config`, `/docs/reference/api` (the namespace index: the
-command reference runs one page per area — `api-app`, `api-desktop`, `api-fs`, `api-ui`,
+command reference runs one page per area, `api-app`, `api-desktop`, `api-fs`, `api-ui`,
 `api-updater`, `api-web`, `api-window`), `/docs/reference/errors`, `/docs/guides/*` (one guide per
 plugin), `/docs/limits` (what crust does not do, stated before you build on it).

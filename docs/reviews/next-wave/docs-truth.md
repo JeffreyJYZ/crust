@@ -1,4 +1,4 @@
-# Lane 4 — docs truth
+# Lane 4, docs truth
 
 Field: behavioural claims on `site/app/docs/**` checked against `src/`. Only claims a reader would
 act on are listed. Already-pinned pages (`parity`, `config`) are left to `scripts/docs-reference.test.ts`.
@@ -52,7 +52,7 @@ export type AppEvent =
 
 `src/app.ts:106`: `on(event: AppEvent, listener: AppListener): this`
 
-The same doc set already documents the four extra events — `site/app/docs/guides/lifecycle/page.mdx:8-13`
+The same doc set already documents the four extra events, `site/app/docs/guides/lifecycle/page.mdx:8-13`
 shows `app.on("activate" | "before-quit" | "will-quit" | "reopen")`. So the reference page is stale
 against both the code and its own guide. A developer reading the signature concludes those events are
 not available through `app.on` and reaches for a workaround that is not needed.
@@ -86,12 +86,11 @@ Command: `rg -n 'LogLevel|ROTATE_BYTES|ROTATED_NAME|size < ROTATE' src/plugins/l
 
 ## Lower-ranked, worth a fix but less likely to mislead
 
-- Both logging pages omit the real `logging.configure` command — `src/plugins/logging.ts:143-160`
+- Both logging pages omit the real `logging.configure` command, `src/plugins/logging.ts:143-160`
   defines it and `src/plugins/logging-configure.test.ts` calls it; api-app:27-36 and the guide's
   command sections never name it. A page can invoke an undocumented command.
   Command: `rg -n 'configure:' src/plugins/logging.ts`
-- `site/app/docs/design/page.mdx:66,102` says a new platform implements "`Platform` — five methods —
-  and nothing more". `Platform` now also has optional `windowLabels?()` and `lifecycle?()`
+- `site/app/docs/design/page.mdx:66,102` says a new platform implements "`Platform`, five methods, and nothing more". `Platform` now also has optional `windowLabels?()` and `lifecycle?()`
   (`src/app-types.ts:38,44`), and darwin supplies the latter (`src/platform/darwin/lifecycle.ts`).
   "Nothing more" no longer describes a full port. Command: `rg -n 'lifecycle\?|windowLabels\?' src/app-types.ts`
 - `site/app/docs/reference/cli/page.mdx:55` lists `crust doctor` checks in order but omits the
@@ -108,4 +107,4 @@ Command: `rg -n 'LogLevel|ROTATE_BYTES|ROTATED_NAME|size < ROTATE' src/plugins/l
 (`reference/errors:17`), shell rings 500/256 and positioner's five placements, `typedHost`/`typedClient`
 exports, `deepLink` export, and `requires: "NSRunningApplication"` for a plugin with no adapter
 (`reference/api-app:61`) versus `requires: "single-instance"` for a skipped launch
-(`guides/single-instance:52-53`) — both correct, different paths.
+(`guides/single-instance:52-53`), both correct, different paths.

@@ -6,7 +6,7 @@
  * a duplicate name rather than shadowing one, so a passing answer is also proof that the adapted
  * plugin replaced the bare one and that exactly one of each is registered.
  *
- * Measured on this macOS machine, and that is the point — neither the Win32 nor the GTK library can
+ * Measured on this macOS machine, and that is the point, neither the Win32 nor the GTK library can
  * exist here, so both arms answer a named refusal instead of showing anything. Before this wiring the
  * same calls answered `not-implemented` naming `NSStatusBar` and `UNUserNotificationCenter`; no
  * notification is posted here either, because each unit names the library it could not resolve.

@@ -90,7 +90,7 @@ const isRefusal = (answer) => {
   return answer.code === undefined && typeof answer.message === "string" && answer.requires !== undefined;
 };
 // AppKit answers AXWindows only for a window on the active Space: with activate "never" the app
-// stays inactive, AX lists no windows and elementCount refuses — a real answer, but it would read as
+// stays inactive, AX lists no windows and elementCount refuses, a real answer, but it would read as
 // a gap in the sweep. A human switching apps mid-run has the same effect, so activate "always".
 const platform = new DarwinPlatform({ appName: "crust-butter-sweep", activate: "always" });
 await platform.start();

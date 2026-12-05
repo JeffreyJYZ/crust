@@ -94,7 +94,7 @@ describe("the generated module against a real dylib", () => {
 				expect((module.answer as () => number)()).toBe(7);
 
 				// Replace the dylib with one built for another ABI. `reload` loads that copy under a fresh
-				// path, the marker disagrees, and open() throws — before the old handle is closed.
+				// path, the marker disagrees, and open() throws, before the old handle is closed.
 				expect(await buildDylib(dir, source(42, 9))).toBe(true);
 				expect(() => (module.reload as () => void)()).toThrow(/ABI/);
 				// The previous handle is still open: a failed reopen did not brick the extension.
@@ -109,7 +109,7 @@ describe("the generated module against a real dylib", () => {
 	// test instead reported pass with zero assertions, so absence now registers a skip the same way.
 	if (CLANG === undefined) {
 		test.skip(
-			"skipped: clang is not on PATH — a module with no abiVersion binds a markerless dylib",
+			"skipped: clang is not on PATH, a module with no abiVersion binds a markerless dylib",
 		);
 	} else {
 		test("a module with no abiVersion binds a dylib that exports no marker", async () => {

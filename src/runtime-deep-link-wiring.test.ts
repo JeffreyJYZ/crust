@@ -1,7 +1,7 @@
 /**
  * The runtime half of deep links, proven without macOS: the scheme guard is fed by config, the
  * app-wide sink reaches an armed page, and a link that lands before the first page is replayed
- * when one arms. The native delegate is not driven here — its own unit has its own tests. Each case
+ * when one arms. The native delegate is not driven here, its own unit has its own tests. Each case
  * uses its own `DeepLink`, so no state leaks into the singleton another suite asserts on.
  */
 

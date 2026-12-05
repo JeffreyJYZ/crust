@@ -7,7 +7,7 @@
 import type { CommandName } from "./commands.ts";
 
 /** Leads the first example; cac itself prints only the bare command name above. */
-export const TAGLINE = "crust — a Bun-native desktop app framework. No Rust. Just crust.";
+export const TAGLINE = "crust, a Bun-native desktop app framework. No Rust. Just crust.";
 
 /**
  * Genuine invocations. Each trailing comment is that command's precise usage:
@@ -22,7 +22,7 @@ export const BASIC_EXAMPLES =
 	"  $ crust dev            # usage: crust dev [file]\n" +
 	"  $ crust build          # usage: crust build [file]\n" +
 	// `perf` owns its argv and help, so it is not a cac command. It still belongs in the
-	// global example list — otherwise a reader cannot discover the profiler from `--help`.
+	// global example list, otherwise a reader cannot discover the profiler from `--help`.
 	"  $ crust perf record --app . --seconds 10 --out perf.json  # profile the app";
 
 /** The one-line descriptions registered with cac, keyed by the command table. */

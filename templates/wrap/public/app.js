@@ -1,8 +1,8 @@
 // The chrome's controller for one wrapped origin: a tab strip over native surfaces.
 //
 // A surface is a native sibling view, not a DOM element, so the page reserves the region and the
-// platform draws the embedded origin inside it. Geometry is `insets` — the header's measured height
-// at the top, zero elsewhere — which the platform re-resolves on a window resize.
+// platform draws the embedded origin inside it. Geometry is `insets`, the header's measured height
+// at the top, zero elsewhere, which the platform re-resolves on a window resize.
 //
 // One tab is one surface at one label: switching hides one and shows another (`browser.update`), so
 // scroll position, form state and history survive. A closed tab is closed for good.
@@ -36,7 +36,7 @@ function insets() {
 }
 
 /**
- * Read the header's height in the order the page paints it — after the strip shows the tab the
+ * Read the header's height in the order the page paints it, after the strip shows the tab the
  * surface belongs to, never from the height of the strip before that row existed. The header a
  * person sees when the surface appears is the one it must be placed at.
  */

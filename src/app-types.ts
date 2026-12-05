@@ -15,7 +15,7 @@ export interface WindowOptions {
 	minWidth?: number;
 	title?: string;
 	/**
-	 * `false` shows the window without making it key, frontmost or active — the passive create a
+	 * `false` shows the window without making it key, frontmost or active, the passive create a
 	 * probe uses so it never steals the front. Absent (or `true`) is the platform's ordinary create.
 	 * macOS: `orderFrontRegardless` and no activation selector; Windows: `SW_SHOWNOACTIVATE`;
 	 * Linux: the plain show, which never presents.
@@ -81,7 +81,7 @@ export interface LifecycleSource {
 	 * Tell the platform this process is quitting on its own terms, so a terminate it initiates is
 	 * not deferred waiting for a reply. macOS defers `applicationShouldTerminate:` to let a
 	 * `before-quit` listener finish; that is right for a user's ⌘Q and wrong for `platform.quit()`,
-	 * which is already the decision — measured as a windowless process alive for 40 s.
+	 * which is already the decision, measured as a windowless process alive for 40 s.
 	 */
 	immediate?(): void;
 }

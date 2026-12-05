@@ -1,7 +1,7 @@
 /**
  * The Windows keychain half, proven without advapi32. Nothing on this machine can call `CredReadW`,
  * so every case drives a fake shim of the same shape; the C unit is read from disk for the two
- * properties a type system cannot see — that it resolves its entry points at runtime and that it is
+ * properties a type system cannot see, that it resolves its entry points at runtime and that it is
  * not welded into the window shim.
  */
 

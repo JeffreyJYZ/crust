@@ -183,7 +183,7 @@ export class DarwinPlatform implements Platform {
 		if (this.#mode) return;
 		const mode = ptrValue(shim().symbols.shim_mode(), "shim_mode");
 		const ok = Number(shim().symbols.shim_mode_ok(mode) ?? 0) === 1;
-		if (!ok) throw new Error("run loop mode did not verify — a wrong mode is a silent no-op");
+		if (!ok) throw new Error("run loop mode did not verify, a wrong mode is a silent no-op");
 		this.#mode = mode;
 	}
 }

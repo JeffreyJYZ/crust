@@ -64,7 +64,7 @@ describe("darwin shim", () => {
 	/**
 	 * The sheet path's whole contract in three reads. Nothing has started a sheet
 	 * in this process, so "not answered yet" and "no panel to cancel" are the
-	 * answers — and -1 is deliberately not a valid NSModalResponse, so a caller
+	 * answers, and -1 is deliberately not a valid NSModalResponse, so a caller
 	 * that reads it can never mistake it for cancel (0).
 	 */
 	test("exports the sheet reads, and they say 'nothing yet' with no sheet", () => {
@@ -105,14 +105,14 @@ describe("darwin shim", () => {
 
 	/**
 	 * The non-blocking path with no window. `runModal=0` needs a key window to sheet on;
-	 * this process has none, so the shim must refuse before sending anything — a
+	 * this process has none, so the shim must refuse before sending anything, a
 	 * `-beginSheetModalForWindow:` with a nil window is an ObjC exception, a SIGABRT with
 	 * no JavaScript error. Nothing here touches the screen.
 	 */
 	test("runModal=0 with no window returns a defined status, not a crash", () => {
 		// Five arguments, in the shim's order: title, filter list, dirs, multiple,
 		// runModal. Passing four shifts every one and the last becomes non-zero,
-		// which opens a real modal picker — measured, and it was my regression.
+		// which opens a real modal picker, measured, and it was my regression.
 		const status = Number(
 			shim().symbols.shim_open_panel(cstr("crust test"), cstr(""), 0, 0, 0) ?? -1,
 		);

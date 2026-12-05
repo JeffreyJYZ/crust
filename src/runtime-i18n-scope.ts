@@ -23,7 +23,7 @@ export interface ScopeIdentity {
 
 /**
  * The filesystem-bound instances for one app: `fs` carries the configured scope, `i18n.load`
- * inherits it, and both no-op when the app declared no `fs.scope` — the compatibility default.
+ * inherits it, and both no-op when the app declared no `fs.scope`, the compatibility default.
  */
 export function scopedPlugins(
 	fs: FsConfig | undefined,

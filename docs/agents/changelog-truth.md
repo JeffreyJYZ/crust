@@ -1,4 +1,4 @@
-# changelog-truth — traps worth keeping
+# changelog-truth, traps worth keeping
 
 - A changelog written from commit messages inherits their rounding: `a4c9e15` says "seven doc pages" while its own message lists ten defects and its diff touches 24 pages under `site/app/docs`. Drop the count; enumerate what the tree proves.
 - Historical counts measured against an untracked mirror have no committed evidence: `.gitignore:11` ignores `research/*/repo/`, so `f00d5bd`'s 41 failures and 202 newly-collected tests cannot be re-measured from a clone. Say they were local measurements.

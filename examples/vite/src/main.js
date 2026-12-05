@@ -7,7 +7,7 @@ const out = document.querySelector("#out");
 const button = document.querySelector("#go");
 
 if (!window.crust) {
-	out.textContent = "no window.crust — CRUST_BRIDGE_URL/CRUST_BRIDGE_TOKEN were not set";
+	out.textContent = "no window.crust, CRUST_BRIDGE_URL/CRUST_BRIDGE_TOKEN were not set";
 } else {
 	window.crust.ready.then(() => {
 		out.textContent = `bridge ready at ${window.crust.baseUrl || "this origin"}`;

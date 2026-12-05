@@ -2,7 +2,7 @@
  * Read the names in a PE export directory. The Windows CI command exports through a generated
  * `.def`; this is the proof that the link actually honoured it. A GNU-style
  * `-Wl,--export-all-symbols` on Windows clang is silently ignored by lld-link and links a DLL
- * with no export directory — which loads fine and exports nothing. That artefact must fail here,
+ * with no export directory, which loads fine and exports nothing. That artefact must fail here,
  * not in a consumer.
  */
 import { existsSync, readFileSync } from "node:fs";

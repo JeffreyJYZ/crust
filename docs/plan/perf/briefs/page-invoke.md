@@ -31,7 +31,7 @@ that page's own clock, not from the backend):
 
 ## Then fix what the numbers name
 
-Likely candidates, in order of expected value — pick by measurement:
+Likely candidates, in order of expected value, pick by measurement:
 
 - Per-reply allocation and JSON work on the page thread; reuse or batch where a burst of replies arrives.
 - A reply that wakes every listener instead of the one that asked.

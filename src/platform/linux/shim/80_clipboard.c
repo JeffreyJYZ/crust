@@ -3,15 +3,15 @@
 // `gtk_clipboard_set_text`. Resolved lazily with `shim_sym_or_null`, never in `shim_gtk_resolve`, so
 // a GTK too old for one of these fails `clipboard` by name instead of refusing to launch every app.
 //
-// Images are a GdkPixbuf round trip — decode a PNG into a pixbuf, hand it to `gtk_clipboard_set_image`
-// — which this shim does not carry; the TypeScript half refuses `readImage`/`writeImage` by name
+// Images are a GdkPixbuf round trip, decode a PNG into a pixbuf, hand it to `gtk_clipboard_set_image`
+//, which this shim does not carry; the TypeScript half refuses `readImage`/`writeImage` by name
 // rather than answering an empty result a page would read as "the clipboard holds no image".
 //
 // **The one memory rule.** `gtk_clipboard_wait_for_text` returns a GLib allocation. Bun links
 // mimalloc and exports its own `free`, so handing that string to the shim's `free` faults (measured
 // at 0xA6D0 on ubuntu-sandbox); it goes back through GLib's own `g_free`, resolved here.
 
-// GDK_SELECTION_CLIPBOARD is `((GdkAtom) 69)`, and a GdkAtom is a pointer — passing 69 as an `int`
+// GDK_SELECTION_CLIPBOARD is `((GdkAtom) 69)`, and a GdkAtom is a pointer, passing 69 as an `int`
 // would leave the upper half of the register undefined at the call.
 #define SHIM_GDK_SELECTION_CLIPBOARD 69
 
@@ -59,7 +59,7 @@ int shim_clipboard_read(char *dst, int cap) {
 	void *clipboard = shim_gtk_clipboard_get((void *)SHIM_GDK_SELECTION_CLIPBOARD);
 	if (!clipboard) return -1;
 	char *text = shim_gtk_clipboard_wait_for_text(clipboard);
-	// NULL is the empty clipboard, or an owner that never answered — both are "no text", which is
+	// NULL is the empty clipboard, or an owner that never answered, both are "no text", which is
 	// what the empty string means to the plugin.
 	if (!text) return 0;
 	int length = 0;
@@ -74,7 +74,7 @@ int shim_clipboard_read(char *dst, int cap) {
 }
 
 // 1 written, -1 no clipboard to write to. `gtk_clipboard_set_text` answers nothing and copies the
-// string, so a returned 1 means GTK took the request — there is no verdict to read back, and this
+// string, so a returned 1 means GTK took the request, there is no verdict to read back, and this
 // shim does not pretend there is one.
 int shim_clipboard_write(const char *bytes, int length) {
 	if (!bytes || length < 0) return -1;

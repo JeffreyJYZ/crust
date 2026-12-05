@@ -1,5 +1,5 @@
 /**
- * `crust:notification` — user notifications. The plugin owns no framework: macOS supplies `darwinNotificationAdapter()` and a platform without a notification center keeps answering a typed `NotImplemented`.
+ * `crust:notification`, user notifications. The plugin owns no framework: macOS supplies `darwinNotificationAdapter()` and a platform without a notification center keeps answering a typed `NotImplemented`.
  * The rule this file enforces: **`delivered` is true only when the OS said it accepted it.** Status `0` is the only one mapping to `delivered: true`; anything else passes on as `delivered: false` with the reason intact, so a missing permission is never a silent success.
  */
 
@@ -39,7 +39,7 @@ export interface NotificationPost {
 }
 
 /**
- * The native half of `crust:notification`. `post` handles one notification and answers the OS's own status: `0` delivered, `1` authorization pending or denied, `2` a class or selector is missing, `3` the API returned an error — `NOTIFICATION_STATUS` in `platform/darwin/notifications.ts`.
+ * The native half of `crust:notification`. `post` handles one notification and answers the OS's own status: `0` delivered, `1` authorization pending or denied, `2` a class or selector is missing, `3` the API returned an error, `NOTIFICATION_STATUS` in `platform/darwin/notifications.ts`.
  */
 export interface NotificationAdapter {
 	post(options: NotifyOptions): NotificationPost | Promise<NotificationPost>;
@@ -102,7 +102,7 @@ export function createNotificationPlugin(
 				if (!adapter) return missing("requestPermission");
 				if (isPostAdapter(adapter)) {
 					return notImplemented(
-						"notification.requestPermission: authorization is requested by notification.notify itself. A separate probe exists — -[UNUserNotificationCenter getAuthorizationStatusWithCompletionHandler:] — but this native half does not bind it. Pass a NotificationAdapter that binds that selector to report the state.",
+						"notification.requestPermission: authorization is requested by notification.notify itself. A separate probe exists, -[UNUserNotificationCenter getAuthorizationStatusWithCompletionHandler:], but this native half does not bind it. Pass a NotificationAdapter that binds that selector to report the state.",
 						"-[UNUserNotificationCenter getAuthorizationStatusWithCompletionHandler:]",
 					);
 				}

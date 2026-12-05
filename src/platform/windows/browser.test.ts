@@ -68,7 +68,7 @@ describe("windowsBrowserAdapter", () => {
 
 	/**
 	 * The shim used to return 0 on failure and the adapter only refused `< 0`, so a failed create
-	 * answered ok and aliased handle 0 — the app's own webview. Both sentinels must be refused.
+	 * answered ok and aliased handle 0, the app's own webview. Both sentinels must be refused.
 	 */
 	test("a create that answers handle 0 is a failure, not the app's own webview", () => {
 		const fake = new FakePorts();

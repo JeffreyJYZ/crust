@@ -66,6 +66,6 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
 	const why = error instanceof Error ? error.message : String(error);
-	console.log(`parity: FAIL 0/0 — ${why}`);
+	console.log(`parity: FAIL 0/0, ${why}`);
 	process.exit(1);
 });

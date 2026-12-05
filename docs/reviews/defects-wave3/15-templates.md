@@ -2,10 +2,10 @@
 
 ## Findings
 
-### 1. React template `bun run build` builds the frontend twice — MEDIUM
+### 1. React template `bun run build` builds the frontend twice, MEDIUM
 `templates/react/package.json:8`
 The `build` script runs Vite, then `crust build`, which unconditionally runs
-`beforeBuildCommand` — the same Vite build — again. The first build's output is
+`beforeBuildCommand`, the same Vite build, again. The first build's output is
 overwritten by the second; the script doubles frontend build time for no result.
 **Breaks:** every `bun run build` in a scaffolded React app runs Vite twice; an e2e
 or CI build pays double.
@@ -16,7 +16,7 @@ or CI build pays double.
 runs that command on every `crust build` with no dedup. The script is untested:
 `scripts/first-run.ts:86` calls `crust build` directly, never `bun run build`.
 
-### 2. Docs' `--next` scaffold file list omits the `/about` route — MEDIUM
+### 2. Docs' `--next` scaffold file list omits the `/about` route, MEDIUM
 `site/app/docs/start/files/page.mdx:42`
 The `--next` row lists eight files ending `app/page.tsx`, `package.json`,
 `.gitignore`, but the emitted tree also contains `app/about/page.tsx`, which the
@@ -28,7 +28,7 @@ the docs demonstrate elsewhere is invisible in the file list.
 `templates/next/app/about/page.tsx:1` exists, and `scripts/build-standalone.ts:95`
 pins the `--next` count at 8 non-dot files (7 without `/about`).
 
-### 3. Dogear self-check step numbers are off by one — LOW
+### 3. Dogear self-check step numbers are off by one, LOW
 `examples/dogear/src/selfcheck/panels.tsx:2`
 The header says "Steps 9–10" and the comments say step 9/10, but
 `selfcheck/steps.tsx` emits nine separate `check(...)` results (one per PASS
@@ -38,16 +38,16 @@ its 11 sample PASS lines are right; its layout line "steps.tsx (1-8), panels.tsx
 **Breaks:** nothing at runtime; the comments and README misdescribe the sequence
 they claim to document.
 **Evidence:** `steps.tsx` has `await check(` at lines 50, 74, 82, 93, 107, 123,
-133, 143, 149 — nine results; `panels.tsx:2` says `Steps 9–10`;
+133, 143, 149, nine results; `panels.tsx:2` says `Steps 9–10`;
 `examples/dogear/README.md:181` says `steps.tsx (1-8), panels.tsx (9-10)` while
 `README.md:122` says `That is eleven steps`.
 
-### 4. The 200-line gate never checks `templates/` — LOW
+### 4. The 200-line gate never checks `templates/`, LOW
 `scripts/line-cap.ts:10`
 `check:lines` walks `src`, `scripts`, `examples` and `site` but not `templates`,
 despite the repo rule that every file is capped at 200 lines. A template that
 grows past the cap passes the gate.
-**Breaks:** a gate hole, not a current failure — all template files measure at
+**Breaks:** a gate hole, not a current failure, all template files measure at
 or under 200 lines today (checked by line count over `rg --files templates`).
 **Evidence:** `const ROOTS = ["src", "scripts", "examples", "site"];`
 
@@ -59,7 +59,7 @@ config, page and asset files) and `src/cli/init.ts`, `src/cli/assets.ts`,
 and the docs that describe the emitted trees (`start/files`, `start/first-app`,
 `start/install`, `guides/frontend`, `guides/package`). Traced every import from
 `examples/` into `crust`, `crust/plugin`, `crust/extension`, `crust/vite` and
-relative `src/` paths against the actual export barrels — all resolve. Checked
+relative `src/` paths against the actual export barrels, all resolve. Checked
 registry versions for every template dependency pin against `bun info` (all match
 current latest). Checked line counts of all template and example files (none over
 200). Checked the `link:` question: `{{crust_dep}}` becomes an absolute `link:`

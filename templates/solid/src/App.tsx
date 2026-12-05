@@ -29,7 +29,7 @@ const mono = "ui-monospace, 'SF Mono', SFMono-Regular, monospace";
 const sans = "system-ui, -apple-system, 'SF Pro Text', sans-serif";
 
 // Solid 2's CSS types take a length as `0` or a unit-carrying string, so every
-// value below is unitful (`"15px"`, never `15`) — a bare number is a type error.
+// value below is unitful (`"15px"`, never `15`), a bare number is a type error.
 const styles = {
 	main: {
 		display: "grid",
@@ -78,7 +78,7 @@ export function App() {
 	const [answer, setAnswer] = createSignal<Answer>(null);
 
 	// Solid 2 replaced `onMount` with `onSettled`, and a component body may not
-	// write a signal — this callback runs after the first reactive settle.
+	// write a signal, this callback runs after the first reactive settle.
 	// `ready` resolves on the first handshake, so the invoke never races the bridge;
 	// the returned function is the teardown, run when the component disposes.
 	onSettled(() => {

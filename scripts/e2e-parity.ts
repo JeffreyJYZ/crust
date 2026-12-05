@@ -26,7 +26,7 @@ const CLI = join(REPO_ROOT, "src/cli/index.ts");
 const BUNDLE = join(PROJECT_DIR, "dist", "Parity probe.app");
 const BINARY = join(BUNDLE, "Contents", "MacOS", "crust-app");
 
-/** Shim compile, AppKit, every proof — the notification and status-bar units compile too. */
+/** Shim compile, AppKit, every proof, the notification and status-bar units compile too. */
 const APP_TIMEOUT_MS = 45_000;
 
 function seconds(ms: number | null): string {
@@ -67,7 +67,7 @@ async function main(): Promise<number> {
 			? namedBundle
 				? "crust build exited 0 and named the bundle"
 				: `crust build exited 0 but never printed ${BUNDLE}`
-			: `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
+			: `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
 	);
 	if (!buildOk) {
 		for (const name of [
@@ -78,7 +78,7 @@ async function main(): Promise<number> {
 			"exit 0",
 			"no survivors",
 		]) {
-			verdict.check(name, false, "not checked — crust build failed");
+			verdict.check(name, false, "not checked, crust build failed");
 		}
 		if (!built) console.log(build.stdout + build.stderr);
 		return verdict.report("e2e:parity");
@@ -103,7 +103,7 @@ async function main(): Promise<number> {
 		timeoutMs: APP_TIMEOUT_MS,
 	});
 	const missing = (name: string): string =>
-		`no ${name} line within ${APP_TIMEOUT_MS / 1000} s — ` +
+		`no ${name} line within ${APP_TIMEOUT_MS / 1000} s, ` +
 		(lastLine(run.stdout) || lastLine(run.stderr) || "the binary printed nothing");
 
 	for (const [name, pattern] of PATTERNS) {
@@ -115,7 +115,7 @@ async function main(): Promise<number> {
 	verdict.check(
 		"restored",
 		restored !== null,
-		restored ?? `the pasteboard text was not put back — ${lastLine(run.stdout) || "no output"}`,
+		restored ?? `the pasteboard text was not put back, ${lastLine(run.stdout) || "no output"}`,
 	);
 
 	const summary = lineOf(run.stdout, SUMMARY);

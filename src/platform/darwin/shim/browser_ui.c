@@ -3,7 +3,7 @@
 // in ONE `WKUIDelegate` because a webview has exactly one and a second install would either clobber
 // the first or be refused:
 //   - media capture is denied, always. An unimplemented delegate behaves as "prompt", and a TCC
-//     request from a bundle with no microphone purpose string terminates the process — so a remote
+//     request from a bundle with no microphone purpose string terminates the process, so a remote
 //     page must never be able to ask through the app's own signed binary.
 //   - a new webview (`target=_blank`, `window.open`) is refused by returning nil, and its URL is
 //     reported to JavaScript so `crust:browser` can hand it to the system opener instead.
@@ -104,7 +104,7 @@ static br_t br_delegate_class(void) {
 }
 
 // 0 installed, 1 no webview or a missing selector, 3 the delegate class could not be built,
-// 4 already installed, 5 another UI delegate owns the webview — refusing beats clobbering it.
+// 4 already installed, 5 another UI delegate owns the webview, refusing beats clobbering it.
 int shim_browser_ui_install(void *web) {
 	br_t view = web;
 	if (!view) return 1;

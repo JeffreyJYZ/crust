@@ -90,4 +90,4 @@ const char *shim_open_panel_path(int index) {
 // shim_open_panel; the caller supplies a suggested file name and an allowed
 // extension list instead of a selection shape. Overwrite confirmation is
 // AppKit's own job and nothing here suppresses or duplicates it; crust never
-// writes the file — the caller does, after the panel answers.
+// writes the file, the caller does, after the panel answers.

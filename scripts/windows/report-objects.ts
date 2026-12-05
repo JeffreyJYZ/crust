@@ -1,6 +1,6 @@
 /**
  * The object and handler readbacks: what Windows sees when it reads a COM object this layer built.
- * Split from `report.ts` at the line cap, along the seam that file already names — `report.ts` is the
+ * Split from `report.ts` at the line cap, along the seam that file already names, `report.ts` is the
  * sequence and the numbers around a call, and this is the objects a call is made on.
  */
 import type { WindowsShim } from "../../src/platform/windows/backend.ts";
@@ -30,7 +30,7 @@ export function handlerReport(shim: WindowsShim): void {
 
 /**
  * What the two objects actually are, one line each: **stored** is what the callback recorded at the
- * moment of the store, **read** is the field now — a difference means something overwrote it after the
+ * moment of the store, **read** is the field now, a difference means something overwrote it after the
  * store, which is a different fix from "WebView2 handed us a non-object".
  *
  * `first` is the object's own first 8 bytes as the vtable pointer Windows would use; `bytes` prints the

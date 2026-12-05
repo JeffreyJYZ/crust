@@ -7,7 +7,7 @@
 //
 // A refused `QueryInterface` is not a failure here: it means "this handler does not use that
 // initialiser", and the next one is tried. Only when none answers does the preview fail, with
-// E_NOINTERFACE — which is a different fact from a handler that accepted the file and then refused to
+// E_NOINTERFACE, which is a different fact from a handler that accepted the file and then refused to
 // render, and the step/hresult pair keeps them apart.
 #define SHIM_PREVIEW_SLOT_QUERY_INTERFACE 0
 #define SHIM_PREVIEW_SLOT_RELEASE 2
@@ -130,7 +130,7 @@ static int preview_set_rect(void *handler, int *rect) {
 	return hr;
 }
 
-// SetWindow, SetRect, DoPreview — the three calls that put the preview on screen, each recorded so a
+// SetWindow, SetRect, DoPreview, the three calls that put the preview on screen, each recorded so a
 // refusal names which one. `rect` is the host's own client rectangle, in its own coordinates.
 static int preview_attach(void *handler, shim_h host, int w, int h) {
 	void **vt = shim_object_vtbl(handler);

@@ -6,7 +6,7 @@
  *   dist/native/<name>  →  ~/.cache/crust/native/<tag>/<name>  →  release asset  →  none
  *
  * `none` is today's behaviour: the app ships the shim C source and compiles at launch.
- * Every failure below is a fallback, never a build failure — a user with no toolchain
+ * Every failure below is a fallback, never a build failure, a user with no toolchain
  * and no network must still get the same app they got before prebuilt shims existed.
  */
 import { stat } from "node:fs/promises";
@@ -86,7 +86,7 @@ export async function resolveNativeLibrary(deps: ResolveNativeDeps): Promise<Nat
 			summary: `native: dist/native (developer override)${note}`,
 		};
 	}
-	if (pin.kind === "link") return none(" — link: checkout, no release to fetch");
+	if (pin.kind === "link") return none(", link: checkout, no release to fetch");
 
 	const tag = pin.tag;
 	const cachePath = nativeCachePath(tag, name, deps.cacheRoot);
@@ -107,7 +107,7 @@ export async function resolveNativeLibrary(deps: ResolveNativeDeps): Promise<Nat
 		};
 	} catch (error) {
 		const reason = error instanceof Error ? error.message : String(error);
-		deps.print?.(`native: fetch failed — ${reason}; falling back`);
+		deps.print?.(`native: fetch failed, ${reason}; falling back`);
 		return { ...none(), reason };
 	}
 }

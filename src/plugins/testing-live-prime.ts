@@ -1,6 +1,6 @@
 /**
  * The composited-bit hold the live page test needs. A view WebKit never composited never calls the
- * eval completion handler — the same mechanism that makes `window.capture` answer `no-completion`.
+ * eval completion handler, the same mechanism that makes `window.capture` answer `no-completion`.
  * Keeping the hold here rather than in the test keeps the test under the 200-line cap and gives the
  * one-owner rule a single home beside the occlusion hold it sits next to.
  *

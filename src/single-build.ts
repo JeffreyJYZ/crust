@@ -1,5 +1,5 @@
 /**
- * Single-file mode's bundle step: one `Bun.build`, the document beside it, and the reload marker a dev page polls. Only the bundle directory is written — `<dir>/.crust/single` in dev, `<dir>/dist/single` in a build.
+ * Single-file mode's bundle step: one `Bun.build`, the document beside it, and the reload marker a dev page polls. Only the bundle directory is written, `<dir>/.crust/single` in dev, `<dir>/dist/single` in a build.
  */
 
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
@@ -41,7 +41,7 @@ function bundleFailure(logs: readonly BuildLog[], reason: string): Error {
 /**
  * Single-file mode cannot carry an extension, so it says so instead of dropping one. There is no
  * `crust.config.ts` beside the file to name any (single detection refuses that shape), which leaves
- * discovery as the only source — and the generated single-file wrapper (`src/cli/build/wrapper.ts`,
+ * discovery as the only source, and the generated single-file wrapper (`src/cli/build/wrapper.ts`,
  * shared with `crust build app.tsx`) has no slot to register them.
  * Refusing is the cheaper honest option: embedding would need a second generator for `crust dev
  * app.tsx` alone, which is exactly the dev/prod divergence this refusal exists to prevent. Both
@@ -52,7 +52,7 @@ async function refuseExtensions(app: SingleApp): Promise<void> {
 	if (files.length === 0) return;
 	throw new Error(
 		`single-file mode carries no extensions, but ${files[0]} was found. A single file embeds one ` +
-			"page and no extension registry — move the extension into a project with a " +
+			"page and no extension registry, move the extension into a project with a " +
 			"crust.config.ts (extensions: [...]) and run `crust dev --dir <project>` instead",
 	);
 }

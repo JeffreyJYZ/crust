@@ -4,7 +4,7 @@
  * Split from `app-watch.ts` when the revocation hook pushed that file past the line cap.
  *
  * `onGone` is the reason this exists as a separate concern. A window can die without running
- * `window.close` — the title-bar button, a quit, a webview crash — and only a poll over the live set
+ * `window.close`, the title-bar button, a quit, a webview crash, and only a poll over the live set
  * sees every route. So the revocation of a closed window's document token hangs here, on the one
  * signal every close path produces (8.5.1).
  */
@@ -24,7 +24,7 @@ export const WINDOW_CHECK_INTERVAL_MS = 250;
  * `notified` is what makes `onClosed` fire once: the check runs on a timer, so a closed window would
  * otherwise fire it every tick until the process ended.
  *
- * `onGone` is called once per label that leaves the live set, whichever way it went — including the
+ * `onGone` is called once per label that leaves the live set, whichever way it went, including the
  * title-bar button, which never runs `window.close` (8.5.1).
  */
 export function watchWindows(

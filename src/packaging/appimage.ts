@@ -1,6 +1,6 @@
 /**
  * A Linux AppImage: an AppDir assembled here, then packed by `appimagetool`.
- * The AppDir is the useful half — a caller without `appimagetool` still gets a tree that runs, and the honest answer is "install appimagetool", never a download.
+ * The AppDir is the useful half, a caller without `appimagetool` still gets a tree that runs, and the honest answer is "install appimagetool", never a download.
  * No FUSE path and no runtime stub of our own: writing a squashfs image by hand would mean shipping a second AppImage runtime.
  */
 
@@ -92,7 +92,7 @@ async function toolOnPath(exec: Exec, tool: string): Promise<string | undefined>
 }
 
 /**
- * Assemble `AppDir` and pack it. Throws when the binary or icon is absent — that is a caller mistake, not a missing tool — and returns `ok: false` only for the one condition a person can fix by installing something.
+ * Assemble `AppDir` and pack it. Throws when the binary or icon is absent, that is a caller mistake, not a missing tool, and returns `ok: false` only for the one condition a person can fix by installing something.
  */
 export async function buildAppImage(options: AppImageOptions): Promise<AppImageResult> {
 	const source = join(options.appPath, options.binaryName);
@@ -104,14 +104,14 @@ export async function buildAppImage(options: AppImageOptions): Promise<AppImageR
 	// and then gives exec-format error on every Linux machine. Refuse the payload at the source.
 	if (!(await isElf(source))) {
 		throw new Error(
-			`binary ${source} is not a Linux ELF executable — an AppImage needs a Linux build; ` +
+			`binary ${source} is not a Linux ELF executable, an AppImage needs a Linux build; ` +
 				`build on Linux rather than packing this host's binary`,
 		);
 	}
 	const iconStat = await stat(options.iconPath).catch(() => undefined);
 	if (!iconStat?.isFile()) {
 		throw new Error(
-			`icon ${options.iconPath} does not exist — create the PNG or fix app.icon in crust.config.ts`,
+			`icon ${options.iconPath} does not exist, create the PNG or fix app.icon in crust.config.ts`,
 		);
 	}
 

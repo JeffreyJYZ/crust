@@ -19,7 +19,7 @@ export function checkReopen(verdict: Verdict, byTag: Map<string, PageAnswer>): v
 	// `list` stops reporting a closed label immediately, so the page only has to
 	// confirm it: the label is reusable, and `create` is what drops the platform's
 	// stale entry for it (a tracked-but-closed label makes `createWindow` throw
-	// "already exists"). A label still open is refused instead — nothing released.
+	// "already exists"). A label still open is refused instead, nothing released.
 	const released = byTag.get("released");
 	const releasedOk = released?.how === "resolved" && released?.value === true;
 	verdict.check(
@@ -37,7 +37,7 @@ export function checkReopen(verdict: Verdict, byTag: Map<string, PageAnswer>): v
 		"recreate",
 		recreateOk,
 		recreateOk
-			? `answered ${show(recreated)} — the released label was reusable`
+			? `answered ${show(recreated)}, the released label was reusable`
 			: `page saw ${show(byTag.get("recreate"))}`,
 	);
 
@@ -121,7 +121,7 @@ export function checkReopen(verdict: Verdict, byTag: Map<string, PageAnswer>): v
 		"duplicate list",
 		dupListOk,
 		dupListOk
-			? `labels ${show(labelsOf(byTag.get("duplist")))} — unchanged`
+			? `labels ${show(labelsOf(byTag.get("duplist")))}, unchanged`
 			: `list answered ${show(byTag.get("duplist"))}`,
 	);
 
@@ -130,7 +130,7 @@ export function checkReopen(verdict: Verdict, byTag: Map<string, PageAnswer>): v
 		"duplicate kept",
 		dupAfter?.open === true,
 		dupAfter?.open === true
-			? "the refused label's window is still open — nothing was released"
+			? "the refused label's window is still open, nothing was released"
 			: `answered ${show(byTag.get("dupafter"))}`,
 	);
 }

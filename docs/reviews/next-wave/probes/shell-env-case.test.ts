@@ -6,7 +6,7 @@
  * uppercase names. The fix is to fold the key before the comparison.
  *
  * Run: bun test docs/reviews/next-wave/probes/shell-env-case.test.ts
- * Expected: RED — the lowercase form is accepted.
+ * Expected: RED, the lowercase form is accepted.
  */
 import { describe, expect, test } from "bun:test";
 

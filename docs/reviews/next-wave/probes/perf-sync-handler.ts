@@ -4,11 +4,11 @@
  * Run: bun run docs/reviews/next-wave/probes/perf-sync-handler.ts
  *
  * Starts a real bridge (Bun.serve, token + origin checks intact), registers two commands:
- *   perf.block — a SYNCHRONOUS 200 ms handler (busy-wait, so it truly blocks the JS loop)
- *   perf.yield — an ASYNC 200 ms handler (await, the control)
+ *   perf.block, a SYNCHRONOUS 200 ms handler (busy-wait, so it truly blocks the JS loop)
+ *   perf.yield, an ASYNC 200 ms handler (await, the control)
  * Fires three concurrent invokes and records wall time, per-invoke latency, and pump ticks.
  *
- * The pump is a self-rearming 16 ms setTimeout chain — the exact mechanism the platform uses to
+ * The pump is a self-rearming 16 ms setTimeout chain, the exact mechanism the platform uses to
  * drive native repaint (src/platform/darwin/platform.ts:64-78, PUMP_INTERVAL_MS in app-types.ts:98).
  * A tick cannot fire while the loop is blocked, so a gap in ticks is a window with no repaint.
  *

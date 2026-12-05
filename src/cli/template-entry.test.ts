@@ -1,6 +1,6 @@
 /**
  * A scaffold builds without running its entry, so a template that uses `app` without importing
- * it ships a `dist/*.app` that throws `ReferenceError: app is not defined` on open — with exit 0,
+ * it ships a `dist/*.app` that throws `ReferenceError: app is not defined` on open, with exit 0,
  * which is exactly what hid the `wrap` defect. This is the cheap, deterministic half of the guard:
  * every template source that touches `app.` must import `app` from `crust`. The real-run half,
  * which starts the scaffolded entry and requires the ready line, lives in `wrap-run.test.ts`.

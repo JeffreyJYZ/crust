@@ -9,24 +9,24 @@ CLI           5 commands                            all documented
 config        10 root keys                          all on reference/config
 ```
 
-## Hole 1 — `screen` has no reference anywhere
+## Hole 1, `screen` has no reference anywhere
 
 `screen` registers `list` and `primary`. Neither has a section, a guide, or a stated arg/answer
 shape; the only mentions are passing references inside the window, tray and opener guides.
 
 Give it a real section: args, answers and the failure codes, in the `reference/api*` page a reader
-would look in — judge by that page's existing headings rather than by guesswork, and cross-link from
+would look in, judge by that page's existing headings rather than by guesswork, and cross-link from
 the positioner material if `screen` is what you use to decide where to put a window.
 
-## Hole 2 — `site/public/SKILL.md:275` promises a shape the site does not have
+## Hole 2, `site/public/SKILL.md:275` promises a shape the site does not have
 
 It says `/docs/reference/api` is "one page per namespace". There are eight grouped pages:
 `api`, `api-app`, `api-desktop`, `api-fs`, `api-ui`, `api-updater`, `api-web`, `api-window`.
 
-Correct the sentence to the real shape. Do not touch the generated `skill:commands` region — only
+Correct the sentence to the real shape. Do not touch the generated `skill:commands` region, only
 prose outside the markers.
 
-## Hole 3 — nothing checks per-command semantics
+## Hole 3, nothing checks per-command semantics
 
 `scripts/docs-reference.test.ts` pins spot facts: `notification.notify` exists, `WINDOW_COMMANDS.length`
 appears, `app.run()` not `app.start()`. No test compares a documented arg shape to the implementation,
@@ -37,7 +37,7 @@ maps to a written defect: **every registered namespace must have a reference hea
 `reference/api*`, or a guide whose heading names it.** The failure message lists the uncovered
 namespaces, so the next gap names itself instead of waiting for a person to notice.
 
-Do not attempt an args-level checker as part of this — that is a larger design question. Record it in
+Do not attempt an args-level checker as part of this, that is a larger design question. Record it in
 the test's comment as the known remaining hole, in one sentence.
 
 ## Rules

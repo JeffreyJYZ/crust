@@ -19,7 +19,7 @@ export interface CrustConfig {
 	baseUrl?: string;
 	/**
 	 * The same address under the name a dev server's injected global uses.
-	 * `crust/vite` writes `{ url, token }`, the bridge writes `{ baseUrl }` and leaves `token` out —
+	 * `crust/vite` writes `{ url, token }`, the bridge writes `{ baseUrl }` and leaves `token` out  - 
 	 * a served page reads its own token out of `location.search`, so the document it was handed
 	 * never contains the credential.
 	 */
@@ -34,7 +34,7 @@ export interface CrustConfig {
 	/**
 	 * Which window this page is, sent with every invoke so `window.label` can answer it. The
 	 * bridge writes the label it read from the document request; a dev-server page falls back to
-	 * its own `location.search`. A routing hint, never authority — see `bridge/window-identity.ts`.
+	 * its own `location.search`. A routing hint, never authority, see `bridge/window-identity.ts`.
 	 */
 	window?: string;
 }
@@ -45,7 +45,7 @@ export interface CrustInvokeError extends Error {
 	readonly requires?: string;
 	/**
 	 * True when the bridge refused this document's *credential* (status 401). The page cannot
-	 * recover in place — that token is revoked or never was valid — so an app should reopen a
+	 * recover in place, that token is revoked or never was valid, so an app should reopen a
 	 * window rather than retry or reload. Present on the `ready` rejection; absent elsewhere.
 	 */
 	readonly auth?: boolean;
@@ -72,7 +72,7 @@ export interface CrustApi<Schema extends CommandSchema = CommandSchema> {
 	 * Resolves after the first exchange that proves the bridge answered: the SSE stream opened, an
 	 * invoke with a 2xx, or an `ok:true` envelope carrying a typed command failure. A typed failure
 	 * resolves as a value with a 4xx/5xx transport and does not reject `ready`. Rejects with a
-	 * `CrustInvokeError` (`code: "bridge-refused"`) only for a refusal body with a 4xx — a stale
+	 * `CrustInvokeError` (`code: "bridge-refused"`) only for a refusal body with a 4xx, a stale
 	 * token, a bad origin, or no bridge route. A transport failure with status 0, and a transient
 	 * refusal (408/429/503), leave it pending so a retry can settle it. A 401 rejection carries
 	 * `auth: true`: the credential is gone for good, so the app must open a fresh window.
@@ -80,8 +80,8 @@ export interface CrustApi<Schema extends CommandSchema = CommandSchema> {
 	readonly ready: Promise<void>;
 	invoke: TypedInvoke<Schema> & LooseInvoke;
 	/**
-	 * The page's own DOM view: `pageTree(selector?)` and `focusElement(selector)`. Page-local — no
-	 * bridge call, no native half — and a report of the DOM, not of the OS accessibility tree.
+	 * The page's own DOM view: `pageTree(selector?)` and `focusElement(selector)`. Page-local, no
+	 * bridge call, no native half, and a report of the DOM, not of the OS accessibility tree.
 	 * Absent only for a hand-built install that did not pass the factory.
 	 */
 	a11y?: PageA11y;

@@ -95,7 +95,7 @@ describe("the mechanisms", () => {
 describe("the entry points the C resolves", () => {
 	/**
 	 * Every `shim_sym(g_handle, "name")` has a preflight row naming the same library, and every row
-	 * names a symbol the C still resolves — a new call cannot arrive unclassified, and a deleted one
+	 * names a symbol the C still resolves, a new call cannot arrive unclassified, and a deleted one
 	 * cannot leave a stale remedy behind.
 	 */
 	test("are exactly the preflight table, library for library", () => {

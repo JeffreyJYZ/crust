@@ -1,7 +1,7 @@
 // Screen geometry, for the positioner and the screen plugin.
 //
 // NSScreen is read on the main queue because AppKit may touch window-server state, and an
-// NSRect is 32 bytes, which arm64 returns indirectly — so each call goes through a function
+// NSRect is 32 bytes, which arm64 returns indirectly, so each call goes through a function
 // pointer whose prototype returns the struct and lets the compiler emit the ABI.
 //
 // `[NSScreen screens]` is an autoreleased NSArray, so it is fetched per call and never stored:
@@ -19,7 +19,7 @@ extern void *objc_getClass(const char *name);
 extern void *sel_registerName(const char *name);
 extern void *objc_msgSend(void);
 
-// [obj respondsToSelector:sel] — the only existence test that is safe on an instance, and an
+// [obj respondsToSelector:sel], the only existence test that is safe on an instance, and an
 // uncaught ObjC exception kills the process with no JavaScript error.
 static int crust_scr_has(void *obj, const char *selname) {
 	if (!obj) return 0;
@@ -51,7 +51,7 @@ static crust_rect crust_read_nsrect(void *screen, const char *selname) {
 }
 
 // Writes x, y, width and height into `out` (four doubles). 1 when a screen answered, 0 otherwise.
-// Called from the bridge, which crust pumps on the main thread, so no dispatch hop is needed —
+// Called from the bridge, which crust pumps on the main thread, so no dispatch hop is needed  - 
 // and TinyCC cannot compile a block, while `dispatch_get_main_queue` is not resolvable from it.
 int shim_screen_visible_frame(double *out) {
 	if (out == 0) return 0;
@@ -79,7 +79,7 @@ int shim_screen_count(void) {
 }
 
 // Ten doubles for one display, in AppKit's own coordinates: frame x/y/w/h, visibleFrame
-// x/y/w/h, backingScaleFactor, then 1 when this is `[NSScreen screens][0]` — the primary, which
+// x/y/w/h, backingScaleFactor, then 1 when this is `[NSScreen screens][0]`, the primary, which
 // is the display whose origin AppKit treats as (0,0). 1 written, 0 when the index names nothing.
 int shim_screen_info(int index, double *out) {
 	if (out == 0) return 0;

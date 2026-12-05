@@ -4,7 +4,7 @@
 
 // 0 installed, 1 no webview or a missing selector, 3 the delegate class could not be built,
 // 4 already installed (the association answered), 5 this webview already has a navigation
-// delegate that is not ours — refusing beats clobbering a page's own.
+// delegate that is not ours, refusing beats clobbering a page's own.
 int crust_nav_install(void *web) {
 	if (!web) return 1;
 	if (!nav_has(web, "setNavigationDelegate:")) return 1;

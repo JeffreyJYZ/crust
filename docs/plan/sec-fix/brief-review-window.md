@@ -1,4 +1,4 @@
-# Brief — adversarial review of the `window.create` fix
+# Brief, adversarial review of the `window.create` fix
 
 Repo `/Users/jyz/dev/crust`, branch `main`, one tree, no worktree. Read-only: change no source file, write
 only `docs/plan/sec-fix/review-window.md`. No commit, no push, no GUI, no e2e.

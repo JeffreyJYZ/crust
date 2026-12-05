@@ -1,7 +1,7 @@
 /**
  * The updater proof: a manifest read from a real `file:` URL, a real Ed25519 key pinned for this
  * instance, and a real sha256-verified swap between two temp bundles. A `file:` endpoint needs
- * `updater.allowFileUrl` (set below) because `check` now applies the download URL policy — an http
+ * `updater.allowFileUrl` (set below) because `check` now applies the download URL policy, an http
  * loopback is refused. The adapter is the shipped node one with `download` widened to land a
  * directory, because `Bun.write` writes one file while `install` accepts only an `.app` directory.
  */
@@ -94,7 +94,7 @@ export async function proveUpdater(): Promise<boolean> {
 		);
 
 		// `install` only replaces the bundle this process runs from, so the probe names the temp
-		// bundle as its own — the third argument exists for exactly that. Nothing real is touched.
+		// bundle as its own, the third argument exists for exactly that. Nothing real is touched.
 		const own = join(appPath, "Contents", "MacOS", "Old");
 		const updater = createUpdaterPlugin(
 			directoryAdapter(),

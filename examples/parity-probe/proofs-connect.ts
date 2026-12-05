@@ -25,7 +25,7 @@ const PATTERN = "https://parity.invalid/*";
 
 /**
  * The rule table and the decision it produces. `install` is where WebKit would hand over its
- * handler, so the probe takes that pointer and asks it about one URL — the same call WebKit makes.
+ * handler, so the probe takes that pointer and asks it about one URL, the same call WebKit makes.
  */
 export async function proveNetwork(): Promise<boolean> {
 	let decide: ((url: string) => NetworkDecision) | undefined;
@@ -57,7 +57,7 @@ export async function proveNetwork(): Promise<boolean> {
 	// so its own refusal is printed here rather than left as an unstated gap.
 	const native = darwinNetworkAdapter().install("crust-net", () => ({ action: "allow" }));
 	console.log(
-		`network   native handler: ${native.ok ? "registered" : `refused — ${native.reason}`}`,
+		`network   native handler: ${native.ok ? "registered" : `refused, ${native.reason}`}`,
 	);
 	return mark("network", rules === 1 && registered && blocked && heard.length === 1);
 }
@@ -99,7 +99,7 @@ export async function proveCrashReporter(): Promise<boolean> {
 			// A compiled probe carries no readable copy of the guard script. That named refusal is
 			// the surface answering honestly, so it is a pass; any other throw is not.
 			const named = (error as { code?: string }).code === "not-implemented";
-			console.log(`crash     guard=refused last=unknown — ${reason(error)}`);
+			console.log(`crash     guard=refused last=unknown, ${reason(error)}`);
 			return mark("crash-reporter", named);
 		}
 		const plugin = createCrashReporterPlugin({ root, guard });

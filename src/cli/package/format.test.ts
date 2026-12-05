@@ -4,7 +4,7 @@ import { FORMATS, hostFormat, parseFormats } from "./format";
 /**
  * Formats are host-only by design: a foreign artefact only looks successful, because the payload is
  * the local platform's binary. So a format the host cannot build is asserted as a refusal, never as
- * a parsed value — these tests name the platform rather than reading `process.platform`, so they
+ * a parsed value, these tests name the platform rather than reading `process.platform`, so they
  * prove the same thing on every runner instead of only on macOS.
  */
 const HOSTS = [
@@ -53,7 +53,7 @@ describe("parseFormats", () => {
 		const parsed = parseFormats(["zip"], "darwin");
 		expect(parsed.ok).toBe(false);
 		if (parsed.ok) throw new Error("expected a refusal");
-		expect(parsed.error).toBe(`unknown format "zip" — expected ${FORMATS.join(" | ")}`);
+		expect(parsed.error).toBe(`unknown format "zip", expected ${FORMATS.join(" | ")}`);
 	});
 
 	test("every listed format parses on the host that can build it", () => {
@@ -75,7 +75,7 @@ describe("parseFormats", () => {
 				expect(parsed.ok).toBe(false);
 				if (parsed.ok) throw new Error("expected a refusal");
 				expect(parsed.error).toBe(
-					`format "${format}" cannot be built on ${platform} — this host can build ${host}`,
+					`format "${format}" cannot be built on ${platform}, this host can build ${host}`,
 				);
 			}
 		}
@@ -88,7 +88,7 @@ describe("parseFormats", () => {
 		});
 		expect(parseFormats(["dmg"], "freebsd")).toEqual({
 			ok: false,
-			error: `format "dmg" cannot be built on freebsd — no format is known for freebsd`,
+			error: `format "dmg" cannot be built on freebsd, no format is known for freebsd`,
 		});
 	});
 });

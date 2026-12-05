@@ -72,7 +72,7 @@ static int ax_responds(obj_t obj, const char *sel) {
 }
 
 // One window: an empty label is the key window (what a screen reader is on), else the first whose
-// title or accessible label the caller named, else — for an empty-list app — nothing.
+// title or accessible label the caller named, else, for an empty-list app, nothing.
 static obj_t ax_window(const char *label) {
 	obj_t app = ((obj_t (*)(void *, void *))objc_msgSend)(objc_getClass("NSApplication"),
 	                                                      sel_registerName("sharedApplication"));

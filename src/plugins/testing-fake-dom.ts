@@ -2,8 +2,8 @@
  * A page small enough to read: the DOM the `testing` scripts are evaluated against when no window
  * exists. `testing-fake-document.ts` adds the document root and `testing-fake.ts` the adapter.
  *
- * It reproduces the two shapes the scripts depend on — a prototype `value` accessor on inputs and
- * bubbling dispatch — because those are what make `type`'s native-setter rule measurable. Selectors
+ * It reproduces the two shapes the scripts depend on, a prototype `value` accessor on inputs and
+ * bubbling dispatch, because those are what make `type`'s native-setter rule measurable. Selectors
  * cover `#id`, `.class`, `tag`, `tag#id`, `[name]` and `[name="value"]`: enough for the plugin's own
  * tests, and deliberately not a CSS engine.
  */

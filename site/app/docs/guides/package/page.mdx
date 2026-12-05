@@ -4,8 +4,8 @@ One command with ordered stages: on macOS `crust build` assembles and ad-hoc sig
 `--sign` replaces that signature with a hardened-runtime signature using the identity in
 `CRUST_SIGNING_IDENTITY`, `--notarize` submits the app and staples its ticket, and `--dmg` wraps
 the already-stapled app for handing over. `crust dmg`, `crust sign` and `crust notarize` are no
-longer commands. On Linux and Windows `build` produces the flat compiled binary only — no bundle,
-no signing — and the stages below do not apply.
+longer commands. On Linux and Windows `build` produces the flat compiled binary only, no bundle,
+no signing, and the stages below do not apply.
 
 ## `crust build`
 
@@ -15,9 +15,8 @@ crust build --dir my-app
 crust build app.tsx          # single-file mode
 ```
 
-It runs `build.beforeBuildCommand` first, reads `build.assets`, compiles the backend with Bun, then
-— only on macOS — assembles the bundle and signs it ad-hoc. Off darwin the compiled binary is the
-whole product and `build` reports `sign  none — codesign is macOS-only`. A failed frontend build
+It runs `build.beforeBuildCommand` first, reads `build.assets`, compiles the backend with Bun, then, only on macOS, assembles the bundle and signs it ad-hoc. Off darwin the compiled binary is the
+whole product and `build` reports `sign  none, codesign is macOS-only`. A failed frontend build
 stops the command instead of packaging stale bytes.
 
 | output                                        | what it is                         |
@@ -33,7 +32,7 @@ missing `node_modules` fails here with a plain "run bun install" rather than ins
 
 `build.assets` defaults to `public/`. The React template names `dist/web`, the Next template
 `out/`, because a static export is where Next puts its page. Whatever the directory holds is
-embedded in the binary — there is no server at run time.
+embedded in the binary, there is no server at run time.
 
 ## The `--dmg` stage
 
@@ -103,13 +102,13 @@ is conditional on how the app gets its shim:
 
 | entitlement                                              | when it is sealed                                                                                                                     |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `com.apple.security.cs.allow-jit`                        | always with the hardened runtime — the one Apple documents; it permits `MAP_JIT` pages                                                 |
-| `com.apple.security.cs.allow-unsigned-executable-memory` | only when the app compiles its shim at launch — TinyCC writes machine code into ordinary unsigned executable memory, which `allow-jit` alone does not permit |
+| `com.apple.security.cs.allow-jit`                        | always with the hardened runtime, the one Apple documents; it permits `MAP_JIT` pages                                                 |
+| `com.apple.security.cs.allow-unsigned-executable-memory` | only when the app compiles its shim at launch, TinyCC writes machine code into ordinary unsigned executable memory, which `allow-jit` alone does not permit |
 
 An app that ships a prebuilt shim in `Contents/Frameworks` gets `allow-jit` only: no `cc()` runs at
 launch, so there is no unsigned executable memory to permit. The second key is added only when no
 shim is bundled and the TinyCC fallback will compile at launch. Sealed with `allow-jit` only on that
-path, a signed app launches, creates no page, prints nothing and exits 0 — which reads as a
+path, a signed app launches, creates no page, prints nothing and exits 0, which reads as a
 packaging bug for as long as you look in the wrong place. Both keys were measured on disk with an
 Apple Development certificate alongside `flags=0x10000(runtime)` and a passing
 `codesign --verify --strict --deep`. `crust build`'s ad-hoc signature carries no entitlements,

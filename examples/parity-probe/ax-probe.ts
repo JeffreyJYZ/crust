@@ -2,7 +2,7 @@
  * The external AX reader: a short-lived `bun` process, written to a content-hashed temp file, that
  * reads another pid's tree and prints one line.
  * Why not the app's own binary with an argv flag: a second launch of the bundle is caught by crust's
- * single-instance guard before any script runs, and that guard raises the running instance — an
+ * single-instance guard before any script runs, and that guard raises the running instance, an
  * activation, which this proof must never cause. A `bun` helper has no such guard.
  * Nothing here activates the app, asks for focus or sends input: it creates an AX element for a pid
  * and copies two attributes off it.

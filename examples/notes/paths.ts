@@ -34,7 +34,7 @@ function refuse(name: unknown, reason: string): NotePathFailure {
 	return {
 		ok: false,
 		code: "bad-name",
-		message: `${shown} is not a usable note name — ${reason}`,
+		message: `${shown} is not a usable note name, ${reason}`,
 	};
 }
 

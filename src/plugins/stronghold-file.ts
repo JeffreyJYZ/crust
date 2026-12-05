@@ -1,6 +1,6 @@
 /**
  * `stronghold`'s file half: one JSON document of sealed entries under the app's data directory. A missing file is the
- * empty answer — that is the first `open` creating a store — while anything present but unreadable is `corrupt`, because
+ * empty answer, that is the first `open` creating a store, while anything present but unreadable is `corrupt`, because
  * a half-parsed vault that reads as empty is the one answer a lock must never give. Writes are atomic and 0600.
  *
  * The on-disk constants and validator live beside this file in `stronghold-file-format.ts` and are
@@ -68,7 +68,7 @@ function headerOf(file: StrongholdFile): string {
  * Re-read a vault a session already opened, to be called *inside* a cross-instance file lock. A
  * second instance may have committed an entry since this session's snapshot was taken, so writes build
  * on the file returned here rather than on the snapshot. A missing or replaced file is a refusal, not
- * an empty store — overwriting it with old keys would corrupt it.
+ * an empty store, overwriting it with old keys would corrupt it.
  */
 export async function reloadFile(
 	path: string,
@@ -84,7 +84,7 @@ export async function reloadFile(
 
 /**
  * Write a temporary file in the same directory, then rename: a crash mid-write leaves the previous store intact rather
- * than a truncated one that would read as `corrupt`. The `chmod` is not redundant — the mode argument applies only when
+ * than a truncated one that would read as `corrupt`. The `chmod` is not redundant, the mode argument applies only when
  * the temporary file is created, and the rename carries whatever mode it ended up with.
  */
 export async function writeStore(path: string, file: StrongholdFile): Promise<void> {

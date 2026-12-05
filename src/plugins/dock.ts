@@ -1,7 +1,7 @@
 /**
- * `crust:dock` — the app's dock tile: its badge, the attention bounce, and a progress bar. AppKit is
+ * `crust:dock`, the app's dock tile: its badge, the attention bounce, and a progress bar. AppKit is
  * not here: macOS supplies `darwinDockAdapter()`, and a platform without a dock tile keeps answering
- * a typed `NotImplemented` rather than a fake success — a badge that silently did nothing is
+ * a typed `NotImplemented` rather than a fake success, a badge that silently did nothing is
  * indistinguishable from one that failed.
  * `progress` is honest about its one dependency: the bar is an `NSProgressIndicator` installed as the
  * tile's content view, and if that cannot be built the answer is `notImplemented` naming the
@@ -120,7 +120,7 @@ export function createDockPlugin(adapter?: DockAdapter): PluginDefinition<
 				if (!adapter) return missing("badgeLabel");
 				const label = await adapter.badgeLabel();
 				// The native read returns "" both for "no badge" and for "the C unit did not compile".
-				// Re-apply what we just read — an idempotent set, so the tile does not change — to prove
+				// Re-apply what we just read, an idempotent set, so the tile does not change, to prove
 				// the tile is reachable. Without that probe a failed read would be reported as an empty
 				// badge, and every other dock command would refuse on the same machine.
 				const probe = await adapter.setBadge(label);
@@ -159,7 +159,7 @@ export function createDockPlugin(adapter?: DockAdapter): PluginDefinition<
 				const outcome = await adapter.setProgress(value);
 				if (!outcome.ok) {
 					return notImplemented(
-						`dock.progress: the tile's progress bar could not be installed — ${outcome.reason}`,
+						`dock.progress: the tile's progress bar could not be installed, ${outcome.reason}`,
 						"-[NSDockTile setContentView:]",
 					);
 				}

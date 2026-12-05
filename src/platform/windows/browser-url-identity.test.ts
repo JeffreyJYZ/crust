@@ -1,10 +1,10 @@
 /**
- * T1/T2 — a browser event's URL must be the one the decision saw.
+ * T1/T2, a browser event's URL must be the one the decision saw.
  *
  * The Windows shim kept one `g_popup`/`g_nav_url` for the whole process, wrote it before the sink call
  * and read it after the page's decision. A second surface's event in that window made the origin check
  * run against the wrong URL, and an over-long URL was cut by the consumer's clamp, so a truncated
- * prefix could match a different host — a truncation that changes a security decision.
+ * prefix could match a different host, a truncation that changes a security decision.
  *
  * The real C is compiled against a fake vtable: `NewWindowRequested` is driven for two surfaces and
  * the readback is asked for each by handle. Nothing is launched and no WebView2 exists.

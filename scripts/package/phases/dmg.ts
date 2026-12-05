@@ -19,7 +19,7 @@ export async function dmgPhase(verdict: Verdict, scratch: string, built: Built):
 		dmgOk,
 		dmgOk
 			? "crust build --dmg exited 0"
-			: `crust build --dmg exited ${dmgRun.code} — ${lastLine(dmgRun.stderr) || lastLine(dmgRun.stdout) || "no output"}`,
+			: `crust build --dmg exited ${dmgRun.code}, ${lastLine(dmgRun.stderr) || lastLine(dmgRun.stdout) || "no output"}`,
 	);
 
 	const dmgsAfter = await listDmgs(built.dist);
@@ -37,7 +37,7 @@ export async function dmgPhase(verdict: Verdict, scratch: string, built: Built):
 				: created.length !== 1
 					? `${created.length} new .dmg file(s) in dist: ${created.join(", ") || "none"}`
 					: `${created[0]} is the one new image`
-			: "not checked — crust build --dmg failed",
+			: "not checked, crust build --dmg failed",
 	);
 
 	verdict.check(
@@ -62,7 +62,7 @@ export async function dmgPhase(verdict: Verdict, scratch: string, built: Built):
 		printedImage === built.image && printedBundle === built.bundle,
 		printedImage === built.image && printedBundle === built.bundle
 			? `printed image and bundle paths are the files on disk`
-			: `printed image ${printedImage || "(none)"} / bundle ${printedBundle || "(none)"} — ` +
+			: `printed image ${printedImage || "(none)"} / bundle ${printedBundle || "(none)"}, ` +
 					`expected ${built.image} / ${built.bundle}`,
 	);
 
@@ -82,7 +82,7 @@ export async function dmgPhase(verdict: Verdict, scratch: string, built: Built):
 		verify.code === 0,
 		verify.code === 0
 			? "hdiutil verify reports a valid checksum"
-			: `hdiutil verify exited ${verify.code} — ${lastLine(verify.stderr) || lastLine(verify.stdout)}`,
+			: `hdiutil verify exited ${verify.code}, ${lastLine(verify.stderr) || lastLine(verify.stdout)}`,
 	);
 
 	// The volume name `crust build --dmg` printed is compared against the mounted one in

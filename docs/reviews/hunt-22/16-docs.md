@@ -10,16 +10,16 @@ here except where a new half of the same claim is still wrong.
 
 ---
 
-## 1 (worst) — the CSP guide says a policy with no `script-src` is fine; the validator refuses it
+## 1 (worst), the CSP guide says a policy with no `script-src` is fine; the validator refuses it
 
-- `site/app/docs/reference/config/page.mdx:132` — "Config validation therefore refuses a `script-src` without `'unsafe-inline'` (a policy with no `script-src` is fine) and explains why".
+- `site/app/docs/reference/config/page.mdx:132`, "Config validation therefore refuses a `script-src` without `'unsafe-inline'` (a policy with no `script-src` is fine) and explains why".
 - `site/app/docs/limits/page.mdx:73` repeats the rule without the parenthetical, but the same reading is implied.
-- `src/config/validate-security.ts:97-108` — `scriptDirective()` chooses the effective inline-script directive in CSP precedence order: `script-src-elem`, then `script-src`, then **`default-src`** (`:106` builds the `default-src` expectation with "script-src falls back to default-src when absent"). `:158-160` refuses whatever directive it finds when `admitsInline()` is false.
+- `src/config/validate-security.ts:97-108`, `scriptDirective()` chooses the effective inline-script directive in CSP precedence order: `script-src-elem`, then `script-src`, then **`default-src`** (`:106` builds the `default-src` expectation with "script-src falls back to default-src when absent"). `:158-160` refuses whatever directive it finds when `admitsInline()` is false.
 
 The docs describe a single-directive check. The code describes browser resolution: an app policy of
 `default-src 'self'; connect-src 'self'` has no `script-src` yet is rejected at startup, and so is a
 policy whose `script-src` has the nonce but whose `script-src-elem` does not admit inline. The parenthetical
-is not a harmless simplification — it names the one case the validator deliberately handles.
+is not a harmless simplification, it names the one case the validator deliberately handles.
 
 How reached: an author writes the minimal custom policy the docs bless (no `script-src`) and gets a
 `ConfigError` naming `security.csp` at launch instead of a running app. The stated reason still applies
@@ -29,12 +29,12 @@ boundary is wrong. Fix: drop the parenthetical and state that the effective dire
 
 ---
 
-## 2 — four API reference pages omit commands the generated registry lists
+## 2, four API reference pages omit commands the generated registry lists
 
-- `site/app/docs/reference/api-desktop/page.mdx:70-76` — `accessibility` table lists `trusted`, `prompt`, `elementCount`; the generated command table at `site/public/SKILL.md:216` also lists `announce`, `title`, `focus`. `src/plugins/accessibility.ts:97-105` defines all six. The accessibility *guide* (`site/app/docs/guides/accessibility/page.mdx:11-13`) documents the three missing ones.
-- `site/app/docs/reference/api-web/page.mdx:77-83` — `crash-reporter` table lists five commands; `SKILL.md:220` and `src/plugins/crash-reporter.ts:38-39,113-140` also define `report` and `configure`. `site/app/docs/guides/crash-reports/page.mdx:42-43` documents both.
-- `site/app/docs/reference/api-web/page.mdx:60-65` — `network` table lists `rules`, `setRules`, `log`, `clearLog`; `SKILL.md:234` and `src/plugins/network.ts:145-149` also define `status` and `onChange`. `site/app/docs/guides/network/page.mdx:9-10` documents both. The parity page already says network "stopped being partial when `status`/`onChange` joined the interceptor" (`site/app/docs/reference/parity/page.mdx:134`).
-- `site/app/docs/reference/api-app/page.mdx:42-51` — `i18n` table lists four commands; `SKILL.md:229` and `src/plugins/i18n.ts:120` also define `load`. `site/app/docs/guides/i18n/page.mdx:13,32` documents it.
+- `site/app/docs/reference/api-desktop/page.mdx:70-76`, `accessibility` table lists `trusted`, `prompt`, `elementCount`; the generated command table at `site/public/SKILL.md:216` also lists `announce`, `title`, `focus`. `src/plugins/accessibility.ts:97-105` defines all six. The accessibility *guide* (`site/app/docs/guides/accessibility/page.mdx:11-13`) documents the three missing ones.
+- `site/app/docs/reference/api-web/page.mdx:77-83`, `crash-reporter` table lists five commands; `SKILL.md:220` and `src/plugins/crash-reporter.ts:38-39,113-140` also define `report` and `configure`. `site/app/docs/guides/crash-reports/page.mdx:42-43` documents both.
+- `site/app/docs/reference/api-web/page.mdx:60-65`, `network` table lists `rules`, `setRules`, `log`, `clearLog`; `SKILL.md:234` and `src/plugins/network.ts:145-149` also define `status` and `onChange`. `site/app/docs/guides/network/page.mdx:9-10` documents both. The parity page already says network "stopped being partial when `status`/`onChange` joined the interceptor" (`site/app/docs/reference/parity/page.mdx:134`).
+- `site/app/docs/reference/api-app/page.mdx:42-51`, `i18n` table lists four commands; `SKILL.md:229` and `src/plugins/i18n.ts:120` also define `load`. `site/app/docs/guides/i18n/page.mdx:13,32` documents it.
 
 Each table reads as the complete command surface for its namespace, and the imports index promises
 "Each page states every command's arguments, its answer and the failure codes it can return"
@@ -48,10 +48,10 @@ source as `SKILL.md`) instead of maintaining them by hand.
 
 ---
 
-## 3 — CLI reference says "five commands" and omits `crust perf`
+## 3, CLI reference says "five commands" and omits `crust perf`
 
-- `site/app/docs/reference/cli/page.mdx:3` — "One binary, five commands." The Commands table (`:7-20`) lists `init`, `dev`, `build`, `package`, `doctor`.
-- `src/cli/index.ts:32,86` — imports `runPerf` and dispatches `argv[0] === "perf"` before `COMMANDS` is consulted. `src/cli/perf/index.ts:9-21` registers two verbs: `record` and `diff <before> <after>`, each with its own flags and help.
+- `site/app/docs/reference/cli/page.mdx:3`, "One binary, five commands." The Commands table (`:7-20`) lists `init`, `dev`, `build`, `package`, `doctor`.
+- `src/cli/index.ts:32,86`, imports `runPerf` and dispatches `argv[0] === "perf"` before `COMMANDS` is consulted. `src/cli/perf/index.ts:9-21` registers two verbs: `record` and `diff <before> <after>`, each with its own flags and help.
 - `site/public/SKILL.md:308-309` and `site/app/docs/guides/performance/page.mdx:117` already document `crust perf record`; `SKILL.md:309` documents `crust perf diff`, which no docs-site page mentions.
 
 `perf` is deliberately outside `COMMANDS` (`src/cli/index.ts:85`), so a reader who checks the command
@@ -65,27 +65,27 @@ point at the performance guide, and change "five" to "six" (noting `perf` owns i
 
 ---
 
-## 4 — `logging.console` is documented as mirroring every record; a built app mirrors only warn and error
+## 4, `logging.console` is documented as mirroring every record; a built app mirrors only warn and error
 
-- `site/app/docs/reference/config/page.mdx:116` — `console` mirrors "every written record to the terminal".
-- `site/app/docs/guides/logging/page.mdx:114-115` — "A built app writes files and stays quiet unless you set `console: true`, which mirrors every written record with the human one-line form."
-- `src/logging/logger.ts:65` — the state comment says "In dev every written record is mirrored; the config's `console` mirrors warn and above." `:93-94` sets `mirror` and `dev` from separate options.
-- `src/logging/mirror.ts:35-38` — `mirrorRecord()` returns early when `!options.dev && SEVERITY[level] > SEVERITY.warn`. With `SEVERITY` ordered quietest-last (`src/logging/types.ts:13-18`: error 0, warn 1, info 2, debug 3, trace 4), a non-dev process drops every `info`, `debug` and `trace` record even with `console: true`.
+- `site/app/docs/reference/config/page.mdx:116`, `console` mirrors "every written record to the terminal".
+- `site/app/docs/guides/logging/page.mdx:114-115`, "A built app writes files and stays quiet unless you set `console: true`, which mirrors every written record with the human one-line form."
+- `src/logging/logger.ts:65`, the state comment says "In dev every written record is mirrored; the config's `console` mirrors warn and above." `:93-94` sets `mirror` and `dev` from separate options.
+- `src/logging/mirror.ts:35-38`, `mirrorRecord()` returns early when `!options.dev && SEVERITY[level] > SEVERITY.warn`. With `SEVERITY` ordered quietest-last (`src/logging/types.ts:13-18`: error 0, warn 1, info 2, debug 3, trace 4), a non-dev process drops every `info`, `debug` and `trace` record even with `console: true`.
 
 The docs promise the dev behaviour for the built-app config key. The routing claim on the next line of
 the guide (`:117-119`) is correct; the "every written record" premise is not.
 
 How reached: a shipped app sets `logging.console: true` expecting the same one-line stream `crust dev`
 prints; it gets only warnings and errors. An author debugging a silent release build concludes logging
-is broken rather than level-filtered. Fix: qualify both sentences — `console: true` mirrors `warn` and
+is broken rather than level-filtered. Fix: qualify both sentences, `console: true` mirrors `warn` and
 `error` in a built app; every level is mirrored only under `crust dev`.
 
 ---
 
-## 5 — network guide names the wrong Linux `requires` string
+## 5, network guide names the wrong Linux `requires` string
 
-- `site/app/docs/guides/network/page.mdx:26` — on Linux, `status`/`onChange` answer `not-implemented` naming "`NetworkChangeNotifier from Gdk`".
-- `src/plugins/network-status.ts:42` — `REQUIRES.linux` is `"GNetworkMonitor in GIO (libgio-2.0.so.0, loaded through libgtk-3)"`. `:45-47` and the two refusal paths in that file use this map verbatim, and only darwin ships an adapter (`src/runtime-network.ts`), so a Linux call actually carries the GIO string.
+- `site/app/docs/guides/network/page.mdx:26`, on Linux, `status`/`onChange` answer `not-implemented` naming "`NetworkChangeNotifier from Gdk`".
+- `src/plugins/network-status.ts:42`, `REQUIRES.linux` is `"GNetworkMonitor in GIO (libgio-2.0.so.0, loaded through libgtk-3)"`. `:45-47` and the two refusal paths in that file use this map verbatim, and only darwin ships an adapter (`src/runtime-network.ts`), so a Linux call actually carries the GIO string.
 
 How reached: a Linux user sees the refusal, searches for `NetworkChangeNotifier from Gdk`, and finds no
 such symbol in crust or its dependencies. Fix: quote the `REQUIRES.linux` value from
@@ -93,10 +93,10 @@ such symbol in crust or its dependencies. Fix: quote the `REQUIRES.linux` value 
 
 ---
 
-## 6 — `crash-reporter` record shape in the API reference omits `type`, `message` and `stack`
+## 6, `crash-reporter` record shape in the API reference omits `type`, `message` and `stack`
 
-- `site/app/docs/reference/api-web/page.mdx:85` — "A crash record is `{ signal, code, address, at, handler, exitCode }`".
-- `src/runtime-crash-write.ts:28-35` — `StoredCrash extends CrashRecord` with a required `type: "signal" | "webview"` and optional `message`/`stack`. `page-cannot-clear` and the guard half both use this shape.
+- `site/app/docs/reference/api-web/page.mdx:85`, "A crash record is `{ signal, code, address, at, handler, exitCode }`".
+- `src/runtime-crash-write.ts:28-35`, `StoredCrash extends CrashRecord` with a required `type: "signal" | "webview"` and optional `message`/`stack`. `page-cannot-clear` and the guard half both use this shape.
 - `site/app/docs/guides/crash-reports/page.mdx:48` documents the full shape, including `type` and how the two halves are told apart.
 
 The reference tells a page to branch on a shape that never exists. `type` is load-bearing: a `"webview"`
@@ -108,10 +108,10 @@ from a report. Fix: use the guide's shape at `crash-reports/page.mdx:48` in the 
 
 ---
 
-## 7 — network body bound described as "over 262144"; the code refuses at exactly 262144
+## 7, network body bound described as "over 262144"; the code refuses at exactly 262144
 
-- `site/app/docs/reference/api-web/page.mdx:69` — "a body over 262144 bytes ... is refused by name".
-- `src/plugins/network-rules.ts:69` — `if (bytes >= NETWORK_BODY_LIMIT)` with `NETWORK_BODY_LIMIT = 262144` (`src/plugins/network-types.ts:35`); the message says 262143 is the most the native buffer can deliver.
+- `site/app/docs/reference/api-web/page.mdx:69`, "a body over 262144 bytes ... is refused by name".
+- `src/plugins/network-rules.ts:69`, `if (bytes >= NETWORK_BODY_LIMIT)` with `NETWORK_BODY_LIMIT = 262144` (`src/plugins/network-types.ts:35`); the message says 262143 is the most the native buffer can deliver.
 
 The other three bounds in the same sentence are strict `>` comparisons (`:20` pattern length, `:28`
 wildcard count, `:78` content type), so this one is a real off-by-one, not a house style. A 262144-byte

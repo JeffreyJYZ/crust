@@ -1,5 +1,5 @@
 /**
- * The staleness refusal, proven on fabricated mtimes in temp dirs — no real dist/native and
+ * The staleness refusal, proven on fabricated mtimes in temp dirs, no real dist/native and
  * no waiting on wall-clock time. Mirrors quarry's written-mtime staleness tests.
  */
 import { describe, expect, test } from "bun:test";

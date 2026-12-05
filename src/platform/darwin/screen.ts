@@ -2,7 +2,7 @@
  * Screen geometry, which is what the positioner and the `screen` plugin both need: AppKit's origin
  * is bottom-left with y up, and "visible" excludes the menu bar and the Dock. Its own C unit, like
  * the clipboard's, so the window shim's translation unit is untouched.
- * `list()` answers top-left page pixels, the one coordinate system every caller reads — see
+ * `list()` answers top-left page pixels, the one coordinate system every caller reads, see
  * `toTopLeft`.
  */
 
@@ -132,7 +132,7 @@ function record(index: number, out: Float64Array, ceiling: number): ScreenRecord
 }
 
 /**
- * Every display's visible frame in AppKit's own bottom-left space — the space `getPosition` and
+ * Every display's visible frame in AppKit's own bottom-left space, the space `getPosition` and
  * `setPosition` report and apply a window frame in. No flip here on purpose: `list()` answers
  * top-left page pixels for pages, while this answers what the window frame rule needs, and mixing
  * the two coordinate systems would silently accept a window on a display that is no longer there.

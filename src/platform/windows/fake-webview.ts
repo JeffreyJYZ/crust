@@ -1,5 +1,5 @@
 /**
- * The fake's surface half — the table, the create/close path and the handle-keyed calls — split from
+ * The fake's surface half, the table, the create/close path and the handle-keyed calls, split from
  * `fake-shim.ts` when that table passed the line cap, along the same seam `backend-webview.ts` splits
  * the real interface. The environment, thread, object and handler numbers live in
  * `fake-webview-probe.ts`, because none of them reads the table.
@@ -57,7 +57,7 @@ export type FakeWebViewShim = Pick<
 const stateUrl: Record<number, string> = { 0: "http://127.0.0.1:4321/" };
 const stateTitle: Record<number, string> = { 0: "Remote Title" };
 
-/** UTF-8 into a caller buffer, answering the byte length — the shape `57_browser.c` exports. */
+/** UTF-8 into a caller buffer, answering the byte length, the shape `57_browser.c` exports. */
 function writeText(dst: Uint8Array, value: string): number {
 	const bytes = new TextEncoder().encode(value);
 	dst.fill(0);

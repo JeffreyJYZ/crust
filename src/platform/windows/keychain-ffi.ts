@@ -78,7 +78,7 @@ function compile(): WindowsKeychainUnit {
 		return file;
 	}
 
-	// No `library:` and no `flags:` — the unit resolves advapi32 itself, and a PE import thunk is
+	// No `library:` and no `flags:`, the unit resolves advapi32 itself, and a PE import thunk is
 	// the defect this design removed. The `symbols: {` map keeps the shape `ffi.ts` uses.
 	const library = cc({
 		source: sourcePath(),
@@ -101,7 +101,7 @@ export function windowsKeychainUnit(): WindowsKeychainUnit {
 }
 
 /**
- * The C half, named so a test drives the adapter with a fake of the same shape — the same seam
+ * The C half, named so a test drives the adapter with a fake of the same shape, the same seam
  * `keychain-ffi.ts` gives macOS, so both platforms are proven without their OS.
  */
 export interface WindowsKeychainShim {

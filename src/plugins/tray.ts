@@ -1,5 +1,5 @@
 /**
- * `crust:tray` — a menu-bar status item. `NSStatusBar` is AppKit and this module owns none: the native half is a `TrayNative` adapter from `createStatusBar()`, so the same commands work on a platform with no menu bar; without one every command returns a typed `NotImplemented` naming `NSStatusBar`, never a fake success — a tray that silently did nothing is indistinguishable from one that failed.
+ * `crust:tray`, a menu-bar status item. `NSStatusBar` is AppKit and this module owns none: the native half is a `TrayNative` adapter from `createStatusBar()`, so the same commands work on a platform with no menu bar; without one every command returns a typed `NotImplemented` naming `NSStatusBar`, never a fake success, a tray that silently did nothing is indistinguishable from one that failed.
  * The five commands are the item's life (title, menu, visibility, removal), each with its own answer. A menu entry may carry `onClick` for in-process callers, but the bridge transports JSON, so every click is also pushed as a `tray:click` event with `{ index, label }`. Vocabulary in `tray-types.ts`, argument rules in `tray-args.ts`.
  */
 

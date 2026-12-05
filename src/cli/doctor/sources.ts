@@ -65,8 +65,8 @@ export async function projectSources(dir: string, prefix = ""): Promise<string[]
 /**
  * Drop `//` and block comments, keeping every newline so a reported line number
  * still matches the file. Every trap pattern is a short phrase that prose about
- * the trap also contains — `10_prelude.c` states the NSString rule in its own
- * header — so matching raw text reports the documentation that warns about the
+ * the trap also contains, `10_prelude.c` states the NSString rule in its own
+ * header, so matching raw text reports the documentation that warns about the
  * bug as the bug. A quoted `//` (a URL, a path) stays, because the quote opens
  * before the comment check runs.
  */

@@ -1,4 +1,4 @@
-// crust Linux shim — the keychain part. libsecret's synchronous API is a plain C ABI and creates its
+// crust Linux shim, the keychain part. libsecret's synchronous API is a plain C ABI and creates its
 // own private GMainContext/GMainLoop, so no caller main loop is needed; only a session bus and a
 // running Secret Service provider (gnome-keyring, ksecretservice, KWallet). Every GLib allocation
 // stays on this side: the lookup copies into a static buffer before returning, because Bun's mimalloc

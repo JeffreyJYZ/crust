@@ -3,7 +3,7 @@
  * invariants the plugin documents and the adapter cannot enforce.
  *
  * A late event for a settled row must not resurrect it, and two finished rows must never share a
- * `path` — `path` is the only handle to the file, so a duplicate makes the second download
+ * `path`, `path` is the only handle to the file, so a duplicate makes the second download
  * unreachable and every later `cancel` ambiguous. Kept apart from `downloads.ts` so the command
  * registry stays under the repo's 200-line cap.
  */

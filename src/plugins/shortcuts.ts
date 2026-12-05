@@ -1,5 +1,5 @@
 /**
- * `crust:shortcut` — process-wide hot keys, Tauri's `global-shortcut` surface. The plugin owns the registry; the grammar is `shortcut-accelerator.ts` and macOS supplies `darwinShortcutsAdapter()`, so a caller with no adapter gets a typed `NotImplemented`.
+ * `crust:shortcut`, process-wide hot keys, Tauri's `global-shortcut` surface. The plugin owns the registry; the grammar is `shortcut-accelerator.ts` and macOS supplies `darwinShortcutsAdapter()`, so a caller with no adapter gets a typed `NotImplemented`.
  * Registration answers a result rather than throwing, because a malformed accelerator has to name the token at fault: `part` is that token, verbatim.
  */
 
@@ -154,7 +154,7 @@ export function createShortcutsPlugin(adapter?: ShortcutAdapter): PluginDefiniti
 			},
 			/**
 			 * Both reads are answered from the plugin's own map, so it is tempting to skip the
-			 * adapter check — but then a missing native half is the same `false` or `[]` a real
+			 * adapter check, but then a missing native half is the same `false` or `[]` a real
 			 * registry gives when nothing is held. Refuse by name instead; a cancelled pick has
 			 * its own shape, and so does an empty hot-key list.
 			 */

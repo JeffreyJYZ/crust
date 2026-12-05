@@ -2,7 +2,7 @@
  * The store's own reachability. `scope.json` lives in the app's data directory, which is exactly where a
  * page may write, so a page could grant itself any prefix by writing the file the plugin reads on the next
  * launch. Every test here attacks that from the plugin's own command table: the store is the plugin's state,
- * not app data, so no page command may touch it — while a grant the host made still survives a restart.
+ * not app data, so no page command may touch it, while a grant the host made still survives a restart.
  *
  * The attack needs the data root inside the configured scope, which is the ordinary app shape: an app
  * allows its own data directory so it can keep files, and the store sits in that same directory.

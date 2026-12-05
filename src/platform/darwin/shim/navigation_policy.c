@@ -1,7 +1,7 @@
 // --- navigation policy: the committed-navigation decision ------------------
 // Third part of the navigation unit, concatenated between 107_navigation.c (the delegate class and
 // its helpers) and 109_navigation_state.c (the readbacks). The event callbacks only OBSERVE a load;
-// `browser.origins` must also be able to REFUSE one after the surface exists — a redirect or a
+// `browser.origins` must also be able to REFUSE one after the surface exists, a redirect or a
 // scripted `location =` never passes through `browser.open`'s entry check.
 //
 // The URL arrives as bytes in a bounded C buffer: an NSString cannot cross bun:ffi. The decision

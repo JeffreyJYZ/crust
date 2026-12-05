@@ -3,7 +3,7 @@
  * trust-root change. Without it the upgrade is silent until a user clicks update and `check` refuses:
  * the plugin self-gates at run time, and nothing in a built app can edit its own config.
  *
- * Reads no files and refuses nothing — it only makes the failure diagnosable, the way the vault's
+ * Reads no files and refuses nothing, it only makes the failure diagnosable, the way the vault's
  * `stronghold-legacy.ts` does for a missing secret.
  */
 

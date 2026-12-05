@@ -85,7 +85,7 @@ export function abandonFind(reason: string): boolean {
 	const live = pending;
 	pending = undefined;
 	if (live === undefined) return false;
-	live.fail(new Error(`crust: findinpage abandoned — ${reason}`));
+	live.fail(new Error(`crust: findinpage abandoned, ${reason}`));
 	return true;
 }
 

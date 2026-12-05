@@ -6,7 +6,7 @@
  * The reason this exists: the resolver used to be built from `windowLabels()[0]` alone, so in a
  * multi-window app navigation, find-in-page and downloads all acted on the first window
  * silently. A label that names no open window is a refusal here, never a fall back to that
- * first window — the wrong window is not an error, it is just wrong.
+ * first window, the wrong window is not an error, it is just wrong.
  */
 
 import { CrustError } from "@/bridge/errors";

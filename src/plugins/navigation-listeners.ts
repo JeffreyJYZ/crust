@@ -59,7 +59,7 @@ export class NavigationListeners {
 
 	/**
 	 * Identity is the webview instance, never the reusable label. Where an adapter has no instance,
-	 * the credential-bound owner is the key — a page-supplied `label` is only a routing hint and
+	 * the credential-bound owner is the key, a page-supplied `label` is only a routing hint and
 	 * must not decide whose listener a document installs.
 	 */
 	private key(label: string | undefined, web: NavigationAdapter, owner?: string): string {

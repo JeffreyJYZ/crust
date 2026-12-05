@@ -1,4 +1,4 @@
-# App-facing occlusion hold — contract (decided 2026-11-30)
+# App-facing occlusion hold, contract (decided 2026-11-30)
 
 Read-only contract lane. No code, branch, commit or test run. Every claim carries `file:line`.
 
@@ -6,7 +6,7 @@ Read-only contract lane. No code, branch, commit or test run. Every claim carrie
 
 `window.capture`'s two private overrides are scoped to one capture: both holders are minted at
 `src/platform/darwin/snapshot-take.ts:54,56`, acquired at `:79,87`, and released in `done()` at
-`:103-109` — which every terminal path calls, including refusal, throw, non-start and timeout
+`:103-109`, which every terminal path calls, including refusal, throw, non-start and timeout
 (`:88,146,151-169`). Nothing app-facing holds either bit across a run. The ref-counted owners exist
 (`src/platform/darwin/occlusion.ts:71` `occlusionOwner`, `:83` `primeOwner`) and the harness-only
 holders exist but are unexported (`src/plugins/testing-live-occlusion.ts:11-29`,
@@ -16,7 +16,7 @@ the display link (`src/cli/perf/perf-native.c:31-42`) and the driver's rAF poll 
 measurement stays load-bearing: a never-composited window reports `occlusionState` 8192 and the
 private selector flips it to 8194 (`src/platform/darwin/shim/snapshot_prime.c:6-12,30-37`).
 
-## 2. Surface decision — ONE surface, a `testing` command pair
+## 2. Surface decision, ONE surface, a `testing` command pair
 
 **Chosen:** `testing.hold` + `testing.release`. No `crust.config.ts` key at all.
 
@@ -64,7 +64,7 @@ exactly the leak the gate's env-var design exists to prevent (`src/plugins/core.
   `duplicate-label`; `not-found`, `bad-request` and `unknown-plugin` already exist in the code sets
   (`src/plugins/testing-types.ts:27`, `src/bridge/errors.ts:5-17`).
 
-## 4. Errors — exact code and message, and who raises it
+## 4. Errors, exact code and message, and who raises it
 
 | case | code | message | raised by |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ before answering, as the prime failure releases the occlusion holder at
 held. `src/plugins/testing-args.ts:64-69` shows how an adapter code is kept rather than flattened to
 `handler-error`; the hold's codes must survive that conversion.
 
-## 5. Owner decision — reuse BOTH existing owners, no third
+## 5. Owner decision, reuse BOTH existing owners, no third
 
 A labeled hold acquires one holder on `occlusionOwner` (WebKit's
 `_setWindowOcclusionDetectionEnabled:` → disabled) and one on `primeOwner` (NSWindow's
@@ -95,14 +95,14 @@ entry so release is exact.
 - `occlusion.ts:70-83` already separates the two setters into two owners with one shared ref-count
   rule; a third owner would split the count and let a capture restore a bit under a live hold.
 - `snapshot-take.ts:79-90` acquires on those same owners; `:103-109` releases them. A capture racing
-  a long hold therefore only raises the count and its `done()` lowers it — only the last holder out
+  a long hold therefore only raises the count and its `done()` lowers it, only the last holder out
   sends the restore (`occlusion.ts:43-57`), so the hold is never undone by a capture. The perf
   harness already relies on this exact behaviour (`src/cli/perf/launch.ts:96-108`).
 - `occlusion.ts:42` makes re-acquiring the same holder a no-op, which is what a per-tick re-assert
   needs; `occlusion.ts:59-63` `reassert` and `src/plugins/testing-live-occlusion.ts:22-24` are the
   model for keeping the disable alive across a visibility change.
 
-## 6. Compositing — the hold includes prime and keeps the bit up itself
+## 6. Compositing, the hold includes prime and keeps the bit up itself
 
 Neither bit alone is sufficient, so the contract does **not** require the caller to pass `prime`
 alongside the hold, and does **not** require a capture to wake the view:
@@ -115,21 +115,21 @@ alongside the hold, and does **not** require a capture to wake the view:
   not until the next capture. A `window.capture { prime: true }` racing the hold is harmless because
   of the shared ref count (section 5).
 
-## 7. Release paths — every terminal path, no leak
+## 7. Release paths, every terminal path, no leak
 
 The hold registry owns a `release(label)` and `releaseAll()`; both release the two exact holders
 and clear the entry idempotently (`occlusion.ts:49-57` is a no-op for an unknown holder).
 
-1. **TTL expiry** — one timer per hold, cleared on explicit release; fires `release(label)`.
-2. **Explicit release** — `testing.release`.
-3. **Window close** — release the hold for that label at the one platform close path
+1. **TTL expiry**, one timer per hold, cleared on explicit release; fires `release(label)`.
+2. **Explicit release**, `testing.release`.
+3. **Window close**, release the hold for that label at the one platform close path
    `src/platform/darwin/window-adapter.ts:89-90`, which every `window.close` command reaches, so a
    close outside the command cannot leave a holder behind either.
-4. **App exit** — `releaseAll()` from `finishQuit`'s `before-quit` phase, ahead of `platform.quit()`
+4. **App exit**, `releaseAll()` from `finishQuit`'s `before-quit` phase, ahead of `platform.quit()`
    (`src/app-quit.ts:16-25`).
-5. **Refused or failed command** — guard before any send (`section 4`); a partial acquire is rolled
+5. **Refused or failed command**, guard before any send (`section 4`); a partial acquire is rolled
    back as at `src/platform/darwin/snapshot-take.ts:88`.
-6. **Gate off** — no hold can exist: namespace absent (`src/plugins/core.ts:59-61`) and adapter not
+6. **Gate off**, no hold can exist: namespace absent (`src/plugins/core.ts:59-61`) and adapter not
    installed (`src/runtime-testing.ts:24-29`).
 
 The darwin adapter is the seam: extend `TestingAdapter` (`src/plugins/testing-types.ts:15-23`) with
@@ -147,7 +147,7 @@ Write **`## [0.2.29]`**, not `## [0.2.28]`.
   `scripts/release.ts:45-50` is `0.2.29`.
 - The gate calls `missingEntry(changelog, version)` and stops if it is missing
   (`scripts/release.ts:52-59`). The rule it enforces, quoted from
-  `scripts/release/changelog.ts:25-28`: `CHANGELOG.md has no "${sectionHeading(version)}" section — write it before tagging`.
+  `scripts/release/changelog.ts:25-28`: `CHANGELOG.md has no "${sectionHeading(version)}" section, write it before tagging`.
 - `sectionHeading(version)` is `## [${version}]` (`scripts/release/changelog.ts:10-12`), matched
   as an exact version, not a prefix (`scripts/release/changelog.ts:15-23`). `check:changelog` also
   requires the current `0.2.28` section (`scripts/check-changelog.ts:43`), which already exists at
@@ -155,18 +155,18 @@ Write **`## [0.2.29]`**, not `## [0.2.28]`.
 
 ## 9. Docs to update in the same commit
 
-- `site/public/SKILL.md:450-455` — add `testing.hold` / `testing.release` beside the one-capture
+- `site/public/SKILL.md:450-455`, add `testing.hold` / `testing.release` beside the one-capture
   opt-ins and make the `occlusion-unavailable` claim there literally true in code. `:457-463` stays
   the prime explanation; note the hold already includes prime.
-- `site/app/docs/reference/api-testing/page.mdx:7-9` (gate) and `:41-52` (command table) — the
+- `site/app/docs/reference/api-testing/page.mdx:7-9` (gate) and `:41-52` (command table), the
   primary page for a `testing.*` command; add both commands and a bounded-TTL paragraph.
-- `site/app/docs/reference/api-window/page.mdx:55,61` — correct the capture's `handler-error`
+- `site/app/docs/reference/api-window/page.mdx:55,61`, correct the capture's `handler-error`
   wording to the named `occlusion-unavailable` code if lane A also fixes that path.
-- `CHANGELOG.md` — the `## [0.2.29]` section from section 8.
+- `CHANGELOG.md`, the `## [0.2.29]` section from section 8.
 
 ## 10. Three disjoint lane file sets (proposal, not implemented)
 
-**A — platform hold, owner wiring, TTL, release paths, unit tests.** No new owner; wire both
+**A, platform hold, owner wiring, TTL, release paths, unit tests.** No new owner; wire both
 existing ones.
 - `src/platform/darwin/occlusion.ts`
 - `src/platform/darwin/occlusion-owner.test.ts`
@@ -176,7 +176,7 @@ existing ones.
 - `src/platform/darwin/window-adapter.ts` (close path)
 - `src/app-quit.ts` (releaseAll on before-quit)
 
-**B — app-facing surface, production refusal, error names, refusal tests.**
+**B, app-facing surface, production refusal, error names, refusal tests.**
 - `src/plugins/testing.ts`
 - `src/plugins/testing-types.ts`
 - `src/plugins/testing-args.ts`
@@ -184,7 +184,7 @@ existing ones.
 - `src/plugins/testing-hold.test.ts` (new)
 - `src/plugins/testing-gate.test.ts`
 
-**C — docs and CHANGELOG only.**
+**C, docs and CHANGELOG only.**
 - `site/public/SKILL.md`
 - `site/app/docs/reference/api-testing/page.mdx`
 - `site/app/docs/reference/api-window/page.mdx`

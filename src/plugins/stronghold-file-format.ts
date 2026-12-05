@@ -20,8 +20,8 @@ export const KDF_MIN_ITERATIONS = KDF_ITERATIONS;
 /**
  * The most rounds this build will derive from, and the other half of the same argument: `open` runs
  * on a page-triggered call, so an unbounded header is a denial of service the page can aim at its
- * own app. 5 000 000 is ~8x today's 600 000 — headroom for the hardware-driven bump a future build
- * would write (OWASP's PBKDF2-SHA256 guidance has already moved 600 000 to 1 200 000) — while the
+ * own app. 5 000 000 is ~8x today's 600 000, headroom for the hardware-driven bump a future build
+ * would write (OWASP's PBKDF2-SHA256 guidance has already moved 600 000 to 1 200 000), while the
  * worst case stays a few seconds of CPU instead of hours.
  */
 export const KDF_MAX_ITERATIONS = 5_000_000;

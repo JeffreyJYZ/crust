@@ -1,4 +1,4 @@
-# packaging lane — durable traps
+# packaging lane, durable traps
 
 - `build.sidecars` is validated (`src/config/validate-build.ts:10,22-25`) and documented
   (`site/app/docs/guides/sidecar/page.mdx:14`), but neither `buildApp` caller passes it

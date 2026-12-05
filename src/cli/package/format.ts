@@ -28,7 +28,7 @@ export function hostFormat(platform: string = process.platform): PackageFormat |
 function hostError(platform: string, value?: string): string {
 	const canBuild = hostFormat(platform);
 	const host = canBuild ? `this host can build ${canBuild}` : `no format is known for ${platform}`;
-	return value === undefined ? host : `format "${value}" cannot be built on ${platform} — ${host}`;
+	return value === undefined ? host : `format "${value}" cannot be built on ${platform}, ${host}`;
 }
 
 /** No flag means the host's own format; an explicit foreign format is a usage error. */
@@ -45,7 +45,7 @@ export function parseFormats(values: string[], platform: string = process.platfo
 		if (!isFormat(value)) {
 			return {
 				ok: false,
-				error: `unknown format "${value}" — expected ${FORMATS.join(" | ")}`,
+				error: `unknown format "${value}", expected ${FORMATS.join(" | ")}`,
 			};
 		}
 		if (value !== hostFormat(platform)) return { ok: false, error: hostError(platform, value) };

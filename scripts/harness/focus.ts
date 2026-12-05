@@ -1,5 +1,5 @@
 /**
- * Hand focus back to whatever app the human was using before a probe launched or activated a GUI app. Every crust launch activates its app — AppKit only lists windows on the active Space, so the app has to be active to be in the accessibility tree — which means a harness that stops at its verdict leaves the person staring at a test window. That window is whoever was frontmost before the probe, not a fixed terminal.
+ * Hand focus back to whatever app the human was using before a probe launched or activated a GUI app. Every crust launch activates its app, AppKit only lists windows on the active Space, so the app has to be active to be in the accessibility tree, which means a harness that stops at its verdict leaves the person staring at a test window. That window is whoever was frontmost before the probe, not a fixed terminal.
  * Capture before the probe launches (`captureFrontmost()`), then pass the saved name to `restoreFocus(saved)` afterwards. A name that could not be captured falls back to the terminal the gates are run from; `restoreFocus()` with no argument keeps that fallback for old callers. Everything here is a courtesy, never an assertion: each spawn is timeboxed and every failure is swallowed, so a wedged System Events or a missing app cannot hang or fail a run.
  * `guardFocus()` (see `guard.ts`, re-exported here) is the same courtesy for the case a suite cannot write itself: a Ctrl-C, a `kill` or a CI timeout runs no `finally`, so it captures once and restores from `exit` and the three signals.
  * `restoreFocusVerified()` is for a caller that wants to know the restore landed: `open -a` returns before activation settles, so it reads the frontmost app back a bounded number of times and reports the name it actually saw instead of claiming a restore it never got.
@@ -91,7 +91,7 @@ export function makeFocus(runner: Runner, platform: string) {
 
 	/**
 	 * Activate the saved app and read it back until it is actually frontmost. A failed read is not a
-	 * failed restore — `open -a` answers before the app comes forward — so this polls a bounded
+	 * failed restore, `open -a` answers before the app comes forward, so this polls a bounded
 	 * number of times, then reports the name it saw last. Off macOS there is nothing to verify.
 	 */
 	const restoreFocusVerified = async (

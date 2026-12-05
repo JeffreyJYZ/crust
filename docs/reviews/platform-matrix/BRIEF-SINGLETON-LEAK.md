@@ -23,30 +23,30 @@ twice?") and the answer is now measured: yes, across files in one process.
    then with the linux twin, then `src/runtime-dialog.test.ts`. The culprit is whichever file sets an
    active platform and does not clear it.
 2. **What exactly the leaked state changes.** The failing assertion is a relative URL resolved against
-   "the app's own document" — so the leak is probably a document URL or a window list from another
+   "the app's own document", so the leak is probably a document URL or a window list from another
    file's fake, not just a non-null pointer. Say which.
 
 ## What to fix
 
 Pick the smallest correct one and justify it:
 
-- **Reset in teardown** — every file that sets an active platform clears it in `afterEach`. Cheap, and
+- **Reset in teardown**, every file that sets an active platform clears it in `afterEach`. Cheap, and
   it makes the leak visible in each file rather than hidden in a global.
-- **Make the seam explicit** — the registry takes the platform as a parameter instead of reading a
+- **Make the seam explicit**, the registry takes the platform as a parameter instead of reading a
   singleton. Correct, and larger: `runtime.ts` is the caller, and the reason for the singleton was to
   avoid a second `createPlatform` call, not to avoid a parameter.
-- **Isolate per file** — a `beforeEach` that resets the module. Weakest: it hides the design rather
+- **Isolate per file**, a `beforeEach` that resets the module. Weakest: it hides the design rather
   than fixing it.
 
-**A reset that only runs in the files you touched is not a fix** — the next test file someone adds can
+**A reset that only runs in the files you touched is not a fix**, the next test file someone adds can
 reintroduce it. If you choose teardown, add the assertion that catches it: a test that sets a platform,
 clears it, and proves the registry then answers as if none was set.
 
 ## Rules
 
 - One tree, no worktree. `rg`/`fd`, never `grep`/`find`; `sd`, never `sed`. Never `bun fmt` without a
-  path list. 200-line cap — split, never trim.
-- **Prove the failure before you fix it** — paste the failing command's output, then the same command
+  path list. 200-line cap, split, never trim.
+- **Prove the failure before you fix it**, paste the failing command's output, then the same command
   green, then `bun run test` green.
 - Do not weaken or delete the failing assertion to make it pass. It is asserting real behaviour.
 - You cannot run Windows or Linux; the fakes are the only measurement.

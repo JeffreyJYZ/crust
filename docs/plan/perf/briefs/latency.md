@@ -15,7 +15,7 @@ still feels broken when a keystroke takes 300 ms to appear or a window takes a s
 - A new worktree: `~/dev/worktrees/crust/perf-latency`, branch `perf/latency`.
 
 Measure and report; change source only where a number is clearly crust's, and then only in files no other
-lane holds (`src/app-loop.ts`, `src/platform/darwin/pump.ts` are lane E's — coordinate through me, do not
+lane holds (`src/app-loop.ts`, `src/platform/darwin/pump.ts` are lane E's, coordinate through me, do not
 edit them).
 
 ## The six numbers
@@ -44,7 +44,7 @@ being present, which is main-thread bound and may be the worst of the six.
 - The probe window must not be occluded or the page draws nothing: disable occlusion detection in the
   probe's own scaffolding, keep it out of shipped code, and fail the run when frames drawn is zero.
 - Record `sysctl -n vm.loadavg` and the `bun` process count before and after every run, label runs over 2.0
-  `contaminated`, interleave repeated arms, and keep a same-arm control row — the control spread has already
+  `contaminated`, interleave repeated arms, and keep a same-arm control row, the control spread has already
   swallowed a 3 fps "win" in this programme and it will swallow a 20 ms one next.
 - A single 317 ms outlier was observed in another lane and traced to external suspension. Report outliers
   and say what you suspect; never silently trim one.
@@ -57,4 +57,4 @@ being present, which is main-thread bound and may be the worst of the six.
 
 `docs/reviews/perf/08-latency.md`: the six (or seven) distributions as a table sorted worst-first, the load
 labels, the one that would most change a user's impression, and for each a one-line cause hypothesis marked
-as hypothesis — not as fact.
+as hypothesis, not as fact.

@@ -3,7 +3,7 @@
 #
 # The app is launched directly, so it never goes through LaunchServices and may be
 # unknown to the notification daemon. This registers the bundle first, re-runs the
-# same page-driven check, and prints what the OS answers — registration-related or
+# same page-driven check, and prints what the OS answers, registration-related or
 # not, the answer is measured rather than inferred.
 set -u
 # Capture the human's current app before any launch activates a window.
@@ -16,7 +16,7 @@ BIN="$APP/Contents/MacOS/crust-app"
 LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
 if [[ ! -x "$BIN" ]]; then
-	print -r -- "missing $BIN — build /tmp/crust-notif first"
+	print -r -- "missing $BIN, build /tmp/crust-notif first"
 	exit 1
 fi
 

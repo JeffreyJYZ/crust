@@ -1,5 +1,5 @@
 /**
- * Mode 3 of the Windows probe: **exactly what `window-open.ts` does, and nothing more** — one window,
+ * Mode 3 of the Windows probe: **exactly what `window-open.ts` does, and nothing more**, one window,
  * one `shim_webview_new`, a few pump slices, then liveness. No per-step probes and no explicit
  * `NavigateToString`, because the composite decides what it calls: a green here is the product path's
  * own, and a green only in modes 1/2 would mean the probe was warming the webview for it.
@@ -15,7 +15,7 @@ import { addr, hex, skipped, slotReport, stage, stageHr } from "./report.ts";
 const APP = "crust-composite";
 const USER_DATA = join(tmpdir(), "crust-composite-webview2");
 /**
- * Mode 3: **exactly what `window-open.ts` does, and nothing more** — one window, one
+ * Mode 3: **exactly what `window-open.ts` does, and nothing more**, one window, one
  * `shim_webview_new`, a few pump slices, then liveness. No per-step probes and no explicit
  * `NavigateToString`: the composite decides what it calls, so a green here is the product path's own.
  */

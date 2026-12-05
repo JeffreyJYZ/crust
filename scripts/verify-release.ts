@@ -1,5 +1,5 @@
 /**
- * Assert what the UI cannot: that `CFBundleExecutable` names a file that exists, that the ATS keys are ones `WKWebView` needs, and that the signature is ad-hoc — one verdict line, non-zero exit on any gap so CI fails on it.
+ * Assert what the UI cannot: that `CFBundleExecutable` names a file that exists, that the ATS keys are ones `WKWebView` needs, and that the signature is ad-hoc, one verdict line, non-zero exit on any gap so CI fails on it.
  * Cheap on purpose: `plutil` to parse and `codesign -dv` to read the signature, with no per-file `codesign --verify` and no `spctl` assessment, whose refusal for ad-hoc is known and measured (exit 3). Plist checks in `verify-release/plist.ts`.
  */
 
@@ -58,7 +58,7 @@ async function main(): Promise<number> {
 	if (isAdhoc) {
 		// Recorded, not asserted: it is a correct local build. The distribution
 		// consequence belongs to `crust sign`, which prints it on every ad-hoc sign.
-		process.stderr.write("note: ad-hoc signature — spctl will reject it, local use only\n");
+		process.stderr.write("note: ad-hoc signature, spctl will reject it, local use only\n");
 	} else {
 		check(
 			"signature is ad-hoc or Developer ID",

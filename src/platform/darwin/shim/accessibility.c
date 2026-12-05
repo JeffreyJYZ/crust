@@ -92,7 +92,7 @@ int crust_ax_prompt(void) {
 
 // Children of the app's first window: 0 or more, -1 when AX listed no windows, -2 when the API
 // refused. A window is an AXUIElement inside this unit; only its child count crosses.
-// Measured 2026-11-16: a process reading its OWN pid does not go through the system AX server — the
+// Measured 2026-11-16: a process reading its OWN pid does not go through the system AX server, the
 // call dispatches into AppKit's accessibility implementation locally (lwouis/alt-tab-macos,
 // `attributes(_:pid:)`), and this app's own read answered an empty AXWindows list while its window
 // was on screen. A DIFFERENT process reading a background app gets its windows (Finder, measured

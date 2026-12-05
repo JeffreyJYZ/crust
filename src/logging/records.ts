@@ -71,7 +71,7 @@ export type RefusalReason = "origin" | "token" | "capability";
 /**
  * `bridge.refuse`. Every refusal is a `warn`: a page asking for something it was not granted, or a
  * request that failed the token or origin check, is the first thing a person needs at the default
- * level — a refused invoke is why the page did nothing. A capability refusal carries the action in
+ * level, a refused invoke is why the page did nothing. A capability refusal carries the action in
  * `detail`, so the record already says what to grant.
  */
 export function refuseRecord(fields: {

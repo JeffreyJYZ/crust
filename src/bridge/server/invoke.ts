@@ -51,7 +51,7 @@ export type Run = (
  * share one gate: a plugin that forgets, or a third-party one, cannot open a hole. The in-process
  * `app.invoke` path does not go through this runner, because that is the app calling itself.
  *
- * The gate reads `authority` — the label the bridge bound to the credential — not `routing`. A page
+ * The gate reads `authority`, the label the bridge bound to the credential, not `routing`. A page
  * that writes `"window":"admin"` into its own body can still address the admin window, but it cannot
  * inherit the admin window's grants: those belong to the token the bridge gave that window's document.
  */

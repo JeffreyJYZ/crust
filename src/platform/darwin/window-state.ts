@@ -1,5 +1,5 @@
 /**
- * The state commands' AppKit sends, one per selector. Kept apart from the labelled adapter so the rules that are not AppKit's — a fullscreen toggle is a flip, the flag maps to one of two levels — are testable with these replaced by a double.
+ * The state commands' AppKit sends, one per selector. Kept apart from the labelled adapter so the rules that are not AppKit's, a fullscreen toggle is a flip, the flag maps to one of two levels, are testable with these replaced by a double.
  */
 
 import { shim } from "./index.ts";

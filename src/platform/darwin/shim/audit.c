@@ -1,4 +1,4 @@
-// crust ownership audit — one shared prelude injected into every audited C unit by
+// crust ownership audit, one shared prelude injected into every audited C unit by
 // shim-audit.ts. With CRUST_SHIM_AUDIT off the wrappers are the exact Objective-C/CF
 // calls they name: no branch, no counter, no extra message. With it on, every owned
 // reference is counted so a missing release fails a test instead of a read-only hunt.

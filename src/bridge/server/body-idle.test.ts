@@ -3,8 +3,8 @@
  *
  * The permit is taken before the first byte and released in `finally`, which is correct for every
  * body that finishes. It was not enough for a client that sends headers and then stalls: the read
- * awaited a promise the runtime never settles, so the permit — and, at 32 of them, the whole token's
- * concurrency — stayed taken for the life of the process.
+ * awaited a promise the runtime never settles, so the permit, and, at 32 of them, the whole token's
+ * concurrency, stayed taken for the life of the process.
  */
 import { expect, test } from "bun:test";
 import { BODY_IDLE_TIMEOUT_MS, bodyTimeoutError, readCappedBody } from "./body.ts";

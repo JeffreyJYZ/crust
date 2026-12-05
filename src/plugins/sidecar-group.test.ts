@@ -1,6 +1,6 @@
 /**
  * The sidecar half of the POSIX process-group fix: a daemon's own descendant must not outlive
- * `sidecar.kill`. Windows is not proved here — it needs a Job Object.
+ * `sidecar.kill`. Windows is not proved here, it needs a Job Object.
  */
 
 import { describe, expect, test } from "bun:test";

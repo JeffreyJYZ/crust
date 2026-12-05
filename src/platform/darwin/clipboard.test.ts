@@ -1,5 +1,5 @@
 /**
- * The macOS clipboard half, proven without a pasteboard. The C unit is compiled and its selectors probed — which never reads or writes the user's clipboard — and every read/write case drives a fake shim, so the suite cannot clobber what the human has copied.
+ * The macOS clipboard half, proven without a pasteboard. The C unit is compiled and its selectors probed, which never reads or writes the user's clipboard, and every read/write case drives a fake shim, so the suite cannot clobber what the human has copied.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -60,7 +60,7 @@ describe("clipboard adapter read", () => {
 	});
 
 	test("decodes UTF-8, multi-byte characters included", () => {
-		const text = "héllo — 世界\n";
+		const text = "héllo, 世界\n";
 		expect(darwinClipboardAdapter(shim({ read: fill(text) })).readText()).toBe(text);
 	});
 

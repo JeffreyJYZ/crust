@@ -1,7 +1,7 @@
 /**
  * The mapping from this machine to a release target, which is the one place the names can
  * disagree: `process.platform` says `win32` while the table says `bun-windows-x64`. That
- * mismatch is not theoretical — a release job passing `--target bun-windows-x64` died on
+ * mismatch is not theoretical, a release job passing `--target bun-windows-x64` died on
  * "no release target for win32-x64" before compiling anything, while the same script was
  * fine on darwin and linux because those two names happen to line up (2026-11-17).
  */

@@ -4,7 +4,7 @@
  * page calls, with the rule each one follows written beside it.
  *
  * `announce` is deliberately not gated on `trusted`. An untrusted process still posts the notification
- * and the OS drops it, so the honest answer is `announced: true` with the trust state beside it —
+ * and the OS drops it, so the honest answer is `announced: true` with the trust state beside it  - 
  * refusing would claim a policy the OS does not apply. A platform with no announcement call at all is a
  * different statement, and that one answers `not-implemented` naming the call.
  */
@@ -119,7 +119,7 @@ export function pageCommands(
 			}
 		},
 
-		/** Set the window's accessible name — what a screen reader reads on focus. */
+		/** Set the window's accessible name, what a screen reader reads on focus. */
 		title: async (
 			args: TitleArgs | undefined,
 		): Promise<TitleResult | AccessibilityFailure | NotImplemented> => {

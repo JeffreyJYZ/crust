@@ -1,10 +1,10 @@
 /**
- * The diagnostic lines the Windows probe prints — slots, handler layout, threads, affinity, and what the
+ * The diagnostic lines the Windows probe prints, slots, handler layout, threads, affinity, and what the
  * two objects actually are. Split out of `stages.ts` so that file is the *sequence* and this one is the
  * *numbers*: the sequence keeps growing and the line cap does not.
  *
  * Everything here is printed *before* the call it describes, because the point is that the next run
- * names the call that died — or, as the last run showed, that the object it was about to be called on
+ * names the call that died, or, as the last run showed, that the object it was about to be called on
  * is not a COM object at all.
  */
 import { join } from "node:path";
@@ -23,7 +23,7 @@ export function hex(value: number | bigint): string {
 }
 
 /**
- * The slot index each call uses, read out of the prelude beside the method it belongs to — so a wrong
+ * The slot index each call uses, read out of the prelude beside the method it belongs to, so a wrong
  * index is a printed number next to its method name rather than something inferred from a crash.
  */
 export async function slotReport(): Promise<void> {
@@ -35,7 +35,7 @@ export async function slotReport(): Promise<void> {
 
 /**
  * A pointer as hex, in full. `>>> 0` truncates to 32 bits, which is why a run printed an environment
- * handle of `0x00004410` — the low half of a real pointer — and made a good object look like garbage.
+ * handle of `0x00004410`, the low half of a real pointer, and made a good object look like garbage.
  */
 export function addr(value: number): string {
 	if (!Number.isFinite(value)) return String(value);
@@ -54,7 +54,7 @@ export function threadReport(shim: WindowsShim): void {
  * Affinity: the thread that owns the window, the thread the controller call ran on, and the apartment.
  * Printed *before* the controller call, because that is the stage that has been killing the child.
  *
- * `apartment` is 0 STA, 1 MTA, 2 neutral, 3 main STA, -1 when the call failed — and `1` is MTA. The
+ * `apartment` is 0 STA, 1 MTA, 2 neutral, 3 main STA, -1 when the call failed, and `1` is MTA. The
  * qualifier is printed beside it because the out-param is not optional: a NULL qualifier answered
  * `E_INVALIDARG` (0x80070057) for two runs and read as "not initialised".
  */
@@ -79,7 +79,7 @@ export function stage(name: string, call: () => number): number {
 /**
  * An HRESULT stage. Printed raw *and* as hex, because a reader has to be able to decode it, and scored
  * by the sign of its low 32 bits: `0x802A000C` arrives zero-extended as `2150236172`, which a plain
- * `< 0` reads as a pass — that is how a failing `controller_begin` was once counted as a success.
+ * `< 0` reads as a pass, that is how a failing `controller_begin` was once counted as a success.
  */
 export function stageHr(name: string, call: () => number): boolean {
 	console.log(`stage     ${name} …`);
@@ -90,7 +90,7 @@ export function stageHr(name: string, call: () => number): boolean {
 
 /** What this smoke does not prove, printed once at the end so an absence is never silent. */
 export const NOT_PROVEN =
-	"not proven here: a loaded document, page JS, invoke — the window loads about:blank.";
+	"not proven here: a loaded document, page JS, invoke, the window loads about:blank.";
 
 /** One line that says why the rest of the run is missing, so an absence is never silent. */
 export function skipped(reason: string): void {

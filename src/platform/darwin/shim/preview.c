@@ -2,7 +2,7 @@
 // First of four parts (`126_preview_data.c`, `127_preview_panel.c`, `128_preview_probe.c`), joined
 // by platform/darwin/preview-unit.ts into one translation unit and never compiled by the window
 // shim: QuickLookUI is a framework the shim does not link.
-// The shim's four rules hold — one fixed prototype per objc_msgSend, no framework header, no object
+// The shim's four rules hold, one fixed prototype per objc_msgSend, no framework header, no object
 // and no struct across bun:ffi, and every path arrives as bytes and becomes an NSString on this
 // side, because a short ASCII NSString is a tagged pointer that cannot cross the boundary.
 

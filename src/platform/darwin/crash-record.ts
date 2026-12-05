@@ -19,7 +19,7 @@ export const CRASH_RECORD_MAGIC = "CRSH";
 
 /**
  * `_exit` in `shim/crash.c`. The record exists only because the handler wrote it immediately
- * before leaving, so 70 is the exit status of any crash it recorded — a fact of the writer, not a
+ * before leaving, so 70 is the exit status of any crash it recorded, a fact of the writer, not a
  * guess by the reader.
  */
 export const CRASH_EXIT_CODE = 70;
@@ -74,7 +74,7 @@ export function signalName(number: number): string | null {
 }
 
 /**
- * Read the fixed record. Null for an absent, short or foreign file — arming truncates it, so a
+ * Read the fixed record. Null for an absent, short or foreign file, arming truncates it, so a
  * clean exit leaves nothing behind and "no record" reads as "no fault".
  */
 export function decodeCrashRecord(bytes: Uint8Array): DecodedCrash | null {

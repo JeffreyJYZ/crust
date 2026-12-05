@@ -1,4 +1,4 @@
-# Hunt 22 — Windows platform and Win32 paths
+# Hunt 22, Windows platform and Win32 paths
 
 Scope: every file under `src/platform/windows` (TS adapters, the assembled C shims, and the tests read
 for coverage). All claims are `read` unless marked `measured`. No Windows, user32, COM or WebView2 was
@@ -7,7 +7,7 @@ available here; no GUI was touched and no repository file was changed except thi
 calls. No High finding. Prior hunt-20/21 Windows findings re-checked below are listed as fixed or
 carried over only where they are still open.
 
-## Medium — `screen.list()` compiles and loads a fresh copy of the entire shim on every call
+## Medium, `screen.list()` compiles and loads a fresh copy of the entire shim on every call
 
 - where: `src/platform/windows/screen.ts:55-71`; `src/platform/windows/backend-default.ts:68`;
   `src/platform/windows/ffi.ts:80-145`; callers `src/platform/windows/window-positioner.ts:35-38` and
@@ -30,13 +30,13 @@ carried over only where they are still open.
   shape `notify-tray-ffi.ts:123-128`, `pty-ffi.ts:137-142` and `keychain-ffi.ts:94-99` already use;
   inject the running platform's shim in `runtime-non-darwin.ts:77` and `runtime-plugins-other.ts`
   so the screen adapter never builds a second one. Add a test that counts `load()` calls across two
-  `list()`s — `screen.test.ts` currently injects a shim in every test, so the default path is untested.
+  `list()`s, `screen.test.ts` currently injects a shim in every test, so the default path is untested.
 
-## Medium — tray menu labels are split on `\n` while the caller's `count` is ignored; a newline in a label shifts every later click
+## Medium, tray menu labels are split on `\n` while the caller's `count` is ignored; a newline in a label shifts every later click
 
 - where: `src/platform/windows/tray-adapter.ts:87-102`; `src/platform/windows/shim/62_tray.c:74-91`;
   `src/plugins/tray-args.ts:43-62`; `src/plugins/tray.ts:117-132`.
-- mechanism: `readItems` accepts any non-empty string as a label — no newline restriction. The
+- mechanism: `readItems` accepts any non-empty string as a label, no newline restriction. The
   adapter flattens labels with `next.map(item => item.label).join("\n")` and passes `next.length` as
   the second argument. C `shim_tray_menu(joined, count)` never reads `count`: it walks the buffer
   until NUL, splitting on every `\n` into up to 12 rows. A label containing `\n` therefore produces
@@ -45,7 +45,7 @@ carried over only where they are still open.
   original `items` with that number. Clicking the second visual row fires the handler the plugin
   wired to the *next* logical item, and `tray.ts:126` emits that item's index and label in the
   `tray:click` event. Clicks beyond `items.length` are silently dropped.
-- reachable by: `crust:tray.setMenu({ items: [{ label: "Open\nDocs" }, { label: "Quit" }] })` — a
+- reachable by: `crust:tray.setMenu({ items: [{ label: "Open\nDocs" }, { label: "Quit" }] })`, a
   valid request by the plugin's own validator. The human sees two rows, and clicking the first row's
   second line runs Quit's handler and reports `{ index: 1, label: "Quit" }`. Long labels are a
   sibling case: `62_tray.c:86` truncates past 95 bytes, so the row the human reads is not the full
@@ -55,14 +55,14 @@ carried over only where they are still open.
   encode rows with a length-prefixed frame that C parses `count` times; make the adapter's answered
   labels the ones C actually stored. `tray-adapter.test.ts:67-92` only checks plain labels.
 
-## Medium — every Win32 string truncates at an embedded NUL and still reports success
+## Medium, every Win32 string truncates at an embedded NUL and still reports success
 
 - where: `src/platform/windows/cstring.ts:9-11`; `src/platform/windows/shim/10_prelude.c:154-160`;
   `src/platform/windows/shim/60_notify_tray.c:139-145`; affected callers include
   `src/platform/windows/clipboard.ts:61-70`, `window-adapter.ts:127-135`, `opener.ts:41-52`,
   `tray-adapter.ts:82-100`, `preview.ts:141-158`.
 - mechanism: `cstring()` appends one NUL to the JS string, and both `shim_utf16` implementations call
-  `MultiByteToWideChar(65001, 0, src, -1, ...)` — source length `-1` means "stop at the first NUL".
+  `MultiByteToWideChar(65001, 0, src, -1, ...)`, source length `-1` means "stop at the first NUL".
   Text after an embedded `\0` never reaches Win32. The surrounding calls still succeed:
   `shim_clipboard_write` allocates and converts the prefix, `SetClipboardData` accepts it and returns
   1, and the adapter answers `written`; `SetWindowTextW` accepts the shortened title and answers 1,
@@ -77,7 +77,7 @@ carried over only where they are still open.
   explicit byte length through `cstring()` and use it in both `shim_utf16` implementations instead
   of `-1`. Prefer refusal: Win32 APIs cannot carry a NUL inside these fields anyway.
 
-## Medium — the native navigation decision fails open when the web pointer is not in the surface store
+## Medium, the native navigation decision fails open when the web pointer is not in the surface store
 
 - where: `src/platform/windows/browser-navigation.ts:77-84`; `src/platform/windows/browser.ts:87-116`;
   `src/platform/windows/shim/58_browser_events.c:77-93`.
@@ -87,7 +87,7 @@ carried over only where they are still open.
   pointer (`:74`), and the sink is installed once by `browser.ts:57-68`. But `open()` installs
   `watch`/`refusePopups` at lines 96-107 and only calls `decisions.set(...)` and `store.set(...)`
   at lines 109-116. A navigation that fires after the handlers are attached but before the store is
-  populated — or a late event from the dying webview after `close()` removed the surface — has no
+  populated, or a late event from the dying webview after `close()` removed the surface, has no
   matching entry and is allowed. The decision is the rule that refuses a foreign target; an
   unmatched web pointer bypasses it rather than refusing.
 - reachable by: a fast redirect during surface setup, or a late `NavigationStarting` from a surface
@@ -98,7 +98,7 @@ carried over only where they are still open.
   handlers are installed so the normal first load cannot be cancelled by the same change. For popups
   the safe answer is to not call `onPopup` and still keep the WebView2 "handled" state.
 
-## Medium — a shim compile failure marks the platform started; a retry reports "start() has not run"
+## Medium, a shim compile failure marks the platform started; a retry reports "start() has not run"
 
 - where: `src/platform/windows/platform.ts:69-80,121-129`; `src/platform/windows/startup.ts:20-23`;
   `src/platform/windows/backend.ts:127`; `src/app.ts:149-154`.
@@ -110,14 +110,14 @@ carried over only where they are still open.
   stays empty because the failure was a throw, not a reported message. Neither `app.run()` nor any
   caller retries, so the only repair is constructing a new platform.
 - reachable by: a TinyCC failure on a machine whose shim source cannot compile (the exact case the
-  backend comment names), followed by any attempt to recover in-process — for example fixing the
+  backend comment names), followed by any attempt to recover in-process, for example fixing the
   environment and calling `start()` again. The second attempt silently does nothing and the real
   cause is lost.
 - smallest fix: set `#started` only after `startWindows` returns, or set it in a `finally` together
   with a sticky `#startError` that `start()` rethrows and `createWindow` names. Add a test that a
   second `start()` after a throwing `load()` rethrows the same error rather than resolving.
 
-## Low — preview failures at `initialize` lose their step, and `hwnd()` keeps a dead child after the parent closes
+## Low, preview failures at `initialize` lose their step, and `hwnd()` keeps a dead child after the parent closes
 
 - where: `src/platform/windows/shim/54_preview.c:59-69,74-104,130-134`;
   `src/platform/windows/shim/53_preview_host.c:44-65`; `src/platform/windows/preview.ts:141-182`.
@@ -128,7 +128,7 @@ carried over only where they are still open.
   `WS_CHILD` of the app window, so Windows destroys it with the parent, but `g_preview_host` is not
   cleared. `shim_preview_hwnd()` returns the stale number and `preview.ts:160` still accepts any
   `hwnd > 0` as proof of a shown preview; `shim_preview_size` does check `IsWindow` and refuses.
-- reachable by: a handler that accepts the file but refuses `Initialize` — the caller gets a failure
+- reachable by: a handler that accepts the file but refuses `Initialize`, the caller gets a failure
   with a useless detail. Then close the app window by its title bar; `preview.hwnd()` returns a
   destroyed handle (possibly recycled by a later window) until `hide()` or a later `show()` calls
   `preview_clear()`.
@@ -137,7 +137,7 @@ carried over only where they are still open.
   that case. Note this host is not reachable from `preview.show` today (`hunt-21/02`), so both are
   latent until the HWND is threaded through the surface request.
 
-## Low — `os.info.uptime()` throws for a machine that has been awake under one second
+## Low, `os.info.uptime()` throws for a machine that has been awake under one second
 
 - where: `src/platform/windows/os-info.ts:51-58`; `src/platform/windows/shim/52_osinfo.c:66-71`.
 - mechanism: C divides `GetTickCount64()` by 1000 into a double, so the first 999 ms after boot are
@@ -149,13 +149,13 @@ carried over only where they are still open.
 - smallest fix: have C return a negative sentinel when the counter cannot be read; let the adapter
   accept `0` as a real value.
 
-## Low — a `SE_ERR_*` refusal from `ShellExecuteW` never carries the number the header promises
+## Low, a `SE_ERR_*` refusal from `ShellExecuteW` never carries the number the header promises
 
 - where: `src/platform/windows/shim/51_opener.c:6-9,45-60`;
   `src/platform/windows/opener.ts:7-10,31-35,54-64`.
 - mechanism: the header says the code is "recorded as a reason" and the adapter says `reasonOf`
   returns "the reason the C half recorded, or a sentence naming the missing one". C writes one fixed
-  string — "ShellExecuteW answered a SE_ERR_* code at or below 32, which is not an HRESULT" — with
+  string, "ShellExecuteW answered a SE_ERR_* code at or below 32, which is not an HRESULT", with
   the actual `code` formatted nowhere. `openPath`/`openUrl`/`revealItem` refuse with that string and
   no error number, so the caller cannot tell file-not-found (2), access-denied (5) or no-association
   (31) apart.
@@ -167,10 +167,10 @@ carried over only where they are still open.
 ## Checked and clean
 
 - **`bun:ffi` pointer arguments accept typed arrays**: `measured` here with a compiled C function
-  taking `FFIType.ptr` — a `Uint8Array`, `ptr(bytes)` and literal `0` all passed, returning 6, 6 and
+  taking `FFIType.ptr`, a `Uint8Array`, `ptr(bytes)` and literal `0` all passed, returning 6, 6 and
   -1 respectively. So `pty-conpty.ts:126` passing `bytes` to `shim_pty_write` (declared `[I32, P,
   I32]`) is correct; no `ptr()` is missing there.
-- **Repeated `cc()` is not cached**: `measured` with two `cc()` calls on one file — distinct symbol
+- **Repeated `cc()` is not cached**: `measured` with two `cc()` calls on one file, distinct symbol
   table and function objects, each library exposing `close`. This is why the `screen.ts` finding
   above is a real leak and not a reused handle.
 - **HRESULT and pointer widths**: the `bun:ffi` declarations in `ffi.ts`, `ffi-core.ts`,

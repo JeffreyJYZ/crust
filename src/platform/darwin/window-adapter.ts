@@ -14,7 +14,7 @@ import { windowStateAdapter } from "./window-state-adapter.ts";
 
 /**
  * The native half of `crust:window` on macOS, built on the `DarwinPlatform` the runtime attached because the labels and `NSWindow *` pointers already live there. `close` sends `-close` and the object stays addressable via `setReleasedWhenClosed: 0`; `isOpen` reads the measured liveness rule, never raw `-windowNumber` (a closed window keeps its device number and a minimised one is open but not visible).
- * `focus` activates at most once per process through `DarwinPlatform.activateOnce`, so switching does not make the Dock icon jump. `create` is `DarwinPlatform.createWindow` and nothing else: the adapter adds only the two facts that method cannot know — live label or stale closed one, and what the app's document is — both read from the platform. Every selector is in `PREFLIGHT`, so a system that cannot do this fails `start()` by name instead of aborting.
+ * `focus` activates at most once per process through `DarwinPlatform.activateOnce`, so switching does not make the Dock icon jump. `create` is `DarwinPlatform.createWindow` and nothing else: the adapter adds only the two facts that method cannot know, live label or stale closed one, and what the app's document is, both read from the platform. Every selector is in `PREFLIGHT`, so a system that cannot do this fails `start()` by name instead of aborting.
  */
 export function darwinWindowAdapter(platform: DarwinPlatform): WindowNative {
 	const require = (label: string): number => {
@@ -65,7 +65,7 @@ export function darwinWindowAdapter(platform: DarwinPlatform): WindowNative {
 		// completion handler, and never a screenshot of the display.
 		...windowCaptureAdapter(webview),
 		/**
-		 * One `platform.window(label)` answers both questions: a handle means a live window and is refused, `undefined` means absent *or* closed and the call has already pruned the closed entry — which stops `createWindow` refusing a label nobody can see in `list`. The live case throws before any release.
+		 * One `platform.window(label)` answers both questions: a handle means a live window and is refused, `undefined` means absent *or* closed and the call has already pruned the closed entry, which stops `createWindow` refusing a label nobody can see in `list`. The live case throws before any release.
 		 */
 		create(options): { label: string } {
 			const live = platform.window(options.label);

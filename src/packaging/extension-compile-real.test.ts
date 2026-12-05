@@ -16,7 +16,7 @@ describe("compileExtension with the real toolchain", () => {
 	for (const entry of REAL) {
 		const label = `${entry.tool} compiles a dylib that bun:ffi dlopens and calls`;
 		if (findTool(entry.tool) === undefined) {
-			test.skip(`${label} — skipped: ${entry.tool} is not on PATH`);
+			test.skip(`${label}, skipped: ${entry.tool} is not on PATH`);
 			continue;
 		}
 		test(

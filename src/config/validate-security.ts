@@ -1,7 +1,7 @@
 /**
  * `security.capabilities` and `security.grants`, validated by name so a typo is a launch failure.
  *
- * The action spelling is `plugin:command` — `shell:spawn`, `fs:read*`, `dialog:*`. The dotted
+ * The action spelling is `plugin:command`, `shell:spawn`, `fs:read*`, `dialog:*`. The dotted
  * `shell.spawn` is refused rather than accepted as a second spelling: one action with two spellings
  * means a grant that looks right and covers nothing, or covers more than the author meant.
  */
@@ -88,7 +88,7 @@ function validateGrants(v: Validator, value: unknown, known: ReadonlySet<string>
  * `<script>` with a per-response nonce, but it never rewrites an app's policy to admit that nonce.
  * The effective directive is resolved the way a browser resolves it: `script-src-elem` first, then
  * `script-src`, then `default-src`. A spelling that leaves that directive without `'unsafe-inline'`
- * loads a page where `window.crust` never installs and every invoke fails silently — refuse it
+ * loads a page where `window.crust` never installs and every invoke fails silently, refuse it
  * here, naming the directive that actually governs the bootstrap. `script-src-attr` is not in the
  * chain: it governs event handlers, not inline `<script>` blocks.
  */
@@ -101,10 +101,10 @@ type ScriptDirective = "script-src-elem" | "script-src" | "default-src";
 function cspExpectation(directive: ScriptDirective): string {
 	const base = `a policy whose ${directive} includes 'unsafe-inline' (${CSP_REASON})`;
 	if (directive === "script-src-elem") {
-		return `${base} — script-src-elem governs inline <script> blocks in CSP3 and overrides script-src and default-src`;
+		return `${base}, script-src-elem governs inline <script> blocks in CSP3 and overrides script-src and default-src`;
 	}
 	return directive === "default-src"
-		? `${base} — script-src falls back to default-src when absent; add a script-src that admits the nonce or loosen default-src`
+		? `${base}, script-src falls back to default-src when absent; add a script-src that admits the nonce or loosen default-src`
 		: base;
 }
 
@@ -133,11 +133,11 @@ function admitsInline(directive: string): boolean {
 /**
  * The microphone purpose string is copied verbatim into `Info.plist` and shown by macOS in the
  * permission dialog, so a placeholder like "mic" is a user-facing defect Apple also rejects. It
- * is checked as a sentence — at least two words and terminal punctuation — rather than merely
+ * is checked as a sentence, at least two words and terminal punctuation, rather than merely
  * non-empty.
  */
 const MICROPHONE_EXPECTATION =
-	'a sentence shown in the macOS microphone prompt, e.g. "Example records voice memos." — ' +
+	'a sentence shown in the macOS microphone prompt, e.g. "Example records voice memos.", ' +
 	"at least two words, ending in a period, question mark or exclamation mark";
 
 function validateMicrophone(v: Validator, security: Record<string, unknown>): void {

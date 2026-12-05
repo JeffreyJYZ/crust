@@ -19,7 +19,7 @@ import { occlusionSelectorAvailable } from "./testing-live-occlusion.ts";
 import { startLivePage } from "./testing-live-harness.ts";
 
 const LIVE_NAME = "click, type and console work in a real WKWebView";
-const SKIP_NAME = `${LIVE_NAME} — skipped: private WebKit _setWindowOcclusionDetectionEnabled: is unavailable on this macOS, so the occluded page draws no frames and no evaluate can be trusted`;
+const SKIP_NAME = `${LIVE_NAME}, skipped: private WebKit _setWindowOcclusionDetectionEnabled: is unavailable on this macOS, so the occluded page draws no frames and no evaluate can be trusted`;
 const occlusionAvailable = await occlusionSelectorAvailable();
 
 const before = process.platform === "darwin" ? await captureFrontmost() : undefined;
@@ -99,7 +99,7 @@ describe("a live page", () => {
 				expect(state).toMatchObject({ ok: true, text: "hello" });
 
 				// The control, in the same page: a plain assignment keeps the tracker in step, so the
-				// framework never hears about it — which is the trap `type` exists to avoid.
+				// framework never hears about it, which is the trap `type` exists to avoid.
 				await live.evaluate(
 					`document.getElementById("name").value = "direct"; document.getElementById("name").dispatchEvent(new Event("input")); "ok"`,
 				);

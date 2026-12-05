@@ -11,7 +11,7 @@
  *
  * `media-src 'self' blob:` is not decoration: `media-src` falls back to `default-src`, and `'self'`
  * does not match a `blob:` URL, so without this line a page that records through `MediaRecorder` and
- * plays the take back from `URL.createObjectURL` is refused by spec — which reads as the framework
+ * plays the take back from `URL.createObjectURL` is refused by spec, which reads as the framework
  * blocking audio. `blob:` is the page's own bytes, not a new network origin, and the script door
  * (`script-src` plus the nonce) is untouched.
  */
@@ -40,7 +40,7 @@ export function defaultCsp(nonce: string): string {
 }
 
 /**
- * The one line `crust dev` prints when a dev server — not the bridge — serves the page.
+ * The one line `crust dev` prints when a dev server, not the bridge, serves the page.
  *
  * `dev.url` puts the document on that server, whose headers crust cannot set, so the run carries no
  * crust policy at all while the built app carries `DEFAULT_CSP` (`connect-src 'self'`). That is the
@@ -51,7 +51,7 @@ export function defaultCsp(nonce: string): string {
 export function devCspNotice(pageUrl: string, csp: string | undefined): string {
 	const enforced =
 		csp === undefined ? "the default policy (connect-src 'self')" : "your security.csp";
-	return `no CSP in dev — ${pageUrl} serves this page, so the built app enforces ${enforced}; an external provider that works here can fail there`;
+	return `no CSP in dev, ${pageUrl} serves this page, so the built app enforces ${enforced}; an external provider that works here can fail there`;
 }
 
 /**
@@ -60,7 +60,7 @@ export function devCspNotice(pageUrl: string, csp: string | undefined): string {
  * The document is the app's own file, and legitimate inline scripts live in it: the runtime's
  * one-name `invoke` shim is spliced into `indexHtml` before the bridge sees it, and a plain-HTML
  * template may hold its own. Those are authored, not injected. A tag appended *after* the parser
- * ran — the actual script-injection door — never passes through here and carries no nonce.
+ * ran, the actual script-injection door, never passes through here and carries no nonce.
  *
  * A tag with `nonce=` keeps its own value and one with `src=` needs none.
  */

@@ -1,6 +1,6 @@
 /**
  * The Windows preview host: the shell's `IPreviewHandler`, created for a file and hosted in a child
- * window over the app's. The narrow API is four calls — show, size, hide, and the host handle — plus
+ * window over the app's. The narrow API is four calls, show, size, hide, and the host handle, plus
  * three named failures, because a page must be able to say "this file type has no preview" rather
  * than show an empty rectangle.
  *
@@ -10,7 +10,7 @@
  * stacking.
  *
  * The C half (`shim/54_preview.c`, `shim/55_preview_init.c`) does the COM sequence; this side refuses
- * the one thing it can know without Windows — a path that is not a file — and turns the shim's status,
+ * the one thing it can know without Windows, a path that is not a file, and turns the shim's status,
  * step and HRESULT into the sentence a caller prints.
  */
 import { statSync } from "node:fs";
@@ -35,7 +35,7 @@ export type WindowsPreviewShim = Pick<
 export const PREVIEW_STATUS = { shown: 0, noHandler: 1, failed: 2 } as const;
 
 /**
- * The step names, index-aligned with `SHIM_PREVIEW_STEP_*` in `shim/54_preview.c` — the test decodes
+ * The step names, index-aligned with `SHIM_PREVIEW_STEP_*` in `shim/54_preview.c`, the test decodes
  * those numbers from the C, so a step added on one side cannot silently shift the other.
  */
 export const PREVIEW_STEP = [
@@ -63,7 +63,7 @@ export interface PreviewRect {
 export interface PreviewShowOptions extends PreviewRect {
 	/** The file to preview. It must exist and be a file; a directory is `not-a-file`. */
 	path: string;
-	/** The app window's HWND — the parent of the host the handler draws in. */
+	/** The app window's HWND, the parent of the host the handler draws in. */
 	parent: number;
 }
 

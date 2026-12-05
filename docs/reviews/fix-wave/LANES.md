@@ -1,4 +1,4 @@
-# Fix wave — 16 lanes, one owner per file set
+# Fix wave, 16 lanes, one owner per file set
 
 Shared rules: `BRIEF.md`. Every lane reads its own report under `../defects-wave3/`.
 
@@ -26,7 +26,7 @@ Ownership notes, so nothing collides:
 - `src/runtime-plugins.ts` belongs to `runtime`; the shared-store finding in 19 is fixed there by that
   lane, not by `config`.
 - `src/app-loop.ts` belongs to `runtime`; the Windows `userDataDir` spread is fixed by `windows` only
-  if it does not need that file — otherwise report it.
+  if it does not need that file, otherwise report it.
 - `src/config/types.ts`'s `autoCheck` comment belongs to `config`.
 - `site/` is otherwise mine; do not create or edit another page.
 - `src/plugins/updater-config.ts`-shaped config validators live in `src/config/**` and belong to

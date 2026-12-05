@@ -8,7 +8,7 @@
  * not fetch itself.
  *
  * Run: bun test docs/reviews/next-wave/probes/updater-check-ssrf.test.ts
- * Expected: RED — the http endpoint is accepted instead of refused.
+ * Expected: RED, the http endpoint is accepted instead of refused.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 

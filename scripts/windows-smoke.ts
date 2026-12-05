@@ -5,12 +5,12 @@
  * windows test injects a fake backend, so this file is the only place user32, ole32 and
  * WebView2Loader.dll are actually called.
  *
- * Windows only. On macOS it prints `unavailable:` and exits 1 rather than passing — there is no
+ * Windows only. On macOS it prints `unavailable:` and exits 1 rather than passing, there is no
  * user32 there, so a green here would claim a proof this machine cannot give.
  *
  * WebView2Loader.dll ships with the WebView2 SDK, not with the Evergreen runtime, so a runner can
  * have the runtime and still fail the probe. When that happens this script copies the loader out
- * of an Edge install into a temp dir and puts that dir on `PATH` — printing exactly what it did —
+ * of an Edge install into a temp dir and puts that dir on `PATH`, printing exactly what it did  - 
  * because the loader has to be loadable at runtime, which is where the shim resolves it.
  *
  * What it does not claim: that a document loaded, that page JS ran, or that invoke crossed the
@@ -80,7 +80,7 @@ async function main(): Promise<number> {
 		report.loader,
 		report.loader
 			? "WebView2Loader.dll is beside the executable or on PATH"
-			: "WebView2Loader.dll is absent — the shim's LoadLibraryW cannot resolve without it",
+			: "WebView2Loader.dll is absent, the shim's LoadLibraryW cannot resolve without it",
 	);
 
 	// The probe names the runtime and the loader only; the shim's own compile is what proves each
@@ -95,7 +95,7 @@ async function main(): Promise<number> {
 
 	// 2. Which route into Win32 survives on this machine, measured rather than assumed: the shim
 	//    links nothing because two of these three routes were expected to crash. Diagnostic lines,
-	//    not assertions — an experiment doing what it was built to catch must not fail the smoke.
+	//    not assertions, an experiment doing what it was built to catch must not fail the smoke.
 	for (const line of formatBisect(await runBisect())) console.log(`bisect    ${line}`);
 
 	// 3. The window path one call at a time, so a crash names the call that died instead of leaving

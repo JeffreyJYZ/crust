@@ -20,7 +20,7 @@ export async function scaffoldPhase(verdict: Verdict, scratch: string): Promise<
 		verdict.check(
 			"port free",
 			false,
-			`${DEV_ORIGIN} is already listening (pid ${busy.join(", ")}) — ` +
+			`${DEV_ORIGIN} is already listening (pid ${busy.join(", ")}), ` +
 				"the scaffold pins that port with strictPort, so this run is refused " +
 				"rather than moved to another one",
 		);
@@ -38,14 +38,14 @@ export async function scaffoldPhase(verdict: Verdict, scratch: string): Promise<
 		"scaffold",
 		scaffolded,
 		init.code !== 0
-			? `crust init --react exited ${init.code} — ${lastLine(init.stderr) || lastLine(init.stdout)}`
+			? `crust init --react exited ${init.code}, ${lastLine(init.stderr) || lastLine(init.stdout)}`
 			: missing.length === 0
 				? `crust init --react wrote ${files.length} files`
 				: `crust init exited 0 but did not write ${missing.join(", ")}`,
 	);
 	if (!scaffolded) {
 		if (init.code !== 0) console.log(init.stdout + init.stderr);
-		skip(verdict, ["deps"], "not checked — the scaffold was not written");
+		skip(verdict, ["deps"], "not checked, the scaffold was not written");
 		return false;
 	}
 
@@ -60,11 +60,11 @@ export async function scaffoldPhase(verdict: Verdict, scratch: string): Promise<
 		"deps",
 		deps,
 		install.code !== 0
-			? `bun install exited ${install.code} — ${lastLine(install.stderr) || lastLine(install.stdout)}`
+			? `bun install exited ${install.code}, ${lastLine(install.stderr) || lastLine(install.stdout)}`
 			: !linked
-				? "node_modules/crust is missing — the scaffold cannot import the framework"
+				? "node_modules/crust is missing, the scaffold cannot import the framework"
 				: !viteBin
-					? "node_modules/vite is missing — the frontend command could not start"
+					? "node_modules/vite is missing, the frontend command could not start"
 					: "bun install linked crust and installed vite",
 	);
 	return deps;

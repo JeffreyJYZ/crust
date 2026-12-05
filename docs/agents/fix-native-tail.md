@@ -1,4 +1,4 @@
-# L9 `fix-native-tail` — measured 2026-11-18
+# L9 `fix-native-tail`, measured 2026-11-18
 
 ## What changed
 
@@ -25,9 +25,9 @@
 
 ## Gates
 
-- `bun test src/platform/darwin` — 210 pass, 0 fail.
-- `bun check` — no type errors in 793 files.
-- `bun run test` — 1817 pass, 0 fail.
-- `bun run check:lines` — PASS.
+- `bun test src/platform/darwin`, 210 pass, 0 fail.
+- `bun check`, no type errors in 793 files.
+- `bun run test`, 1817 pass, 0 fail.
+- `bun run check:lines`, PASS.
 - Red before the fix: ordering returned `-5` (wrong token), both class tests returned `-2` (no
   dispose call).

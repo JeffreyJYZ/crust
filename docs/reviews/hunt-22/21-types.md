@@ -1,4 +1,4 @@
-# types — read-only defect hunt
+# types, read-only defect hunt
 
 Scope: casts, `any`, non-null assertions, unsound type guards/narrowing across `src/**`. No source
 files changed. Tree at review: `2174a6d` (`docs(install): re-measure the tag for 0.2.18`), clean
@@ -6,7 +6,7 @@ worktree.
 
 ## Findings
 
-### 1. Medium — `isCrashRecord` asserts a full record after checking two fields
+### 1. Medium, `isCrashRecord` asserts a full record after checking two fields
 
 `src/platform/darwin/crash-record.ts:97-101`
 
@@ -31,7 +31,7 @@ number or formats `signal` as a string. This is an unsound predicate on disk inp
 state: `crashes.log` is parsed line by line and a torn or hand-edited line is exactly the case the
 guard is there for.
 
-### 2. Medium — `typedHost` types `ctx` as always present; `app.invoke` never passes it
+### 2. Medium, `typedHost` types `ctx` as always present; `app.invoke` never passes it
 
 `src/bridge/typed.ts:53-56,82-89`
 
@@ -50,7 +50,7 @@ app.command(name, handler as unknown as CommandHandler);
 `App.command`, whose own handler type takes one argument (`src/app-types.ts:69`). The check at the
 registration site is real for name/input/output; the `ctx` half of the contract is a type lie.
 
-### 3. Medium — a non-refusal `unknown` answer is asserted to a full `PerfSampleLike`
+### 3. Medium, a non-refusal `unknown` answer is asserted to a full `PerfSampleLike`
 
 `src/perf/overlay/overlay.ts:120-130`
 
@@ -73,7 +73,7 @@ The throw lands in the `.finally` callback, which has no `.catch` after it, so a
 produces an unhandled rejection and the panel stops updating. The type assertion is the only thing
 that convinced the compiler the nested shape exists.
 
-### 4. Medium — wire `error.status` asserted `as number`, bypassing the guard used three lines below
+### 4. Medium, wire `error.status` asserted `as number`, bypassing the guard used three lines below
 
 `src/bridge/client/invoke.ts:119-126`
 
@@ -90,7 +90,7 @@ check. A string status such as `"200"` is truthy, reaches `onAnswer("200")`, and
 resolves `ready` even though the invoke failed. The code already has the correct guard in `fail()`;
 the assertion at `:123` skips it.
 
-### 5. Medium — the page API is typed but built on `Record<string, any>` and assertion casts
+### 5. Medium, the page API is typed but built on `Record<string, any>` and assertion casts
 
 `src/bridge/client/install.ts:21-24,121-125,136-144,182-198`
 
@@ -114,7 +114,7 @@ This boundary is partly by design (there is no wire schema for events), but the 
 typed surface (`TypedInvoke`, `once<T>`, `CrustApi<Schema>`) gives compile-time confidence with no
 runtime evidence behind it. Callers cannot tell which fields were validated.
 
-### 6. Medium — `runStages` asserts a required env var that only a separate preflight checks
+### 6. Medium, `runStages` asserts a required env var that only a separate preflight checks
 
 `src/cli/build/stages.ts:78-84`
 
@@ -134,7 +134,7 @@ the separate preflight gets `TypeError: Cannot read properties of undefined (rea
 instead of the named refusal the module documents. The type says the value is a `string`; the
 runtime contract says it is `string | undefined` unless another function was called first.
 
-### 7. Low — dev handshake JSON parsed with an unchecked `as` cast
+### 7. Low, dev handshake JSON parsed with an unchecked `as` cast
 
 `src/vite.ts:57-70`
 
@@ -151,7 +151,7 @@ swallows that and falls back to `env` (`:68-70`), so a malformed handshake is si
 absent one and the page gets no `window.crust` rather than a diagnostic. The cast is what hides the
 missing validation from the compiler.
 
-### 8. Low — plugin command types default to `any`, and the deep-link wrapper reintroduces it
+### 8. Low, plugin command types default to `any`, and the deep-link wrapper reintroduces it
 
 `src/plugins/define.ts:25-30`, `src/runtime-app-deep-link.ts:13-18`
 
@@ -169,7 +169,7 @@ so the `invoke` handler that validates `{name, args}` at `:20-30` is already wid
 wrapper then explicitly redeclares both parameters as `any` and passes them through. Any misspelled
 argument or unchecked return in a wrapper like this compiles cleanly.
 
-### 9. Low — non-null assertion and unvalidated canvas cast in the perf panel
+### 9. Low, non-null assertion and unvalidated canvas cast in the perf panel
 
 `src/perf/overlay/panel.ts:80-83,107-111`
 
@@ -185,7 +185,7 @@ non-DOM context the failure is an opaque `Cannot read properties of undefined (c
 (`width`/`height`/`getContext`) is asserted without a check. A fake or minimal document that
 satisfies `DocumentLike` reaches `createSparkline(canvas)` with an object that has no canvas API.
 
-### 10. Low — `PerformanceObserver` constructor asserted after checking one unrelated property
+### 10. Low, `PerformanceObserver` constructor asserted after checking one unrelated property
 
 `src/perf/overlay/sampler.ts:56-64,76-86`
 
@@ -203,7 +203,7 @@ read different values from a getter with side effects. The consequences are cont
 `try/catch` at `:77-86`, but the resulting `supported === true` can still be reported to callers
 (`longTasks: number` instead of `null`) when no usable observer was constructed.
 
-### 11. Low — generated single-file mount asserts the component as `never`
+### 11. Low, generated single-file mount asserts the component as `never`
 
 `src/single-page.ts:29-45`
 

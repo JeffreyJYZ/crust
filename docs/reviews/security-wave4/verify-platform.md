@@ -1,4 +1,4 @@
-# Verify — platform, packaging, storage, content world
+# Verify, platform, packaging, storage, content world
 
 Scope: the eight items in continuation 3 of `00-findings.md` that concern TypeScript, packaging,
 storage and the content world. Tree read at `eef278f` plus the uncommitted lane edits present in the
@@ -26,7 +26,7 @@ Today's lane edits touch browser ownership and close-on-window-close
 **What the code does.** `query` calls `db.prepare(checked.sql).all(...)`
 (`src/plugins/database.ts:149-151`); `get` calls `.get(...)` (`src/plugins/database.ts:166-168`).
 `guardSql` checks only `ATTACH`, `VACUUM INTO`, `load_extension` and a directory `PRAGMA`
-(`src/plugins/database-sql.ts:149-168`) — no check of statement intent. `exec` alone uses `.run()`
+(`src/plugins/database-sql.ts:149-168`), no check of statement intent. `exec` alone uses `.run()`
 (`src/plugins/database.ts:130`). Handler keys are `plugin.command` (`src/plugins/define.ts:2`), so
 an app can grant `database.query` while withholding `database.exec`. `readonly: true` is a real
 read-only SQLite open (`src/plugins/database.ts:95-99`), and `database.test.ts:169-195` proves a write
@@ -99,7 +99,7 @@ any Git variable. Note also that config `envPassthrough` intentionally accepts `
 legitimate host configuration, not a secret.
 
 **What that means.** Reachable when an app opts into page-controlled `env` and allowlists a program
-that launches helpers from these variables — `git` with a remote operation is the obvious case.
+that launches helpers from these variables, `git` with a remote operation is the obvious case.
 The shell plugin never invokes a shell, but the allowlisted program itself becomes the launcher,
 which is exactly what the denylist claims to stop. Conditional on two host choices; medium, not a
 default-app vulnerability.
@@ -124,7 +124,7 @@ registers the handle only after the whole function returns
 **What that means.** A late failure leaves a raised, visible NSWindow that no tracked handle can
 close. `setReleasedWhenClosed: 0` (`window-create.ts:73`) is deliberate for tracked windows but
 makes the orphan persist. Low–medium: requires a native failure, and the consequence is an unmanaged
-window, not a capability bypass. **Not fixed by today's work** — `window-create.ts` is unmodified;
+window, not a capability bypass. **Not fixed by today's work**, `window-create.ts` is unmodified;
 the `platform.ts` diff is only the binding import/call.
 
 **Smallest fix.** Wrap everything after `win` is created in `try`/`catch`; in the catch send

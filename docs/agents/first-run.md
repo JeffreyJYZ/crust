@@ -1,4 +1,4 @@
-# first-run lane — traps worth keeping
+# first-run lane, traps worth keeping
 
 Lane 6 of the next-wave review. Report at `docs/reviews/next-wave/first-run.md`. Lane memory, not a
 contract: re-read the code before trusting a line here.

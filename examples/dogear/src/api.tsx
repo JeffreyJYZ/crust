@@ -3,7 +3,7 @@
  *
  * The state machine above this module sequences calls; it never spells a plugin
  * name or an argument shape, so a change to what `fs`, `window`, `dialog` or
- * `tray` takes lands here once. Answers keep the plugin's own types — nothing is
+ * `tray` takes lands here once. Answers keep the plugin's own types, nothing is
  * reshaped on the way through, because the status lines quote them.
  */
 import { appCommand, plugin } from "./bridge";

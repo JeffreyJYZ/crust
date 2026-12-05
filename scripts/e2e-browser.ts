@@ -75,7 +75,7 @@ async function main(): Promise<number> {
 	try {
 		await mkdir(join(scratch, "public"), { recursive: true });
 		// The example imports `crust`, which resolves through the checkout's exports map; a scratch
-		// copy has no install, so one symlink stands in — `scripts/window/sandbox.ts` does the same.
+		// copy has no install, so one symlink stands in, `scripts/window/sandbox.ts` does the same.
 		await mkdir(join(scratch, "node_modules"), { recursive: true });
 		await symlink(REPO, join(scratch, "node_modules", "crust"), "dir");
 		await writeFile(join(scratch, "crust.config.ts"), configSource(origin), "utf8");

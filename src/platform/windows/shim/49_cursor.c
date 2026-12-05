@@ -1,6 +1,6 @@
 // --- the pointer ------------------------------------------------------------
 // `SetCursor` sets the cursor for the calling thread, and the window procedure re-applies it on
-// WM_SETCURSOR — without that the next mouse move resets it to the class arrow, which would be the
+// WM_SETCURSOR, without that the next mouse move resets it to the class arrow, which would be the
 // silent no-op this member used to refuse rather than ship.
 //
 // `ShowCursor` is a *count*, not a boolean: each call adds or subtracts one and answers the new

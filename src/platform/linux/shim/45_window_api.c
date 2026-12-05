@@ -132,7 +132,7 @@ int shim_window_set_title(void *win, const char *title) {
 }
 
 // The pointer GTK owns for the window's own title: read back immediately, never
-// stored, and never freed here — it belongs to the window, not to this shim.
+// stored, and never freed here, it belongs to the window, not to this shim.
 const char *shim_window_title(void *win) {
 	if (!win || !shim_window_api_ready()) return "";
 	const char *title = api_get_title(win);

@@ -24,7 +24,7 @@ export function hasSection(text: string, version: string): boolean {
 
 export function missingEntry(text: string, version: string): string | undefined {
 	if (hasSection(text, version)) return undefined;
-	return `CHANGELOG.md has no "${sectionHeading(version)}" section — write it before tagging`;
+	return `CHANGELOG.md has no "${sectionHeading(version)}" section, write it before tagging`;
 }
 
 /** Numeric semver compare; `a >= b`. Non-numeric parts are not expected here. */

@@ -1,5 +1,5 @@
 /**
- * The window state commands: size, position and always-on-top here, fullscreen and the two window-level toggles in `window-state-toggles.ts`. Split out of `window.ts`, which keeps the original six, because these are thirteen more and each is the same four steps — the adapter, its member, the label, then the selector.
+ * The window state commands: size, position and always-on-top here, fullscreen and the two window-level toggles in `window-state-toggles.ts`. Split out of `window.ts`, which keeps the original six, because these are thirteen more and each is the same four steps, the adapter, its member, the label, then the selector.
  * A member the adapter lacks answers `unknown-adapter` instead of pretending, the way `create` does. The label is resolved before the value, so a ghost label answers `unknown-window` whatever the payload held.
  */
 

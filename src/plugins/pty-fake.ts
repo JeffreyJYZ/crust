@@ -1,7 +1,7 @@
 /**
  * The stand-in ConPTY backend shared by the Windows arm test and the plugin lifecycle tests. It runs
  * on macOS: the real console is proven on a Windows runner (`scripts/windows/pty.ts`), and what these
- * tests own is the plugin's side of the contract — frames, lifecycle, argument readers and handle map.
+ * tests own is the plugin's side of the contract, frames, lifecycle, argument readers and handle map.
  */
 
 import type { PtyBackend, PtyOpenRequest, PtyTerminal } from "./pty-backend";

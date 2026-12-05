@@ -1,7 +1,7 @@
 // --- downloads: prelude, shared by the four parts of this unit --------------
 // One translation unit, compiled by platform/darwin/downloads.ts as prelude + block + delegate +
 // api, because the parts share statics and a static is private to its unit. It never joins the
-// window shim: a download needs WebKit and nothing else. The shim's four rules hold — one fixed
+// window shim: a download needs WebKit and nothing else. The shim's four rules hold, one fixed
 // prototype per objc_msgSend, no framework header, no object and no struct across bun:ffi, and
 // every string built from bytes on this side.
 

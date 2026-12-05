@@ -21,13 +21,13 @@ and `src/cli/first-run.test.ts`; read both before you start.
 | `--help`, `-h` | prints help, exit **0** |
 | no arguments | prints help, exit **1** |
 | `crust nope` | `crust: unknown command "nope"` + hint, exit **1** |
-| `crust nope --help` | still exit **1** — a typo plus `--help` must not read as success |
+| `crust nope --help` | still exit **1**, a typo plus `--help` must not read as success |
 | `crust build --help` | only build's help, exit **0** |
 | `--dir`, `--config`, `--entry`, `--format` | take a value; a following flag is not eaten as that value |
 | missing value (`crust build --dir`) | `--dir needs a value`, exit **1** |
 | unknown option (`crust build --wat`) | `unknown option --wat`, exit **1** |
 | `crust init a b` | `unexpected argument b`, exit **1** |
-| `crust init a --dir b` | `init takes one directory — pass <dir> or --dir, not both` |
+| `crust init a --dir b` | `init takes one directory, pass <dir> or --dir, not both` |
 | `crust init a --react --next` | refused, naming each scaffold |
 | `--react`/`--next`/`--svelte`/`--vue` on a non-init command | `--react only applies to init`, exit **1** |
 | `--format` on a non-package command | `--format only applies to package`, exit **1** |
@@ -37,7 +37,7 @@ and `src/cli/first-run.test.ts`; read both before you start.
 | `--help` or `--version` present | answers even when another flag would fail validation |
 | a command that throws | `crust <command>: <message>`, exit 1, plus the `crust init` hint when the error is a missing config |
 
-`CliOptions` (`src/cli/util.ts`) is what every command receives — `dir`, `config`, `entry`, `single`,
+`CliOptions` (`src/cli/util.ts`) is what every command receives, `dir`, `config`, `entry`, `single`,
 `formats`, the four scaffold booleans. Do not change that shape; commands depend on it.
 
 ## The hard part, stated plainly
@@ -50,10 +50,10 @@ not recognise. Two current behaviours fight that:
 
 So the design has to inspect cac's parse result before letting it answer. `cli.parse(argv, { run:
 false })` returns without executing; `cli.matchedCommand` tells you what it matched. Work out the
-exact sequence, and **write down what you measured** — do not assume cac's behaviour from its README.
+exact sequence, and **write down what you measured**, do not assume cac's behaviour from its README.
 If cac genuinely cannot express one of the rows above, say which and how you preserved it.
 
-## Lane R1 — `pin-the-contract`
+## Lane R1, `pin-the-contract`
 
 Before the refactor lands, pin the table above so the rewrite cannot quietly change it.
 
@@ -68,16 +68,16 @@ moved.
 
 Own: `src/cli/cli-contract.test.ts` only.
 
-Prove: `bun test src/cli/cli-contract.test.ts` green against the **current** parser — that is the
+Prove: `bun test src/cli/cli-contract.test.ts` green against the **current** parser, that is the
 point; it is the baseline the refactor must keep.
 
-## Lane R2 — `cac-refactor`
+## Lane R2, `cac-refactor`
 
 Do the rewrite. Own: `src/cli/index.ts`, `src/cli/parse.ts` (delete), `src/cli/usage.ts` (delete),
 `src/cli/parse.test.ts` (delete, superseded), `src/cli/commands.test.ts` (it asserts `USAGE` contains
-every command — rewrite it against whatever now owns the command list), and `package.json`.
+every command, rewrite it against whatever now owns the command list), and `package.json`.
 
-1. `bun add cac` — a **dependency**, not a devDependency: the standalone binary must carry it.
+1. `bun add cac`, a **dependency**, not a devDependency: the standalone binary must carry it.
 2. Build one cac instance in `src/cli/index.ts`: name, version, help, then one `.command()` per
    entry of `COMMANDS` with its options and a one-line description, and `.action()` calling the
    existing handler. The handlers do not change.
@@ -91,7 +91,7 @@ every command — rewrite it against whatever now owns the command list), and `p
 Prove, and paste the output:
 - `bun test src/cli` green, including R1's contract file if it has landed.
 - `bun run src/cli/index.ts --help`, `--version`, `nope`, `nope --help`, `build --help`, `build --dir`
-  (missing value), `init a --react --next` — show exit codes.
+  (missing value), `init a --react --next`, show exit codes.
 - `bun check`, `bun run check:lines`.
 - `bun run e2e:package` still 22/22 (wrapped in `probe-run`), because the standalone build embeds the
   dependency graph.

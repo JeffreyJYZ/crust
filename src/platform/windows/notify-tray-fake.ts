@@ -2,7 +2,7 @@
  * The notification + tray symbol table a test drives: every export of `WindowsNotifyTrayShim`,
  * recording into a call log instead of reaching Windows.
  *
- * Imported only by tests. Product code never reads it, and neither adapter knows it exists — which
+ * Imported only by tests. Product code never reads it, and neither adapter knows it exists, which
  * is why the tests run on macOS, where no user32 symbol can exist at all.
  */
 import type { WindowsNotifyTrayShim } from "./notify-tray-ffi.ts";

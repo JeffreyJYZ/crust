@@ -1,6 +1,6 @@
 /**
- * Finding 15's target policy, in the bridge so every window command — including the state, chrome
- * and capture groups built in other modules — is covered by one check.
+ * Finding 15's target policy, in the bridge so every window command, including the state, chrome
+ * and capture groups built in other modules, is covered by one check.
  *
  * Self-targeting is unchanged. A different label needs the explicit `window:manage` grant. With no
  * capability table configured the bridge is open, so an app that never declared capabilities keeps

@@ -1,5 +1,5 @@
 /**
- * `crust:screen` — every display, its bounds, its work area and which one is primary. The numbers
+ * `crust:screen`, every display, its bounds, its work area and which one is primary. The numbers
  * are the test: a record whose `bounds` and `workArea` were swapped still answers `ok`, so only the
  * exact rectangles prove the halves are distinct.
  */

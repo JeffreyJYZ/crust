@@ -26,7 +26,7 @@ export type PageEventSink = (event: string, data: unknown) => void;
  * Where `app:` events go on the page side. Module-level rather than a field on `App` because the
  * sink is a bridge handle's `emit`, which no `App` owns: `runtime.ts` builds the bridge and the
  * `app` namespace plugin is the only thing holding a `ctx.emit`, so the registry is the seam
- * between them. A process runs one bridge, so one set cannot go ambiguous — the same reasoning as
+ * between them. A process runs one bridge, so one set cannot go ambiguous, the same reasoning as
  * `window-identity.ts`'s recorded token.
  */
 const pageSinks = new Set<PageEventSink>();
@@ -56,7 +56,7 @@ export function pageSinkCount(): number {
 
 /**
  * The `app:` half of a lifecycle event, published from the one place that also wakes `app.on`
- * listeners — so a page and the backend can never see different events, or different order.
+ * listeners, so a page and the backend can never see different events, or different order.
  * A sink that throws is named and never stops the others or the backend fan-out.
  */
 export function publishPageEvent(event: AppEvent, at: number = Date.now()): void {

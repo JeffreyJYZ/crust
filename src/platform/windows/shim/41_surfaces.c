@@ -1,11 +1,11 @@
 // --- the surface table ------------------------------------------------------
 // One entry per webview surface: its window, its controller, its ICoreWebView2, the HRESULT each step
-// answered and the rectangle this layer last applied. **Entry 0 is the app's own window** —
+// answered and the rectangle this layer last applied. **Entry 0 is the app's own window**  - 
 // `shim_surface_reserve` hands out the first free slot, so a single-window app always talks to
 // handle 0 and every call that predates the table keeps its meaning.
 //
 // A handle is an index and it never moves. `shim_surface_release` clears `used` and the next reserve
-// reuses that slot; compacting the array on close — which the one-slot version did — would have made
+// reuses that slot; compacting the array on close, which the one-slot version did, would have made
 // every live handle name a different surface, and a handle is what a caller holds across calls. Reuse
 // is also what stops eight failed creates from ending window creation for the process.
 //
@@ -36,7 +36,7 @@ typedef struct {
 	void *ctrl; /* ICoreWebView2Controller */
 	void *web;  /* ICoreWebView2 */
 	int hr[SHIM_SURFACE_STEPS];
-	double bounds[4]; /* x, y, width, height — the rectangle last applied */
+	double bounds[4]; /* x, y, width, height, the rectangle last applied */
 	int loading; /* 1 between Navigate and the surface's own NavigationCompleted */
 	/* Why these are flags and not just "the handler arrays were initialised": the create path installs
 	   both policies before the first navigation, and a second call must not register them twice. */

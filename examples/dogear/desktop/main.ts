@@ -1,7 +1,7 @@
 /**
  * Dogear's backend: the three things a page cannot do for itself.
  *
- * Every note operation — list, stat, read, write, rename, remove — belongs to
+ * Every note operation, list, stat, read, write, rename, remove, belongs to
  * the `fs` plugin, and the page calls it directly. What is left here is the one
  * directory `fs` cannot create (it has no mkdir), a line of text printed where
  * a terminal can see it, and the process exit behind the menu-bar item.

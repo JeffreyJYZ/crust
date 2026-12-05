@@ -43,7 +43,7 @@ export type BundleOutcome = { ok: true; value: BundleResult } | { ok: false; mes
  * title and icon and hands it here); without it the page is fetched here. Either way the bytes come
  * from one GET.
  *
- * Refuses — `ok: false`, so the command exits non-zero — when the response is not HTML, when the
+ * Refuses, `ok: false`, so the command exits non-zero, when the response is not HTML, when the
  * page cannot be read at all, when it is longer than the bundle's own page cap, or when it names no
  * same-origin asset: an app that loads nothing is worse than no app, because it looks like it worked.
  */
@@ -67,12 +67,12 @@ export async function bundlePage(
 		};
 	} else if (page?.skipped !== undefined) {
 		// The caller's one read failed; a second GET is the failure mode this avoids.
-		return { ok: false, message: `cannot bundle ${url} — ${page.skipped}` };
+		return { ok: false, message: `cannot bundle ${url}, ${page.skipped}` };
 	} else {
 		try {
 			fetched = await fetchCapped(url, BUNDLE_PAGE_BYTE_CAP);
 		} catch (caught) {
-			return { ok: false, message: `cannot bundle ${url} — ${reason(caught)}` };
+			return { ok: false, message: `cannot bundle ${url}, ${reason(caught)}` };
 		}
 	}
 	if (!isHtml(fetched.contentType, url)) {
@@ -80,7 +80,7 @@ export async function bundlePage(
 		return {
 			ok: false,
 			message:
-				`cannot bundle ${url} — it answers ${type}, not HTML. --offline needs a page ` +
+				`cannot bundle ${url}, it answers ${type}, not HTML. --offline needs a page ` +
 				"whose assets can be fetched, so pass an http(s) document URL",
 		};
 	}
@@ -93,7 +93,7 @@ export async function bundlePage(
 		return {
 			ok: false,
 			message:
-				`cannot bundle ${url} — it is longer than the ${BUNDLE_PAGE_BYTE_CAP} byte page ` +
+				`cannot bundle ${url}, it is longer than the ${BUNDLE_PAGE_BYTE_CAP} byte page ` +
 				"cap, so the bundle would be a truncated document that renders wrong. Nothing " +
 				"was written; raise the cap or bundle a smaller page",
 		};
@@ -106,18 +106,18 @@ export async function bundlePage(
 	// so the caller can queue its own `url(...)` targets for a second pass.
 	const take = async (target: string): Promise<string | undefined> => {
 		if (!sameOrigin(target, url)) {
-			notes.push({ url: target, text: `cross-origin, not bundled — ${target}` });
+			notes.push({ url: target, text: `cross-origin, not bundled, ${target}` });
 			return undefined;
 		}
 		const relative = mirrorPath(new URL(target).pathname);
 		if (relative === undefined) {
-			notes.push({ url: target, text: `path cannot be mirrored, skipped — ${target}` });
+			notes.push({ url: target, text: `path cannot be mirrored, skipped, ${target}` });
 			return undefined;
 		}
 		if (assets >= ASSET_COUNT_CAP) {
 			notes.push({
 				url: target,
-				text: `asset cap ${ASSET_COUNT_CAP} reached, skipped — ${target}`,
+				text: `asset cap ${ASSET_COUNT_CAP} reached, skipped, ${target}`,
 			});
 			return undefined;
 		}
@@ -127,21 +127,21 @@ export async function bundlePage(
 		} catch (caught) {
 			notes.push({
 				url: target,
-				text: `fetch failed, skipped — ${target} (${reason(caught)})`,
+				text: `fetch failed, skipped, ${target} (${reason(caught)})`,
 			});
 			return undefined;
 		}
 		if (fetched.bytes.byteLength >= ASSET_BYTE_CAP) {
 			notes.push({
 				url: target,
-				text: `asset cap ${ASSET_BYTE_CAP} bytes reached, skipped — ${target}`,
+				text: `asset cap ${ASSET_BYTE_CAP} bytes reached, skipped, ${target}`,
 			});
 			return undefined;
 		}
 		if (bytes + fetched.bytes.byteLength > TOTAL_BYTE_CAP) {
 			notes.push({
 				url: target,
-				text: `total cap ${TOTAL_BYTE_CAP} bytes reached, skipped — ${target}`,
+				text: `total cap ${TOTAL_BYTE_CAP} bytes reached, skipped, ${target}`,
 			});
 			return undefined;
 		}
@@ -179,7 +179,7 @@ export async function bundlePage(
 		return {
 			ok: false,
 			message:
-				`cannot bundle ${url} — it names no same-origin asset, so the app would load ` +
+				`cannot bundle ${url}, it names no same-origin asset, so the app would load ` +
 				"a page with no script, style or image. --offline needs a page whose assets " +
 				"are fetchable from its own origin",
 		};

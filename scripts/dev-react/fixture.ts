@@ -8,19 +8,19 @@ import { runCommand } from "../e2e-harness.ts";
 import { delay, lastLine } from "../lib/text.ts";
 
 export const REPO_ROOT = resolve(import.meta.dir, "../..");
-// CRUST_BIN lets the same suite judge a *shipped* crust — an installed tarball or a
-// compiled binary — rather than this checkout. Default is the checkout.
+// CRUST_BIN lets the same suite judge a *shipped* crust, an installed tarball or a
+// compiled binary, rather than this checkout. Default is the checkout.
 export const CLI = process.env.CRUST_BIN ?? join(REPO_ROOT, "src/cli/index.ts");
 
 /**
- * The port and origin the scaffold pins. `vite.config.ts` sets `strictPort: true` on purpose: the bridge allowlists exactly the origin `dev.url` names, so a Vite that moved to the next free port would make every invoke a CORS refusal — and a test accepting "some port" would pass through that.
+ * The port and origin the scaffold pins. `vite.config.ts` sets `strictPort: true` on purpose: the bridge allowlists exactly the origin `dev.url` names, so a Vite that moved to the next free port would make every invoke a CORS refusal, and a test accepting "some port" would pass through that.
  */
 export const DEV_PORT = 5173;
 export const DEV_ORIGIN = `http://localhost:${DEV_PORT}`;
 
 /** The page's answer for the value the scaffold ships (`{ name: "react" }`). */
 export const GREET = /greet\s+hello react \(page call answered\)/;
-/** The runtime was restarted instead of the page being reloaded — phase 4 forbids it. */
+/** The runtime was restarted instead of the page being reloaded, phase 4 forbids it. */
 export const RESTARTED = /restart\s+backend changed/;
 /** The runtime printing the address it serves, and the origin it expects the page from. */
 export const BRIDGE = /bridge\s+http:\/\/127\.0\.0\.1:\d+\s+\(page from http:\/\/localhost:5173\)/;
@@ -46,25 +46,25 @@ export const MARKER = "edited";
 export const ARGUMENT = '{ name: "react" }';
 
 /**
- * Why the page never answered, in one line. Both facts are in the runtime's output: whether a window was created, and whether it was created before the dev server printed its ready banner — `loadRequest:` is issued once, so a window that navigates early has nothing to connect to.
+ * Why the page never answered, in one line. Both facts are in the runtime's output: whether a window was created, and whether it was created before the dev server printed its ready banner, `loadRequest:` is issued once, so a window that navigates early has nothing to connect to.
  */
 export function windowEvidence(out: string, running: boolean): string {
 	const opened = /window\s+open/.exec(out);
 	const vite = /VITE v/.exec(out);
-	const ended = running ? "" : ` — crust dev had already exited: ${lastLine(out) || "no output"}`;
+	const ended = running ? "" : `, crust dev had already exited: ${lastLine(out) || "no output"}`;
 	if (!opened)
-		return `no greet answer within ${START_TIMEOUT_MS / 1000} s — the window never opened${ended}`;
+		return `no greet answer within ${START_TIMEOUT_MS / 1000} s, the window never opened${ended}`;
 	if (!vite)
 		return (
-			`no greet answer within ${START_TIMEOUT_MS / 1000} s — the window opened and the ` +
+			`no greet answer within ${START_TIMEOUT_MS / 1000} s, the window opened and the ` +
 			`dev server never reported ready${ended}`
 		);
 	const order =
 		opened.index < vite.index
-			? "before the dev server reported ready — its one document request had nothing " +
+			? "before the dev server reported ready, its one document request had nothing " +
 				"to connect to, so the page never ran"
 			: "after the dev server was ready and the page still never ran";
-	return `no greet answer within ${START_TIMEOUT_MS / 1000} s — the window opened ${order}${ended}`;
+	return `no greet answer within ${START_TIMEOUT_MS / 1000} s, the window opened ${order}${ended}`;
 }
 
 /** PIDs listening on `port`, via lsof. Exit 1 means none, which is what we want. */

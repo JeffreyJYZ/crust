@@ -1,29 +1,29 @@
-# The test suite as a gate — what the tests do NOT prove
+# The test suite as a gate, what the tests do NOT prove
 
 ## Findings
 
-### 1. The FFI arity guard checks one of 28 binding files — HIGH
+### 1. The FFI arity guard checks one of 28 binding files, HIGH
 `src/platform/darwin/arity.test.ts:99-115`
 
-`bindingSource()` returns a single file — the first `.ts` alphabetically that contains both `symbols: {` and `shim_window_new`, i.e. `index.ts`. `declaredArities()` then reads only `source.indexOf("symbols: {")`, the first block in that one file. The C side is gathered from every `.c` file under the directory, but only index.ts's ~74 `args:` arrays are ever compared. Twenty-seven other binding files declare C symbols with `args:` arrays and are never checked — `status-bar-ffi.ts` (21), `menu-ffi.ts` (17), `navigation-unit.ts` (14), `clipboard.ts` (6), plus `screen.ts`, `single.ts`, `dock-ffi.ts`, `network-ffi.ts`. Those are real `shim_*` functions in the gathered C source: `shim_clipboard_read` takes 2 args at `src/platform/darwin/shim/clipboard.c:61`, declared as `{ args: [P, I64] }` at `src/platform/darwin/clipboard.ts:52`.
+`bindingSource()` returns a single file, the first `.ts` alphabetically that contains both `symbols: {` and `shim_window_new`, i.e. `index.ts`. `declaredArities()` then reads only `source.indexOf("symbols: {")`, the first block in that one file. The C side is gathered from every `.c` file under the directory, but only index.ts's ~74 `args:` arrays are ever compared. Twenty-seven other binding files declare C symbols with `args:` arrays and are never checked, `status-bar-ffi.ts` (21), `menu-ffi.ts` (17), `navigation-unit.ts` (14), `clipboard.ts` (6), plus `screen.ts`, `single.ts`, `dock-ffi.ts`, `network-ffi.ts`. Those are real `shim_*` functions in the gathered C source: `shim_clipboard_read` takes 2 args at `src/platform/darwin/shim/clipboard.c:61`, declared as `{ args: [P, I64] }` at `src/platform/darwin/clipboard.ts:52`.
 
-**Breaks:** Changing a C signature and forgetting the matching `args:` update in any non-index binding shifts arguments silently — the exact modal-file-picker bug the test's own header describes — and the gate stays green.
+**Breaks:** Changing a C signature and forgetting the matching `args:` update in any non-index binding shifts arguments silently, the exact modal-file-picker bug the test's own header describes, and the gate stays green.
 
-**Evidence:** `if (source.includes("symbols: {") && source.includes("shim_window_new")) return source;` and `const blockStart = source.indexOf("symbols: {");` — while the docstring claims "Both sides may be split across files, so the test finds them instead of naming one path."
+**Evidence:** `if (source.includes("symbols: {") && source.includes("shim_window_new")) return source;` and `const blockStart = source.indexOf("symbols: {");`, while the docstring claims "Both sides may be split across files, so the test finds them instead of naming one path."
 
-### 2. Always-true assertion under a test name whose case is never built — HIGH
+### 2. Always-true assertion under a test name whose case is never built, HIGH
 `src/platform/darwin/dialog.test.ts:143-146`
 
-The test is named "the default dialogPlugin stays the adapter-less one" and its comment says "the exported default must not smuggle AppKit into a headless process." The body never imports or reads `dialogPlugin` (the default export, listed in the barrel at `src/plugins/barrel.test.ts:73`). It asserts `expect(createDialogPlugin).toBeDefined()`, and `createDialogPlugin` is an imported function binding (line 3) — defined in every run regardless of behavior.
+The test is named "the default dialogPlugin stays the adapter-less one" and its comment says "the exported default must not smuggle AppKit into a headless process." The body never imports or reads `dialogPlugin` (the default export, listed in the barrel at `src/plugins/barrel.test.ts:73`). It asserts `expect(createDialogPlugin).toBeDefined()`, and `createDialogPlugin` is an imported function binding (line 3), defined in every run regardless of behavior.
 
 **Breaks:** If the default `dialogPlugin` were changed to import AppKit or construct a panel at module load, this test still passes; a headless process would load native code with no gate failure.
 
-**Evidence:** `expect(createDialogPlugin).toBeDefined();` — the only assertion in the test.
+**Evidence:** `expect(createDialogPlugin).toBeDefined();`, the only assertion in the test.
 
-### 3. The whole status-bar TypeScript adapter family has zero tests — MEDIUM
+### 3. The whole status-bar TypeScript adapter family has zero tests, MEDIUM
 `src/platform/darwin/status-bar-item.ts:57` (153 lines)
 
-No `.test.ts` under `src/` imports `status-bar-item.ts`, `status-bar-args.ts`, `status-bar-readback.ts`, `status-bar-symbols.ts` or `status-bar-types.ts` — 406 lines total. `src/plugins/tray.test.ts:11-35` compiles the C unit and asserts symbol presence; `tray-fake.ts` drives the plugin. Neither calls `createStatusBar()`. The module's enforced invariants are therefore untested: the one-live-bar rule (`if (live !== undefined) throw`), the `requireLive` destroyed guards, the title readback check, and the single click trampoline routing through `clickRoute`.
+No `.test.ts` under `src/` imports `status-bar-item.ts`, `status-bar-args.ts`, `status-bar-readback.ts`, `status-bar-symbols.ts` or `status-bar-types.ts`, 406 lines total. `src/plugins/tray.test.ts:11-35` compiles the C unit and asserts symbol presence; `tray-fake.ts` drives the plugin. Neither calls `createStatusBar()`. The module's enforced invariants are therefore untested: the one-live-bar rule (`if (live !== undefined) throw`), the `requireLive` destroyed guards, the title readback check, and the single click trampoline routing through `clickRoute`.
 
 **Breaks:** A regression in the single-item invariant or the destroyed guard surfaces as misrouted tray clicks or a SIGABRT crossing into AppKit, with no test failure. The real adapter can throw (`status-bar-item.ts:58-90,75-80`); every tray test uses a fake whose methods always succeed, and the one throwing-adapter test (`src/plugins/tray-failures.test.ts:50`) exercises the plugin, not the adapter.
 

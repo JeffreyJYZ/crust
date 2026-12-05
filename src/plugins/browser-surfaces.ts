@@ -58,7 +58,7 @@ export class SurfaceStore<T> {
 	}
 
 	/**
-	 * This label's surface, or `not-found` — including a surface whose host window has since closed,
+	 * This label's surface, or `not-found`, including a surface whose host window has since closed,
 	 * which is torn down here rather than answering a title nobody can see.
 	 */
 	mine(label: string, ports: SurfacePorts<T>): Surface<T> | BrowserFailure {

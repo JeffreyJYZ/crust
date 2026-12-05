@@ -1,6 +1,6 @@
 /**
  * Bundled into the page by `perf record` and injected through the WebView evaluator. It reuses the
- * overlay's rAF sampler — the recorder must not invent a second frame counter — and hands one
+ * overlay's rAF sampler, the recorder must not invent a second frame counter, and hands one
  * last-writer-wins block to `perf.frameReport` each second. Nothing here listens to runtime counters.
  */
 

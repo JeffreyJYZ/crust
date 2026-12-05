@@ -1,4 +1,4 @@
-# Verify — binary payloads, scope roots, asset symlinks, Stronghold binding
+# Verify, binary payloads, scope roots, asset symlinks, Stronghold binding
 
 Source reasoning only; no app, GUI or e2e run. Tree `main` at `eef278f`.
 
@@ -9,9 +9,9 @@ Source reasoning only; no app, GUI or e2e run. Tree `main` at `eef278f`.
 | 17 | confirmed | Medium (author Medium) | `src/bridge/server/assets.ts:58-64` | Lexical/root check never resolves symlinks; `Bun.file` follows them. |
 | 21 | confirmed | Medium (author Medium) | `src/plugins/stronghold-crypto.ts:70-94` | GCM has no AAD; `get` never checks stored name. |
 | 25 | confirmed but overstated | Low (author Medium) | `src/bridge/server/bytes.ts:19-20,49-54` | Depth-1 encoder/reviver cannot reach row/BLOB shape; data-shape bug. |
-| 7 | wrong — retraction correct; close | none (withdrawn) | `templates/default/crust.config.ts:12-15` | All six generated templates declare deny-by-default capabilities. |
+| 7 | wrong, retraction correct; close | none (withdrawn) | `templates/default/crust.config.ts:12-15` | All six generated templates declare deny-by-default capabilities. |
 
-## Finding 9 — `clipboard.writeImage` cannot receive bytes from the page client
+## Finding 9, `clipboard.writeImage` cannot receive bytes from the page client
 
 The installed client exposes only `invoke(name, command?, args?)` and builds one JSON body:
 `src/bridge/client/install.ts:163-166`, `src/bridge/client/invoke.ts:106-115`. The darwin
@@ -35,7 +35,7 @@ Smallest fix: add a client `invokeBinary(plugin, command, bytes)` that selects t
 binary route with `?plugin=&command=` and works through the content-world relay. Test needed:
 a client-level test asserting a `Uint8Array` argument arrives as bytes at the handler.
 
-## Finding 10 — shared persisted fs scope store
+## Finding 10, shared persisted fs scope store
 
 `nativePlugins` computes a per-app `appRoot` (`src/runtime-plugins.ts:46-51`) and passes it to
 store/database/stronghold (`src/runtime-plugins.ts:69-71`), but `scopedPlugins(fs)` receives no
@@ -57,7 +57,7 @@ Smallest fix: thread `appRoot` into `scopedPlugins` and pass `root: appRoot` to 
 same file. Test needed: two app ids with persisted grants land in two `scope.json` files and
 one app's revoke cannot change the other's.
 
-## Finding 17 — dev asset route follows symlinks out of the root
+## Finding 17, dev asset route follows symlinks out of the root
 
 `assetBody` rejects lexical `..` and checks `resolve(root, relative)` against the root
 (`src/bridge/server/assets.ts:45-47,54-62`), then returns a `Bun.file(file)` handle
@@ -76,7 +76,7 @@ Dev-only and local, so Medium. Smallest fix: canonicalise root and file with `ca
 reject dangling links or escapes, then open the canonical path. Test needed: `public/link ->`
 an outside file is refused.
 
-## Finding 21 — Stronghold ciphertexts are not bound to their entry
+## Finding 21, Stronghold ciphertexts are not bound to their entry
 
 `seal` and `unseal` pass no `additionalData` to AES-GCM
 (`src/plugins/stronghold-crypto.ts:70-94`). `set` derives an HMAC entry id from the name and
@@ -93,7 +93,7 @@ pass the entry id as GCM AAD when sealing/ opening name and value, and verify th
 name equals the requested key in `get`; retain a migration path for existing vaults.
 Test needed: swap two values in the vault file and assert `get` answers `corrupt`.
 
-## Finding 25 — SQLite BLOBs are not revived
+## Finding 25, SQLite BLOBs are not revived
 
 The encoder caps the walk at depth 1 (`src/bridge/server/bytes.ts:19-20,49-54,63-67`) and the
 reviver stops at `depth > 1` (`src/bridge/client/reviver.ts:21-22,38-39`). A BLOB returned by
@@ -108,7 +108,7 @@ Smallest fix: replace the fixed depth cap with a bounded recursive walk (cycle, 
 size limits) on both sides, or have the database plugin tag BLOB cells itself and let the
 reviver reach rows. Test needed: a BLOB in `rows[0]` and in `row` round-trips as `Uint8Array`.
 
-## Finding 7 — retraction
+## Finding 7, retraction
 
 The retraction is correct. `crust init` maps the vanilla scaffold to `templates/default`
 (`src/cli/init.ts:8-14,87`), and all six generated configs declare capabilities and grants:

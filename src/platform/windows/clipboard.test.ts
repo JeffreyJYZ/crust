@@ -1,6 +1,6 @@
 /**
  * The Windows clipboard, driven through the fake shim: no Win32 symbol can run on this machine, so
- * what is proved is the two-pass read, the verdicts and the refusals — not user32.
+ * what is proved is the two-pass read, the verdicts and the refusals, not user32.
  *
  * The two states a page must be able to tell apart are both here: an empty clipboard answers `""`,
  * and a clipboard that could not be opened is a failure naming `OpenClipboard`, never an empty

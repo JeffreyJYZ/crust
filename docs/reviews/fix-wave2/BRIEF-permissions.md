@@ -1,11 +1,11 @@
-# Permission model — capabilities, deny by default
+# Permission model, capabilities, deny by default
 
 Read `../fix-wave/BRIEF.md` first. This is a feature, not a fix: it goes in as its own branch and
 its own PR, and nothing here may change what an app that does not opt in sees.
 
 ## What it is
 
-Today every page in the app can call every registered command — `shell.spawn`, `fs.writeTextFile`,
+Today every page in the app can call every registered command, `shell.spawn`, `fs.writeTextFile`,
 whatever `main.ts` registered. There is no way for an app to say "the settings window may read files
 but the chat window may not", and no way for a page that gets script injection to be stopped from
 spawning a process. Tauri calls this ACL + capabilities; Butter calls it `security.capabilities[]`.
@@ -28,7 +28,7 @@ export interface CapabilityConfig {
 
 export interface SecurityConfig {
 	csp?: string;
-	/** Capabilities. Absent or empty means every command is allowed — the behaviour today. */
+	/** Capabilities. Absent or empty means every command is allowed, the behaviour today. */
 	capabilities?: CapabilityConfig[];
 	/** Which capabilities each window label holds. A label with no entry holds none. */
 	grants?: Record<string, string[]>;
@@ -43,17 +43,17 @@ Three rules, each of which a Tauri or Butter user would expect:
 2. **Present and non-empty means deny by default.** A window whose label has no entry in `grants`
    holds no capabilities, so it may call nothing. That is the safe default once an app opts in.
 3. **A grant is per window label**, because that is the only thing the bridge knows for sure about
-   a request — the page says which window it is. Combined with the token fix, a page can no longer
+   a request, the page says which window it is. Combined with the token fix, a page can no longer
    *become* another window.
 
 **Matching.** Reuse `patternMatches` from `src/plugins/network-match.ts` if it fits; otherwise one
 small matcher with `*` as the only metacharacter, the same rule the network plugin already states
 ("one metacharacter, so no regular expression reaches the main thread"). `shell.spawn` dotted and
-`shell:spawn` colon are the same action — pick one spelling and refuse the other by name, rather
+`shell:spawn` colon are the same action, pick one spelling and refuse the other by name, rather
 than accepting both and confusing the docs.
 
 **The refusal.** A new `CrustError` code `forbidden`, status 403, message naming the command, the
-window label, and the capability that would have allowed it — never a bare "denied", because the
+window label, and the capability that would have allowed it, never a bare "denied", because the
 person reading it is the app's own author at 2am.
 
 ## Where the check goes
@@ -72,7 +72,7 @@ itself, not a page.
 `src/runtime.ts` (pass the compiled table into `startBridge`), `src/runtime-shim.ts` if it builds the
 options, plus new files for the matcher and the compiled table.
 
-Do **not** touch `src/app-loop.ts`, `src/app.ts` or `src/bridge/window-identity.ts` — the token lane
+Do **not** touch `src/app-loop.ts`, `src/app.ts` or `src/bridge/window-identity.ts`, the token lane
 is rewriting those right now.
 
 Docs: `site/app/docs/guides/` gets one new page, `site/app/docs/reference/config/page.mdx` gains the
@@ -82,7 +82,7 @@ plugin may touch the disk.
 
 ## Tests that must exist
 
-- An app with no `capabilities` calls everything — the compatibility guarantee, asserted.
+- An app with no `capabilities` calls everything, the compatibility guarantee, asserted.
 - An app with capabilities refuses an unlisted command with `forbidden`, naming the action.
 - A window label with no grant holds nothing; a label granted `fs:*` gets `fs.readTextFile` and is
   refused `shell.spawn`.

@@ -3,7 +3,7 @@ import { shim } from "./index.ts";
 import { cstr } from "./objc.ts";
 import type { SheetReadings } from "./sheet.ts";
 
-/** Filters as one comma-separated extension list — the only shape C can take. */
+/** Filters as one comma-separated extension list, the only shape C can take. */
 export function extensionList(filters: OpenPanelOptions["filters"]): string {
 	if (!filters) return "";
 	const seen = new Set<string>();

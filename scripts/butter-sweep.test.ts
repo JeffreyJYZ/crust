@@ -1,11 +1,11 @@
 /**
  * The live Butter sweep: every mapped plugin command, driven against the **real** darwin platform.
  * A row's evidence is "the command ran here and did not refuse", which is what a hollow row cannot
- * produce — the coverage table has been wrong twice, so the table is not the proof.
+ * produce, the coverage table has been wrong twice, so the table is not the proof.
  *
  * The sweep runs in a child process: starting AppKit installs the main menu, and `menu.test.ts` /
  * `shim.test.ts` both assert a process without one. In-process, a full-suite run made `shim.test.ts`
- * fail while it passed alone — a leak between test files.
+ * fail while it passed alone, a leak between test files.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 
@@ -25,7 +25,7 @@ interface Answer {
 	report?: string;
 }
 
-describe("butter sweep — every mapped command runs on the real platform", () => {
+describe("butter sweep, every mapped command runs on the real platform", () => {
 	let answers: Answer[] = [];
 	let exitCode = -1;
 
@@ -139,7 +139,7 @@ describe("butter sweep — every mapped command runs on the real platform", () =
 				command: entry.command,
 				reasoned: true,
 			});
-			// A skip must not say "not implemented" — that is the gap this sweep exists to find.
+			// A skip must not say "not implemented", that is the gap this sweep exists to find.
 			expect({ command: entry.command, hides: /not.implemented/i.test(entry.skip) }).toEqual({
 				command: entry.command,
 				hides: false,

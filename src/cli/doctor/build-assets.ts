@@ -11,7 +11,7 @@ import { crustRoot, exists } from "../util.ts";
 import type { Check } from "./check.ts";
 
 /**
- * What `crust build` would embed, decided without compiling anything. A named `build.assets` promises an `index.html`, and a missing or stale directory is why a built app opens blank, so it fails here with the path and the producing command. Without the setting the old `public/` rule stands — except a project that runs `beforeBuildCommand` and has no `public/index.html`, where crust would silently embed nothing.
+ * What `crust build` would embed, decided without compiling anything. A named `build.assets` promises an `index.html`, and a missing or stale directory is why a built app opens blank, so it fails here with the path and the producing command. Without the setting the old `public/` rule stands, except a project that runs `beforeBuildCommand` and has no `public/index.html`, where crust would silently embed nothing.
  */
 export async function checkAssets(dir: string, config: CrustConfig): Promise<Check> {
 	const setting = config.build?.assets;
@@ -26,7 +26,7 @@ export async function checkAssets(dir: string, config: CrustConfig): Promise<Che
 				name: "assets",
 				status: "fail",
 				detail:
-					`build.assets "${setting}" is ${outDir}, where crust build writes its own output — ` +
+					`build.assets "${setting}" is ${outDir}, where crust build writes its own output, ` +
 					"point it at the frontend's directory (for Vite, dist/web)",
 			};
 		}
@@ -35,7 +35,7 @@ export async function checkAssets(dir: string, config: CrustConfig): Promise<Che
 				name: "assets",
 				status: "fail",
 				detail:
-					`build.assets "${setting}" (${assetsDir}) is missing — run the frontend build (${hint}) ` +
+					`build.assets "${setting}" (${assetsDir}) is missing, run the frontend build (${hint}) ` +
 					"then crust build; a build now embeds no page",
 			};
 		}
@@ -44,7 +44,7 @@ export async function checkAssets(dir: string, config: CrustConfig): Promise<Che
 				name: "assets",
 				status: "fail",
 				detail:
-					`build.assets "${setting}" (${assetsDir}) holds no index.html — the frontend build ` +
+					`build.assets "${setting}" (${assetsDir}) holds no index.html, the frontend build ` +
 					`produced nothing there; run it (${hint}) then crust build`,
 			};
 		}
@@ -66,13 +66,13 @@ export async function checkAssets(dir: string, config: CrustConfig): Promise<Che
 			status: "fail",
 			detail:
 				`build.beforeBuildCommand ${hint} is set but build.assets is not and public/index.html is ` +
-				"missing — crust would embed nothing; set build.assets to the directory it writes (e.g. dist/web)",
+				"missing, crust would embed nothing; set build.assets to the directory it writes (e.g. dist/web)",
 		};
 	}
 	return {
 		name: "assets",
 		status: "note",
-		detail: `no build.assets and no public/index.html — a backend-only app ships with no page`,
+		detail: `no build.assets and no public/index.html, a backend-only app ships with no page`,
 	};
 }
 
@@ -108,7 +108,7 @@ export async function checkTemplates(root = crustRoot): Promise<Check> {
 			status: "fail",
 			detail:
 				`${missing.map((name) => `templates/${name}`).join(", ")} missing from this install ` +
-				`(${resolve(root, "templates")}, and not embedded) — reinstall crust; ` +
+				`(${resolve(root, "templates")}, and not embedded), reinstall crust; ` +
 				"crust init cannot scaffold without them",
 		};
 	}

@@ -26,7 +26,7 @@ export async function captureStep(shim: LinuxShim & LinuxProofShim, web: bigint)
 	if (shim.shim_snapshot_ready?.() !== 1)
 		return {
 			ok: false,
-			detail: `shim_snapshot_ready is 0 — ${shim.shim_lib_error_text?.() || "the snapshot API did not resolve"}`,
+			detail: `shim_snapshot_ready is 0, ${shim.shim_lib_error_text?.() || "the snapshot API did not resolve"}`,
 		};
 	const status = shim.shim_snapshot_take?.(web) ?? 1;
 	if (status !== 0) return { ok: false, detail: `shim_snapshot_take refused: ${reason(status)}` };

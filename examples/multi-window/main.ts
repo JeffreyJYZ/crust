@@ -2,7 +2,7 @@
  * The multi-window example's backend: a channel, not a driver.
  *
  * `crust:window` is a page-facing plugin, and the running `Platform` is private to
- * `startApp` — `app` exposes no accessor for it, so a backend cannot issue a window
+ * `startApp`, `app` exposes no accessor for it, so a backend cannot issue a window
  * command at all. The page therefore drives, and this file prints what the platform
  * answered, one line per step, then a verdict. That is the whole regression guard:
  * a run where an action landed on the first window prints a different frame or a

@@ -13,9 +13,9 @@ import { releaseTag } from "./native.ts";
 export const CLI_VERSION: string = packageJson.version;
 
 export type CrustPin =
-	/** `github:JeffreyJYZ/crust#v0.2.26` — fetch this tag's release asset. */
+	/** `github:JeffreyJYZ/crust#v0.2.26`, fetch this tag's release asset. */
 	| { kind: "tag"; tag: string }
-	/** `link:../crust` — a checkout, so `dist/native` only and no release to fetch. */
+	/** `link:../crust`, a checkout, so `dist/native` only and no release to fetch. */
 	| { kind: "link" }
 	/** No usable pin; use the running CLI's version. */
 	| { kind: "cli"; tag: string };

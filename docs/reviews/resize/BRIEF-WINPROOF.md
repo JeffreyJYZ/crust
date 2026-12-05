@@ -3,7 +3,7 @@
 A macOS defect just landed: the window resized and the page stayed frozen at its opening size,
 because two fixed-size Auto Layout constraints pinned the webview. An audit read the Windows path
 (`20_class.c` handles `WM_SIZE`, sizes from `GetClientRect`, `42_webview.c` no-ops an early size) and
-called it correct — **but that verdict is read-from-code, never measured**, and this class of bug is
+called it correct, **but that verdict is read-from-code, never measured**, and this class of bug is
 invisible unless something asserts the page's own viewport.
 
 `.github/workflows/windows-arm-runtime.yml` is the only proof that runs on real Windows arm64. Today
@@ -21,7 +21,7 @@ Extend that workflow so it also asserts the **page** resized, not just the windo
    - the page reports `window.innerWidth` and `window.innerHeight` through `invoke`;
    - the backend calls `window.setSize("main", …)` with a size clearly different from the opening
      one, and prints the viewport the page reported before and after.
-   - **Resize smaller as well as larger** — a one-way constraint passes a one-way test.
+   - **Resize smaller as well as larger**, a one-way constraint passes a one-way test.
 3. Assert in PowerShell that both reported viewports changed to match, with a deadline like the
    existing loop, and that a mismatch throws naming the numbers (`viewport stayed 1100x760 while the
    window became 1400x900`). Then extend the final `PASS` line to say resize was proved too.
@@ -43,7 +43,7 @@ runtime verdict comes at the next tag.
 ## Own
 
 `.github/workflows/windows-arm-runtime.yml` and, only if unavoidable, `scripts/**` for a helper.
-Do **not** edit `templates/`, `src/platform/**`, or `scripts/window/**` — other lanes are in those.
+Do **not** edit `templates/`, `src/platform/**`, or `scripts/window/**`, other lanes are in those.
 
 ## Rules
 

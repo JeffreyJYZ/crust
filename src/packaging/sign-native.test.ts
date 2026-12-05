@@ -1,7 +1,7 @@
 /**
  * The entitlement is a capability granted to the whole process. An app that ships a
  * compiled dylib never writes machine code into unsigned memory at launch, so it must
- * not carry the TinyCC exception — and the library must be signed before the bundle
+ * not carry the TinyCC exception, and the library must be signed before the bundle
  * seals it. Fake `codesign` argv plus the real plist bytes prove both without a cert.
  */
 import { describe, expect, test } from "bun:test";

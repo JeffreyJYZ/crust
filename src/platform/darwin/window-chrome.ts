@@ -1,5 +1,5 @@
 /**
- * The chrome commands' AppKit sends, one per selector. Kept apart from the labelled adapter so the rules that are not AppKit's — the frame re-applied after a style-mask change, an opacity read back — are testable with these replaced by a double.
+ * The chrome commands' AppKit sends, one per selector. Kept apart from the labelled adapter so the rules that are not AppKit's, the frame re-applied after a style-mask change, an opacity read back, are testable with these replaced by a double.
  */
 
 import type { WindowCursor } from "@/plugins/window";

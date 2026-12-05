@@ -4,7 +4,7 @@
  * read here.
  *
  * What forced this (2026-11-16, `09dbdf1`): with the libraries linked through `library:`, the shim
- * compiled and then the first call jumped to `0xFFFFFFFFFFFFFFFF` — a bad import thunk. The dynamic
+ * compiled and then the first call jumped to `0xFFFFFFFFFFFFFFFF`, a bad import thunk. The dynamic
  * route has no thunk, which is why the design changed rather than the argument list.
  */
 import { describe, expect, test } from "bun:test";
@@ -28,14 +28,14 @@ const binding = lf(readFileSync(join(DIR, "ffi.ts"), "utf8"));
 /** Win32 names the unit calls, as opposed to the two imports that do the resolving. */
 const RESOLVERS = ["LoadLibraryA", "GetProcAddress"];
 
-/** `static <ret> (*Name)(` — a pointer the unit must bind before it is called. */
+/** `static <ret> (*Name)(`, a pointer the unit must bind before it is called. */
 function declaredPointers(): string[] {
 	return [...source.matchAll(/^static [^(]*\(\*([A-Za-z_]\w*)\)\(/gm)].map(
 		(match) => match[1] ?? "",
 	);
 }
 
-/** `SHIM_BIND(module, Name)` — the one place a pointer is given its address. */
+/** `SHIM_BIND(module, Name)`, the one place a pointer is given its address. */
 function boundNames(): string[] {
 	return [...source.matchAll(/SHIM_BIND\(g_\w+,\s*([A-Za-z_]\w*)\)/g)].map(
 		(match) => match[1] ?? "",
@@ -65,7 +65,7 @@ describe("what the unit imports", () => {
 		// A floor, not a fixed count: every namespace a lane adds brings its own pointers, and
 		// three lanes were adding them at once (2026-11-18). What keeps the table honest is the
 		// exhaustive half of `abi-width.test.ts` and the bind-exactly-once test below, not this
-		// number — so this asserts the table never *shrinks* under the window/WebView2 layer.
+		// number, so this asserts the table never *shrinks* under the window/WebView2 layer.
 		expect(pointers.length).toBeGreaterThanOrEqual(32);
 		expect(pointers).toContain("SetWindowPos");
 		expect(pointers).toContain("GetWindowRect");

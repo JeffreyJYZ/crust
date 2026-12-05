@@ -1,6 +1,6 @@
 /**
  * `crust:i18n`'s disk loader: a directory of `*.json` files, each named for the locale it holds,
- * becomes the catalogue an app hands to `createI18nPlugin({ messages })` — no hand-written imports.
+ * becomes the catalogue an app hands to `createI18nPlugin({ messages })`, no hand-written imports.
  * A file that is not valid JSON, or holds a non-object, is refused by path rather than skipped, so a
  * broken catalogue fails at load time instead of surfacing as a missing translation at runtime.
  * Reads are async so the bridge's pump never stalls on disk I/O while a page loads a catalogue.

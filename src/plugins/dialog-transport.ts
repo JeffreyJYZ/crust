@@ -3,7 +3,7 @@
  *
  * A `bun:ffi` `cstring` argument is NUL-terminated, so a filter list cannot cross as the nested
  * structure the plugin accepts: it travels as `Name|*.txt;*.md\nImages|*.png` and each C side splits
- * it into its own API's shape — `OPENFILENAMEW.lpstrFilter`'s NUL-separated pairs on Windows, one
+ * it into its own API's shape, `OPENFILENAMEW.lpstrFilter`'s NUL-separated pairs on Windows, one
  * `GtkFileFilter` per group on Linux. One builder here means the two cannot drift.
  *
  * A group with no usable extension contributes nothing rather than an empty pattern: an empty pattern

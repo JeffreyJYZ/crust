@@ -1,7 +1,7 @@
 /**
  * The darwin material path is read from source rather than launched: a vibrancy window would take
- * focus and paint on the user's screen. What can be checked here is the C that AppKit receives —
- * the measured Butter setup and the drawsBackground escape hatch — and that the FFI arities match.
+ * focus and paint on the user's screen. What can be checked here is the C that AppKit receives  - 
+ * the measured Butter setup and the drawsBackground escape hatch, and that the FFI arities match.
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";

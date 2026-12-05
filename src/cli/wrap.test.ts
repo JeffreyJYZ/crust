@@ -108,7 +108,7 @@ describe("the wrap template", () => {
 
 	test("the page files are scaffolded, without asserting their contents", async () => {
 		// `templates/wrap/public/*` belongs to the tab strip lane. This asserts only that
-		// the scaffold writes them — a fact about `writeTemplate`, not about what the page
+		// the scaffold writes them, a fact about `writeTemplate`, not about what the page
 		// does, so a rewrite there cannot redden this suite. `tabs.js` is the strip lane's.
 		const { wrap } = await import("./wrap");
 		const dir = await mkdtemp(join(tmpdir(), "crust-wrap-"));
@@ -144,7 +144,7 @@ describe("the wrap template", () => {
 			expect([file, text.includes("{{")]).toEqual([file, false]);
 		}
 		// The config is data once the type import and `satisfies` are erased, and the
-		// real validator is what a launch runs — a config it refuses is a hand edit.
+		// real validator is what a launch runs, a config it refuses is a hand edit.
 		const body = written
 			.replace(/^\s*import[^;]*;\s*$/gm, "")
 			.replace("export default", "return")

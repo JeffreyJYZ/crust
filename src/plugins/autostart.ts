@@ -1,5 +1,5 @@
 /**
- * `crust:autostart` — launch at login, the half of Tauri's autostart plugin crust lacked.
+ * `crust:autostart`, launch at login, the half of Tauri's autostart plugin crust lacked.
  *
  * Each OS gets its own mechanism, because one OS's file starts nothing on another: a LaunchAgent
  * plist on macOS (`autostart-macos.ts`), an XDG autostart entry on Linux (`autostart-linux.ts`).
@@ -8,7 +8,7 @@
  *
  * Windows is refused by name. Its login item is a value under
  * `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, and this build writes no Win32 registry
- * entry — an earlier revision answered `{ ok: true, enabled: true }` there while writing a macOS
+ * entry, an earlier revision answered `{ ok: true, enabled: true }` there while writing a macOS
  * plist Windows never reads, which told an app it would start at login when it would not. A refusal
  * a caller can branch on is the honest answer until that registry half exists.
  */

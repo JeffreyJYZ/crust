@@ -18,7 +18,7 @@ const stages = lf(
 
 describe("the pump before the first navigation", () => {
 	/**
-	 * This thread has never run a message loop — it drains only inside `handler_wait`. The canonical sample
+	 * This thread has never run a message loop, it drains only inside `handler_wait`. The canonical sample
 	 * navigates from inside a running `GetMessage` loop, so WebView2's browser-process state is established
 	 * by message traffic before `Navigate`. The probe prints how many messages the pump drained, and the
 	 * product path makes the same call.
@@ -42,9 +42,9 @@ describe("the pump before the first navigation", () => {
 		);
 	});
 
-	/** An inline controller completion means the webview never saw a pump — the other candidate. */
+	/** An inline controller completion means the webview never saw a pump, the other candidate. */
 	test("ctrl_inline is recorded at both create sites and printed", () => {
-		// The printers split at the line cap: the object readbacks — `lateReport` among them — live in
+		// The printers split at the line cap: the object readbacks, `lateReport` among them, live in
 		// `report-objects.ts`, and the sequence helpers in `report.ts`.
 		const report = lf(
 			readFileSync(

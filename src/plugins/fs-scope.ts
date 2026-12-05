@@ -13,7 +13,7 @@
  *
  * **The store is the plugin's state, not app data.** `scope.json` sits in the app's data directory, which
  * is exactly where a page may write, so a page could grant itself any prefix by writing the file the next
- * launch reads. No page command may therefore address it — `check` refuses the store's own canonical path
+ * launch reads. No page command may therefore address it, `check` refuses the store's own canonical path
  * whatever the scope says, including when no scope is configured. An HMAC over the entries cannot replace
  * that: an unscoped app's page reads every file the user can read, so any key on disk is readable, a
  * per-process key would break the restart persistence a host grant needs, and a Keychain key lives in
@@ -77,7 +77,7 @@ const UNSCOPED =
 export function storeRefused(path: string): CrustError {
 	return new CrustError(
 		"outside-scope",
-		`fs: ${path} is the fs scope store (${SCOPE_FILE}), which no page command may touch — grants come from the host, through fs.scope in the app config or createFsPlugin({ allow })`,
+		`fs: ${path} is the fs scope store (${SCOPE_FILE}), which no page command may touch, grants come from the host, through fs.scope in the app config or createFsPlugin({ allow })`,
 	);
 }
 
@@ -175,7 +175,7 @@ export function createFsScope(options: FsScopeOptions = {}): FsScope {
 export function grantRefused(): CrustError {
 	return new CrustError(
 		"outside-scope",
-		'fs.scopeAllow: refused — a page may not widen its own scope (grants is "runtime"); the host grants a path through fs.scope in the app config, or by building the plugin with grants: "page"',
+		'fs.scopeAllow: refused, a page may not widen its own scope (grants is "runtime"); the host grants a path through fs.scope in the app config, or by building the plugin with grants: "page"',
 	);
 }
 

@@ -1,8 +1,8 @@
-# Skip allowlist audit — B7
+# Skip allowlist audit, B7
 
 Audit of `bun run test:no-skips` and the `ALLOWLIST` in `scripts/check-skips.ts`.
 
-## Finding: the premise is wrong — the allowlist is empty
+## Finding: the premise is wrong, the allowlist is empty
 
 `BRIEF-8.md` says `test:no-skips` "allows a small list of skips". It does not.
 
@@ -38,10 +38,10 @@ None. With no entries there is no entry to re-verify.
 
 The four dynamic `test.skip()` sites are environment gates, not stale skips:
 
-- `src/platform/darwin/screen.test.ts:43-53` — skips only when `SCREENS.length === 0`, and a
+- `src/platform/darwin/screen.test.ts:43-53`, skips only when `SCREENS.length === 0`, and a
   `coverage guard` test at `:52` fails on that host, so a headless run cannot read green.
-- `src/packaging/extension-compile-real.test.ts:18` — skips when the tool is not on `PATH`.
-- `src/packaging/extension-bindings-abi.test.ts:42,86` — skips when `CLANG === undefined`.
+- `src/packaging/extension-compile-real.test.ts:18`, skips when the tool is not on `PATH`.
+- `src/packaging/extension-bindings-abi.test.ts:42,86`, skips when `CLANG === undefined`.
 
 All four were inactive on this host: clang is on `PATH` and a display is present.
 
@@ -60,7 +60,7 @@ unapproved on the Linux/Windows jobs and fail them. That has not happened:
 - `docs/agents/check-skips.md:36-37` records the wiring as a separate, unmade decision.
 
 So no allowed skip can hide a darwin-only regression on CI: the allowlist has no entries and the
-check is not on CI. This stays a recommendation — if CI adopts the check, each platform skip needs
+check is not on CI. This stays a recommendation, if CI adopts the check, each platform skip needs
 an allowlist entry with its own justification, not a blanket wildcard.
 
 ## Bottom line

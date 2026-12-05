@@ -1,5 +1,5 @@
 /**
- * `crust:os` — what the machine actually reports: platform, architecture, family, hostname, the macOS product version, the app's own version, uptime, and the user's preferred language. Nothing here is a constant, and nothing is guessed: the three facts Bun reads (`process.platform`, `process.arch`, `hostname()`) come from `uname`, and the rest arrive through the adapter, which on macOS is `NSProcessInfo`/`NSLocale`/`NSBundle`.
+ * `crust:os`, what the machine actually reports: platform, architecture, family, hostname, the macOS product version, the app's own version, uptime, and the user's preferred language. Nothing here is a constant, and nothing is guessed: the three facts Bun reads (`process.platform`, `process.arch`, `hostname()`) come from `uname`, and the rest arrive through the adapter, which on macOS is `NSProcessInfo`/`NSLocale`/`NSBundle`.
  * `paths` answers the four directories a page needs, computed by the same function `crust:logging` uses, so `appLog` is where the sink really writes.
  * Every command answers a plain object; a failure is `{ ok: false, code, message }` and an adapter that throws becomes `handler-error` rather than a rejected invoke.
  */
@@ -14,7 +14,7 @@ export interface OsInfoResult {
 	platform: string;
 	/** `process.arch`, i.e. `uname -m`, e.g. `"arm64"`. */
 	arch: string;
-	/** The OS family Tauri names, e.g. `"macOS"` — not the kernel name in {@link platform}. */
+	/** The OS family Tauri names, e.g. `"macOS"`, not the kernel name in {@link platform}. */
 	family: string;
 	/** The suffix an executable carries, `""` everywhere but Windows. */
 	exeExtension: string;

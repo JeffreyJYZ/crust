@@ -23,7 +23,7 @@ import type { FrameMemory } from "./plugins/window-frame-memory.ts";
  * that already names its own `window` is left byte-exact.
  *
  * A bridge-served URL also carries `?token=<token>`: the document route refuses a request that
- * cannot present one, so a page fetched without it is a `401` — and a local process fetching `/`
+ * cannot present one, so a page fetched without it is a `401`, and a local process fetching `/`
  * never receives the credential. A dev-server page is served by Vite, so it needs no token.
  */
 export function windowUrl(
@@ -35,7 +35,7 @@ export function windowUrl(
 	if (devUrl) return withWindowLabel(devUrl, window.label);
 	if (!bridge) {
 		throw new Error(
-			"crust: no page URL — set dev.url, or start through `crust dev` / a built app " +
+			"crust: no page URL, set dev.url, or start through `crust dev` / a built app " +
 				"so the bridge can serve the page",
 		);
 	}
@@ -50,7 +50,7 @@ export function windowUrl(
  * once the window exists, through the platform's window-state adapter, so a restarted child reopens
  * where the human left it. The frame is applied here and nowhere later, which is what keeps a
  * page's own `window.setSize` authoritative for the rest of the run. A saved frame the memory
- * refuses — because no display still shows it — never reaches a window, so the configured size is
+ * refuses, because no display still shows it, never reaches a window, so the configured size is
  * the fallback rather than an off-screen window.
  */
 export async function openWindows(

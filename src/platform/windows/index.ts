@@ -1,7 +1,7 @@
 /**
  * The Windows platform's barrel, mirroring the darwin one: the platform, its preflight and the shim
  * source. The backend is exported too, because a caller that wants a different probe (or a test)
- * has to be able to replace it. Nothing here runs on macOS — see `platform.ts`.
+ * has to be able to replace it. Nothing here runs on macOS, see `platform.ts`.
  */
 export { defaultBackend, type WindowsBackend, type WindowsShim } from "./backend.ts";
 export { windowsClipboardAdapter } from "./clipboard.ts";

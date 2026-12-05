@@ -1,7 +1,7 @@
 /**
  * The release workflow's safety property: a release is not public until every build leg
  * and the asset verifier passed. A failed matrix leg must never leave "Latest" holding a
- * subset of the binaries — the workflow is the only place that invariant can be enforced.
+ * subset of the binaries, the workflow is the only place that invariant can be enforced.
  */
 import { expect, test } from "bun:test";
 import { bumpFormula, tapPrBody } from "./formula.ts";

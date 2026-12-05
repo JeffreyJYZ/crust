@@ -1,7 +1,7 @@
 /**
  * The document token: the credential travels on the navigation URL, not in the HTML.
  *
- * `20-security.md` finding 1 — any local process could `GET /` and read the bearer token out of the
+ * `20-security.md` finding 1, any local process could `GET /` and read the bearer token out of the
  * inline bootstrap. The fix is a contract between four pieces, so each is proved here:
  * `windowUrl` puts `?token=` on the URL, the document route requires it, the page reads it back out
  * of `location.search`, and `window.create` does the same for a runtime-opened window.

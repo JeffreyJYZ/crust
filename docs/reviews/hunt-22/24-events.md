@@ -1,4 +1,4 @@
-# Hunt 22 — event system: emit, SSE, listeners, ordering, drops
+# Hunt 22, event system: emit, SSE, listeners, ordering, drops
 
 Read-only hunt. Scope: `src/bridge/server/events.ts`, the two client transports (`src/bridge/client/**`,
 `src/platform/darwin/content-world-source.ts`), listener registries (`app-watch.ts`, `app-deep-link.ts`,
@@ -13,9 +13,9 @@ build run, no GUI touched.
 
 ---
 
-## F1 (medium) — plugin listener bookkeeping keys on `ctx.emit`, which is one function for the whole process
+## F1 (medium), plugin listener bookkeeping keys on `ctx.emit`, which is one function for the whole process
 
-- `src/plugins/navigation-listeners.ts:19-23,35-45,64-75` — `Installed.emits` is a `Set` of
+- `src/plugins/navigation-listeners.ts:19-23,35-45,64-75`, `Installed.emits` is a `Set` of
   `PluginContext["emit"]` functions. `start` adds the caller's `emit`; `stop` deletes it and calls
   `web.stop(label)` when the set goes empty.
 - `src/bridge/server.ts:45-46` creates exactly one `ctx = { emit }`, and
@@ -37,13 +37,12 @@ build run, no GUI touched.
   `navigation:did-start/did-commit/did-finish/did-fail`; `state()` and loads keep working, so the
   failure is invisible until a navigation is missed. This is a residual of the platform-level fix
   reported in hunt-21/11, at the plugin layer added to hold per-page emits.
-- Smallest fix: key listener registration on something the bridge already varies per call —
-  `ctx.window` plus a per-invoke token — or have `createRunner` hand each handler its own emit
+- Smallest fix: key listener registration on something the bridge already varies per call, `ctx.window` plus a per-invoke token, or have `createRunner` hand each handler its own emit
   closure. `ctx.window` alone is not enough for two pages in the same window.
 
 ---
 
-## F2 (medium) — page-side `app:` events are never published on the all-windows-closed or `app.quit()` paths
+## F2 (medium), page-side `app:` events are never published on the all-windows-closed or `app.quit()` paths
 
 - `src/app-watch.ts:113-121` (`emitOnQuit`) calls `emit(listeners, event)` only;
   `src/app-quit.ts:17-26` (`finishQuit`) chains the same function for `before-quit` and `will-quit`;
@@ -51,7 +50,7 @@ build run, no GUI touched.
   (`publishPageEvent`, `src/app-watch.ts:62-71`) is called from exactly one place:
   `watchLifecycle` at `src/app-watch.ts:169`, which only handles events from the platform's native
   lifecycle queue (⌘Q on macOS).
-- Mechanism: closing the last window — the most common quit — and a backend `app.quit()` emit
+- Mechanism: closing the last window, the most common quit, and a backend `app.quit()` emit
   `window-all-closed`, `before-quit` and `will-quit` to `app.on` listeners only. No `app:*` SSE frame
   is produced, so a page waiting on `crust.once("app:before-quit")` or listening for
   `app:window-all-closed` never fires on that path, even though the same event reaches the page on
@@ -64,7 +63,7 @@ build run, no GUI touched.
 
 ---
 
-## F3 (low) — `watchLifecycle` page/backend ordering claim is false when a listener awaits
+## F3 (low), `watchLifecycle` page/backend ordering claim is false when a listener awaits
 
 - `src/app-watch.ts:166-179` publishes the page frame synchronously for every drained event, then
   starts `void emit(listeners, event)` for that event. `emit` (`src/app-loop.ts:110-118`) invokes the
@@ -82,7 +81,7 @@ build run, no GUI touched.
 
 ---
 
-## F4 (low) — a throwing subscriber is dropped from `subscribers` but its stream cleanup is retained
+## F4 (low), a throwing subscriber is dropped from `subscribers` but its stream cleanup is retained
 
 - `src/bridge/server/events.ts:90-102` catches a throw from `subscriber.enqueue(frame)` and only
   calls `this.subscribers.delete(subscriber)`. The stream's teardown closure (`detached`,

@@ -32,7 +32,7 @@ function failed(name: string, detail: string): boolean {
 	return mark(name, false);
 }
 
-/** `enable` writes the plist, `isEnabled` finds it, `disable` removes it — all under a temp home. */
+/** `enable` writes the plist, `isEnabled` finds it, `disable` removes it, all under a temp home. */
 export async function proveAutostart(): Promise<boolean> {
 	let home: string | undefined;
 	try {

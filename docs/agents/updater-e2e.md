@@ -1,4 +1,4 @@
-# Lane C4 — updater end to end
+# Lane C4, updater end to end
 
 Read: `src/plugins/updater*.ts`, `site/app/docs/guides/updater/page.mdx`, and the publisher recipe in
 `site/app/docs/guides/release/page.mdx` (§Publish an update).
@@ -18,7 +18,7 @@ Result `RESULT  PASS`, 17 PASS lines. Every stage ran on real bytes and real Ed2
   (`version`, `url`, `notes`, `sha256`, `signature`, `pubkey`); key/signature from WebCrypto.
 - `updater.config` pins the key; `check` finds v2 and passes the manifest through.
 - `download` computes sha256, verifies the Ed25519 signature with the pinned key, and extracts the
-  zip via the **real** node adapter — proving the author-ships-a-signed-archive contract.
+  zip via the **real** node adapter, proving the author-ships-a-signed-archive contract.
 - `install` runs all its gates (receipt, own-bundle, both re-hashes) and reaches the swap seam with
   exactly `(verified source, own bundle, <app>.old)`; `relaunch: true` records the launch of the own
   bundle.
@@ -32,7 +32,7 @@ Result `RESULT  PASS`, 17 PASS lines. Every stage ran on real bytes and real Ed2
 Stopped at `adapter.replaceBundle(source, appPath, backup)` in `install`. The recording adapter
 captures the operands but does not rename. That call is the destructive swap of a running `.app`:
 it is irreversible on this machine and is precisely the step the brief says not to take. Everything
-before it — check, hash, signature, extraction, receipt, re-hash, own-bundle gate — executed for real.
+before it, check, hash, signature, extraction, receipt, re-hash, own-bundle gate, executed for real.
 
 ## Findings
 

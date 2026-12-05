@@ -1,6 +1,6 @@
 /**
  * `crust:navigation` command proofs that need no WebKit. Every test injects a fake adapter, so
- * nothing here installs a delegate on a real webview or loads a page — a test that opened a
+ * nothing here installs a delegate on a real webview or loads a page, a test that opened a
  * window on a machine someone is using would be a defect, not a proof.
  * What is proven is the contract: every command answers a plain object, a refused send is a
  * typed failure, and nothing throws.

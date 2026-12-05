@@ -4,7 +4,7 @@
  * extensions has a byte-identical dev path.
  * The import block comes from the same `extensionEntrySource`/`renderExtensionImports` pair
  * `crust build` writes into its wrapper, and the registry they fill is handed to `startApp`, which
- * is the registry the bridge serves — so `crust dev` and a built app register the same extensions.
+ * is the registry the bridge serves, so `crust dev` and a built app register the same extensions.
  */
 
 import { extensionEntrySource, renderExtensionImports } from "@/extensions/entry-source.ts";

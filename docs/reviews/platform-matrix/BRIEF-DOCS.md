@@ -12,18 +12,18 @@ Three changes just landed that the docs do not reflect, and one claim that is no
    the page reports its own viewport and the backend resizes the real HWND; it is `workflow_dispatch`
    + `v*` tags, so it runs at a tag.
 4. **The design page's claim that `setFrame:` appears nowhere was already false** and has been
-   corrected in `site/app/docs/design/page.mdx` — `window.setSize` and `window.setPosition` reach it
+   corrected in `site/app/docs/design/page.mdx`, `window.setSize` and `window.setPosition` reach it
    inside the shim. Check no other page repeats the old claim.
 
 ## What to do
 
 Read the relevant pages and correct what is wrong or missing:
 
-- `site/app/docs/design/page.mdx` — layout and the ffi story (already partly corrected; verify the
+- `site/app/docs/design/page.mdx`, layout and the ffi story (already partly corrected; verify the
   correction reads well and matches the code).
-- `site/app/docs/reference/cli/page.mdx` and any window/API page — `window.setSize`, `window.getSize`
+- `site/app/docs/reference/cli/page.mdx` and any window/API page, `window.setSize`, `window.getSize`
   and the resize behaviour.
-- The **parity page** — it is the one place a reader goes to ask "does this work on my OS". Read what
+- The **parity page**, it is the one place a reader goes to ask "does this work on my OS". Read what
   it says about windows and resizing, and make it match what is true today. **Do not turn a status
   count into a table row**: `bun run check:parity` reads every `| … |` row in that page as a feature,
   so a table of counts reports 48 phantom features. Keep counts as bullets.
@@ -39,7 +39,7 @@ Read the relevant pages and correct what is wrong or missing:
 ## Own
 
 `site/app/docs/**` only. Do **not** touch `site/public/SKILL.md`'s generated region
-(`<!-- skill:commands:begin -->` … `end`) — `bun run skill:check` owns it — and do not edit source.
+(`<!-- skill:commands:begin -->` … `end`), `bun run skill:check` owns it, and do not edit source.
 
 ## Rules
 
@@ -50,7 +50,7 @@ Read the relevant pages and correct what is wrong or missing:
 
 ## Prove, and paste the output
 
-- `bun run site:build`, `bun run check:links`, `bun run check:parity`, `bun run skill:check` — all
+- `bun run site:build`, `bun run check:links`, `bun run check:parity`, `bun run skill:check`, all
   green, output pasted.
 - `bun run check:lines`.
 - A one-line summary per page you changed.

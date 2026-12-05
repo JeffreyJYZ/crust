@@ -116,7 +116,7 @@ int tray_menu_count(obj_t item) {
 }
 
 // Fire one row the way AppKit does when it is clicked: `sendAction:to:from:` on the
-// application, with the row as sender. This is a *test seam*, not an input synthesizer —
+// application, with the row as sender. This is a *test seam*, not an input synthesizer  - 
 // it exercises target/action wiring and the trampoline, and never touches the cursor.
 // Returns 1 when AppKit delivered the action.
 int tray_menu_activate(obj_t item, int index) {

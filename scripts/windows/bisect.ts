@@ -7,12 +7,12 @@
  *   dynamic-kernel32  the same kernel32 call resolved with LoadLibraryA + GetProcAddress
  *
  * One run tells the three routes apart. If the two imports crash and the dynamic call answers, the
- * import thunk TinyCC builds for a DLL is the fault and nothing may be linked — which is why the
+ * import thunk TinyCC builds for a DLL is the fault and nothing may be linked, which is why the
  * shim resolves every entry point at runtime. If all three answer, the thunk is fine and the crash
  * that started this (`0xFFFFFFFFFFFFFFFF` on the first call, `09dbdf1`) is somewhere else.
  *
  * Diagnostic, not a gate: a FAIL here is a measurement, and the smoke must not go red because an
- * experiment did what it was built to catch. Windows only — the PE target exists in Bun's TinyCC
+ * experiment did what it was built to catch. Windows only, the PE target exists in Bun's TinyCC
  * only on Windows, so on macOS every experiment fails at link and measures nothing.
  */
 import { writeFileSync } from "node:fs";

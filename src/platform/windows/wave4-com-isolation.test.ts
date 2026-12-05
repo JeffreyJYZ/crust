@@ -15,8 +15,8 @@ import { join } from "node:path";
 import { readShimPart, readShimSource } from "./shim-source.ts";
 
 // No headers: the Windows runner's TinyCC has no system include path, so `<string.h>` failed to
-// compile there and the assertions below never ran. This stub makes no libc call at all — the
-// vtable arithmetic and the refcounts are plain C — so the include was never needed; the two
+// compile there and the assertions below never ran. This stub makes no libc call at all, the
+// vtable arithmetic and the refcounts are plain C, so the include was never needed; the two
 // source-scan tests in this file compile nothing.
 const STUB = `
 typedef void *shim_h;

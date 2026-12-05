@@ -1,6 +1,6 @@
 /**
  * `crust:accessibility`'s page-facing half: `announce`, `title` and `focus`. These are what Butter's
- * `a11y:*` trio did, and without them the plugin is only a trust probe — a namesake, not an equivalent.
+ * `a11y:*` trio did, and without them the plugin is only a trust probe, a namesake, not an equivalent.
  * Every case here uses a fake adapter, so no announcement is posted and no window is touched. The
  * platform refusals live in `accessibility-announce-refusals.test.ts`.
  */

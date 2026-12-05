@@ -3,7 +3,7 @@
  *
  * Both injected scripts are evaluated as the page receives them: the isolated one against a stub
  * with the bridge's real `fetch`, and the page one against the stub a page sees. The DOM they share
- * is the only channel between them, which is the property under test — if the token were passed any
+ * is the only channel between them, which is the property under test, if the token were passed any
  * other way, or the page half reached the bridge directly, these tests would fail.
  */
 import { afterEach, describe, expect, test } from "bun:test";
@@ -81,7 +81,7 @@ interface Installed {
 
 /**
  * Install both halves the way a darwin window does, then the page client. The target deliberately
- * has **no** `fetch`, so a call that fell back to the fetch path would throw `no-fetch` — that is
+ * has **no** `fetch`, so a call that fell back to the fetch path would throw `no-fetch`, that is
  * what proves the round trip went through the content world.
  */
 function installBoth(bridge: BridgeHandle, options: { scrub?: boolean } = {}): Installed {
@@ -126,7 +126,7 @@ function installBoth(bridge: BridgeHandle, options: { scrub?: boolean } = {}): I
 	pageWorld(page, doc, Event);
 
 	// The client installs into that same page world, so `window.crust` lands beside
-	// `window.crustInvoke` — which is exactly where a scrape would look.
+	// `window.crustInvoke`, which is exactly where a scrape would look.
 	page.__CRUST__ = { url: bridge.url, token: bridge.token };
 	const api = installCrust(
 		{ url: bridge.url },
@@ -176,7 +176,7 @@ describe("the credential lives in a content world", () => {
 		const { api } = installBoth(bridge);
 		const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 		// Before the relay decoded the envelope, the JSON string reached the handler and this
-		// answered isBytes:false with length 0 — the clipboard.writeImage shape from finding 9.
+		// answered isBytes:false with length 0, the clipboard.writeImage shape from finding 9.
 		expect(await (api.invoke as any)("test", "measure", png)).toEqual({
 			isBytes: true,
 			length: 7,
@@ -187,7 +187,7 @@ describe("the credential lives in a content world", () => {
 	test("the page world never sees the token even if the scrub is refused", () => {
 		const bridge = start();
 		// A `replaceState` that silently does nothing is the case where hiding the token in the URL
-		// fails, so the client itself must not carry it — that is the assert above, repeated here
+		// fails, so the client itself must not carry it, that is the assert above, repeated here
 		// against the hostile branch rather than the happy one.
 		const { api, pageSearch } = installBoth(bridge, { scrub: false });
 		expect(pageSearch).toContain(bridge.token);

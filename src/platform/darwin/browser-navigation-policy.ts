@@ -2,7 +2,7 @@
  * The adapter-side half of the `onNavigate` contract. Each browser surface owns a decision callback
  * handed in by the plugin; the one process-wide JSCallback the navigation shim calls looks the
  * surface up by its webview pointer, reads the action's URL from C and answers allow or cancel. The
- * same decision is consulted for an explicit `navigate`, and for the `target=_blank` handoff — a
+ * same decision is consulted for an explicit `navigate`, and for the `target=_blank` handoff, a
  * refused popup is never passed to the system opener.
  */
 

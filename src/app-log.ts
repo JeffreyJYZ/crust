@@ -12,7 +12,7 @@ import { appRecord, platformRecord } from "@/logging/records";
 import type { Platform } from "./app-types.ts";
 
 /**
- * A bare `bun src/main.ts` run never went through `startApp`, so it configures the log itself — the
+ * A bare `bun src/main.ts` run never went through `startApp`, so it configures the log itself, the
  * same defaults, at the same moment `crust dev` would have. `startApp` has already done this before
  * the entry ran, so this is a no-op there and the entry's own log lines are not lost.
  */

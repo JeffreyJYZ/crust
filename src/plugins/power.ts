@@ -1,5 +1,5 @@
 /**
- * `crust:power` — what the machine's power state is, how long the user has been idle, a sleep
+ * `crust:power`, what the machine's power state is, how long the user has been idle, a sleep
  * assertion a long task can hold, and the six notifications a page can subscribe to. IOKit,
  * CoreGraphics and the notification centers are not here: macOS supplies `darwinPowerAdapter()`,
  * and a platform without them keeps answering a typed `NotImplemented`.

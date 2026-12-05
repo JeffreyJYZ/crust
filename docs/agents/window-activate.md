@@ -1,17 +1,17 @@
-# `app.activate` — the activation policy
+# `app.activate`, the activation policy
 
 Measured and implemented 2026-11-16. The owner's call: configurable, default `always`, because the
 accessibility fix made every window create able to steal the front from another app.
 
 ## Files
 
-- `src/config/types.ts` — `ActivateMode` (`always | first | never`) and `AppConfig.activate`.
-- `src/config/validate-activate.ts` — the enum check, wired through `validate-app.ts` (an `app` key,
+- `src/config/types.ts`, `ActivateMode` (`always | first | never`) and `AppConfig.activate`.
+- `src/config/validate-activate.ts`, the enum check, wired through `validate-app.ts` (an `app` key,
   so it is `APP_KEYS`, not `ROOT_KEYS`).
-- `src/platform/darwin/activation.ts` — the policy, `raiseApp`, `activateApp`, `activateAppOnce`.
-- `src/platform/darwin/window-create.ts` — calls `activateForWindow(mode, once, sends)` where the
+- `src/platform/darwin/activation.ts`, the policy, `raiseApp`, `activateApp`, `activateAppOnce`.
+- `src/platform/darwin/window-create.ts`, calls `activateForWindow(mode, once, sends)` where the
   selector used to be sent unconditionally.
-- `src/platform/darwin/platform.ts` — holds the mode and passes it per window; `WindowOptions` is
+- `src/platform/darwin/platform.ts`, holds the mode and passes it per window; `WindowOptions` is
   unchanged, the policy travels as a third `createNativeWindow` argument.
 
 ## The rule that `first` needs
@@ -33,7 +33,7 @@ A control run with window creation disabled showed no transition between t3 and 
 was the cause and not a WebKit timer.
 
 So `first` uses **one module-level flag per process** (`activatedOnce` in `activation.ts`), consumed
-by the first window create of the launch — not a per-window test and not a per-platform-instance
+by the first window create of the launch, not a per-window test and not a per-platform-instance
 counter, because a second `DarwinPlatform` in one process is still that launch. `always` keeps the
 per-window `isActive` guard; `never` sends nothing at all.
 

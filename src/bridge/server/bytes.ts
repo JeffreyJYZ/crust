@@ -7,7 +7,7 @@
  * The walk is recursive because a database BLOB sits two levels down (`rows[0][column]`), not one.
  * Depth, visited-node count and ancestor cycles are bounded: a result from a handler is data, not a
  * trusted shape, and an unbounded walk turns one command into a hang. A cycle is replaced with
- * `null` — JSON could not carry it anyway — and a value past a limit is left as it was.
+ * `null`, JSON could not carry it anyway, and a value past a limit is left as it was.
  *
  * The tag is a reserved key, so ordinary data must be able to survive carrying it: an object whose
  * own keys include either tag is wrapped as `{ __crustLiteral: <the object> }`, and the page client

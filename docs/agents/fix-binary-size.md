@@ -1,4 +1,4 @@
-# fix-binary-size (F9) — measured facts and traps
+# fix-binary-size (F9), measured facts and traps
 
 Measured 2026-11-18, crust 0.1.26, Bun 1.4.4, M4 Air / macOS 27. Full report: `docs/reviews/next-wave/perf.md`.
 

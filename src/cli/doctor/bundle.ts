@@ -11,7 +11,7 @@ import type { Check } from "./check.ts";
 
 export async function checkBundle(dir: string): Promise<Check[]> {
 	// Doctor inspects whatever is on disk, including a project whose config is
-	// absent or broken — keep the artefact lookup best-effort when config fails.
+	// absent or broken, keep the artefact lookup best-effort when config fails.
 	const appName = await loadConfig({ dir })
 		.then((loaded) => loaded.config.app.name)
 		.catch(() => undefined);
@@ -23,7 +23,7 @@ export async function checkBundle(dir: string): Promise<Check[]> {
 				{
 					name: "bundle",
 					status: "fail",
-					detail: `${partial} is incomplete (build did not finish — no Info.plist or executable); rebuild before packaging`,
+					detail: `${partial} is incomplete (build did not finish, no Info.plist or executable); rebuild before packaging`,
 				},
 			];
 		}
@@ -31,7 +31,7 @@ export async function checkBundle(dir: string): Promise<Check[]> {
 			{
 				name: "bundle",
 				status: "note",
-				detail: "no build artefact in dist — run crust build first",
+				detail: "no build artefact in dist, run crust build first",
 			},
 		];
 	}
@@ -44,7 +44,7 @@ export async function checkBundle(dir: string): Promise<Check[]> {
 		status: "note",
 		detail: adHoc
 			? "ad-hoc signed: refused elsewhere until a Developer ID signature exists"
-			: "signature state unknown — `crust build --sign` needs CRUST_SIGNING_IDENTITY",
+			: "signature state unknown, `crust build --sign` needs CRUST_SIGNING_IDENTITY",
 	});
 	return checks;
 }

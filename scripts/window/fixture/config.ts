@@ -51,7 +51,7 @@ export default {
 `;
 
 /**
- * The backend. `report` is the page's channel — one line per window answer on stdout, which is the log the proof reads — and `seen` hands back the tags recorded so far so the driver can wait for a created window's page before closing it. `window-all-closed` must run after the page closes the second window.
+ * The backend. `report` is the page's channel, one line per window answer on stdout, which is the log the proof reads, and `seen` hands back the tags recorded so far so the driver can wait for a created window's page before closing it. `window-all-closed` must run after the page closes the second window.
  */
 export const MAIN_SOURCE = `import { app } from "crust";
 

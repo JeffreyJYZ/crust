@@ -3,8 +3,8 @@
  * viewport against the display, and the backend's read of the live `NSWindow`.
  *
  * A fullscreen request is a flip in AppKit (`-toggleFullScreen:`), so the page asks for a state and
- * then polls both halves of the answer — the style-mask bit the plugin reads and the viewport the
- * page sees — instead of trusting the request. A zoomed window answers the same plugin call with
+ * then polls both halves of the answer, the style-mask bit the plugin reads and the viewport the
+ * page sees, instead of trusting the request. A zoomed window answers the same plugin call with
  * `false` and its viewport stops at the visible frame, which is the difference this pins.
  */
 import { COVER_TOLERANCE } from "../expectations.ts";
@@ -56,7 +56,7 @@ function display() {
 
 // The display macOS actually gives a fullscreen window: the panel height minus the notch inset,
 // which is what screen.availHeight reports once the menu bar and dock are out of the way. Measured
-// on this machine: 956 pt panel, 840 pt windowed visible frame, 923 pt in fullscreen — so a zoom is
+// on this machine: 956 pt panel, 840 pt windowed visible frame, 923 pt in fullscreen, so a zoom is
 // 83 pt short and a real transition is 0 short.
 function covers(view, size) {
 	return view.width >= size.width - TOLERANCE && view.height >= size.availHeight - TOLERANCE;

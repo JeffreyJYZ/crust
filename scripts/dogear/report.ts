@@ -25,8 +25,8 @@ export const STEPS = [
 /** The page's last line, after the save-panel step. */
 export const DONE = /^\s+page\s+done\s*$/m;
 
-/** One `  page      PASS <step> — <detail>` line. Step names hold no em dash. */
-export const STEP_LINE = /^\s+page\s+(PASS|FAIL)\s+([^—\s][^—]*?)\s+—\s*(.*)$/;
+/** One `  page      PASS <step>, <detail>` line. Step names hold no em dash. */
+export const STEP_LINE = /^\s+page\s+(PASS|FAIL)\s+([^ - \s][^ - ]*?)\s+ - \s*(.*)$/;
 
 /**
  * Assertions a failed step makes unknowable. Named here rather than invented at

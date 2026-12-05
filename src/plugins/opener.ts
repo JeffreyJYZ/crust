@@ -1,5 +1,5 @@
 /**
- * `crust:opener` — hand a path or a URL to the OS. `NSWorkspace` is AppKit and this module owns none: macOS supplies `darwinOpenerAdapter()` and a platform without a workspace keeps answering a typed `NotImplemented`.
+ * `crust:opener`, hand a path or a URL to the OS. `NSWorkspace` is AppKit and this module owns none: macOS supplies `darwinOpenerAdapter()` and a platform without a workspace keeps answering a typed `NotImplemented`.
  * The rule this file enforces: **every command answers a plain object, and nothing throws.** A bad argument is `{ ok: false, code: "bad-request" }`, a path the OS cannot see is `not-found`, and an adapter that throws becomes `handler-error` rather than a rejected invoke.
  */
 
@@ -62,9 +62,9 @@ export interface OpenerAdapter {
 	revealItem(path: string): OpenerOutcome | Promise<OpenerOutcome>;
 }
 
-/** `OPENER_STATUS.opened` — the only value that means the OS took the request. */
+/** `OPENER_STATUS.opened`, the only value that means the OS took the request. */
 const OPENED_STATUS = 0;
-/** `OPENER_STATUS.notFound` — refused before any AppKit send. */
+/** `OPENER_STATUS.notFound`, refused before any AppKit send. */
 const NOT_FOUND_STATUS = 1;
 /** An adapter that threw: no OS status at all. */
 const THREW_STATUS = -1;

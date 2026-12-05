@@ -1,7 +1,7 @@
 /**
  * The panel is one fixed-position element on its own compositor layer. Dragging changes its
  * `transform` and nothing else, so showing or moving it cannot reflow the app's document. Its
- * corner is stored through the app's existing `crust:store` plugin — never a file of its own —
+ * corner is stored through the app's existing `crust:store` plugin, never a file of its own  - 
  * and a missing or refusing store degrades to an in-memory corner.
  */
 
@@ -84,7 +84,7 @@ function cornerOf(value: unknown): { x: number; y: number } | undefined {
 export function createPanel(options: PanelOptions = {}) {
 	const doc = options.doc ?? documentOf((globalThis as { document?: unknown }).document);
 	if (doc === undefined) {
-		throw new Error("crust perf overlay: no document — pass `doc` when there is no DOM");
+		throw new Error("crust perf overlay: no document, pass `doc` when there is no DOM");
 	}
 	const store = options.store;
 	const root = doc.createElement("div");

@@ -1,6 +1,6 @@
 /**
  * The real preview proof: a shell preview handler created for a file and hosted in a child HWND of the
- * app window. Nothing else in this tree can prove it — the COM sequence, the registry lookup and the
+ * app window. Nothing else in this tree can prove it, the COM sequence, the registry lookup and the
  * child window only exist on Windows, and every other test drives a fake shim.
  *
  * What is asserted, and what that means: the host HWND exists (`IsWindow`), it moves on a resize, and
@@ -28,7 +28,7 @@ function printImageOutcome(image: PreviewOutcome): void {
 	console.log(
 		image.ok
 			? `preview   image handler: host HWND ${image.hwnd} for pixel.png`
-			: `preview   image handler: ${image.reason} — ${image.detail}`,
+			: `preview   image handler: ${image.reason}, ${image.detail}`,
 	);
 }
 

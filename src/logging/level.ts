@@ -42,7 +42,7 @@ export function envLogLevel(): unknown {
 	if (!warnedBadEnv) {
 		warnedBadEnv = true;
 		console.error(
-			`crust: CRUST_LOG="${raw}" is not a level — expected ${LEVEL_NAMES}; ` +
+			`crust: CRUST_LOG="${raw}" is not a level, expected ${LEVEL_NAMES}; ` +
 				"logging.level or the default applies",
 		);
 	}

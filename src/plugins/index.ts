@@ -5,7 +5,7 @@
  * adds the two values that describe the set as a whole.
  *
  * `corePlugins` is the adapter-free set in the order the design page (`site/app/docs/design/page.mdx`)
- * lists them, each a plain `definePlugin` value — so the same mechanism carries one that works today
+ * lists them, each a plain `definePlugin` value, so the same mechanism carries one that works today
  * (`fs`) and three that fail honestly until AppKit or `UNUserNotificationCenter` is reachable.
  */
 

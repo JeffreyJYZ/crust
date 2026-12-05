@@ -3,7 +3,7 @@
  * function pointer, so a second JSCallback would never be reached; the surface is found by its
  * webview pointer, and every request is reported to it. The plugin re-checks the URL against
  * `browser.origins` and decides whether the system opener sees it, so the adapter must not gate
- * the report — a foreign popup the app never hears about is the defect this replaces.
+ * the report, a foreign popup the app never hears about is the defect this replaces.
  */
 import { FFIType, JSCallback, ptr } from "bun:ffi";
 import type { BrowserNative } from "./browser-unit.ts";

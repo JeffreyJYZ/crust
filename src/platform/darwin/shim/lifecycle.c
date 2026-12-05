@@ -1,6 +1,6 @@
 // --- lifecycle callbacks on the same app delegate --------------------------
 // Concatenated after shim/95_deeplink.c into one translation unit, so these IMPs
-// attach to the CrustDeepLinkDelegate class that part creates — no second object
+// attach to the CrustDeepLinkDelegate class that part creates, no second object
 // and no second delegate on NSApplication. `dl_has` comes from that part.
 // Each callback only records a bit; nothing blocking or throwing runs on the
 // AppKit thread. `applicationShouldTerminate:` returns NSTerminateCancel: the JS
@@ -58,7 +58,7 @@ static signed char lc_should_reopen(void *self, void *cmd, void *sender, signed 
 	(void)sender;
 	(void)visible;
 	crust_lifecycle_events |= CRUST_LC_REOPEN;
-	return 1; // YES — handle a Dock click even with no visible window
+	return 1; // YES, handle a Dock click even with no visible window
 }
 
 /** Add the four lifecycle methods to a delegate class; 1 on success. */
@@ -90,6 +90,6 @@ void crust_lifecycle_immediate(void) { crust_lifecycle_terminating = 1; }
 
 // Kept for ABI compatibility with callers that still offer a settle. Termination is no longer
 // deferred, so there is nothing to answer: JS drives `app.quit()` from the drained bit instead.
-// Never send a terminate reply here — with no pending deferral it can end the app before a
+// Never send a terminate reply here, with no pending deferral it can end the app before a
 // `before-quit` listener has run.
 int crust_lifecycle_settle(void) { return 0; }

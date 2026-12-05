@@ -6,7 +6,7 @@ project, so this is a copy of `templates/react` with the plugin swapped.
 
 ## What "support" means here
 
-Not SolidStart — retired in 2.0, and `dev.url` wants one origin serving one SPA, which a plain Vite
+Not SolidStart, retired in 2.0, and `dev.url` wants one origin serving one SPA, which a plain Vite
 Solid app is. So the template is: Vite + `vite-plugin-solid` + Solid 2, wired the way the react template
 already is.
 
@@ -22,14 +22,14 @@ index.html
 package.json      solid-js ^2, vite-plugin-solid, vite
 ```
 
-The demo must use the same `window.crust` surface the other templates do — `await window.crust.ready`
-then `window.crust.invoke("greet", { name })` — because that is what proves the bridge works from a
+The demo must use the same `window.crust` surface the other templates do, `await window.crust.ready`
+then `window.crust.invoke("greet", { name })`, because that is what proves the bridge works from a
 Solid page, and it is the only interesting claim in this template.
 
 ## Constraints
 
 - `vite-plugin-solid` must be a version that actually supports `solid-js@2`. Check the registry, do not
-  assume; if no released plugin supports 2.0, stop and report that with the versions you found — shipping
+  assume; if no released plugin supports 2.0, stop and report that with the versions you found, shipping
   a template that cannot build is worse than no template.
 - `crust init` counts are asserted in `src/cli/init.test.ts` and the standalone gate pins expected file
   counts in `scripts/build-standalone.ts`. Both move in the same change.

@@ -11,7 +11,7 @@ export interface TrayMenuItem {
 }
 
 /**
- * The v1 option bag, kept for the plugin entry point's re-export. It belongs to the draft where one `set` call carried everything, which the five commands replaced — nothing here reads it.
+ * The v1 option bag, kept for the plugin entry point's re-export. It belongs to the draft where one `set` call carried everything, which the five commands replaced, nothing here reads it.
  */
 export interface TrayOptions {
 	/** SF Symbol name or absolute image path. */

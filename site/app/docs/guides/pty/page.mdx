@@ -1,6 +1,6 @@
 # Pty
 
-A terminal in the page, driven over the bridge. The section existing is what registers the plugin: a page-reachable pty is command execution, so an app that never declares one carries no `pty` namespace at all — naming `pty` in `plugins` is then the unknown-plugin error it should be.
+A terminal in the page, driven over the bridge. The section existing is what registers the plugin: a page-reachable pty is command execution, so an app that never declares one carries no `pty` namespace at all, naming `pty` in `plugins` is then the unknown-plugin error it should be.
 
 ```ts
 // crust.config.ts
@@ -11,13 +11,13 @@ pty: {
 
 `shell` is the program the terminal runs; absent means the user's login shell. It is also the only program: `pty.open` accepts a `program` argument only when it resolves to this same one, so a grant of `pty:open` opens *this* terminal, never an arbitrary command. Nothing but the host's config decides what runs.
 
-The pty is `Bun.Terminal` on macOS and Linux, so those need no native half. Windows has no `Bun.Terminal`, so it is `CreatePseudoConsole` over the same bridge API: the Windows shim opens a ConPTY, starts `pty.shell` with `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE`, and a reader thread drains the console's output pipe. The commands, events and refusals are the same on all three, and `pty.shell` is the program on Windows too — `cmd.exe` when the section names none.
+The pty is `Bun.Terminal` on macOS and Linux, so those need no native half. Windows has no `Bun.Terminal`, so it is `CreatePseudoConsole` over the same bridge API: the Windows shim opens a ConPTY, starts `pty.shell` with `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE`, and a reader thread drains the console's output pipe. The commands, events and refusals are the same on all three, and `pty.shell` is the program on Windows too, `cmd.exe` when the section names none.
 
 | platform | what `pty.open` does |
 | --- | --- |
-| macOS | works — `Bun.Terminal` is the pty, no native half |
-| Linux | works — the same `Bun.Terminal` path |
-| Windows | works — ConPTY over a pseudo-console, with `pty.shell` (`cmd.exe` by default) as the program |
+| macOS | works, `Bun.Terminal` is the pty, no native half |
+| Linux | works, the same `Bun.Terminal` path |
+| Windows | works, ConPTY over a pseudo-console, with `pty.shell` (`cmd.exe` by default) as the program |
 
 ## Commands
 
@@ -27,26 +27,26 @@ The pty is `Bun.Terminal` on macOS and Linux, so those need no native half. Wind
 | `write` | `{ id, data }` → `{ ok, bytes }`; `data` is UTF-8 text up to 64 KiB, so a keystroke burst is one call and a larger paste is the page's to split |
 | `resize` | `{ id, cols, rows }` → `{ ok, id, cols, rows }` |
 | `close` | `{ id }` → `{ ok, closed, id }`; closing the master hangs the shell up, and a child that traps `SIGHUP` is signalled rather than left |
-| `list` | `{}` → `{ ok, ids }` — the handles still open |
+| `list` | `{}` → `{ ok, ids }`, the handles still open |
 
 A refusal is a value with a `code`: `invalid-args`, `program-not-allowed`, `spawn-failed`, `unknown-terminal` (no such handle) and `terminal-closed` (the handle existed and is gone). None of them throws.
 
 ## Events
 
-Bytes come back as server-sent events, never as a command's answer — a terminal is a stream, not a request:
+Bytes come back as server-sent events, never as a command's answer, a terminal is a stream, not a request:
 
 ```js
 window.crust.listen("pty-data", ({ id, chunk }) => terminal.write(atob(chunk)));
 window.crust.listen("pty-exit", ({ id, exitCode, signal }) => console.log(id, exitCode, signal));
 ```
 
-`chunk` is base64, because a pty delivers bytes: an ANSI escape sequence or a multi-byte character is routinely split across two reads, and a decoded string would corrupt it. Decode to bytes and hand them to your emulator. A normal frame carries at most 8 KiB, and one read emits at most 8 frames — a larger read is coalesced into the final frame rather than dropped, so a program that floods the pty cannot enqueue an unbounded number of events while every byte still reaches the page in order.
+`chunk` is base64, because a pty delivers bytes: an ANSI escape sequence or a multi-byte character is routinely split across two reads, and a decoded string would corrupt it. Decode to bytes and hand them to your emulator. A normal frame carries at most 8 KiB, and one read emits at most 8 frames, a larger read is coalesced into the final frame rather than dropped, so a program that floods the pty cannot enqueue an unbounded number of events while every byte still reaches the page in order.
 
-`pty-exit` carries the child's own status when it ends on its own. It is not `Bun.Terminal`'s exit callback — that reports the pty's lifecycle (0 for EOF, 1 for error) and would report every clean `exit` as the wrong number. A `pty.close` is a termination, so that event reports `{ exitCode: null, signal: "SIGTERM" }` on every platform rather than a shell status the close itself never observed.
+`pty-exit` carries the child's own status when it ends on its own. It is not `Bun.Terminal`'s exit callback, that reports the pty's lifecycle (0 for EOF, 1 for error) and would report every clean `exit` as the wrong number. A `pty.close` is a termination, so that event reports `{ exitCode: null, signal: "SIGTERM" }` on every platform rather than a shell status the close itself never observed.
 
 ## Environment
 
-The shell gets an **explicit** environment, not a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, `USERPROFILE` and `SystemRoot`, plus whatever `pty.envPassthrough` names. `TERM=xterm-256color` is added on top. Everything else — `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*` — is dropped, and the bridge token, dev handshake path and crash-guard token never cross whatever the list says. Name the variables a shell profile needs in `pty.envPassthrough`.
+The shell gets an **explicit** environment, not a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, `USERPROFILE` and `SystemRoot`, plus whatever `pty.envPassthrough` names. `TERM=xterm-256color` is added on top. Everything else, `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*`, is dropped, and the bridge token, dev handshake path and crash-guard token never cross whatever the list says. Name the variables a shell profile needs in `pty.envPassthrough`.
 
 ## Capability
 
@@ -60,7 +60,7 @@ Every terminal is tracked by the same reap `shell` uses: `app.quit()`, a `crust 
 
 ## What stays the app's job
 
-The screen. crust ships bytes and a size, never a terminal model: xterm.js (or any emulator), the scrollback and its budget, the theme and font, hyperlinks and search, keyboard chords and `setRawMode` are all the page's. So is choosing the program — that is `pty.shell`, the host's decision, not a default crust picks for you.
+The screen. crust ships bytes and a size, never a terminal model: xterm.js (or any emulator), the scrollback and its budget, the theme and font, hyperlinks and search, keyboard chords and `setRawMode` are all the page's. So is choosing the program, that is `pty.shell`, the host's decision, not a default crust picks for you.
 
 ## When the section is absent
 

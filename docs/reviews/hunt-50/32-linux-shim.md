@@ -1,22 +1,22 @@
-# Linux shim C sources — memory ownership across the bun:ffi boundary (32)
+# Linux shim C sources, memory ownership across the bun:ffi boundary (32)
 
 Read-only hunt. Scope: every C source under `src/platform/linux/`, 15 files / 1766 lines:
 `shim/{10_prelude,30_webview,40_window,45_window_api,46_window_state_api,50_pump,60_screen,70_keyring,80_clipboard,80_notify,81_opener,81_tray,82_osinfo,83_dialog,84_dialog_calls}.c`.
-There is no `src/platform/linux/shim.c` — the unit is assembled from the numbered parts by
+There is no `src/platform/linux/shim.c`, the unit is assembled from the numbered parts by
 `src/platform/linux/shim-source.ts:20-42`; `80_notify.c` + `81_tray.c` are the second unit
 (`notify-tray-ffi.ts`). Callers were traced with `rg` over `src/**/*.ts` only to establish
 reachability; nothing in `src/` was changed, no GUI was launched.
 
 **Count: 3 findings (1 medium, 2 low).**
 
-**Worst: F1 — `shim_dlg_collect` frees the first 16 selected filenames but leaks every one past 16.**
+**Worst: F1, `shim_dlg_collect` frees the first 16 selected filenames but leaks every one past 16.**
 A multi-select open with 17+ files leaks `N-16` GLib strings on every accept, permanently.
 
 ---
 
-## F1 (medium, worst) — filenames past `SHIM_DIALOG_MAX` are never `g_free`d
+## F1 (medium, worst), filenames past `SHIM_DIALOG_MAX` are never `g_free`d
 
-- `src/platform/linux/shim/83_dialog.c:125-134` — the walk stops when
+- `src/platform/linux/shim/83_dialog.c:125-134`, the walk stops when
   `g_dlg_count == SHIM_DIALOG_MAX`:
   `while (node && g_dlg_count < SHIM_DIALOG_MAX) { … if (shim_dlg_free) shim_dlg_free(name); … }`
   (`:125`, `:130`), then unconditionally `g_slist_free(head)` (`:134`).
@@ -25,7 +25,7 @@ A multi-select open with 17+ files leaks `N-16` GLib strings on every accept, pe
   never `node->data`. So the loop frees the strings of the first 16 nodes, then the list
   release discards the remaining nodes **with their `g_strdup`'d data still attached**.
 - The comment at `83_dialog.c:116-117` asserts "every string and the list itself are GLib
-  allocations, so they go back through `g_free` / `g_slist_free`" — true only for the
+  allocations, so they go back through `g_free` / `g_slist_free`", true only for the
   prefix the loop visits.
 - The 16 cap is not a guard on GTK's answer, only on the shim's answer table:
   `84_dialog_calls.c:52` enables multi-select, `83_dialog.c:18` sets `SHIM_DIALOG_MAX 16`,
@@ -49,9 +49,9 @@ freed with `shim_dlg_slist_free` (GLib allocator), never `free`.
 
 ---
 
-## F2 (low) — `shim_notify_load` leaks the `libnotify.so.4` handle on any missing symbol
+## F2 (low), `shim_notify_load` leaks the `libnotify.so.4` handle on any missing symbol
 
-- `src/platform/linux/shim/80_notify.c:111-131` — `g_notify_state = -1` is set at `:113`
+- `src/platform/linux/shim/80_notify.c:111-131`, `g_notify_state = -1` is set at `:113`
   *before* `g_notify = dlopen("libnotify.so.4", …)` at `:115`. Every `shim_sym` failure
   (`:120`, `:121`, `:122`, `:123`, `:127`, `:128`) returns 0 immediately; there is no
   `dlclose(g_notify)` on any of those paths and `g_notify_state` stays `-1` forever
@@ -60,7 +60,7 @@ freed with `shim_dlg_slist_free` (GLib allocator), never `free`.
   the handle on symbol failure.
 
 **Reached:** first `shim_notify_post` (`80_notify.c:152`) on a libnotify that lacks one of
-the six resolved entry points — e.g. an old `libnotify` where `g_error_free` or
+the six resolved entry points, e.g. an old `libnotify` where `g_error_free` or
 `g_object_unref` is not reachable through its handle. The unit answers "missing symbol"
 by name and the process keeps the `dlopen` reference for its whole lifetime. One handle
 per process, so low impact, but the failure path is exactly the one this shim was written
@@ -68,9 +68,9 @@ to survive (see the header at `80_notify.c:6-8`), and repeated app processes pay
 
 ---
 
-## F3 (low) — `shim_tray_load` leaks the `libgtk-3.so.0` handle on any missing symbol
+## F3 (low), `shim_tray_load` leaks the `libgtk-3.so.0` handle on any missing symbol
 
-- `src/platform/linux/shim/81_tray.c:38-67` — same shape: `g_gtk_state = -1` at `:40`,
+- `src/platform/linux/shim/81_tray.c:38-67`, same shape: `g_gtk_state = -1` at `:40`,
   `g_gtk = dlopen("libgtk-3.so.0", …)` at `:41`, then ten `shim_sym` early returns
   (`:46-64`) with no `dlclose`. `g_gtk_state == -1` makes the leak permanent.
 - The missing symbol is realistic, not hypothetical: `:60-62` deliberately requires

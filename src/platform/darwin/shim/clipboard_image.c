@@ -36,7 +36,7 @@ static void *img_general(void) {
 	return ((void *(*)(void *, void *))objc_msgSend)(cls, sel_registerName("generalPasteboard"));
 }
 
-// [NSArray arrayWithObject:cls] — the classes list -readObjectsForClasses: wants.
+// [NSArray arrayWithObject:cls], the classes list -readObjectsForClasses: wants.
 static void *img_class_array(const char *name) {
 	void *cls = objc_getClass(name);
 	void *array = objc_getClass("NSArray");

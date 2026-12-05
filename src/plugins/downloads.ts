@@ -1,5 +1,5 @@
 /**
- * `crust:downloads` — files the page asks WebKit to save. This module owns no framework: macOS
+ * `crust:downloads`, files the page asks WebKit to save. This module owns no framework: macOS
  * supplies `darwinDownloadsAdapter()`, and a platform without WebKit keeps answering a typed
  * `NotImplemented`.
  * The plugin owns the ids, the entries and the events; the adapter owns WebKit. A native finish or

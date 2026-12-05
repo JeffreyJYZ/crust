@@ -2,7 +2,7 @@
  * The one quit sequence, shared by `app.quit()` and the every-window-closed watch. Both paths emit
  * `before-quit` then `will-quit`, then let the frame, the log and the platform finish in that order;
  * only the first caller owns it. A `window-all-closed` listener that calls `app.quit()` is the
- * shipped template shape, so the second path must never start a second quit — that used to fire
+ * shipped template shape, so the second path must never start a second quit, that used to fire
  * `platform.quit()` while an async `before-quit` save was still running.
  */
 

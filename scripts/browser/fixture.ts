@@ -57,7 +57,7 @@ await app.run();
 /**
  * The driver page. It opens two tabs by insets, reads the first title, captures before and after a
  * taller header, hides and shows a surface, closes one label, resizes the window, then reads the
- * remaining surface again — so one run proves teardown-free switching and native inset resolution.
+ * remaining surface again, so one run proves teardown-free switching and native inset resolution.
  */
 export function pageSource(origin: string): string {
 	return `<!doctype html>

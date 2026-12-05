@@ -1,6 +1,6 @@
 /**
  * `crust:theme` changes: the appearance a page applies, the `theme:changed` event that follows it, the
- * preference `"system"` handing control back, and the refusals — an appearance that is not one of the
+ * preference `"system"` handing control back, and the refusals, an appearance that is not one of the
  * three, and a plugin with no adapter emitting nothing at all.
  */
 

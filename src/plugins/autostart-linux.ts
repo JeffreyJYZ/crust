@@ -1,7 +1,7 @@
 /**
  * Linux's login item: an XDG autostart entry at `$XDG_CONFIG_HOME/autostart/<id>.desktop`, which the
  * desktop environment reads at login. `Hidden=true` is the spec's way to keep an entry but stop it
- * starting, so `enabled` reads it as off rather than on — the file existing is not the whole answer.
+ * starting, so `enabled` reads it as off rather than on, the file existing is not the whole answer.
  *
  * The `Exec` key has two escaping layers and both are needed: the Desktop Entry spec quotes and
  * backslash-escapes an argument (`"` `` ` `` `$` `\`), and the key-file string escapes a backslash

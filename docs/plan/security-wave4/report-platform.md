@@ -1,4 +1,4 @@
-# Report — platform, packaging, storage, content world
+# Report, platform, packaging, storage, content world
 
 All eight findings fixed in the owned files. Tests were red first; each red was observed before the
 matching source edit. No app, GUI, e2e or long-lived process was started.
@@ -10,7 +10,7 @@ matching source edit. No app, GUI, e2e or long-lived process was started.
    inspection, so `INSERT … RETURNING` and a writing CTE are refused by the engine while `SELECT`,
    `VALUES`, `EXPLAIN` and reading `PRAGMA` still work. The refusal is `sql-error` naming the command
    and saying it is read-only. `database.ts` routes both handlers through it; `exec` is unchanged.
-   **Test:** `src/plugins/database-readonly.test.ts` — `INSERT … RETURNING` through `query` and a
+   **Test:** `src/plugins/database-readonly.test.ts`, `INSERT … RETURNING` through `query` and a
    writing CTE through `get` both answer `sql-error` on a writable handle, and a later `SELECT`
    proves no row was written; a third test keeps SELECT/VALUES/reading-PRAGMA working.
 
@@ -18,7 +18,7 @@ matching source edit. No app, GUI, e2e or long-lived process was started.
    "a", 0o600)` and `chmod(file, 0o600)` after the containment check, so a new file starts private
    and an existing loose file is tightened. A `readonly: true` open skips both: reading a file must
    not create or change its permissions.
-   **Test:** `src/plugins/database-mode.test.ts` — a new file is 0600, and a pre-existing 0644 file
+   **Test:** `src/plugins/database-mode.test.ts`, a new file is 0600, and a pre-existing 0644 file
    becomes 0600 on open.
 
 3. **Sidecar symlink escapes the project at packaging.** `resolveSidecar` now folds both the project
@@ -46,7 +46,7 @@ matching source edit. No app, GUI, e2e or long-lived process was started.
    run inside it; a throw closes and releases the untracked window and rethrows the original error.
    **Tests:** `window-cleanup.test.ts` proves close-then-release, release even when close throws,
    original error preserved, and no cleanup on success. `window-create.test.ts` checks the boundary
-   encloses `raiseWindow`, the content-world install and the load — those native sends cannot be
+   encloses `raiseWindow`, the content-world install and the load, those native sends cannot be
    faked without AppKit.
 
 6. **Browser surface creation leaks on exception.** All three adapters now hand a pending teardown
@@ -104,6 +104,6 @@ matching source edit. No app, GUI, e2e or long-lived process was started.
 ## Gates
 
 - `bun check <29 touched files>`: `✓ No type errors in 463 files [205.39ms]`
-- `bun test <19 touched test files>`: `Ran 100 tests across 19 files. [649.00ms]` — 0 fail
+- `bun test <19 touched test files>`: `Ran 100 tests across 19 files. [649.00ms]`, 0 fail
 - `bun run check:lines`: `check:lines  PASS  no file exceeds 200 lines under src, scripts, examples, site, templates`
   (an earlier run was red on the C-shim lane's `10_prelude.c`; that lane split it before this final run).

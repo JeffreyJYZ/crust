@@ -1,7 +1,7 @@
 /**
  * The page follows its window. A resize the window takes and the page does not is what "apps can't be
  * resized" looked like: the webview stayed at the size the window opened at, so the page area never
- * changed. The page reports its own viewport, so a size it never sees is the defect — and both
+ * changed. The page reports its own viewport, so a size it never sees is the defect, and both
  * directions are asked for, because a one-way constraint passes growing alone.
  *
  * The comparison is against the frame the window *reports*, not the number that was requested: a
@@ -61,7 +61,7 @@ function showSize(size: Size | undefined): string {
 
 export function checkResize(verdict: Verdict, byTag: Map<string, PageAnswer>): void {
 	// The opening size: the page must agree with the frame the window opened at, which is also what the
-	// config asked for — recorded rather than assumed, so a clamped opening is visible in the detail.
+	// config asked for, recorded rather than assumed, so a clamped opening is visible in the detail.
 	const openingFrame = frameOf(byTag.get("frame0"));
 	const openingView = sizeIn(resolved(byTag.get("viewport0")));
 	const opened = follows(openingView, openingFrame);

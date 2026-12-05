@@ -1,8 +1,8 @@
 /**
  * The `notification` + `tray` C unit, as one compilation unit assembled from four parts.
  *
- * It is deliberately NOT in `shim-source.ts`. It shares nothing with the window shim — no slot
- * table, no COM object, no HWND of the app's — and its own `cc()` call is what lets it land without
+ * It is deliberately NOT in `shim-source.ts`. It shares nothing with the window shim, no slot
+ * table, no COM object, no HWND of the app's, and its own `cc()` call is what lets it land without
  * touching `ffi.ts`, `backend.ts`, `fake-shim.ts` or the shared `PREFLIGHT` table, all of which two
  * other lanes are editing in the same directories. darwin's notification unit is separate for the
  * same reason, and this is that pattern with a second part for the menu.
@@ -40,7 +40,7 @@ export const NOTIFY_TRAY_PARTS = [lf(shared), lf(load), lf(notify), lf(tray)] as
 /** The whole unit, joined on a line boundary so two declarations are never welded together. */
 export const notifyTraySource = NOTIFY_TRAY_PARTS.join("\n");
 
-/** One part from disk, normalised to LF — what a source assertion reads, and what `cc()` compiles. */
+/** One part from disk, normalised to LF, what a source assertion reads, and what `cc()` compiles. */
 export function readNotifyTrayPart(name: string): string {
 	return lf(readFileSync(join(import.meta.dir, "shim", name), "utf8"));
 }

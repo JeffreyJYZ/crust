@@ -5,7 +5,7 @@
  * Space and leaving A's window on the previous one. B is the only process that activates itself.
  *
  * HEADS-UP: B takes the screen for a few seconds. Both processes restore the operator's frontmost
- * app before this script exits — on success, failure, timeout and SIGINT. Nothing here fakes the
+ * app before this script exits, on success, failure, timeout and SIGINT. Nothing here fakes the
  * state: if B cannot go fullscreen, or A's window stays on the active Space, the only answer is
  * `unreachable` with a reason and exit 2.
  */

@@ -1,7 +1,7 @@
 /**
  * System backdrop behind a window. `vibrancy` is the macOS translucency effect;
  * `mica`, `acrylic` and `tabbed` are Windows 11 backdrops; `none` is the opaque
- * default. Validation refuses a value the current platform cannot apply —
+ * default. Validation refuses a value the current platform cannot apply  - 
  * `tabbed` is Windows-only and is refused on macOS and Linux by name.
  */
 export type WindowMaterial = "vibrancy" | "mica" | "acrylic" | "tabbed" | "none";
@@ -47,7 +47,7 @@ export interface WindowConfig {
  * this process creates: a closed-and-reopened window does not count as first again, and a later
  * window created while another app is frontmost stays off the active Space and out of `AXWindows`
  * until the user activates the app. `never` sends no activation selector at all, so every window
- * created while the app is inactive has that symptom — on screen, and invisible to VoiceOver.
+ * created while the app is inactive has that symptom, on screen, and invisible to VoiceOver.
  */
 export type ActivateMode = "always" | "first" | "never";
 
@@ -103,7 +103,7 @@ export interface CapabilityConfig {
 
 export interface SecurityConfig {
 	csp?: string;
-	/** Capabilities. Absent or empty means every command is allowed — the behaviour today. */
+	/** Capabilities. Absent or empty means every command is allowed, the behaviour today. */
 	capabilities?: CapabilityConfig[];
 	/** Which capabilities each window label holds. A label with no entry holds none. */
 	grants?: Record<string, string[]>;
@@ -111,7 +111,7 @@ export interface SecurityConfig {
 	 * The sentence macOS shows in its microphone prompt, e.g. "Example records voice memos you
 	 * choose to transcribe." Present enables capture: `NSMicrophoneUsageDescription` in the
 	 * bundle's Info.plist, `com.apple.security.device.audio-input` under the hardened runtime,
-	 * and a grant for the webview's media-capture request. macOS only for now — Windows
+	 * and a grant for the webview's media-capture request. macOS only for now, Windows
 	 * (WebView2's `PermissionRequested` with `Microphone`) and Linux (WebKitGTK's
 	 * `permission-request` signal) still deny capture because neither platform handles it.
 	 */
@@ -152,7 +152,7 @@ export interface UpdaterConfig {
 }
 
 /**
- * `crust:pty` — a terminal a page can drive. The section existing is what registers the plugin: a
+ * `crust:pty`, a terminal a page can drive. The section existing is what registers the plugin: a
  * page-reachable pty is command execution, so it must be declared, never inherited from `plugins`.
  */
 export interface PtyConfig {

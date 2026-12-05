@@ -12,19 +12,19 @@ shell: {
 
 `allow` names the programs a page may run: a bare name, or an absolute path. A relative path is refused, because it would resolve against a `cwd` the page supplies and so name different programs.
 
-The allow list decides **what** may run, as an absolute real path: it is canonicalised when the plugin is built, and a spawn resolves to a real path and is compared against that set. An allow-listed program runs wherever it lives, so `/opt/homebrew/bin/ffmpeg` needs no `cwdRoot` containing it. A basename no longer satisfies the list — a `/tmp/echo` a page planted is not `echo` — and a symlink borrowing an allowed name is refused, with the refusal naming both forms: `"./echo" is not in the allow list ("./echo" resolves to /private/…/payload)`.
+The allow list decides **what** may run, as an absolute real path: it is canonicalised when the plugin is built, and a spawn resolves to a real path and is compared against that set. An allow-listed program runs wherever it lives, so `/opt/homebrew/bin/ffmpeg` needs no `cwdRoot` containing it. A basename no longer satisfies the list, a `/tmp/echo` a page planted is not `echo`, and a symlink borrowing an allowed name is refused, with the refusal naming both forms: `"./echo" is not in the allow list ("./echo" resolves to /private/…/payload)`.
 
 `cwdRoot` decides **where** a `cwd` and a _relative_ program path may point, because a relative path means something only against a `cwd` the page supplies. Absent, it is the process working directory; a built app runs from `/`, so name it. Both the root and the `cwd` are realpath'd, so a symlinked `cwd` answers `cwd-not-allowed`.
 
 | program form  | resolved by | then checked against                              |
 | ------------- | ----------- | ------------------------------------------------- |
 | bare name     | `Bun.which` | realpath, then the allow list                     |
-| absolute path | realpath    | the allow list — no containment check             |
+| absolute path | realpath    | the allow list, no containment check             |
 | relative path | the `cwd`   | containment on the real path, then the allow list |
 
-An absent `shell` section means an empty allowlist and every `spawn` is refused by name — the default is deny, never allow. A bare name the app's PATH cannot resolve is dropped at construction: the app still starts, the name is absent from the `(allowed: …)` part of a refusal, and spawning it answers `spawn-failed: "<name>" is not on PATH`.
+An absent `shell` section means an empty allowlist and every `spawn` is refused by name, the default is deny, never allow. A bare name the app's PATH cannot resolve is dropped at construction: the app still starts, the name is absent from the `(allowed: …)` part of a refusal, and spawning it answers `spawn-failed: "<name>" is not on PATH`.
 
-Config validation **warns** when an entry is an interpreter — `sh`, `bash`, `zsh`, `node`, `bun`, `deno`, `python*`, `perl*`, `ruby*`, `osascript`, `pwsh`, `Rscript` and the rest. Allowing one lets a page run any program and read any file this app can reach, so the allow list stops bounding what runs. It warns rather than refuses, because an app may genuinely need one.
+Config validation **warns** when an entry is an interpreter, `sh`, `bash`, `zsh`, `node`, `bun`, `deno`, `python*`, `perl*`, `ruby*`, `osascript`, `pwsh`, `Rscript` and the rest. Allowing one lets a page run any program and read any file this app can reach, so the allow list stops bounding what runs. It warns rather than refuses, because an app may genuinely need one.
 
 No shell is ever invoked: a page's argument reaches the program as argv, never as a command line, so there is no quoting to get wrong and no `sh -c` to inject into.
 
@@ -39,7 +39,7 @@ No shell is ever invoked: a page's argument reaches the program as argv, never a
 | `kill`   | `{ id }`                               | `{ ok: true, killed, id }`                       |
 | `list`   | none                                   | `{ ok: true, ids }`                              |
 
-A page-supplied `env` is refused by `spawn` — see [Environment](#environment).
+A page-supplied `env` is refused by `spawn`, see [Environment](#environment).
 
 ```js
 const { id } = await window.crust.invoke("shell", "spawn", {
@@ -51,7 +51,7 @@ const out = await window.crust.invoke("shell", "output", { id });
 
 `spawn` answers as soon as the process exists, not when it ends. `output` reads what has been collected so far and is complete only after the process is gone; `exitCode` is `null` for a killed process, which reports `signal` instead. `list` holds live processes only, while `output` still answers for a finished one.
 
-Once the direct child has exited, a descendant can still hold the inherited pipe. The drain then settles after **750 ms with no bytes**, so a background grandchild cannot keep `output` waiting forever. A descendant that keeps *writing* is still producing output the page asked for and is not cut off by a timer — `kill` is what ends it. A record carries `truncated: true` when a caller-supplied ceiling cut the stream short, so an incomplete read is never silently presented as complete.
+Once the direct child has exited, a descendant can still hold the inherited pipe. The drain then settles after **750 ms with no bytes**, so a background grandchild cannot keep `output` waiting forever. A descendant that keeps *writing* is still producing output the page asked for and is not cut off by a timer, `kill` is what ends it. A record carries `truncated: true` when a caller-supplied ceiling cut the stream short, so an incomplete read is never silently presented as complete.
 
 ## Stdin
 
@@ -59,7 +59,7 @@ A process is spawned with stdin ignored unless `spawn` is given `stdin: "pipe"`.
 
 ## Environment
 
-A child gets an **explicit** environment rather than a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, `USERPROFILE` and `SystemRoot`, plus whatever `shell.envPassthrough` names. Everything else — `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*`, `npm_config_*` — is dropped. So `SSH_AUTH_SOCK` and a `git` identity cross, but `GIT_*` does not and has to be named:
+A child gets an **explicit** environment rather than a copy of the runtime's: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`, `LC_ALL`, `SHELL`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, `USERPROFILE` and `SystemRoot`, plus whatever `shell.envPassthrough` names. Everything else, `DISPLAY`, `XDG_*`, proxy variables, `JAVA_HOME`, `GIT_*`, `npm_config_*`, is dropped. So `SSH_AUTH_SOCK` and a `git` identity cross, but `GIT_*` does not and has to be named:
 
 ```ts
 shell: {
@@ -68,7 +68,7 @@ shell: {
 },
 ```
 
-The bridge token, the dev handshake path and the crash-guard token never cross, whatever the list says; naming one is a config error. A name listed but unset in the parent contributes nothing and says nothing, so a misspelling reads as "the variable is not set" — check the spelling against `printenv`.
+The bridge token, the dev handshake path and the crash-guard token never cross, whatever the list says; naming one is a config error. A name listed but unset in the parent contributes nothing and says nothing, so a misspelling reads as "the variable is not set", check the spelling against `printenv`.
 
 A page cannot set `env`. The whole object is refused unless the host opted in by building the plugin with `createShellPlugin({ env: true })`, because a page asking for `env` is asking to configure a program and there is no benign subset to guess at:
 
@@ -89,7 +89,7 @@ Even with the opt-in, the names that turn a permitted program into an execution 
 | `LD_PRELOAD`, `LD_LIBRARY_PATH`        | replace or redirect the loader's libraries               |
 | `DYLD_*`                               | the macOS family that does the same                      |
 
-A malformed `env` is `invalid-args` whatever the host configured — the shape is checked before the opt-in, so a bad payload never reports a policy answer.
+A malformed `env` is `invalid-args` whatever the host configured, the shape is checked before the opt-in, so a bad payload never reports a policy answer.
 
 ## Still usable
 
@@ -111,7 +111,7 @@ Nothing here makes `spawn` unusable. An allowed program with no `env` runs exact
 | code                   | when                                                                                                                                                                   |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `invalid-args`         | `program` empty or not a string, `args` not an array of strings, `env` not an object of strings, `stdin` other than `"pipe"`/`"ignore"`, no `{ id }`, or `write` without `{ id, data }` |
-| `program-not-allowed`  | the resolved real path is not in `allow` — bare names go through `Bun.which`, path forms through realpath; the message names both the argument and what it resolved to |
+| `program-not-allowed`  | the resolved real path is not in `allow`, bare names go through `Bun.which`, path forms through realpath; the message names both the argument and what it resolved to |
 | `program-outside-root` | a **relative** program path resolved outside `cwdRoot`; an absolute path is never containment-checked                                                                  |
 | `cwd-not-allowed`      | `cwd` resolves outside `cwdRoot`, through a symlink, or to a path that does not exist                                                                                  |
 | `env-not-allowed`      | `env` supplied without the host's `{ env: true }`, or a refused name inside it                                                                                         |

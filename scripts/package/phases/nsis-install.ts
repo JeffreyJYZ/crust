@@ -1,6 +1,6 @@
 /**
  * Phase 2-3: `crust package --format nsis` makes the installer, and the installer
- * makes an install — run with `/S` into a temp directory, then the tree it wrote is
+ * makes an install, run with `/S` into a temp directory, then the tree it wrote is
  * read. A command that exited 0 is not an installer; the files are the proof.
  */
 import { readdir, rm, stat } from "node:fs/promises";
@@ -42,7 +42,7 @@ export async function installPhase(
 		packed.code === 0,
 		packed.code === 0
 			? "crust package --format nsis exited 0"
-			: `crust package exited ${packed.code} — ${lastLine(packed.stderr) || lastLine(packed.stdout) || "no output"}`,
+			: `crust package exited ${packed.code}, ${lastLine(packed.stderr) || lastLine(packed.stdout) || "no output"}`,
 	);
 
 	const installerStat = await stat(built.installer).catch(() => undefined);
@@ -52,7 +52,7 @@ export async function installPhase(
 		exists,
 		exists
 			? `${built.installer} is on disk`
-			: `${built.installer} was never written — scratch holds ${(
+			: `${built.installer} was never written, scratch holds ${(
 					await readdir(scratch).catch(() => [] as string[])
 				).join(", ")}`,
 	);
@@ -127,7 +127,7 @@ export async function installPhase(
 		install.code === 0,
 		install.code === 0
 			? `the installer ran /S /D=${target} and exited 0`
-			: `the installer exited ${install.code} — ${lastLine(install.stderr) || lastLine(install.stdout) || "no output"}`,
+			: `the installer exited ${install.code}, ${lastLine(install.stderr) || lastLine(install.stdout) || "no output"}`,
 	);
 
 	const installed = join(target, BINARY_NAME);
@@ -139,7 +139,7 @@ export async function installPhase(
 		installedOk,
 		installedOk
 			? `${installed} holds a ${installedStat?.size ?? 0} byte ${BINARY_NAME}`
-			: `${installed} ${installedStat === undefined ? "is missing" : `is ${installedStat.size} bytes`} — ` +
+			: `${installed} ${installedStat === undefined ? "is missing" : `is ${installedStat.size} bytes`}, ` +
 					`the install holds ${tree.join(", ") || "nothing"}`,
 	);
 

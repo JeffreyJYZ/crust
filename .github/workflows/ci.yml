@@ -7,7 +7,7 @@ name: ci
 # `gate (ubuntu)` and `gate (windows)` prove the two non-macOS platform layers, which the
 # unit suite only ever exercises against an injected fake backend. Each installs (Linux)
 # or finds (Windows) the real libraries and runs a smoke that opens a real window and
-# pumps twice — `scripts/linux-smoke.ts` and `scripts/windows-smoke.ts`; both print what
+# pumps twice, `scripts/linux-smoke.ts` and `scripts/windows-smoke.ts`; both print what
 # they do not prove. The ubuntu job carries one e2e suite, `e2e:appimage`, because an
 # AppImage is a Linux artefact and `appimagetool` runs nowhere else.
 #
@@ -87,7 +87,7 @@ jobs:
             # Packs a tarball, installs it into a temp dir and runs `crust --help` and
             # `crust init probe --react` from the installed copy. This is the only check
             # that catches a package shipping without a file it needs, so it is not optional.
-            # Cost: a pack, an `tar -xzf` and one path install — measured 1.1 s here, so it
+            # Cost: a pack, an `tar -xzf` and one path install, measured 1.1 s here, so it
             # is not the expensive step even on a runner.
             - name: verify package
               run: bun run verify:package
@@ -98,7 +98,7 @@ jobs:
             # version against package.json, all three scaffolds (templates must be inside the
             # executable), and `doctor` reaching the shim, the templates and the platform from
             # inside it. The standalone build first shipped unable to scaffold at all, then
-            # unable to compile its shim because `cc()` cannot read a `/$bunfs` path — this is
+            # unable to compile its shim because `cc()` cannot read a `/$bunfs` path, this is
             # the only step that catches either.
             # Deliberately not behind the window gate, and that was read rather than assumed:
             # `NSApplicationLoad` and `shim_window_new` are called only from the platform's
@@ -111,7 +111,7 @@ jobs:
               run: bun run build:standalone
 
             # Packaging: `crust dmg` and the `crust sign` refusal, checked against the artefacts
-            # rather than the printed lines — hdiutil verify, a read-only attach with the app
+            # rather than the printed lines, hdiutil verify, a read-only attach with the app
             # inside, and a refusal that leaves the bundle's binary byte-identical. No window is
             # opened, so this runs ungated. Cost: measured 3.7 s here, dominated by the bundle
             # build and the image; it leaves nothing mounted (detach is in a finally and is
@@ -136,7 +136,7 @@ jobs:
 
             # `crust build` signs and bundles `examples/hello`, launches its binary
             # directly (never `open`) and asserts the page's command was answered.
-            # Cost: the job's cost centre — it runs a real `bun build --compile`, signs and
+            # Cost: the job's cost centre, it runs a real `bun build --compile`, signs and
             # bundles a `.app`, then launches it. Expect a minute or two on a runner, more
             # than every other step combined; it is expensive because it is the only proof
             # that a built app answers a command, so it is not noise.
@@ -155,7 +155,7 @@ jobs:
 
             # The green button was a zoom `+` for every crust app until 0.2.1, and nothing in
             # the suite could see it: the window opened, the page loaded, and only a person
-            # noticed the icon. This asserts the two things a zoom cannot fake — the
+            # noticed the icon. This asserts the two things a zoom cannot fake, the
             # collection behaviour carries fullScreenPrimary (128) and not fullScreenAuxiliary
             # (256), and a real transition reaches styleMask bit 14 with the page above the
             # windowed visible frame (923 pt against 840 pt here; a zoom stops at 840). It
@@ -191,7 +191,7 @@ jobs:
               if: steps.window.outputs.available == 'true' && steps.multi.outputs.run == 'true'
               run: bun run e2e:notes
 
-            # Single-file mode: `crust dev app.tsx` and `crust build app.tsx` — the positional
+            # Single-file mode: `crust dev app.tsx` and `crust build app.tsx`, the positional
             # path a newcomer tries first. It builds and launches, so it costs the same order
             # as `e2e` (about 5 s locally: three window launches, one per phase).
             - name: e2e single
@@ -221,7 +221,7 @@ jobs:
               run: bun run e2e:dogear
 
             # Same mode, but driven by the compiled binary from the `standalone binary` step
-            # above, with no Bun on PATH — that is the claim the step exists to keep true.
+            # above, with no Bun on PATH, that is the claim the step exists to keep true.
             # Windowed like its neighbours, and it reuses dist/crust, so it needs the earlier
             # step to have run.
             - name: e2e single from binary
@@ -230,8 +230,7 @@ jobs:
 
             # The preview panel: a real `.docx` opens in the system QuickLook panel, `hide()` closes
             # it, and a path outside the app's `fs.scope` prefix is refused by name. The plugin is
-            # constructed inside a running app, because a panel is a window of an `NSApplication` —
-            # a bare Bun process is not a test of it. It builds one scratch app, so it costs about
+            # constructed inside a running app, because a panel is a window of an `NSApplication`, # a bare Bun process is not a test of it. It builds one scratch app, so it costs about
             # a bundle build plus a launch, the same order as `e2e`.
             - name: e2e preview
               if: steps.window.outputs.available == 'true'
@@ -247,8 +246,8 @@ jobs:
               if: steps.window.outputs.available == 'true'
               run: bun run e2e:browser
 
-            # This note exists so the ordering — after the install, after `bun check`, behind
-            # the window probe — does not have to be rediscovered.
+            # This note exists so the ordering, after the install, after `bun check`, behind
+            # the window probe, does not have to be rediscovered.
 
             - name: e2e skipped
               if: steps.window.outputs.available != 'true'
@@ -282,7 +281,7 @@ jobs:
             - run: bun check
 
             # The injected-backend suite, which is the only part of this layer that can run
-            # without the libraries — and the reason this job exists is to stop being the only
+            # without the libraries, and the reason this job exists is to stop being the only
             # part that runs.
             - run: bun test src/platform/linux
 
@@ -303,7 +302,7 @@ jobs:
             # ships: it is one AppImage from the AppImage project's continuous release, and its
             # own runtime is what packs the AppDir into squashfs. The suffix follows the runner
             # (`ubuntu-latest` is x86_64), and `APPIMAGE_EXTRACT_AND_RUN` is the runtime's own
-            # mode for a machine without FUSE — a container runner has none.
+            # mode for a machine without FUSE, a container runner has none.
             - name: install appimagetool
               run: |
                   case "$(uname -m)" in
@@ -317,7 +316,7 @@ jobs:
                   APPIMAGE_EXTRACT_AND_RUN=1 appimagetool --version
 
             # The AppImage proof: `crust package --format appimage` on `examples/hello`, checked
-            # against the artefact — the type-2 ELF magic, the executable bit, a size floor, and
+            # against the artefact, the type-2 ELF magic, the executable bit, a size floor, and
             # the AppDir `--appimage-extract` gives back (`AppRun`, the binary it names, the
             # `.desktop` entry, the icon). It is the only step that proves the format builds;
             # the unit suite only checks the options it is handed. Cost: a 105 MiB
@@ -328,7 +327,7 @@ jobs:
     # The Windows platform layer on the image that ships the WebView2 runtime. The runtime
     # is preinstalled; `WebView2Loader.dll` is not part of it, so the smoke reports the
     # loader separately and stages one from an Edge install when it can. A refusal prints
-    # its own text and exits 1 — never a green that means nothing.
+    # its own text and exits 1, never a green that means nothing.
     windows:
         name: gate (windows)
         runs-on: windows-latest
@@ -395,7 +394,7 @@ jobs:
     # The Windows installer, built and installed on the one OS that can run it. Until this
     # job, `crust package --format nsis` was tested through its option builder and nothing
     # else: the dmg path has an artefact proof and this one had none. It is a separate job
-    # on purpose — a red WebView2 smoke in `gate (windows)` must neither mask this nor be
+    # on purpose, a red WebView2 smoke in `gate (windows)` must neither mask this nor be
     # masked by it, and the two lanes fixing them do not share a log.
     package-windows:
         name: package (windows)
@@ -408,7 +407,7 @@ jobs:
             - run: bun install --frozen-lockfile
 
             # No runner image ships NSIS. Chocolatey is on `windows-latest`, and its shim lands
-            # under `C:\ProgramData\chocolatey\bin` — but a machine-level install does not change
+            # under `C:\ProgramData\chocolatey\bin`, but a machine-level install does not change
             # the PATH this job already captured, so the shim is invisible to a later step until
             # its directory is written to `$GITHUB_PATH`. Measured 2026-11-16: choco installed
             # 3.13.0 successfully and the very next step still answered "makensis is not

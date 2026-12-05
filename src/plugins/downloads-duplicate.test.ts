@@ -1,7 +1,7 @@
 /**
  * C-3: `uniquePath` reserves a distinct name for the delegate's ASK, but the plugin stores whatever
  * `text` the adapter reports on `finished`. A non-Darwin adapter, or a reservation that lost a race,
- * can hand two rows the same path — and `path` is the only handle to the file, so the second download
+ * can hand two rows the same path, and `path` is the only handle to the file, so the second download
  * becomes unreachable and a later `cancel` is ambiguous. The plugin now refuses the duplicate.
  */
 

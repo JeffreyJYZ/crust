@@ -45,7 +45,7 @@ describe("start", () => {
 
 	/**
 	 * Every Win32 entry point is resolved at runtime now, so the machine that is missing one has to
-	 * be reported here — the alternative is a null call at the first window, which is a segfault.
+	 * be reported here, the alternative is a null call at the first window, which is a segfault.
 	 */
 	test("entry points that did not resolve are reported before any call", async () => {
 		const backend = fakeBackend({ win32Ready: 0 });
@@ -76,7 +76,7 @@ describe("start", () => {
 		await expect(platform.start()).rejects.toThrow("cannot build the shim");
 		expect(() =>
 			platform.createWindow({ label: "main", url: "http://127.0.0.1:4321/" }),
-		).toThrow(/createWindow: start\(\) failed — .*cannot build the shim/);
+		).toThrow(/createWindow: start\(\) failed, .*cannot build the shim/);
 	});
 });
 

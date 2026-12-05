@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Start crust dev on the Vite example, then call the bridge directly with the
-# credentials the page was served — proving the route, token and dev origin
+# credentials the page was served, proving the route, token and dev origin
 # without relying on a page's console.
 set -u
 # Capture the human's current app before any launch activates a window.

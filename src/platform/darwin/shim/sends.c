@@ -57,7 +57,7 @@ void shim_send_vd1(obj_t r, obj_t s, double v) {
 	((void (*)(void *, void *, double))objc_msgSend)(r, s, v);
 }
 
-// [[cls alloc] init] — the struct-free constructor pair.
+// [[cls alloc] init], the struct-free constructor pair.
 obj_t shim_new(obj_t cls) {
 	obj_t a = sel_registerName("alloc");
 	obj_t i = sel_registerName("init");

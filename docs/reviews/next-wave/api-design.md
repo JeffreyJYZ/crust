@@ -1,6 +1,6 @@
-# Next wave, lane 9 — api-design
+# Next wave, lane 9, api-design
 
-Field: the developer-facing surface — config keys, plugin API, typed IPC, error shapes, CLI.
+Field: the developer-facing surface, config keys, plugin API, typed IPC, error shapes, CLI.
 Scope: read-only review. No source was changed. Every finding cites `file:line` from the tree at
 `0e8d2c2` and says how a developer reaches it. Ranked by how often a developer hits it.
 
@@ -26,7 +26,7 @@ That grant covers nothing. App commands never become handler keys: they are reac
   `app:invoke` grants every `app.command` the app registers, present and future.
 - `site/app/docs/guides/typed-ipc/page.mdx:28-35` shows `typedHost` registration with no mention of
   capabilities. An app that opts into `security.capabilities` turns the bridge deny-by-default, so
-  its newly typed commands start answering `forbidden` — the docs give no hint why.
+  its newly typed commands start answering `forbidden`, the docs give no hint why.
 - `site/app/docs/reference/config/page.mdx:89-94` and the parity page's capability rows describe
   per-command grants without this exception.
 - Only the scaffolds get it right: `templates/default/crust.config.ts:8-14` and
@@ -48,8 +48,7 @@ src/plugins src/*.ts`). Over the bridge both are converted to a 501 `not-impleme
 
 The in-process path does neither. `App.invoke` calls the handler and returns its result unchanged,
 with no `ctx` argument (`src/app.ts:122-126`). So a handler that returns `notImplemented(...)` and is
-called from `main.ts` via `app.invoke` yields a resolved object the caller can mistake for data —
-`ok: false` is only visible if checked. A plain `Error` likewise has no `code` there. `typed.ts:48-50`
+called from `main.ts` via `app.invoke` yields a resolved object the caller can mistake for data, `ok: false` is only visible if checked. A plain `Error` likewise has no `code` there. `typed.ts:48-50`
 documents the missing `ctx`, but nothing documents that error and not-implemented shapes change with
 the calling path.
 
@@ -65,13 +64,13 @@ and `title`. The validator accepts eight keys: `minHeight` and `material` are al
 (`src/config/types.ts:16,19`).
 
 - `minHeight` has no documented default or behaviour. `minWidth`'s row says "the configured
-  `height` is reused as the minimum height" — a reader cannot tell whether setting `minHeight`
+  `height` is reused as the minimum height", a reader cannot tell whether setting `minHeight`
   overrides that or is ignored.
 - `material` is platform-gated and refuses a value the current OS cannot apply by name
   (`validate-windows.ts:45-54`, `src/config/validate-material.test.ts:50-58`). It appears only on the
   parity page (`site/app/docs/reference/parity/page.mdx:92`), not in the config reference a developer
-  starts from. The config page's opening promise — "unknown keys are rejected … so a typo is a
-  launch failure" (`:3`) — makes a missing documented key read as an invalid one.
+  starts from. The config page's opening promise, "unknown keys are rejected … so a typo is a
+  launch failure" (`:3`), makes a missing documented key read as an invalid one.
 
 Rank: medium; config is read once per project, but `material` is exactly the key a developer copies
 from a parity row and then needs the default/allowed-set for.
@@ -91,8 +90,7 @@ Rank: medium-low; every error-handling page hits it, but a `code` string works a
 ## 5. Window and tray commands resolve `{ ok: false }` inside HTTP 200
 
 `window` and `tray` failures are values, not rejections: `{ ok: false, code, message }`, with `label`
-on window failures (`site/app/docs/reference/errors/page.mdx:50-72`). The obvious pattern —
-`try { await invoke(...) } catch` — never fires. It is documented, but it sits beside the bridge's
+on window failures (`site/app/docs/reference/errors/page.mdx:50-72`). The obvious pattern, `try { await invoke(...) } catch`, never fires. It is documented, but it sits beside the bridge's
 rejection model and is a different shape from `notImplemented`'s `{ ok: false, ... }` value and from
 `CrustError`'s rejection, so three failure shapes share one surface.
 

@@ -27,7 +27,7 @@ export interface RenderBindingsOptions {
 	dylib?: string;
 	/**
 	 * The ABI number this module was generated for. When set, the dylib must export `ABI_SYMBOL` and
-	 * answer this number, checked when it opens — so a stale build fails at import instead of binding a
+	 * answer this number, checked when it opens, so a stale build fails at import instead of binding a
 	 * changed signature to a declaration that no longer matches it.
 	 */
 	abiVersion?: number;
@@ -67,7 +67,7 @@ function declaration(symbols: SymbolSpec[], abi?: number): string[] {
 /**
  * A `SymbolSpec[]` built from JSON or a cast can carry types the projection tables do not know, and a
  * copy-pasted name can repeat. Both emit broken code (an empty `args: []`, an `undefined` type, or a
- * duplicate `export const`), so refuse them here — while the symbol name is still available — instead
+ * duplicate `export const`), so refuse them here, while the symbol name is still available, instead
  * of shipping a module that mis-binds a signature or cannot parse.
  */
 function validateSymbols(symbols: readonly SymbolSpec[]): void {
@@ -116,7 +116,7 @@ export function renderBindings(options: RenderBindingsOptions): string {
 		lines.push(`\tconst abi = ffi.symbols.${ABI_SYMBOL}();`);
 		lines.push(
 			`\tif (abi !== ABI) throw new Error(\`\${path} is ABI \${abi}, this module was generated ` +
-				`for \${ABI} — rebuild the extension\`);`,
+				`for \${ABI}, rebuild the extension\`);`,
 		);
 	}
 	lines.push(`\treturn ffi;`, `}`, "", `let ffi = open();`, "", `let reloadSeq = 0;`, "");

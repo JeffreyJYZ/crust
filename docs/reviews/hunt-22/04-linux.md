@@ -1,4 +1,4 @@
-# Linux platform — read-only defect hunt
+# Linux platform, read-only defect hunt
 
 Scope: `src/platform/linux/**` (84 files, 9,309 lines). No source files changed.
 Tree at review: `2174a6d` (`docs(install): re-measure the tag for 0.2.18`), clean worktree.
@@ -9,7 +9,7 @@ and the call order, not a reproduced runtime failure. JS findings are checkable 
 
 ## Findings
 
-### 1. MEDIUM — preflight omits three symbols `shim_lib_open` requires
+### 1. MEDIUM, preflight omits three symbols `shim_lib_open` requires
 
 `src/platform/linux/preflight.ts:33-66`, `src/platform/linux/shim/41_container.c:44-60`,
 `src/platform/linux/shim/10_prelude.c:127-134`, `src/platform/linux/preflight.test.ts:32-57`
@@ -34,7 +34,7 @@ actionable install message is replaced by a bare symbol name. Reach: every Linux
 older than the one this was measured against. The test cannot catch the gap because it hardcodes the
 same incomplete list rather than deriving it from the C.
 
-### 2. MEDIUM — a 33rd simultaneous window is shown but untracked
+### 2. MEDIUM, a 33rd simultaneous window is shown but untracked
 
 `src/platform/linux/shim/40_window.c:96-108`, `src/platform/linux/shim/40_window.c:72-78`,
 `src/platform/linux/platform.ts:98-106`, `src/platform/linux/platform.ts:113-120`,
@@ -59,7 +59,7 @@ The header comment at `:35-37` claims slot reuse makes 32 a ceiling on *simultan
 that "opening and closing more than 32 over a process lifetime cannot leave a live window untracked".
 The first half is false: the cap is enforced on the table, not on window creation.
 
-### 3. MEDIUM — browser-surface policies are connected after the first load starts
+### 3. MEDIUM, browser-surface policies are connected after the first load starts
 
 `src/platform/linux/browser.ts:91-114`, `src/platform/linux/shim/30_webview.c:100-109`
 
@@ -83,7 +83,7 @@ Breaks: the "every new window is refused" and "every permission request is denie
 `31_browser.c:1-10` are not in force for the first document. Reach: any surface whose initial HTML
 asks for a popup, camera, microphone or geolocation synchronously.
 
-### 4. MEDIUM — predictable, unverified temp C path is compiled into the process
+### 4. MEDIUM, predictable, unverified temp C path is compiled into the process
 
 `src/platform/linux/shim-ffi.ts:161-169`, `src/platform/linux/notify-tray-ffi.ts:107-111`
 
@@ -104,7 +104,7 @@ previous write is reused forever because the bytes are never compared with `shim
 race exists when two processes launch simultaneously: both see the path absent and write it at once.
 No claim is made about a remote attack; this needs local access to the same `/tmp`.
 
-### 5. LOW — `shim_webview_place` skips its resize calls in production
+### 5. LOW, `shim_webview_place` skips its resize calls in production
 
 `src/platform/linux/shim/42_host.c:57-82`, `src/platform/linux/shim/41_container.c:65-88`
 `src/platform/linux/shim/41_container.c:92,109,119`
@@ -127,7 +127,7 @@ normally queue a resize themselves, so the missing calls may be redundant in pra
 that a call the author clearly intended to make is silently absent on the normal, non-proof path,
 and the two paths behave differently for no stated reason.
 
-### 6. LOW — a failed `createWindow` leaves a GTK window behind
+### 6. LOW, a failed `createWindow` leaves a GTK window behind
 
 `src/platform/linux/backend.ts:115-147`
 
@@ -139,7 +139,7 @@ cannot clean it up either. The window is not shown yet (`shim_window_show` is th
 `:145`), so this is an allocation and slot leak rather than a visible stray window. Reach: a WebKit
 that creates views unreliably, or a bad URL passed to `shim_webview_load`.
 
-### 7. LOW — surface state records are not released when their host window is destroyed
+### 7. LOW, surface state records are not released when their host window is destroyed
 
 `src/platform/linux/shim/40_window.c:60-70`, `src/platform/linux/shim/42_host.c:13-29`,
 `src/platform/linux/shim/32_view_state.c:41-62`
@@ -152,7 +152,7 @@ host window while a surface is open leaves a host slot and a view-state slot occ
 closes, `shim_host_for()` and `shim_view_state_for()` find no free slot and refuse new surfaces; a
 new view at a reused address can also read a stale record.
 
-### 8. LOW — dead ternary in the browser decision sink
+### 8. LOW, dead ternary in the browser decision sink
 
 `src/platform/linux/browser.ts:59`
 

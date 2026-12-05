@@ -17,7 +17,7 @@ const { found, secret } = await window.crust.invoke("keychain", "get", {
 ```
 
 `stronghold` is the other half of this story: one AES-256-GCM file under a password the app supplies.
-That protects a file, and a lost password loses the data — a leaked one leaks it. A keychain entry is
+That protects a file, and a lost password loses the data, a leaked one leaks it. A keychain entry is
 unlocked by the login session, has no app-held password to lose, and appears in Keychain Access or
 Credential Manager, where a user can revoke it. Reach for `keychain` when the OS owns the machine, and
 `stronghold` when the secret must travel with a data file.
@@ -44,11 +44,11 @@ answer, and a refusal a caller must catch would make a first launch look broken.
 `delete` answers `deleted: false` when nothing was stored, which is the same success: the entry the
 caller named is gone. An empty `secret` is a real secret, so only a non-string is refused.
 
-Both `service` and `account` must be non-empty and may not contain a NUL — a NUL would truncate the
+Both `service` and `account` must be non-empty and may not contain a NUL, a NUL would truncate the
 name inside the C string the OS is handed, which is how two credentials could collapse onto one entry.
 On Windows neither may contain a backslash either: `CredWriteW` keys a generic credential on one
 `service\account` target, so `("a", "b\c")` and `("a\b", "c")` would otherwise be the same entry.
-A `secret` may be empty but may not contain a NUL on any platform — libsecret takes a C string on
+A `secret` may be empty but may not contain a NUL on any platform, libsecret takes a C string on
 Linux, so a NUL-bearing secret would come back as only its prefix there. Refuse it uniformly.
 
 ## Ad-hoc builds cannot use the keychain
@@ -56,31 +56,31 @@ Linux, so a NUL-bearing secret would come back as only its prefix there. Refuse 
 `crust build` ad-hoc signs a macOS app; that signature carries no `application-identifier`
 entitlement, so the Keychain driver refuses the write. `keychain.set` then answers
 `{ ok: false, code: "handler-error", message: … }` naming the OS refusal, and nothing is stored. A
-later `keychain.get` answers `{ found: false }` — **do not read that as "nothing stored yet"**. Check
+later `keychain.get` answers `{ found: false }`, **do not read that as "nothing stored yet"**. Check
 the answer of `set`: `found: false` after a refused write means the credential store is unavailable,
 not that a first launch simply has no entry.
 
 There is no framework-level plaintext fallback. crust never writes a `0600` file and calls it a
-keychain. If a secret must work in an ad-hoc build, `stronghold` is the right tool — an AES-256-GCM
+keychain. If a secret must work in an ad-hoc build, `stronghold` is the right tool, an AES-256-GCM
 file under a password the app supplies, which is a different contract from an OS-managed credential.
 To use the macOS keychain, ship a bundle signed with a Developer ID and the entitlement. Windows and
 Linux have no application-identifier entitlement; both work from an ad-hoc build.
 
 ## What each platform uses
 
-- **macOS** — `SecItemUpdate` then `SecItemAdd`, read with `SecItemCopyMatching`. Never
+- **macOS**, `SecItemUpdate` then `SecItemAdd`, read with `SecItemCopyMatching`. Never
   `security add-generic-password`: a shell argument puts the secret in the process list for the life of
   the write, which is the shape this plugin exists to avoid.
-- **Windows** — `CredWriteW`, `CredReadW`, `CredDeleteW` in `advapi32`, resolved at runtime like every
+- **Windows**, `CredWriteW`, `CredReadW`, `CredDeleteW` in `advapi32`, resolved at runtime like every
   other entry point. `list` enumerates accounts through `CredEnumerateW` from the same unit, returning
   a sorted `string[]` and an empty array for an empty store; a `NULL` filter keeps `*` and `?` literal.
-- **Linux** — libsecret's synchronous simple API over the same dlopen'd C shim GTK and WebKitGTK use.
-  The `*_sync` calls make their own `GMainContext`/`GMainLoop`, so crust needs no running loop — only
+- **Linux**, libsecret's synchronous simple API over the same dlopen'd C shim GTK and WebKitGTK use.
+  The `*_sync` calls make their own `GMainContext`/`GMainLoop`, so crust needs no running loop, only
   `libsecret-1.so.0` and a Secret Service provider (gnome-keyring, ksecretservice or KWallet) on the
   session bus. No GLib allocation crosses the FFI boundary: the C half copies the secret into a static
   buffer and frees the `GError` itself, so a GLib string is never handed to Bun's allocator. The library
   is opened on the first command, not at import; a missing library or symbol becomes `handler-error`
-  naming libsecret and the install line — Debian/Ubuntu `libsecret-1-0 gnome-keyring`, Fedora
+  naming libsecret and the install line, Debian/Ubuntu `libsecret-1-0 gnome-keyring`, Fedora
   `libsecret gnome-keyring`. `list` is not bound, so it answers `not-implemented` naming
   `secret_service_search_sync`.
 
@@ -90,7 +90,7 @@ Linux have no application-identifier entitlement; both work from an ad-hoc build
 | ------------------ | ----------------------------------------------------------------------- |
 | `bad-request`      | `service` or `account` empty or NUL-bearing, a backslash in either on Windows, a NUL in `secret`, or a non-string `secret` |
 | `not-implemented`  | no adapter on this platform, or `list` on Linux; `requires` names what is missing |
-| `handler-error`    | the OS refused the read, write or delete — a locked keychain, a denied prompt, or Linux's missing libsecret/provider |
+| `handler-error`    | the OS refused the read, write or delete, a locked keychain, a denied prompt, or Linux's missing libsecret/provider |
 
 On macOS and Windows a secret is read into a caller-sized buffer and re-read at its exact length when
 the first buffer was too small; if it keeps growing across three reads the command refuses rather

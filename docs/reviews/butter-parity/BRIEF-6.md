@@ -6,17 +6,17 @@ plugins at `~/dev/resources/butter-src/src/plugins` (read-only, never build ther
 These are the rows that still say `partial` for work that is genuinely missing, verified against
 Butter's source rather than assumed.
 
-## Lane V — `crash-reporter` accepts a report from the page
+## Lane V, `crash-reporter` accepts a report from the page
 
 Butter (`crashreporter/index.ts:77,88`) lets the **page** submit: `crash:report` writes one record and
 `crash:configure` repoints where records go. crust's `crash-reporter` only reads (`last`/`list`/`clear`)
-and arms (`install`/`uninstall`), so a caught error in the page — the ordinary case, an `onerror` in a
-render loop — has nowhere to go.
+and arms (`install`/`uninstall`), so a caught error in the page, the ordinary case, an `onerror` in a
+render loop, has nowhere to go.
 
 - `report({ message, stack? })` → one record in the same store the guard writes, so `last`/`list`
   answer it afterwards. Same layout, same rotation, same 0600.
 - `configure({ dir? })` → repoint the record directory, refused outside the app's data root. Butter
-  also takes a `url` to POST reports; **do not** add that — a crash reporter that uploads is a
+  also takes a `url` to POST reports; **do not** add that, a crash reporter that uploads is a
   privacy decision the app makes, not one a plugin makes for it.
 - A page-submitted report and a guard-written one must be distinguishable: the record's `type` says
   `webview` versus the guard's own, and the guide says which is which.
@@ -26,7 +26,7 @@ render loop — has nowhere to go.
 Files: `src/plugins/crash-reporter*.ts`, `src/runtime-crash-store.ts` if the writer lives there,
 tests, guide row.
 
-## Lane W — the four power events crust does not subscribe to
+## Lane W, the four power events crust does not subscribe to
 
 crust has `sleep` and `lock`. Butter has six: it also emits `wake`, `screensleep`, `screenwake` and
 `unlock` (`darwin.m:410-440`, four `NSWorkspace` observers plus two distributed ones).
@@ -42,7 +42,7 @@ crust has `sleep` and `lock`. Butter has six: it also emits `wake`, `screensleep
 Files: `src/plugins/power*.ts`, `src/platform/darwin/shim/power_events.c`, the darwin adapter,
 tests.
 
-## Lane X — `logging.configure`
+## Lane X, `logging.configure`
 
 crust's `logging` is `setLevel`/`level`/`write`/`tail` with a fixed path. Butter's `log:configure`
 repoints the file and the level in one call. Options:
@@ -55,11 +55,11 @@ Decide by reading both, then make the row true either way. Do not add a command 
 
 Files: `src/plugins/logging*.ts`, tests if a command is added, `butter-coverage.md`.
 
-## Lane Y — flip F2/F4/F5/F8 honestly
+## Lane Y, flip F2/F4/F5/F8 honestly
 
 Read-only audit of the four rows after V/W/X land: for each, confirm the crust command list is real
 (print it from the plugin objects, not memory), then set the verdict. Any row that is genuinely still
-short stays `partial` with the reason — the objective is an accurate table, not a green one.
+short stays `partial` with the reason, the objective is an accurate table, not a green one.
 
 Files: `docs/agents/butter-coverage.md`, and the matching row in
 `site/app/docs/reference/parity/page.mdx`.

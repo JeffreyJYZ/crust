@@ -1,4 +1,4 @@
-# `src/plugins/menu*`, `tray*`, `dock*` hunt — 06
+# `src/plugins/menu*`, `tray*`, `dock*` hunt, 06
 
 Scope: `src/plugins/menu.ts`, `menu-spec.ts`, `menu-read.ts`, `tray.ts`, `tray-args.ts`,
 `tray-types.ts`, `dock.ts`, their fakes and tests. Read-only source inspection; nothing in `src/`
@@ -6,10 +6,10 @@ was edited and no GUI app was launched. Four findings. The brief's theme holds: 
 plugins is written as if the platform behind the adapter were AppKit, and the assumption leaks
 into error payloads, the grammar, and refusal mapping.
 
-## MEDIUM — `dock.progress` reports every `setProgress` refusal as a progress-bar install failure
+## MEDIUM, `dock.progress` reports every `setProgress` refusal as a progress-bar install failure
 
-- where: `src/plugins/dock.ts:151-157` — every `!outcome.ok` from `adapter.setProgress(value)`
-  is converted to `notImplemented("dock.progress: the tile's progress bar could not be installed — <reason>", "-[NSDockTile setContentView:]")`.
+- where: `src/plugins/dock.ts:151-157`, every `!outcome.ok` from `adapter.setProgress(value)`
+  is converted to `notImplemented("dock.progress: the tile's progress bar could not be installed, <reason>", "-[NSDockTile setContentView:]")`.
 - what breaks: the adapter's `DockOutcome.ok` is false for *any* refusal, not just "the
   `NSProgressIndicator` could not be installed as the tile's content view". In the shipped
   `darwinDockAdapter` (`src/platform/darwin/dock.ts:86-91`) a false `ok` comes from
@@ -27,18 +27,18 @@ into error payloads, the grammar, and refusal mapping.
   unavailable progress bar, or drop the specific selector from `requires` when the reason does not
   name it.
 
-## MEDIUM — the accelerator grammar is the narrowest AppKit subset; common keys are impossible
+## MEDIUM, the accelerator grammar is the narrowest AppKit subset; common keys are impossible
 
-- where: `src/plugins/menu-spec.ts:5`, `:45-56`, `:68`, `:96` — four modifiers
+- where: `src/plugins/menu-spec.ts:5`, `:45-56`, `:68`, `:96`, four modifiers
   (`Cmd/Ctrl/Alt/Shift`), a `+`-split, and a key regex of `/^[!-~]$/`.
 - what breaks: the grammar encodes a single printable ASCII `keyEquivalent` plus four
   AppKit-style modifier spellings. Everything else is refused with `bad-accelerator`:
-  `CommandOrControl+K`, `Super+K`, `Meta+K` (no single AppKit mask — refused by design at `:55`),
-  and also AppKit's own non-printable key equivalents — `Cmd+Return`, `Cmd+Space`, `F5`,
+  `CommandOrControl+K`, `Super+K`, `Meta+K` (no single AppKit mask, refused by design at `:55`),
+  and also AppKit's own non-printable key equivalents, `Cmd+Return`, `Cmd+Space`, `F5`,
   `Cmd+ArrowLeft`, which are real `NSMenuItem` keys. The `+` character is inside the regex
   range the code claims to accept, but `text.split("+")` at `:68` consumes it, so `Cmd++` becomes
   an empty key token and is refused. The refusal is asserted as intended for `Cmd+Return` in
-  `src/plugins/menu-refusals.test.ts:74`, so the narrowness is deliberate, not accidental — but it
+  `src/plugins/menu-refusals.test.ts:74`, so the narrowness is deliberate, not accidental, but it
   means a page cannot bind ordinary shortcuts even on macOS, the one platform with a menu.
 - how reached: any `menu.setAppMenu` or `menu.showContext` carrying one of those accelerators
   returns `{ ok: false, code: "bad-accelerator", part: … }` before reaching the adapter. The
@@ -47,10 +47,10 @@ into error payloads, the grammar, and refusal mapping.
   to AppKit's key-equivalent constants in the platform adapter, or at minimum document the
   printable-ASCII restriction as a grammar contract rather than leaving it implicit in a regex.
 
-## LOW — macOS-only `not-implemented` payloads are handed to Windows and Linux pages
+## LOW, macOS-only `not-implemented` payloads are handed to Windows and Linux pages
 
 - where: `src/plugins/menu.ts:75-79`, `src/plugins/dock.ts:93-98`, `src/plugins/tray.ts:43-56`
-  and `:51-56` — the `missing()` / `missingTooltip()` helpers set `requires` to `"NSMenu"`,
+  and `:51-56`, the `missing()` / `missingTooltip()` helpers set `requires` to `"NSMenu"`,
   `"NSDockTile"`, `"NSStatusBar"`, `"setToolTip:"` and say "AppKit" / "NSApplication" in the
   message. `src/plugins/dock.ts:153-156` likewise names `-[NSDockTile setContentView:]`.
 - what breaks: `requires` is a documented API field ("the selector or framework the command is
@@ -68,7 +68,7 @@ into error payloads, the grammar, and refusal mapping.
   present (`requires: "menu"` / `"dock"` / `"tray.tooltip"`), and reserve the selector name for a
   platform that actually exposes it.
 
-## LOW — a menu selection or tray click is dropped when the menu was set through in-process `app.invoke`
+## LOW, a menu selection or tray click is dropped when the menu was set through in-process `app.invoke`
 
 - where: `src/plugins/menu.ts:84-87`, `:134`, `:145` (the single `sink` is assigned only when a
   command receives a `ctx`); `src/plugins/tray.ts:108-131` and `src/plugins/tray-args.ts:66-74`

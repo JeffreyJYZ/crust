@@ -55,9 +55,9 @@ test.skipIf(process.platform !== "darwin")(
 	async () => {
 		const child = await runComposited(["--wait", "1"]);
 		const out = child.stdout.toString();
-		expect(out).toContain("waiting up to 1 s for the view to stop compositing — press ⌃⌘F");
+		expect(out).toContain("waiting up to 1 s for the view to stop compositing, press ⌃⌘F");
 		expect(out).toMatch(
-			/waited: 1\.\d s \(timed out — the probe window composited \(occlusionState=\d+, bit 2 set\)\)/,
+			/waited: 1\.\d s \(timed out, the probe window composited \(occlusionState=\d+, bit 2 set\)\)/,
 		);
 		expect(out).toContain("condition: NO");
 		expect(out).not.toContain("condition: YES");

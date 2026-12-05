@@ -1,5 +1,5 @@
 /**
- * Lane A — the failing cases, written out for a human to read.
+ * Lane A, the failing cases, written out for a human to read.
  *
  * This file is NOT under `src/`, so `bun check` does not read it and it can never pass by accident.
  * Every case below must be a *type error* against `src/bridge/typed.ts`. Each carries
@@ -19,7 +19,7 @@ type NotesMap = {
 declare const host: ReturnType<typeof typedHost<NotesMap>>;
 declare const client: ReturnType<typeof typedClient<NotesMap>>;
 
-// 1. A typo in a command name — the whole point of the map.
+// 1. A typo in a command name, the whole point of the map.
 // @ts-expect-error "notes.creat" is not a key of NotesMap
 host.command("notes.creat", () => ({ id: "n1" }));
 

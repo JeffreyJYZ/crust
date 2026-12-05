@@ -52,7 +52,7 @@ describe("quit settles what the pump can no longer answer", () => {
 		const capture = takeSnapshot(0x1000, shim, 60_000);
 		const report = settleForQuit({ preview: () => false });
 		expect(report.snapshot).toBe(true);
-		await expect(capture).rejects.toThrow(/window\.capture abandoned — the app is quitting/);
+		await expect(capture).rejects.toThrow(/window\.capture abandoned, the app is quitting/);
 	});
 
 	test("a pending find rejects with the teardown named, instead of hanging", async () => {
@@ -61,7 +61,7 @@ describe("quit settles what the pump can no longer answer", () => {
 		const search = adapter.search({ text: "alpha", forward: true, matchCase: false }, "main");
 		const report = settleForQuit({ preview: () => false });
 		expect(report.find).toBe(true);
-		await expect(search).rejects.toThrow(/findinpage abandoned — the app is quitting/);
+		await expect(search).rejects.toThrow(/findinpage abandoned, the app is quitting/);
 	});
 
 	test("a second quit has nothing to settle and does not throw", async () => {

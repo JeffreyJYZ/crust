@@ -1,5 +1,5 @@
 /**
- * `crust:crash-reporter` — what the app knows about its own last crash. The reporting itself happens in a second process (`runtime-crash-guard.ts`), so `last`, `list` and `clear` read or arm; none of them can run inside a process that is already faulting.
+ * `crust:crash-reporter`, what the app knows about its own last crash. The reporting itself happens in a second process (`runtime-crash-guard.ts`), so `last`, `list` and `clear` read or arm; none of them can run inside a process that is already faulting.
  * The rule this file enforces: **a guard that was never started is named, not papered over.** Without it nothing ever writes a record, so `last`, `list` and `clear` answer a typed `NotImplemented` naming `startCrashGuard()` instead of an empty list that reads like "no crashes".
  * The page also reports, because the ordinary crash is an `onerror` in a render loop that never faults the process. `report` is that half; `configure` repoints where its records land.
  */
@@ -58,7 +58,7 @@ export function createCrashReporterPlugin(options: CrashReporterOptions = {}): P
 	/**
 	 * The real location of `path`, for the fence below. `realpathSync` follows symlinks, so a link
 	 * inside the data root pointing outside resolves outside and is refused. A dangling link's target
-	 * is read explicitly — a parent-only fallback would wave a link whose target does not exist yet
+	 * is read explicitly, a parent-only fallback would wave a link whose target does not exist yet
 	 * through the fence, and a later write would follow it out. `seen` bounds a link cycle.
 	 */
 	const realCanonical = (path: string, seen: Set<string> = new Set()): string => {
@@ -106,7 +106,7 @@ export function createCrashReporterPlugin(options: CrashReporterOptions = {}): P
 				return { crashes: listCrashes(root, args?.limit), root };
 			},
 			/**
-			 * One record from the page — what an `onerror` in a render loop reports, and the case no
+			 * One record from the page, what an `onerror` in a render loop reports, and the case no
 			 * guard can see. Same store, same layout, same `0600`: `type: "webview"` is what separates
 			 * it from the guard's `"signal"`, and an over-long field is truncated, never refused.
 			 */
@@ -116,7 +116,7 @@ export function createCrashReporterPlugin(options: CrashReporterOptions = {}): P
 			},
 			/**
 			 * Where records land. Refused outside the app's data root: a record carries the app's paths,
-			 * so writing one wherever a page names is a containment hole. No `url` is accepted —
+			 * so writing one wherever a page names is a containment hole. No `url` is accepted  - 
 			 * uploading is a privacy decision the app makes, not one a plugin makes for it.
 			 */
 			configure: (args: ConfigureCrashArgs): ConfigureCrashResult | ConfigureRefused => {

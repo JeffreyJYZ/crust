@@ -8,8 +8,8 @@ static void nf_park(nf_entry_t *entry) {
 	nf_pending = entry;
 }
 
-/* Retire a parked entry whose callback is overdue. The block is NOT freed — the OS may still invoke
-   it — so it is repointed at the graveyard entry first, making a late invoke a write to a static.
+/* Retire a parked entry whose callback is overdue. The block is NOT freed, the OS may still invoke
+   it, so it is repointed at the graveyard entry first, making a late invoke a write to a static.
    What this frees is the per-post entry, so a service that never answers cannot grow the list. */
 static void nf_retire(nf_entry_t *entry) {
 	void **where = (void **)entry->block;

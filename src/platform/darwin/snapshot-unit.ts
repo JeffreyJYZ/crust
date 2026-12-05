@@ -1,7 +1,7 @@
 /**
  * The snapshot C unit: `shim/snapshot.c` plus its reads in `shim/snapshot_read.c` and the
  * flatness measurement in `shim/snapshot_flat.c`, compiled together at first capture by `cc()`
- * — one unit, because the reads live on the statics the completion handler fills. It builds a GLOBAL block for
+ *, one unit, because the reads live on the statics the completion handler fills. It builds a GLOBAL block for
  * `-[WKWebView takeSnapshotWithConfiguration:completionHandler:]`, which is how a block crosses
  * into WebKit at all, and the picture itself never leaves C: the handler encodes PNG bytes, keeps
  * them, and reports the length so the caller can copy into an exact-size buffer, exactly as the
@@ -43,7 +43,7 @@ export const SNAPSHOT_STATUS = {
 	 * The render was sent but WebKit never called the completion handler. Measured on macOS 27 for
 	 * a window ordered front at -4000,-4000 that had never been composited: the page keeps running,
 	 * `takeSnapshot` starts, and no answer ever arrives. `createPDFWithConfiguration:` stalls in the
-	 * same state, so there is no picture to fall back to — the caller needs this name, not a wait.
+	 * same state, so there is no picture to fall back to, the caller needs this name, not a wait.
 	 */
 	noCompletion: 4,
 	/** WebKit called back with no image: the view rendered nothing. */

@@ -1,8 +1,8 @@
-# Lane H — the page side of an invoke, split
+# Lane H, the page side of an invoke, split
 
 **Verdict: none of the three traffic paths is expensive. No product fix.** Invokes at 30/s and
 200/s, SSE events at 30 Hz and 120 Hz, and both together all sit inside the idle/self-control spread.
-The 13.85 fps lane A reported is reproducible only by reproducing **lane A's driver** — a sequential
+The 13.85 fps lane A reported is reproducible only by reproducing **lane A's driver**, a sequential
 16 ms backend `pace` with the page's paint work done in each reply callback. That is a measurement
 artefact, not bridge traffic. Every number below is `measured` from this worktree's JSONL; derived
 values say `derived`.
@@ -19,7 +19,7 @@ different driver.
 ## Method and safety
 
 - Probe: `docs/reviews/perf/pageinvoke/probe.ts`; page: `.../public/{index.html,bench.js}`. Real
-  bridge, real window, page-owned rAF deltas and `performance.now()` — no backend clock in any frame
+  bridge, real window, page-owned rAF deltas and `performance.now()`, no backend clock in any frame
   number. Raw samples: `.../round-{0,1,2}.jsonl`.
 - Occlusion: private `-[WKWebView _setWindowOcclusionDetectionEnabled:NO]` from
   `scripts/perf/perf-native.ts` applied **before first evaluate**, `setCollectionBehavior:` = 1,
@@ -38,7 +38,7 @@ different driver.
 - Process gate: in-process harness, no child spawned; bun counts before → after per round were
   16→14, 14→9, 8→8. Decreases are sibling traffic, not leaks.
 
-## Split — the number the user feels
+## Split, the number the user feels
 
 Medians over 3 rounds (2 valid for `both-A`), 700 ms per sample. `inv`/`evt` are counts delivered in
 one window, read from the page's own counters.
@@ -65,8 +65,8 @@ Paired delta against the nearest idle sample in the same round (`derived`):
 | both | filtered | −4.29 | +17.14 |
 | lane A's paced driver | **−12.86** | **−21.43** | **−4.29** |
 
-The idle-versus-idle-self spread reached **17.14 fps** under load, so the traffic deltas — all under
-6 fps except the one filtered stall — are noise. The paced arm is 44.29–47.14 fps in **every**
+The idle-versus-idle-self spread reached **17.14 fps** under load, so the traffic deltas, all under
+6 fps except the one filtered stall, are noise. The paced arm is 44.29–47.14 fps in **every**
 round while every traffic arm is 55.71–65.71 fps.
 
 ### What lane A's arm actually did
@@ -124,8 +124,8 @@ Runner and full logs: `docs/reviews/perf/pageinvoke/gate.sh` and `*.log` beside 
 | Command | Result |
 |---|---|
 | `bun check` | PASS, exit 0 |
-| `bun run test` | FAIL, exit 1 — 2960 pass / 1 fail |
-| `bun run test:no-skips` | FAIL, exit 1 — 2959 pass / 2 fail |
+| `bun run test` | FAIL, exit 1, 2960 pass / 1 fail |
+| `bun run test:no-skips` | FAIL, exit 1, 2959 pass / 2 fail |
 | `bun run check:lines` | PASS, exit 0 |
 | `bun run e2e:single` | PASS, exit 0 |
 
@@ -133,7 +133,7 @@ Failing tests: `scripts/butter-sweep.test.ts:121` (frontmost-lost AX answer: exp
 received `undefined`) in both runs, and `src/platform/darwin/native-setters.test.ts` tooltip case
 (342 s) in `test:no-skips`. Both reproduce when run alone on this checkout, with
 `frontmost after sweep child: ghostty` and load above 2.0. Neither file is in this lane's
-ownership and no `src/**` file changed here — the graph of failures is focus/load, not the probe.
+ownership and no `src/**` file changed here, the graph of failures is focus/load, not the probe.
 
 Only report/probe artifacts were added; no `src/**` file changed in this lane.
 

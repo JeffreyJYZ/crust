@@ -3,7 +3,7 @@
  *
  * Before per-app roots every app shared `…/crust/scope.json`, a list of absolute paths with no app
  * attribution. `1b626a0` moved the store per app (which silently abandoned those grants) and the
- * first attempt at a fix copied the whole shared list into each app's new store — handing every app
+ * first attempt at a fix copied the whole shared list into each app's new store, handing every app
  * every other app's grants, reintroducing the cross-app leak the per-app root exists to fix.
  *
  * So the rule under test is: **nothing is imported**. The per-app store starts empty, one notice is

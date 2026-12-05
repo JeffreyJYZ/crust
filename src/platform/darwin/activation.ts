@@ -2,7 +2,7 @@
  * Which window creations may bring the app forward, and the one selector that does it.
  *
  * AppKit lists only windows on the **active Space**, so a window whose app is not active is on
- * screen and absent from `AXWindows` — VoiceOver cannot see it. `-activateIgnoringOtherApps:` is what
+ * screen and absent from `AXWindows`, VoiceOver cannot see it. `-activateIgnoringOtherApps:` is what
  * lands for a directly-exec'd process, where `-activate` is silently refused. It is also the one
  * call that steals the front from another app, which is why `app.activate` exists.
  */
@@ -63,7 +63,7 @@ export function raiseApp(send: RaiseSends): void {
  * `always` raises on every create, guarded on the app not already being active. `first` raises only
  * on the first create of the process: `-isActive` is false whenever the human is in another app, so
  * a per-window `isActive` test activates on every window created from elsewhere and steals their
- * focus — measured, not assumed. `never` sends nothing at all.
+ * focus, measured, not assumed. `never` sends nothing at all.
  */
 export function activateForWindow(mode: ActivateMode, once: () => void, send: RaiseSends): boolean {
 	if (mode === "never") return false;
@@ -79,7 +79,7 @@ export function activateForWindow(mode: ActivateMode, once: () => void, send: Ra
 /**
  * `-activateIgnoringOtherApps:` at most once per process, for a read that needs the app active now
  * (`testing.activation: "on-demand"`). Unlike `activateAppOnce` this skips `-activate`, which a
- * directly-exec'd process — `crust dev` — has silently refused since macOS 14. It shares the
+ * directly-exec'd process, `crust dev`, has silently refused since macOS 14. It shares the
  * `appActivated` flag, because "the app was activated once" is one fact whichever call did it.
  */
 export function raiseAppOnce(): boolean {
@@ -100,7 +100,7 @@ export function appkitRaiseSends(): RaiseSends {
 
 /**
  * `-activate`, then the deprecated fallback. macOS still refuses activation for a process
- * LaunchServices did not start — an unbundled `crust dev` logs `active no` — and a click on the
+ * LaunchServices did not start, an unbundled `crust dev` logs `active no`, and a click on the
  * window activates it, so the refusal is not a dead end. Never throws.
  */
 export function activateApp(app: number): void {

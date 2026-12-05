@@ -1,6 +1,6 @@
 /**
  * The explicit environment handed to a spawned child. A child can print its environment and the page
- * reads child output, so inheriting everything would hand a page every runtime secret — including
+ * reads child output, so inheriting everything would hand a page every runtime secret, including
  * the dev handshake path and the crash-guard token. Only the base variables below pass by default;
  * an app opts in to more names with `envPassthrough`. The source environment is never mutated.
  */

@@ -164,7 +164,7 @@ export async function takeLinuxSnapshot(
 			if (state === 2)
 				throw new WindowAdapterError(
 					"handler-error",
-					`crust: window.capture — ${native.failure() || "WebKit took no snapshot"}`,
+					`crust: window.capture, ${native.failure() || "WebKit took no snapshot"}`,
 				);
 			await Bun.sleep(5);
 		}

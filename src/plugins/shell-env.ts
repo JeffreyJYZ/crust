@@ -44,7 +44,7 @@ export type EnvPlan = { ok: true; env: Record<string, string> } | ShellFailure;
 
 /**
  * Read `env` from a page payload. `allowed` is the host's opt-in; without it the whole object is refused rather than filtered, because a page asking for `env` is asking to configure a program and there is no benign subset to guess at.
- * The shape is checked before the opt-in, so a malformed payload stays `invalid-args` whatever the host configured, and the injection names are named only once the host has opted in — the case where a page could otherwise reach them.
+ * The shape is checked before the opt-in, so a malformed payload stays `invalid-args` whatever the host configured, and the injection names are named only once the host has opted in, the case where a page could otherwise reach them.
  */
 export function readEnv(value: unknown, allowed: boolean): EnvPlan {
 	if (value === undefined) return { ok: true, env: {} };
@@ -72,7 +72,7 @@ export function readEnv(value: unknown, allowed: boolean): EnvPlan {
 		if (!injection(key)) continue;
 		return shellFailure(
 			"env-not-allowed",
-			`shell.spawn: env ${JSON.stringify(key)} is refused — it makes a permitted program load ` +
+			`shell.spawn: env ${JSON.stringify(key)} is refused, it makes a permitted program load ` +
 				"and run a file of the caller's choosing, which would leave the allow list bounding nothing",
 		);
 	}

@@ -1,5 +1,5 @@
 /**
- * `startApp`'s host questions — which port to bind, which document to serve, which entry module to import — none of which needs the app instance, so they live beside `runtime.ts` rather than inside it.
+ * `startApp`'s host questions, which port to bind, which document to serve, which entry module to import, none of which needs the app instance, so they live beside `runtime.ts` rather than inside it.
  */
 
 import { chmodSync, rmSync, writeFileSync } from "node:fs";
@@ -39,7 +39,7 @@ export function bridgeBindFailure(preferred: number, cause?: unknown): Error {
 	const reason =
 		cause instanceof Error ? cause.message : cause === undefined ? "" : String(cause);
 	return new Error(
-		`crust: the bridge could not bind a port — tried ${preferred}-${preferred + 19} ` +
+		`crust: the bridge could not bind a port, tried ${preferred}-${preferred + 19} ` +
 			`and an OS-assigned port${reason ? ` (last error: ${reason})` : ""}. ` +
 			`Free the port or use another one: check what holds ${preferred} with ` +
 			`\`lsof -nP -iTCP:${preferred}\`, or change app.id in crust.config.ts to shift the preferred port`,
@@ -66,7 +66,7 @@ export function removeDevHandshake(projectDir: string): void {
 /**
  * Publish the dev handshake the Vite plugin reads, once, at the moment the bridge is bound.
  *
- * The runtime mints a document token here — never the seed — and writes that where the dev server
+ * The runtime mints a document token here, never the seed, and writes that where the dev server
  * reads it, so the page can invoke but cannot mint a document for a label of its choosing, and the
  * mint cannot race the bridge bind. Any failure is fatal: a dev run whose page has no client is
  * exactly the failure this path exists to prevent.
@@ -113,7 +113,7 @@ export function publishDevHandshake(
 		reason = error instanceof Error ? error.message : String(error);
 	}
 	throw new Error(
-		`crust: the dev page cannot get its client — minting or publishing its document token ` +
+		`crust: the dev page cannot get its client, minting or publishing its document token ` +
 			`failed (${reason}). No page will be served without window.crust`,
 	);
 }

@@ -1,7 +1,7 @@
 /**
  * The install page's numbers are measurements, not claims: what `bunx` answered for a
  * tag on a fresh cache. Printing a note is how the page fell three tags behind, so a
- * release now measures the tag and rewrites the page. Only version tokens move — every
+ * release now measures the tag and rewrites the page. Only version tokens move, every
  * other byte of the page is left alone.
  */
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";

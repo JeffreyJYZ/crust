@@ -1,24 +1,24 @@
 # Next wave, lanes 4–11
 
-Same shared rules as `BRIEF.md` — one tree, `rg`/`fd`, foreground builds, never `bun fmt` without
+Same shared rules as `BRIEF.md`, one tree, `rg`/`fd`, foreground builds, never `bun fmt` without
 paths, no file over 200 lines, quotes over numbers, only your own files.
 
 Each lane owns exactly two paths: `docs/reviews/next-wave/<lane>.md` and `docs/agents/<lane>.md`.
-Do not edit source. Do not fix what you find — report it.
+Do not edit source. Do not fix what you find, report it.
 
-## Lane 4 — `docs-truth`
+## Lane 4, `docs-truth`
 
 Field: the docs site against the code. Every claim on `site/app/docs/**` that describes behaviour is
 a testable statement. Find the ones that are now false, stale, or were never true.
 
 Read `site/app/docs/**` and check each behavioural claim against `src/`. There are truth tests
-already (`rg -l 'truth' src scripts`) — read them to see what is already pinned, then look at what is
+already (`rg -l 'truth' src scripts`), read them to see what is already pinned, then look at what is
 not. A page that describes a config key, a return shape, a refusal or a platform limit is the
 highest-value target. Quote the page line, quote the code line, say which one is wrong.
 
 Rank by how badly a reader would be misled.
 
-## Lane 5 — `perf`
+## Lane 5, `perf`
 
 Field: measured cost. Startup time, memory, bridge throughput, bundle size, the C shim's per-call
 overhead.
@@ -29,7 +29,7 @@ doing equivalent work. Name what you measured with the exact command.
 
 Report the three worst costs and whether each is fixable without an architectural change.
 
-## Lane 6 — `first-run`
+## Lane 6, `first-run`
 
 Field: the experience of a person who has never seen crust. Scaffold, run, build, hit an error.
 
@@ -38,9 +38,9 @@ Do it for real: `bun run start init` in a temp dir for each template, `bun insta
 error that does not say what to do next. Also try the wrong things a person tries: no Bun, wrong
 directory, an existing dir, a template name that does not exist, `--help` on every subcommand.
 
-Do not leave scaffolds behind — clean up your temp dirs.
+Do not leave scaffolds behind, clean up your temp dirs.
 
-## Lane 7 — `test-quality`
+## Lane 7, `test-quality`
 
 Field: tests that pass for the wrong reason, and behaviour with no test at all.
 
@@ -52,7 +52,7 @@ than it appears to is the defect.
 For each: the file:line, why the assertion is hollow, and what would actually prove it. Do not
 rewrite the tests.
 
-## Lane 8 — `packaging`
+## Lane 8, `packaging`
 
 Field: build, sign, install, update, ship. The whole path from `crust build` to a person running it.
 
@@ -63,7 +63,7 @@ binary and the app. Check the release workflow's actual steps against what `crus
 
 Rank by what blocks shipping a real app.
 
-## Lane 9 — `api-design`
+## Lane 9, `api-design`
 
 Field: the developer-facing surface. Config keys, plugin API, typed IPC, error shapes, the CLI.
 
@@ -74,7 +74,7 @@ Read `src/plugins/define.ts`, `src/config*`, `src/types*`, `templates/*/crust.co
 
 Rank by how often a developer would hit it.
 
-## Lane 10 — `native-surface`
+## Lane 10, `native-surface`
 
 Field: the C shim itself. Memory, arity, error paths, leaks, the ffi boundary.
 
@@ -87,7 +87,7 @@ error path, a selector sent with the wrong argument count.
 For each: file:line, the mismatch, and how it manifests. Rank by whether it crashes, leaks, or
 silently lies.
 
-## Lane 11 — `accessibility-and-i18n`
+## Lane 11, `accessibility-and-i18n`
 
 Field: a real app's users who are not you. Screen readers, keyboard-only, locale, RTL.
 

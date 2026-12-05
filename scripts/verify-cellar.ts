@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Prove the Homebrew layout without Homebrew: the formula copies a fixed file list into `libexec` and writes a `bin/crust` wrapper, and everything crust resolves at runtime (templates, docs, the C shim, `tsconfig.json`) hangs off that layout — so a formula drifting from the package breaks `init` while the tarball stays green.
+ * Prove the Homebrew layout without Homebrew: the formula copies a fixed file list into `libexec` and writes a `bin/crust` wrapper, and everything crust resolves at runtime (templates, docs, the C shim, `tsconfig.json`) hangs off that layout, so a formula drifting from the package breaks `init` while the tarball stays green.
  * It reproduces those two steps from a tag and runs the same suites against the result. Not a substitute for `brew upgrade`, which needs the tap merged.
  */
 import { chmod, mkdir, mkdtemp, rm, stat } from "node:fs/promises";
@@ -40,12 +40,12 @@ const formula = await Bun.file(FORMULA)
 	.text()
 	.catch(() => "");
 if (formula === "") {
-	fail("formula", `cannot read ${FORMULA} — set CRUST_FORMULA to the tap clone's path`);
+	fail("formula", `cannot read ${FORMULA}, set CRUST_FORMULA to the tap clone's path`);
 	process.exit(1);
 }
 const installLine = /libexec\.install (.+)$/m.exec(formula)?.[1];
 if (installLine === undefined) {
-	fail("formula", "no libexec.install line — the layout this script reproduces is gone");
+	fail("formula", "no libexec.install line, the layout this script reproduces is gone");
 	process.exit(1);
 }
 const travels = [...installLine.matchAll(/"([^"]+)"/g)].map((match) => match[1] as string);
@@ -102,7 +102,7 @@ try {
 	if (missing.length > 0) {
 		fail(
 			"libexec",
-			`${tag} does not contain ${missing.join(", ")} — the formula names files the tag lacks`,
+			`${tag} does not contain ${missing.join(", ")}, the formula names files the tag lacks`,
 		);
 		throw new Error("libexec");
 	}
@@ -150,7 +150,7 @@ try {
 
 console.log(
 	failures === 0
-		? "\ncellar-layout: PASS — the formula's layout runs this tag"
+		? "\ncellar-layout: PASS, the formula's layout runs this tag"
 		: `\ncellar-layout: FAIL  ${failures} check(s)`,
 );
 if (failures > 0) process.exit(1);

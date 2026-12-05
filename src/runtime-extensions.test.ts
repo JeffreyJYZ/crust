@@ -1,6 +1,6 @@
 /**
  * A compiled app's extension path: the generated entry hands `startApp` a registry it filled with the
- * embedded extensions, and that registration must reach the bridge the page calls — otherwise an
+ * embedded extensions, and that registration must reach the bridge the page calls, otherwise an
  * extension ships in the binary and answers `unknown-plugin`.
  */
 
@@ -44,7 +44,7 @@ describe("startApp", () => {
 		} finally {
 			await bridge.stop();
 			// A stopped app must leave no credential behind. This is process-wide state that
-			// `window.create` reads, so a token left here rides on the *next* window's document —
+			// `window.create` reads, so a token left here rides on the *next* window's document  - 
 			// measured: without this clear, `window-adapter.test.ts` failed only when this file
 			// shared the process, because its relative URL grew `&token=<this run's token>`.
 			expect(currentBridgeToken()).toBeUndefined();

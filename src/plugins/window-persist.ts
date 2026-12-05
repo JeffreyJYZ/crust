@@ -1,6 +1,6 @@
 /**
- * `crust:window-state` — save, restore and forget a window's frame, so it reopens where it was. The native half and the data root are both injected: no AppKit here, and a test never writes into the real `Application Support`. The disk half (atomic write, the corrupt-is-empty rule) is `window-persist-store.ts`, re-exported below so callers import one module.
- * A corrupt or missing file is not an error — `restore` answers `{ restored: false }` and the window opens at its configured size, because refusing to open over a half-written JSON is worse than forgetting where it was.
+ * `crust:window-state`, save, restore and forget a window's frame, so it reopens where it was. The native half and the data root are both injected: no AppKit here, and a test never writes into the real `Application Support`. The disk half (atomic write, the corrupt-is-empty rule) is `window-persist-store.ts`, re-exported below so callers import one module.
+ * A corrupt or missing file is not an error, `restore` answers `{ restored: false }` and the window opens at its configured size, because refusing to open over a half-written JSON is worse than forgetting where it was.
  * The `…All` commands act on every label `list()` reports in one file read and one write, and name each window they could not save or had nothing saved for; they live in `window-persist-all.ts`.
  * Under `crust dev` this plugin also runs itself: `openWindows` restores a saved frame at create and `window-frame-memory.ts` saves a changed one, debounced, to the directory the dev runner owns for that one process. A built app gets no such directory, so it opens at the configured size and remembers nothing across launches.
  */

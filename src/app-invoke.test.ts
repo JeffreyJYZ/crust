@@ -1,7 +1,7 @@
 /**
  * The in-process `app.invoke` path must speak the bridge's error language: a returned
  * `NotImplemented` is a refusal, never data, and any thrown error carries a machine `code`.
- * Both public spellings stay — this test is why neither is removed.
+ * Both public spellings stay, this test is why neither is removed.
  */
 
 import { describe, expect, test } from "bun:test";

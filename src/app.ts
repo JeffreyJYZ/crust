@@ -49,7 +49,7 @@ export class App {
 	}
 
 	/**
-	 * Hand this instance the config without a platform. A built app's wrapper already carries it and imports the backend through `entryModule`, so there is no working directory to load from — a launched `.app` runs with `/` as cwd. Without this, `app.run()` fell back to `loadConfig()` and died with `no crust config in /` for any app started outside its project directory.
+	 * Hand this instance the config without a platform. A built app's wrapper already carries it and imports the backend through `entryModule`, so there is no working directory to load from, a launched `.app` runs with `/` as cwd. Without this, `app.run()` fell back to `loadConfig()` and died with `no crust config in /` for any app started outside its project directory.
 	 */
 	configure(config: CrustConfig): this {
 		if (this.#started) throw new Error("crust: cannot configure a running app");

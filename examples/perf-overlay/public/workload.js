@@ -75,7 +75,7 @@ window.__probe = (function () {
 			cancelAnimationFrame(raf);
 			return { ...stats(), durationMs: performance.now() - startedAt };
 		},
-		/** Frames in the last second over that second — the same definition the overlay uses. */
+		/** Frames in the last second over that second, the same definition the overlay uses. */
 		fps() {
 			const at = performance.now();
 			prune(at);

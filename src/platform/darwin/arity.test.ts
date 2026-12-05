@@ -1,5 +1,5 @@
 /**
- * The seam nothing else checks: `bun:ffi` places values by the JSON-style argument list in `index.ts`, so adding a C parameter without updating that list shifts every argument by one — no error, no crash, just the wrong value in the wrong place.
+ * The seam nothing else checks: `bun:ffi` places values by the JSON-style argument list in `index.ts`, so adding a C parameter without updating that list shifts every argument by one, no error, no crash, just the wrong value in the wrong place.
  * This cost a real defect: a four-argument call to the five-argument `shim_open_panel` put `allowMultiple` into `runModal` and opened a modal file picker inside the test suite. Both sides are split across files, so the test walks every C source and every binding module instead of naming one path.
  */
 import { describe, expect, test } from "bun:test";
@@ -75,7 +75,7 @@ function declaredArities(source: string): Map<string, number> {
 /**
  * Every C source under this directory, joined in path order. The units use
  * several prefixes (`shim_*`, `tray_*`, `crust_notification_*`, `menu_api_*`),
- * and a binding for any of them must be checked — filtering by one prefix is
+ * and a binding for any of them must be checked, filtering by one prefix is
  * how the old guard missed 27 of 28 binding files.
  */
 function cSource(): string {
@@ -145,8 +145,8 @@ describe("bun:ffi declarations match the C prototypes", () => {
 	});
 
 	test("the guard read every binding file, not just index.ts", () => {
-		// Each of these is declared outside index.ts — exactly the files the old
-		// one-file guard skipped — so their presence is the proof the walk works.
+		// Each of these is declared outside index.ts, exactly the files the old
+		// one-file guard skipped, so their presence is the proof the walk works.
 		expect(bindings.length).toBeGreaterThanOrEqual(8);
 		expect(declared.get("shim_clipboard_read")).toBe(2);
 		expect(declared.get("menu_api_item")).toBe(6);

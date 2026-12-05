@@ -1,6 +1,6 @@
 /**
  * The adapter-facing half of the `onNavigate` contract. The plugin can build the decision and the
- * fake can prove a redirect chain, but neither says whether a real adapter consults the callback —
+ * fake can prove a redirect chain, but neither says whether a real adapter consults the callback  - 
  * that is the part that was missing and left `browser.origins` gating entry only.
  *
  * `assertNavigationDecision` drives any `BrowserAdapter` through `open` and then asks it to commit

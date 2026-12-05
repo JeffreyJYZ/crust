@@ -1,7 +1,7 @@
 // --- webview construction -------------------------------------------------
 // A webview is built from a WKWebViewConfiguration, never from `[[WKWebView alloc] init]`.
 // WebKit copies the configuration when the webview is created, so a `WKURLSchemeHandler`
-// registered afterwards never reaches a webview that already exists — measured 2026-11-16: a
+// registered afterwards never reaches a webview that already exists, measured 2026-11-16: a
 // page loaded after `setURLSchemeHandler:forURLScheme:` on its configuration still failed its
 // fetch, while the same call on a fresh configuration serves bytes. Which schemes exist is not
 // this file's business: whoever owns the handler registers them on the object returned here.
@@ -121,7 +121,7 @@ obj_t shim_constraint(obj_t item, long long attr, long long rel, obj_t toItem, l
 	                                        item, attr, rel, toItem, toAttr, mult, c);
 }
 
-// The four-argument variant, which has no toItem at all — used for width and
+// The four-argument variant, which has no toItem at all, used for width and
 // height so that a nil toItem never has to be sent.
 obj_t shim_constraint_simple(obj_t item, long long attr, long long rel, double c) {
 	return ((obj_t (*)(void *, void *, void *, long long, long long, double))objc_msgSend)(
@@ -152,8 +152,8 @@ double shim_frame_num(obj_t view, int component) {
 // --- first mouse ----------------------------------------------------------
 // A window that is not key swallows the first click: AppKit asks the hit view
 // `-acceptsFirstMouse:` and, when it answers 0, the click only attempts to make
-// the window key. A WKWebView answers 0, so a directly-exec'd process — where
-// macOS refuses activation — needs this replaced with an implementation that
+// the window key. A WKWebView answers 0, so a directly-exec'd process, where
+// macOS refuses activation, needs this replaced with an implementation that
 // answers 1. The selector is already implemented by NSView, so `class_addMethod`
 // would fail; the existing IMP is swapped with `method_setImplementation` so
 // every WKWebView in the process inherits the one answer. A class that does not

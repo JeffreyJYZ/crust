@@ -2,8 +2,8 @@
  * E2E for `crust:preview`: a real `.docx` in the system QuickLook panel, `hide()` closing it, and a
  * path outside `fs.scope` refused by name.
  *
- * The fixture app mounts the plugin exactly as the runtime will — `createPreviewPlugin()` with no
- * arguments — so the `fs.scope` prefix in its config is what bounds the preview. That is the wiring
+ * The fixture app mounts the plugin exactly as the runtime will, `createPreviewPlugin()` with no
+ * arguments, so the `fs.scope` prefix in its config is what bounds the preview. That is the wiring
  * this proof covers, and why the plugin is constructed inside a running app rather than here: a panel
  * is a window of a running `NSApplication`, so a bare Bun process is not a real test of it.
  *
@@ -119,7 +119,7 @@ async function main(): Promise<number> {
 			"show",
 			shown?.ok === true && shown.visible === true,
 			shown === undefined
-				? `no preview.show line — ${(error && error.message) || run.stdout.slice(-300) || run.stderr.slice(-300)}`
+				? `no preview.show line, ${(error && error.message) || run.stdout.slice(-300) || run.stderr.slice(-300)}`
 				: `visible ${shown.visible} in window ${shown.window}`,
 		);
 		verdict.check(

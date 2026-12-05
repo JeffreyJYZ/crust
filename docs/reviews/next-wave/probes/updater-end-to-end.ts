@@ -1,8 +1,8 @@
 /**
  * Probe (Lane C4, updater-end-to-end): publish a fake "second version" and drive the
- * whole updater chain with real bytes and real Ed25519 — check finds it, download
+ * whole updater chain with real bytes and real Ed25519, check finds it, download
  * verifies sha256 + signature and extracts the zip, install stages it, relaunch would
- * exec it — then STOP at the one irreversible step: renaming a running .app bundle.
+ * exec it, then STOP at the one irreversible step: renaming a running .app bundle.
  *
  * Run:  bun docs/reviews/next-wave/probes/updater-end-to-end.ts
  * Exit 0 = every assertion passed; non-zero = at least one FAIL line.
@@ -125,7 +125,7 @@ try {
 
 	console.log(
 		`STOP  at adapter.replaceBundle(${downloaded.path}, ${appPath}, ${appPath}.old): the recorded ` +
-			"rename is the destructive swap of a running .app. Not executed — replacing a running " +
+			"rename is the destructive swap of a running .app. Not executed, replacing a running " +
 			"bundle is irreversible and is exactly the step this probe must not take. Every earlier " +
 			"stage ran on real bytes, real sha256 and real Ed25519.",
 	);

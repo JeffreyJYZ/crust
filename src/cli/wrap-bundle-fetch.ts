@@ -20,7 +20,7 @@ export const TOTAL_BYTE_CAP = 32 * 1024 * 1024;
 
 /**
  * Bytes of the entry document to keep. The metadata read's 256 KiB cap is for a `<title>`, not for
- * a document someone will load, so the bundle has its own — and a page past it is refused rather
+ * a document someone will load, so the bundle has its own, and a page past it is refused rather
  * than written as half a document.
  */
 export const BUNDLE_PAGE_BYTE_CAP = 8 * 1024 * 1024;

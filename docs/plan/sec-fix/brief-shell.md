@@ -1,11 +1,11 @@
-# Brief — shell kill escalation, output deadline, and a child env scrub
+# Brief, shell kill escalation, output deadline, and a child env scrub
 
 Repo `/Users/jyz/dev/crust`, branch `main`, one tree, no worktree. Do not commit, do not push, do not open a
 PR, do not launch any GUI or e2e. Edit source and tests only, and write `docs/plan/sec-fix/report-shell.md`.
 
 Three separate defects, all in the process plugins. Read each file before editing it.
 
-## 1 — `shell.kill()` never escalates
+## 1, `shell.kill()` never escalates
 
 `src/plugins/shell.ts:181` calls `record.child.kill()` once. A child that ignores `SIGTERM` survives and stays
 in the registry. The sidecar path already implements the correct shape at
@@ -15,7 +15,7 @@ in the registry. The sidecar path already implements the correct shape at
 Reuse that pattern rather than writing a second one: escalate to `SIGKILL` after a bounded grace, and make
 sure the registry entry is settled either way, so `list()` cannot keep reporting a live process that is gone.
 
-## 2 — `shell.output()` can hang after the child exits
+## 2, `shell.output()` can hang after the child exits
 
 `src/plugins/shell.ts:128` awaits both stream readers; `src/plugins/shell-stream.ts:70-71` is where the
 readers finish. When a background descendant inherits stdout or stderr the pipes never close, EOF never
@@ -26,20 +26,20 @@ Choose the mechanism that fits the module (a deadline, an explicit reader cancel
 event with the bytes captured so far) and say in the report which you chose and why. Do not truncate output
 that already arrived; the fix is about settling, not about dropping data.
 
-Also check whether the sidecar has the same shape — `src/plugins/sidecar-control.ts:88-91` leaves its
+Also check whether the sidecar has the same shape, `src/plugins/sidecar-control.ts:88-91` leaves its
 readers open after exit. It has no page-awaitable path today, so it is a hygiene fix, not a hang: do it only
 if it is one line, and say so if you skip it.
 
-## 3 — child processes inherit the runtime environment's bridge variable
+## 3, child processes inherit the runtime environment's bridge variable
 
 `src/plugins/shell.ts:97` spawns with `{...process.env, ...plan.env}` and `src/plugins/sidecar-control.ts:70`
 spawns with `process.env`. There is no scrub anywhere (`shell.ts:94-101`, `sidecar-control.ts:68-77`).
 
 The value is set only under `crust dev` (`src/runtime-host.ts:100-102`) and is a non-seeding document token,
-not the process seed (`src/vite.ts:16`), so this is defence in depth, not a boundary hole — but a child can
+not the process seed (`src/vite.ts:16`), so this is defence in depth, not a boundary hole, but a child can
 print it and the page can read child output (`shell.ts:121-135`, `sidecar-control.ts:84-87`).
 
-Add one shared helper — a small `childEnv()` in its own module — that deletes the bridge token variable from
+Add one shared helper, a small `childEnv()` in its own module, that deletes the bridge token variable from
 the copied environment, and use it at both spawn sites. Do not remove the write at `runtime-host.ts:102`:
 the dev hand-off at `src/cli/dev/frontend.ts:21` depends on it. The helper must keep `plan.env` overlay
 behaviour unchanged for the shell path, and must not mutate `process.env` itself.
@@ -54,7 +54,7 @@ Add tests that fail today:
 3. A spawned child's environment does not contain `CRUST_BRIDGE_TOKEN`, for both the shell and the sidecar
    path (the sidecar test may assert against the helper if a real spawn is heavy).
 
-`src/plugins/shell-reap.test.ts:22-24,122,132` already covers a `SIGTERM`-ignoring child at shutdown — build
+`src/plugins/shell-reap.test.ts:22-24,122,132` already covers a `SIGTERM`-ignoring child at shutdown, build
 on it, do not duplicate it. Name the test that would have caught each defect.
 
 ## Gate

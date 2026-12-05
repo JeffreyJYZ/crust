@@ -23,7 +23,7 @@ export const STORE = /^store k=\{"n":1\} persisted=true$/m;
 export const DIALOG =
 	/^dialog\s+refused: not-implemented \(NSOpenPanel\), cancel with no sheet: cancelled=false paths=0$/m;
 export const OPENER =
-	/^opener\s+revealed .*reveal-me\.txt — Finder selected it, nothing was opened$/m;
+	/^opener\s+revealed .*reveal-me\.txt, Finder selected it, nothing was opened$/m;
 export const OS = /^os\s+darwin arm64 \d+\.\d+\.\d+ family=macOS$/m;
 export const STRONGHOLD = /^stronghold encrypted=true bad-password=true$/m;
 export const AUTOSTART = /^autostart plist=written enabled=true removed=true$/m;
@@ -48,13 +48,13 @@ export const POWER = /^power\s+ac=(true|false) battery=(none|\d+) idle=\d+s$/m;
  * names why instead. Both forms are accepted here; the probe's own mark decides PASS or FAIL.
  */
 export const ACCESSIBILITY =
-	/^accessibility ax self=(none|\d+) external=(windows:-?\d+,children:-?\d+,status:-?\d+( — the app does not expose its window to other processes)?|refused: \S.*)$/m;
+	/^accessibility ax self=(none|\d+) external=(windows:-?\d+,children:-?\d+,status:-?\d+(, the app does not expose its window to other processes)?|refused: \S.*)$/m;
 export const NAVIGATION = /^navigation finished=true url=data:.*$/m;
 export const FINDINPAGE = /^findinpage found=true matches=1$/m;
 export const NETWORK = /^network\s+rules=1 blocked=true$/m;
 export const DOWNLOADS = /^downloads dir=inside cancel=refused$/m;
 /** A running guard proves `last`; a guard a bundle cannot spawn must name why, and that is a pass. */
-export const CRASH = /^crash\s+guard=(running last=none|refused last=unknown — .+)$/m;
+export const CRASH = /^crash\s+guard=(running last=none|refused last=unknown, .+)$/m;
 export const SUMMARY = /^parity: (PASS|FAIL) \d+\/\d+$/m;
 
 /** Every proof the harness asserts, in the order the probe runs them. */

@@ -7,8 +7,8 @@
  * between worlds and the JS object graph is not, so the two halves talk over DOM events carrying
  * JSON strings.
  *
- * What this buys, stated honestly: page script can still call every command the window is granted —
- * that is the point — and can no longer read the token or replace the transport. It does not make a
+ * What this buys, stated honestly: page script can still call every command the window is granted  - 
+ * that is the point, and can no longer read the token or replace the transport. It does not make a
  * granted command safe; `fs:*` still writes files.
  *
  * A platform without a content world keeps the fetch path: `shim_content_world()` answers 0 when
@@ -49,12 +49,12 @@ function scriptsOn(web: number): number {
  * built from the one shared `WKWebViewConfiguration`, so its `userContentController` is the same
  * object, and WebKit hands those scripts to every webview built from it (measured: a second webview
  * created after the install carries both). Installing per window put the isolated half on the page
- * twice — the first copy scrubs `?token=` at document start, the second then reads an empty token and
+ * twice, the first copy scrubs `?token=` at document start, the second then reads an empty token and
  * posts `Bearer `, so the page's first call raced a 401 against the real request.
  *
  * `documentUrl` gates the whole thing: the isolated half gets its token from the document's own
- * query, so a page that arrived without one — a `crust dev` page the Vite server served, which
- * carries `window.__CRUST__` instead — has nothing to give it and must keep the fetch path. Gating
+ * query, so a page that arrived without one, a `crust dev` page the Vite server served, which
+ * carries `window.__CRUST__` instead, has nothing to give it and must keep the fetch path. Gating
  * here rather than inside the script is what keeps the two halves from racing at document start.
  *
  * Returns false when the URL carries no token, or when WebKit refused. Nothing is half-installed:

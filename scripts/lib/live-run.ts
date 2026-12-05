@@ -1,5 +1,5 @@
 /**
- * Spawn a process that has to stay up across an assertion, or across an edit. `probe` stops the child the moment its proving line appears — right for one answer, wrong for proofs that compare the same process before and after a save and need its whole log — which is why this is not `probe` widened.
+ * Spawn a process that has to stay up across an assertion, or across an edit. `probe` stops the child the moment its proving line appears, right for one answer, wrong for proofs that compare the same process before and after a save and need its whole log, which is why this is not `probe` widened.
  * The child is its own process group, because `crust dev` owns a runtime child *and* a frontend child: signalling only the CLI leaves a window and a dev server behind while reporting success.
  */
 import { delay, nthLine } from "./text.ts";
@@ -20,7 +20,7 @@ export interface LiveRun {
 	text(stream: Stream): string;
 	wait(stream: Stream, pattern: RegExp, which: number, timeoutMs: number): Promise<string | null>;
 	alive(): boolean;
-	/** Direct children right now — the runtime `crust dev` spawned. */
+	/** Direct children right now, the runtime `crust dev` spawned. */
 	children(): Promise<number[]>;
 	/**
 	 * Every descendant right now, with the argv it ran under. pid and argv are read

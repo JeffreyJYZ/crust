@@ -1,5 +1,5 @@
 /**
- * Single-file mode's detection half: is this invocation one file, and what config does that imply? A positional is only ever a single file — the extension must be one this framework can bundle, the path must exist, and the directory must hold no `crust.config.ts`/`crust.json`. The config is built in memory, never written, and its one declarable section is `security`, read from the file's `crust-security:` line (see `SECURITY_PRAGMA`).
+ * Single-file mode's detection half: is this invocation one file, and what config does that imply? A positional is only ever a single file, the extension must be one this framework can bundle, the path must exist, and the directory must hold no `crust.config.ts`/`crust.json`. The config is built in memory, never written, and its one declarable section is `security`, read from the file's `crust-security:` line (see `SECURITY_PRAGMA`).
  */
 
 import { readFile, stat } from "node:fs/promises";
@@ -25,7 +25,7 @@ export const SINGLE_WINDOW = { width: 900, height: 700 } as const;
  *
  * It has to be a static literal, not an export. A single-file config is embedded as a literal by
  * both the dev runner and the built wrapper, and detection runs before the page is bundled, so
- * nothing here can evaluate the module — an import, a spread or a computed value would build in dev
+ * nothing here can evaluate the module, an import, a spread or a computed value would build in dev
  * and vanish from a build. The trade-off is that a JSON typo is a detection failure, and it is:
  * the object is validated by the same `validateConfig` a `crust.config.ts` goes through, so a
  * `microphone` that is not a sentence, or a `script-src` with no `'unsafe-inline'`, is refused here
@@ -38,7 +38,7 @@ export interface SingleApp {
 	dir: string;
 	/** App name: the file's basename without its extension. */
 	name: string;
-	/** The config, built in memory — never written anywhere. */
+	/** The config, built in memory, never written anywhere. */
 	config: CrustConfig;
 }
 
@@ -99,7 +99,7 @@ export async function detectSingle(options: {
 		return {
 			kind: "error",
 			message:
-				`${basename(file)} sits beside ${basename(config)} — run crust in that project ` +
+				`${basename(file)} sits beside ${basename(config)}, run crust in that project ` +
 				`(crust dev --dir ${dir}) instead of single-file mode`,
 		};
 	}

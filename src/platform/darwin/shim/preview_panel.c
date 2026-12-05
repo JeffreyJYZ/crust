@@ -2,7 +2,7 @@
 // Third part, after the file list (`125_preview.c`) and the data source (`126_preview_data.c`).
 // `QLPreviewPanel` is a singleton the app does not own: `+sharedPreviewPanel` hands out the system's
 // one panel, so it is driven and never allocated, and `-orderOut:` is the only teardown that
-// reaches it. Its position is not ours either — the panel floats over the app's window as its own
+// reaches it. Its position is not ours either, the panel floats over the app's window as its own
 // window, which is why the owner is recorded here and read back by the pump's poll.
 
 // QuickLookUI is loaded by the link first; this is the fallback when nothing referenced it, so a
@@ -34,7 +34,7 @@ static pv_t preview_panel(void) {
 }
 
 // The one teardown: `-orderOut:`, sent to NSWindow's own implementation. QLPreviewPanel overrides it
-// and that override leaves `-isVisible` answering YES — measured on macOS 27 in `e2e:preview`: an
+// and that override leaves `-isVisible` answering YES, measured on macOS 27 in `e2e:preview`: an
 // orderOut: to the class as-is, and to its immediate superclass, both kept the panel reading
 // visible, while the same selector starting at NSWindow cleared it in the same turn.
 // `objc_msgSendSuper`'s second word is the class the lookup starts at, so naming NSWindow skips the

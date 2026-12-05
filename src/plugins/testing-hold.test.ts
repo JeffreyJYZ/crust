@@ -1,7 +1,7 @@
 /**
  * The app-facing hold pair, proved without a GUI: the production and missing-selector refusals,
  * duplicate labels, both release misses, TTL validation, and a happy path through a fake adapter.
- * Lane A's real registry is driven with fake owners and a stepped timer — no window, no focus, no SPI.
+ * Lane A's real registry is driven with fake owners and a stepped timer, no window, no focus, no SPI.
  */
 
 import { describe, expect, test } from "bun:test";

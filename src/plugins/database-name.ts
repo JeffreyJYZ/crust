@@ -3,7 +3,7 @@
  * data directory. `../`, an absolute path, a separator or a drive letter is refused by name, so a
  * page cannot describe a second escape shape the way Butter's `join(dir, name)` allows.
  *
- * The containment test is `fs-scope-path.ts` — `canonical` then `contains` — so one rule serves
+ * The containment test is `fs-scope-path.ts`, `canonical` then `contains`, so one rule serves
  * `fs` and `database` and neither can drift from the other.
  */
 
@@ -43,7 +43,7 @@ export function databaseFile(name: unknown, options: DatabasePathOptions = {}): 
 	if (isAbsolute(name) || name.includes(sep) || name.includes("/") || name.includes("\\")) {
 		throw new CrustError(
 			"bad-request",
-			`database.open: ${name} is a path, not a name — a name resolves inside the app's data directory`,
+			`database.open: ${name} is a path, not a name, a name resolves inside the app's data directory`,
 		);
 	}
 	if (name === "." || name === ".." || name.startsWith("..") || name.includes("..")) {
@@ -55,7 +55,7 @@ export function databaseFile(name: unknown, options: DatabasePathOptions = {}): 
 	if (!NAME.test(name)) {
 		throw new CrustError(
 			"bad-request",
-			`database.open: ${name} is not a database name — letters, digits, "_", "-" and "." only`,
+			`database.open: ${name} is not a database name, letters, digits, "_", "-" and "." only`,
 		);
 	}
 	return join(
@@ -73,7 +73,7 @@ const SIBLING_SUFFIXES = ["-wal", "-shm", "-journal"] as const;
  * A SQLite database is not one file: WAL mode adds `-wal` and `-shm` beside it, and a rollback
  * journal adds `-journal`. A database that was written by an earlier build (or by any other tool)
  * leaves those siblings at the umask default, so tightening only the main file leaves a checkpoint
- * readable by every local user — the exact read the 0600 fix exists to stop. SQLite copies the main
+ * readable by every local user, the exact read the 0600 fix exists to stop. SQLite copies the main
  * file's mode onto siblings it creates, so a fresh set already inherits `0600`; this covers the set
  * that was already there.
  */

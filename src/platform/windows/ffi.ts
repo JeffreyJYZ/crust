@@ -5,7 +5,7 @@
  *
  * `cc()` links nothing. Every Win32 and WebView2 entry point is a pointer `12_win32.c` resolves at
  * runtime, because TinyCC's PE import thunk for a DLL jumped to `0xFFFFFFFFFFFFFFFF` on the first
- * call on Windows x64 (2026-11-16). The only imports left — `LoadLibraryA` and `GetProcAddress` —
+ * call on Windows x64 (2026-11-16). The only imports left, `LoadLibraryA` and `GetProcAddress`  - 
  * are kernel32, which TinyCC's PE runtime links for its own CRT whatever `cc()` asks for, so there
  * is no `library` entry and no `-L` path.
  */
@@ -55,7 +55,7 @@ export function shimPath(): string {
 /**
  * What `cc()` hands back: the symbol table one level down under `symbols`, plus a `close` this
  * process never calls because the shim lives as long as the app. Named so the cast below says what
- * it is casting to — casting the result straight to `WindowsShim` compiles and then makes every
+ * it is casting to, casting the result straight to `WindowsShim` compiles and then makes every
  * call `undefined` (measured on the real runner: `shim.shim_com_init is not a function`).
  */
 interface ShimLibrary {
@@ -133,7 +133,7 @@ export const windowsShimSymbols = {
 };
 
 /**
- * Compile the shim, which links nothing — see the header. A failure here is a defect in crust, not
+ * Compile the shim, which links nothing, see the header. A failure here is a defect in crust, not
  * a missing runtime, so it carries the tcc command line; that is attached here rather than in a
  * caller so every caller gets it, and a throw that is not a build failure stays undecorated.
  */

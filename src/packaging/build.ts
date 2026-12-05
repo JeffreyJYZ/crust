@@ -1,5 +1,5 @@
 /**
- * Compile the app's entry with Bun, then assemble the bundle around it. Measured (the design page (`site/app/docs/design/page.mdx`), `research/packaging.md` §1): stable 1.4.4 accepts `--trim` and strips nothing (byte-identical output), and 161 KiB of extra entry functions moved it that much — so the honest claim is "no bundled Chromium", not "small": the floor is Bun plus JavaScriptCore, roughly ten times Tauri's.
+ * Compile the app's entry with Bun, then assemble the bundle around it. Measured (the design page (`site/app/docs/design/page.mdx`), `research/packaging.md` §1): stable 1.4.4 accepts `--trim` and strips nothing (byte-identical output), and 161 KiB of extra entry functions moved it that much, so the honest claim is "no bundled Chromium", not "small": the floor is Bun plus JavaScriptCore, roughly ten times Tauri's.
  *
  * `--aot` is a `bun build` flag, not a `bun compile` subcommand; stable 1.4.4 accepts it but
  * produces a byte-identical binary (examples/hello: 89,820,386 B both ways), so it is kept free.
@@ -55,7 +55,7 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
- * Compile, then assemble a bundle on darwin only. Does not sign. Two numbers, reported separately on purpose: the compiled binary is what `bun build` produced, the assembled bundle is what a recipient's disk gives up — one number for both would hide which half grew.
+ * Compile, then assemble a bundle on darwin only. Does not sign. Two numbers, reported separately on purpose: the compiled binary is what `bun build` produced, the assembled bundle is what a recipient's disk gives up, one number for both would hide which half grew.
  */
 export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 	const outDir = resolve(options.outDir ?? "dist");
@@ -64,7 +64,7 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 	const entryStat = await stat(options.entry).catch(() => undefined);
 	if (!entryStat?.isFile()) {
 		throw new Error(
-			`crust: build entry ${options.entry} does not exist — create the backend entry ` +
+			`crust: build entry ${options.entry} does not exist, create the backend entry ` +
 				`src/main.ts or main.ts, or pass --entry <path>`,
 		);
 	}
@@ -102,7 +102,7 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 		});
 	} catch (error) {
 		// A sidecar deleted between config validation and this copy is the TOCTOU case the
-		// message already names, but the `.app` was renamed into place before this point —
+		// message already names, but the `.app` was renamed into place before this point  - 
 		// so the failure would leave a complete-looking bundle whose declared sidecar is
 		// absent. Remove it: a build that reports failure must leave nothing shippable.
 		// Off darwin the flat binary is the shipped artefact too, so remove it either way.

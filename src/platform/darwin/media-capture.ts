@@ -10,7 +10,7 @@
  * so nothing here sends a private selector.
  *
  * What crust adds is the decision: grant a microphone request only when `security.microphone` is
- * configured, and deny everything else — including camera and camera+microphone — before it can
+ * configured, and deny everything else, including camera and camera+microphone, before it can
  * reach a TCC prompt this bundle has no purpose string for. A TCC request without that string
  * terminates the process, so denying is the safe answer, not a limitation. `crust dev` runs
  * unbundled and therefore denies too: it has no `Info.plist` for macOS to read, so a grant there
@@ -56,7 +56,7 @@ export function assertCaptureInstall(status: MediaCaptureStatus, microphone: boo
 	if (status === MEDIA_CAPTURE_STATUS.installed || status === MEDIA_CAPTURE_STATUS.already)
 		return;
 	throw new Error(
-		`media capture: the WKWebView UI delegate could not be installed (status ${status}) — ` +
+		`media capture: the WKWebView UI delegate could not be installed (status ${status}), ` +
 			(microphone
 				? "security.microphone needs a webview whose -UIDelegate is free"
 				: "a window must not open without a delegate that denies capture requests"),
@@ -66,7 +66,7 @@ export function assertCaptureInstall(status: MediaCaptureStatus, microphone: boo
 /**
  * The window-creation entry point. Every window gets the delegate, so an app that never opted in
  * denies a capture request instead of letting WebKit ask TCC for a microphone it declared no
- * purpose for — that request terminates the process. A failed install throws for every window, not
+ * purpose for, that request terminates the process. A failed install throws for every window, not
  * only for an app that granted the microphone.
  */
 export function installWindowMediaCapture(web: number, microphone: boolean): void {

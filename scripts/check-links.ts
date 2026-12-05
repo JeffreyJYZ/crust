@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Internal links in the docs site, checked against the pages that exist: a renamed page leaves a 404 nobody clicks until a reader does. `.mdx` files are routes (`app/<path>/page.mdx`), so the check is a file lookup — `/docs/x` resolves to `app/docs/x/page.mdx`. The same applies to the navigation, which every page renders and which lives in `site/lib/nav.ts`.
+ * Internal links in the docs site, checked against the pages that exist: a renamed page leaves a 404 nobody clicks until a reader does. `.mdx` files are routes (`app/<path>/page.mdx`), so the check is a file lookup, `/docs/x` resolves to `app/docs/x/page.mdx`. The same applies to the navigation, which every page renders and which lives in `site/lib/nav.ts`.
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";

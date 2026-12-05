@@ -1,7 +1,7 @@
 /** Smaller config sections, split out to keep `types.ts` under the 200-line cap. */
 
 /**
- * `crust:browser` — the `http(s)` origins an embedded surface may load. Absent still registers the
+ * `crust:browser`, the `http(s)` origins an embedded surface may load. Absent still registers the
  * plugin, with nothing allowed, so no URL loads until one is named here.
  */
 export interface BrowserConfig {
@@ -21,7 +21,7 @@ export interface SidecarConfig {
 	envPassthrough?: string[];
 }
 
-/** `crust:preview` — the embedded panel's default size in points. Absent still registers it. */
+/** `crust:preview`, the embedded panel's default size in points. Absent still registers it. */
 export interface PreviewConfig {
 	width?: number;
 	height?: number;

@@ -1,10 +1,10 @@
-# 12 — logging
+# 12, logging
 
 Field: `src/logging/**` (19 files, source and tests). Read-only hunt: no source file was changed.
 Every claim below is labelled **measured** (I ran a probe against the real modules) or **read**.
 Hunt-21's logging findings are already fixed in this tree; the items here are new.
 
-## Medium — a page can forge lines in the human mirror with a newline in `msg`
+## Medium, a page can forge lines in the human mirror with a newline in `msg`
 
 - where: `src/logging/mirror.ts:19-21` (`humanLine`), `src/logging/mirror.ts:34-37`
   (`mirrorRecord`), `src/logging/records-page.ts:38-42` (console `msg`), `src/logging/record.ts:31`
@@ -17,7 +17,7 @@ Hunt-21's logging findings are already fixed in this tree; the items here are ne
   JSONL file, but the mirror prints one physical line per embedded `\n`. Hunt-21's "a page cannot
   inject a newline into the mirror" conclusion is no longer true for these two paths
   (`refuseRecord` and `page.error` still collapse whitespace, so they are clean).
-- reachable by: **no capability for `page.console`** — the console tap is installed for every page
+- reachable by: **no capability for `page.console`**, the console tap is installed for every page
   and `POST /_crust/log` is the one ungranted write route. A page holding `logging:write` reaches it
   too. The forged text can carry a fake severity prefix (`ERROR platform platform.refuse …`) on
   stderr, which is exactly the stream a person redirects to a file to see failures.
@@ -30,22 +30,22 @@ Hunt-21's logging findings are already fixed in this tree; the items here are ne
   (`replace(/\s+/g, " ").trim()`) in `pageRecord`'s console branch and in `logging.write`, before
   `buildRecord`.
 
-## Medium — a multi-cookie `Cookie:` header leaves every cookie after the first in clear text
+## Medium, a multi-cookie `Cookie:` header leaves every cookie after the first in clear text
 
 - where: `src/logging/redact.ts:106` (`COOKIE`), `src/logging/redact.ts:111-118` (`redactText`).
 - mechanism: `COOKIE = /\b(Cookie\s*:\s*)[^\r\n;]+/gi` stops at the first `;`. The replacement masks
   only the first cookie pair. The `QUERY` pass only matches `?`/`&`-prefixed keys, so a second
   `token=…`, `jwt=…` or `session=` after the semicolon is not redacted by any later pass.
-- reachable by: any `msg` or string field that carries a full HTTP `Cookie` header — a page logging
+- reachable by: any `msg` or string field that carries a full HTTP `Cookie` header, a page logging
   a failed `fetch` through `console`, an app logging an error response, or an `Error` stack line that
   includes request headers. The top-of-file comment promises "a credential hides in two places"
   and that message text stays broad; this shape is inside that promise.
 - measured: `redactText("Cookie: session=sk-live-XYZ; token=abc123; jwt=eyJx")` returned
-  `Cookie: [redacted]; token=abc123; jwt=eyJx` — two credentials in clear text.
+  `Cookie: [redacted]; token=abc123; jwt=eyJx`, two credentials in clear text.
 - smallest fix: match the whole `Cookie:` value up to newline (or split on `;` and redact each
   `name=value` pair), e.g. `/\b(Cookie\s*:\s*)[^\r\n]+/gi`, keeping the header name.
 
-## Low — query-string redaction misses `seed`, `sid` and `keychain`
+## Low, query-string redaction misses `seed`, `sid` and `keychain`
 
 - where: `src/logging/redact.ts:19-37` (`SECRET_WORDS`), `src/logging/redact.ts:74-103`
   (`QUERY_KEYS` / `QUERY`).
@@ -61,13 +61,13 @@ Hunt-21's logging findings are already fixed in this tree; the items here are ne
 - smallest fix: derive `QUERY_KEYS` from `SECRET_WORDS` plus the camel/snake spellings, so the two
   passes cannot drift again.
 
-## Low — page error messages exceed `MAX_MSG_CHARS`, and two caps are silent
+## Low, page error messages exceed `MAX_MSG_CHARS`, and two caps are silent
 
 - where: `src/logging/records-page.ts:38-42` and `:48-51`, `src/logging/record.ts:31`,
   `src/logging/types.ts:103-109`, `src/bridge/server/page-log.ts:32`.
 - mechanism: `pageRecord`'s console branch slices `msg` to 400 with no truncation marker; its error
   branch does not cap at all. `buildRecord` calls `redactText(input.msg)`, which performs regex
-  replacements but **no length truncation** — `redactValue`'s `MAX_STRING = 2000` cap applies only
+  replacements but **no length truncation**, `redactValue`'s `MAX_STRING = 2000` cap applies only
   to field values. The route caps `body.message` to 4000, so a single page error writes a 4000-char
   `msg`. `logging.write` (`src/plugins/logging.ts:137`) also slices silently. This contradicts the
   stated invariant in `types.ts` ("Truncation is marked, never silent") and the 2000-char
@@ -80,7 +80,7 @@ Hunt-21's logging findings are already fixed in this tree; the items here are ne
 - smallest fix: route both page branches (and `logging.write`) through `cap(msg, MAX_MSG_CHARS)`
   from `records.ts`, which appends `…`, so the bound is enforced and visibly marked.
 
-## Low — a `__proto__` field is silently dropped by the redaction walk
+## Low, a `__proto__` field is silently dropped by the redaction walk
 
 - where: `src/logging/redact.ts:160-167` (`redactValue`'s object loop),
   `src/logging/redact.ts:171-179` (`redactFields`).
@@ -93,7 +93,7 @@ Hunt-21's logging findings are already fixed in this tree; the items here are ne
   JSON.parse does create such a key, so this is reachable from the untrusted page path.
 - measured: `redactFields(JSON.parse('{"__proto__":{"polluted":true},"ok":1}'))` returned
   `{"ok":1}` with `Object.hasOwn(out, "__proto__") === false`. No global prototype pollution
-  resulted — the damage is silent data loss only.
+  resulted, the damage is silent data loss only.
 - smallest fix: use `Object.defineProperty(out, name, { value: next, enumerable: true, writable: true,
   configurable: true })`, or build with `Object.create(null)`, so an own `__proto__` key survives
   redaction like any other.

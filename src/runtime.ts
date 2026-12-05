@@ -128,7 +128,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 		}
 		if (!bridge) throw bridgeBindFailure(preferred, bindError);
 		// The handshake only exists for a dev server. Mint here, while the bridge handle is
-		// in scope, and publish the document token — not the seed — for the dev page to inject.
+		// in scope, and publish the document token, not the seed, for the dev page to inject.
 		// A built app has no dev.url, so it never writes into its `/` cwd and never sees this.
 		if (runConfig.dev?.url) {
 			publishDevHandshake(
@@ -141,7 +141,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 			`  bridge    ${bridge.url}${runConfig.dev?.url ? `  (page from ${runConfig.dev.url})` : ""}`,
 		);
 		// `window.create` builds a document URL from inside the window plugin, where no bridge handle
-		// is in scope. Recording the token here covers every start path — the deferred factory below
+		// is in scope. Recording the token here covers every start path, the deferred factory below
 		// and the fallback for an entry that never calls `run()`. Under `crust dev` a created window
 		// resolves against the Vite page, which injects its own `__CRUST__`, so nothing is recorded
 		// there: publishing the token into a Vite-served URL would only put it in the dev server log.
@@ -162,7 +162,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 	const entry = options.entryModule;
 	const entryPath = entry !== undefined ? undefined : await resolveEntry(options.entry);
 	if (entry === undefined && entryPath === undefined) {
-		throw new Error(`crust: no backend entry — expected src/main.ts or main.ts, or pass entry`);
+		throw new Error(`crust: no backend entry, expected src/main.ts or main.ts, or pass entry`);
 	}
 
 	try {

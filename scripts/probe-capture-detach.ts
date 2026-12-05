@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Public route: remove the webview from its window, snapshot, put it back — no private SPI.
+ * Public route: remove the webview from its window, snapshot, put it back, no private SPI.
  *
  *     bun run scripts/probe-capture-detach.ts suspended
  *     bun run scripts/probe-capture-detach.ts composited

@@ -14,21 +14,21 @@ later on that thread, or that block the thread the bridge depends on.
 
 ---
 
-## 1 (high, worst) — one tag namespace for all menus: `showContext` repoints the live app menu's clicks at the context menu's ids
+## 1 (high, worst), one tag namespace for all menus: `showContext` repoints the live app menu's clicks at the context menu's ids
 
-- `src/platform/darwin/menu-api.ts:32-35` — one module-global `ids` array; the comment says a click
+- `src/platform/darwin/menu-api.ts:32-35`, one module-global `ids` array; the comment says a click
   carries an index into "the live id list".
-- `src/platform/darwin/menu-api.ts:67-91` — one `JSCallback` per process; its handler reads the
+- `src/platform/darwin/menu-api.ts:67-91`, one `JSCallback` per process; its handler reads the
   sender's tag in C and does `ids[tag]`, then calls `route?.(id)`. Nothing in the callback records
   which menu the sender belongs to.
-- `src/platform/darwin/menu-api.ts:101-106` — `build()` resets `ids` and assigns fresh tags on every
+- `src/platform/darwin/menu-api.ts:101-106`, `build()` resets `ids` and assigns fresh tags on every
   build, whether the build is for the app menu or a context menu.
-- `src/platform/darwin/menu-api.ts:109-116` — `setAppMenu()` installs the built menu as
+- `src/platform/darwin/menu-api.ts:109-116`, `setAppMenu()` installs the built menu as
   `-[NSApp mainMenu]`; `showContext()` builds another menu with the *same* helper and pops it. The
   app menu stays installed, with rows whose tags still index the old list.
-- `src/platform/darwin/shim/menu_api.c:78-99,120-140` — every row of both menus uses the same
+- `src/platform/darwin/shim/menu_api.c:78-99,120-140`, every row of both menus uses the same
   runtime target class and the same `crustMenuSelected:` IMP; the row's `tag` is the only identity.
-- `src/plugins/menu.ts:84-87` — the selection is emitted as `{ id }` from whatever ids the callback
+- `src/plugins/menu.ts:84-87`, the selection is emitted as `{ id }` from whatever ids the callback
   found.
 
 **Reached:** a page calls `menu.setAppMenu` with rows `[{ id: "file.open" }, { id: "file.save" }]`
@@ -44,15 +44,15 @@ assumption is false as soon as two menus coexist. No concurrency is needed.
 
 ---
 
-## 2 (medium) — `showContext` blocks the JavaScript thread and the pump inside AppKit's tracking loop
+## 2 (medium), `showContext` blocks the JavaScript thread and the pump inside AppKit's tracking loop
 
-- `src/platform/darwin/menu-context.ts:9-16` — states the popup "blocks inside AppKit's own tracking
+- `src/platform/darwin/menu-context.ts:9-16`, states the popup "blocks inside AppKit's own tracking
   loop until the menu is dismissed, which is why no test opens one".
-- `src/platform/darwin/shim/menu_context.c:8-25` — `popUpMenuPositioningItem:atLocation:inView:`
+- `src/platform/darwin/shim/menu_context.c:8-25`, `popUpMenuPositioningItem:atLocation:inView:`
   is a synchronous `objc_msgSend` from the FFI call; it does not return until dismissal.
-- `src/platform/darwin/menu-api.ts:113-116` and `src/plugins/menu.ts:142-151` — the command handler
+- `src/platform/darwin/menu-api.ts:113-116` and `src/plugins/menu.ts:142-151`, the command handler
   calls it inline, so the `showContext` invoke's response is held by the same blocked thread.
-- `src/platform/darwin/sheet.ts:14-16` — the dialog surface explicitly rejects this shape: a
+- `src/platform/darwin/sheet.ts:14-16`, the dialog surface explicitly rejects this shape: a
   blocking modal "stops the JavaScript thread, the Cocoa pump and every in-flight invoke".
 
 **Reached:** any page awaiting `menu.showContext`. AppKit's nested loop keeps the menu interactive
@@ -64,14 +64,14 @@ that the dialog half went to lengths to remove.
 
 ---
 
-## 3 (medium) — context menu needs a key window; a background app gets a false "selector absent" error
+## 3 (medium), context menu needs a key window; a background app gets a false "selector absent" error
 
-- `src/platform/darwin/shim/menu_context.c:10-14` — the only window source is `-[NSApplication
+- `src/platform/darwin/shim/menu_context.c:10-14`, the only window source is `-[NSApplication
   keyWindow]`; nil returns 0. There is no `mainWindow`/first-visible fallback.
-- `src/platform/darwin/shim/sheet_block.c:57-89` — the dialog half fixed exactly this case:
-  "`keyWindow` is nil whenever the process is not the active app — which an unbundled `bun`
+- `src/platform/darwin/shim/sheet_block.c:57-89`, the dialog half fixed exactly this case:
+  "`keyWindow` is nil whenever the process is not the active app, which an unbundled `bun`
   process frequently is", and falls back through `mainWindow` to the first visible window.
-- `src/platform/darwin/menu-context.ts:15` — the 0 becomes `checked(...)`, whose text is hardcoded
+- `src/platform/darwin/menu-context.ts:15`, the 0 becomes `checked(...)`, whose text is hardcoded
   to "was refused by AppKit (a selector it needs is absent)" (`status-bar-args.ts:33-38`).
 
 **Reached:** run the app with `crust dev` (unbundled process, macOS 14+ restricts self-activation)
@@ -83,17 +83,16 @@ fallback above.
 
 ---
 
-## 4 (medium) — an awaited sheet has no timeout, so a panel whose completion never fires hangs its invoke forever
+## 4 (medium), an awaited sheet has no timeout, so a panel whose completion never fires hangs its invoke forever
 
-- `src/platform/darwin/sheet.ts:18-31` — `awaitSheetResult` loops on `done()` with a 16 ms timer and
+- `src/platform/darwin/sheet.ts:18-31`, `awaitSheetResult` loops on `done()` with a 16 ms timer and
   no deadline or iteration cap.
-- `src/platform/darwin/dialog.ts:61-73,87-98` — both `pickOpen` and `pickSave` await it; the bridge
+- `src/platform/darwin/dialog.ts:61-73,87-98`, both `pickOpen` and `pickSave` await it; the bridge
   awaits the plugin handler (`bridge/server/invoke.ts:70-71`).
-- `src/platform/darwin/panel-status.ts:51-58` — a `SHEET_CANCEL_TIMEOUT_MS` (2 s) exists, but only
+- `src/platform/darwin/panel-status.ts:51-58`, a `SHEET_CANCEL_TIMEOUT_MS` (2 s) exists, but only
   `dialog.cancel()` uses it (`dialog.ts:140-149`).
 
-**Reached:** a sheet is started (`SHIM_PANEL_SHEET_STARTED`) but its completion handler never runs —
-for instance the panel's window goes away before the user answers, or AppKit refuses the handler on
+**Reached:** a sheet is started (`SHIM_PANEL_SHEET_STARTED`) but its completion handler never runs, for instance the panel's window goes away before the user answers, or AppKit refuses the handler on
 this system. `panel_sheet_done` stays 0 (`shim/panels.c:28`), so the `setTimeout` loop never exits
 and the `dialog.openPanel` invoke never settles. The page must know to issue a separate
 `dialog.cancel`; nothing in the pending invoke reports that it is stuck. The windowless branch has
@@ -106,13 +105,13 @@ not block. The code is non-blocking; the header is wrong.
 
 ---
 
-## 5 (low) — a tray click is emitted through the `ctx` captured by the last `setMenu`, not by the listener
+## 5 (low), a tray click is emitted through the `ctx` captured by the last `setMenu`, not by the listener
 
-- `src/plugins/tray.ts:116-127` — `setMenu` builds `onClick` closures that capture that command's
+- `src/plugins/tray.ts:116-127`, `setMenu` builds `onClick` closures that capture that command's
   `ctx` and call `emitClick(ctx, ...)`.
-- `src/platform/darwin/status-bar-item.ts:112-133,156-160` — the adapter keeps those handlers and
+- `src/platform/darwin/status-bar-item.ts:112-133,156-160`, the adapter keeps those handlers and
   invokes them from the one AppKit click trampoline.
-- `src/plugins/tray-args.ts:66-75` — `emitClick` forwards to that captured `ctx.emit`.
+- `src/plugins/tray-args.ts:66-75`, `emitClick` forwards to that captured `ctx.emit`.
 
 **Reached:** with in-process callers that supply distinct `ctx.emit` values (the `app.invoke` path),
 page A calls `tray.setMenu` to register its rows; page B calls `tray.setMenu` with its own rows. Both
@@ -124,14 +123,14 @@ substitutes the most recent command's context.
 
 ---
 
-## 6 (low) — clipboard re-read clamps a pasteboard that changed between passes, returning truncation as success
+## 6 (low), clipboard re-read clamps a pasteboard that changed between passes, returning truncation as success
 
-- `src/platform/darwin/clipboard.ts:141-156` — the first read into `READ_CHUNK` (64 KiB) reports a
+- `src/platform/darwin/clipboard.ts:141-156`, the first read into `READ_CHUNK` (64 KiB) reports a
   full length; if it exceeds the buffer, a second read goes into an exact-size buffer and
   `Math.min(length, buffer.length - 1)` is decoded.
-- `src/platform/darwin/shim/clipboard.c:61-77` — each call fetches `generalPasteboard` anew and
+- `src/platform/darwin/shim/clipboard.c:61-77`, each call fetches `generalPasteboard` anew and
   copies at most `cap - 1` bytes; the returned `length` is the *current* pasteboard's length.
-- `src/platform/darwin/clipboard.ts:152-154` — the comment calls the clamp "a race guard", but it
+- `src/platform/darwin/clipboard.ts:152-154`, the comment calls the clamp "a race guard", but it
   does not retry or report a short read.
 
 **Reached:** another process replaces the text between the 64 KiB probe and the exact re-read with

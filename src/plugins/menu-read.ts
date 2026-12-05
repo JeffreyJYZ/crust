@@ -1,5 +1,5 @@
 /**
- * `crust:menu`'s readback shape: what AppKit says the live menu holds, and the flat-to-tree assembly that turns the platform's rows into it. Pure — a platform hands over rows, so the assembly is testable with no menu open.
+ * `crust:menu`'s readback shape: what AppKit says the live menu holds, and the flat-to-tree assembly that turns the platform's rows into it. Pure, a platform hands over rows, so the assembly is testable with no menu open.
  */
 
 /** One row as the platform reports it; `parent` is the index of the row it sits in, `-1` at the bar. */

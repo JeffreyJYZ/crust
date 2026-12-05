@@ -2,8 +2,8 @@
  * The page-facing surface a platform half presents to `crust:preview`, plus the refusals for the
  * platforms that have no panel at all.
  *
- * The two halves differ in shape — macOS drives the system `QLPreviewPanel` and owns nothing, while
- * Windows creates a child host and sizes it — so this is the narrow contract the plugin speaks:
+ * The two halves differ in shape, macOS drives the system `QLPreviewPanel` and owns nothing, while
+ * Windows creates a child host and sizes it, so this is the narrow contract the plugin speaks:
  * show one file, hide, and read back whether anything is on screen. A refusal names the API that was
  * missing, never a silent success.
  */
@@ -31,7 +31,7 @@ export interface SurfaceRefused {
 	requires: string;
 }
 
-/** The panel is present, but this call failed. Not a capability gap — the call's own refusal. */
+/** The panel is present, but this call failed. Not a capability gap, the call's own refusal. */
 export interface PreviewFailure {
 	readonly ok: false;
 	readonly code: "preview-failed";
@@ -84,7 +84,7 @@ export interface DarwinAdapter {
  * than that a call returned success.
  */
 export function darwinSurface(adapter: DarwinAdapter): PreviewSurface {
-	// No panel at all is a capability gap. A panel that exists but refused this call is not —
+	// No panel at all is a capability gap. A panel that exists but refused this call is not  - 
 	// saying `requires: QLPreviewPanel` there would claim the framework is missing when it is not.
 	const absent = (reason: string): SurfaceRefused => ({
 		ok: false,
@@ -132,7 +132,7 @@ export function windowsRefusal(): NotImplemented {
 export function linuxRefusal(): NotImplemented {
 	return notImplemented(
 		"Linux has no embedded system preview: there is no system preview API to embed, so " +
-			"preview.show answers not-implemented — use opener.openPath to open the file in its own app",
+			"preview.show answers not-implemented, use opener.openPath to open the file in its own app",
 		"an embedded system preview API (none exists on Linux)",
 	);
 }

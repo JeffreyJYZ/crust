@@ -69,8 +69,8 @@ export interface SignResult {
 /**
  * The exact codesign argv for one artefact. Kept pure so the ordering and flags can be read
  * by a test without a certificate. Ad-hoc stays byte-identical: `--timestamp=none` and nothing
- * else. Developer ID gets `--timestamp` — Apple names a missing secure timestamp as a
- * notarization rejection — and shares the identity, runtime options and entitlements.
+ * else. Developer ID gets `--timestamp`, Apple names a missing secure timestamp as a
+ * notarization rejection, and shares the identity, runtime options and entitlements.
  */
 export function signCommand(
 	path: string,
@@ -103,7 +103,7 @@ export function signCommand(
  * already signed, so leaving a sidecar or a dylib ad-hoc makes notarization reject the whole
  * bundle. The dylib goes before sidecars and the app because signing the bundle first seals
  * the outer resource envelope: a later change to the nested library then breaks the bundle's
- * signature instead of giving the library its own identity. One invocation per artefact —
+ * signature instead of giving the library its own identity. One invocation per artefact  - 
  * codesign rewrites the Mach-O in place, so nothing may hold a file open across its signature.
  */
 export async function signApp(options: SignOptions): Promise<SignResult> {

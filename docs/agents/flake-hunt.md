@@ -38,7 +38,7 @@ child with `activate: "always"`; focus must go back to whoever was frontmost.
 | `src/app-page-events.test.ts` | `ticks()` = `Bun.sleep(120)` | `waitFor` on page frames + backend listeners + warnings |
 | `src/platform/windows/platform-pump.test.ts` | three fixed sleeps asserting "at least N ticks" | `waitFor` on tick/dispatch count, 2 s deadline |
 
-Shared helper: `scripts/harness/wait.ts` — polls a condition every 10 ms until a deadline and throws
+Shared helper: `scripts/harness/wait.ts`, polls a condition every 10 ms until a deadline and throws
 with a label on timeout. Each test waits for a positive signal that the mechanism actually ran; the
 one "must not fire" case (`app-run.test.ts`) waits for two `windowLabels()` reads before asserting
 `closed === 0`, so it can no longer pass because the timer had not started.
@@ -54,7 +54,7 @@ Each case schedules its event at 60 ms, past the old 10 ms fixed sleep:
 `waitFor` helper.
 
 Targeted: `bun test src/app-run.test.ts src/app-lifecycle.test.ts src/app-page-events.test.ts
-src/bridge/server-guards.test.ts src/platform/windows/platform-pump.test.ts` — 31 pass / 0 fail.
+src/bridge/server-guards.test.ts src/platform/windows/platform-pump.test.ts`, 31 pass / 0 fail.
 
 ## Not fixed
 

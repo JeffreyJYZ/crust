@@ -1,6 +1,6 @@
 /**
- * Where a recorded crash is read back from. The writing half — both files, their `0600` mode and the
- * log rotation — lives in `runtime-crash-write.ts`, and everything below is re-exported here so a
+ * Where a recorded crash is read back from. The writing half, both files, their `0600` mode and the
+ * log rotation, lives in `runtime-crash-write.ts`, and everything below is re-exported here so a
  * caller has one import: the guard writes, the plugin reads.
  * A line in `crashes.log` is one JSON object; `last-crash.json` is the same object rewritten, because
  * a page wants the newest crash without scanning a log that grows.

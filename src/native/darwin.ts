@@ -1,5 +1,5 @@
 /**
- * `crust/native/darwin` — the macOS adapter factories, as literal static imports.
+ * `crust/native/darwin`, the macOS adapter factories, as literal static imports.
  *
  * An app that mounts its own native set (a custom menu, notifications, keychain, …) needs the
  * adapter factories; `crust/plugin` exports only plugin factories. Every export here is a static

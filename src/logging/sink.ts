@@ -2,7 +2,7 @@
  * The file half: one writer queue, one live file, one error file, rotation at a size.
  *
  * Every append goes through a single promise chain, so two invokes finishing at once cannot
- * interleave inside one rotation. `write` never rejects — a full disk or an unwritable directory is
+ * interleave inside one rotation. `write` never rejects, a full disk or an unwritable directory is
  * an outcome the caller reports, not an exception a request handler would turn into a 500.
  *
  * `tail` reads the live file, after the queue drains, so a record that `write` reported as stored is
@@ -137,7 +137,7 @@ export function createSink(options: SinkOptions): Sink {
 				if ("raw" in parsed) {
 					// A corrupt line carries no fields to filter on; it is returned only to an unfiltered read.
 					// It is still a line from the log file, so it gets the same text redaction a parsed
-					// record's fields get — a truncated `?token=` must not come back verbatim.
+					// record's fields get, a truncated `?token=` must not come back verbatim.
 					if (floor === undefined && wanted === undefined && source === undefined)
 						records.push({ raw: redactText(String(parsed.raw)) });
 					continue;

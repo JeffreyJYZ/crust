@@ -19,18 +19,18 @@ typedef long long shim_i64;
 // `SECURITY_ATTRIBUTES`, 24 bytes on x64. The pipe pairs carry `bInheritHandle = 1` because
 // `CreatePseudoConsole` hands them to the console host process, which inherits them: with the
 // default non-inheritable handles the console is created and the shell runs, yet its output never
-// reaches the pipe this side reads (measured on windows-latest 2026-11-21 — pid alive, zero bytes).
+// reaches the pipe this side reads (measured on windows-latest 2026-11-21, pid alive, zero bytes).
 typedef struct {
 	unsigned int nLength;
 	void *lpSecurityDescriptor;
 	int bInheritHandle;
 } shim_pty_security;
 
-// The only two imports in the unit, and both are kernel32 — the two that do the resolving.
+// The only two imports in the unit, and both are kernel32, the two that do the resolving.
 extern shim_h LoadLibraryA(const char *name);
 extern void *GetProcAddress(shim_h module, const char *name);
 
-// `COORD`: two shorts, x then y. Both console calls take it **by value**, not by pointer — passing
+// `COORD`: two shorts, x then y. Both console calls take it **by value**, not by pointer, passing
 // a pointer reads the low 32 bits of an address as the size, which CreatePseudoConsole tolerates
 // and ResizePseudoConsole refuses with E_INVALIDARG (measured on windows-latest 2026-11-21).
 typedef struct {
@@ -76,7 +76,7 @@ static void (*DeleteCriticalSection)(void *lock);
 
 // `STARTUPINFOW` (104 bytes on x64) plus the attribute-list pointer `EXTENDED_STARTUPINFO_PRESENT`
 // adds: 112 bytes. The layout is the ABI, and `pty-abi.test.ts` measures every offset against a
-// real compiler, because a struct that packs differently fails silently — `cb` is validated, then
+// real compiler, because a struct that packs differently fails silently, `cb` is validated, then
 // the console attribute is read from where Windows thinks the pointer is.
 typedef struct {
 	unsigned int cb;
@@ -120,7 +120,7 @@ typedef struct {
 // `EXTENDED_STARTUPINFO_PRESENT`, which is what makes `lpAttributeList` read at all.
 #define SHIM_PTY_EXTENDED 0x00080000u
 // `CREATE_UNICODE_ENVIRONMENT`: without it CreateProcessW reads the UTF-16 block as ANSI and fails
-// with ERROR_INVALID_PARAMETER (87) — measured on windows-latest 2026-11-21.
+// with ERROR_INVALID_PARAMETER (87), measured on windows-latest 2026-11-21.
 #define SHIM_PTY_UNICODE_ENV 0x00000400u
 // `STARTF_USESTDHANDLES` with all three handles `INVALID_HANDLE_VALUE` is the documented ConPTY
 // way to give the child the console's std handles. Without it the child inherits Bun's stdout and

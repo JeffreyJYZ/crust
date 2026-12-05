@@ -10,10 +10,10 @@ over numbers.
 Lanes A1–A3 already own: accessibility page tree + DOM focus, `48_keychain.c` frames,
 `findAppBundle`. Do not touch those files.
 
-## B1 — `perf-sync-handler`
+## B1, `perf-sync-handler`
 
 `docs/reviews/next-wave/perf.md` measured three 200 ms synchronous handlers taking 600 ms of wall
-time. Do **not** change the plugin contract — that decision is the user's. Do this instead:
+time. Do **not** change the plugin contract, that decision is the user's. Do this instead:
 
 1. Write a reproducible benchmark under `docs/reviews/next-wave/probes/` that starts a real bridge,
    registers a handler that sleeps 200 ms, fires three invokes, and prints the wall time plus the
@@ -26,7 +26,7 @@ time. Do **not** change the plugin contract — that decision is the user's. Do 
 
 Prove: run the benchmark, paste its output, and state which number a user would notice.
 
-## B2 — `e2e-capability-binding`
+## B2, `e2e-capability-binding`
 
 The capability spoof was fixed with unit tests. Prove it end to end, on the real platform.
 
@@ -40,7 +40,7 @@ script is fine).
 
 Prove: the e2e passes, and fails if you revert the authority to the body label.
 
-## B3 — `docs-arm64`
+## B3, `docs-arm64`
 
 Every place a release asset is described must name six, including Windows arm64.
 
@@ -52,7 +52,7 @@ install for darwin).
 Prove: `bun run site:build`, `check:links`, `check:parity`, and `rg -c 'windows-arm64'` on each page
 you touched.
 
-## B4 — `docs-linux-keychain`
+## B4, `docs-linux-keychain`
 
 Linux keychain now exists. Document it honestly.
 
@@ -66,7 +66,7 @@ Bun's allocator. Correct any page that still says Linux is not-implemented or th
 Prove: `site:build`, `check:links`, truth tests, and quote the code lines you checked each claim
 against.
 
-## B5 — `parity-new-commands`
+## B5, `parity-new-commands`
 
 The parity page predates this wave's new surface. Add or correct rows, each with a Proof cell naming
 something that runs:
@@ -77,13 +77,13 @@ something that runs:
 - window/tray typed failures now answering a non-200 status
 - the six release assets including Windows arm64
 
-Read `docs/agents/butter-coverage.md` first. Butter has no equivalent for some of these — that is a
+Read `docs/agents/butter-coverage.md` first. Butter has no equivalent for some of these, that is a
 `framework guarantee` row, not a `same` row, and the page already has that section.
 
 Prove: `check:parity` PASS plus `site:build`/`check:links`, and name the test or sweep case behind
 each Proof cell.
 
-## B6 — `changelog-truth`
+## B6, `changelog-truth`
 
 `CHANGELOG.md`'s 0.1.27 section makes dozens of specific claims. Verify each against the tree, the way
 the docs-truth lane verified pages.
@@ -94,23 +94,23 @@ the leak counts (9 per serve), the chunked body cap, the non-200 failure mapping
 seven doc pages, and the parity Proof cells.
 
 Anything false or overstated gets corrected to what the code does. A claim you cannot verify from the
-tree gets softened or dropped — a changelog is read as fact.
+tree gets softened or dropped, a changelog is read as fact.
 
 Prove: quote the code or test behind each corrected claim.
 
-## B7 — `skip-allowlist`
+## B7, `skip-allowlist`
 
 `bun run test:no-skips` exists and allows a small list of skips. Audit it.
 
 1. List every actual `<skipped` in a real run and compare against the allowlist.
-2. For each allowed skip, verify the reason is still true — a skip whose precondition has since been
+2. For each allowed skip, verify the reason is still true, a skip whose precondition has since been
    met is a test that has stopped running.
 3. Confirm no skip is allowed that would hide a platform-specific regression on CI (darwin-only skips
    are the interesting case: CI has all three platforms).
 
 Prove: run `bun run test:no-skips`, print the count, and show the allowlist diff.
 
-## B8 — `flake-hunt`
+## B8, `flake-hunt`
 
 This wave has already produced three flakes: a focus-dependent AX refusal, a mid-edit type error, and
 a `Segmentation fault at address 0x11` reported once by a lane. Find the rest before a user does.
@@ -118,7 +118,7 @@ a `Segmentation fault at address 0x11` reported once by a lane. Find the rest be
 1. Run the full suite three times back to back and diff the results.
 2. Grep for the classic shapes: a `sleep` used as synchronisation, a test that reads a real clock, a
    test that asserts on process order, a `Bun.spawn` without a timeout, a test that binds a port.
-3. For anything found, fix the timing rather than the assertion — poll a condition with a deadline,
+3. For anything found, fix the timing rather than the assertion, poll a condition with a deadline,
    inject a clock, or take a lock.
 
 Own: whatever files you need to fix, plus `docs/agents/flake-hunt.md`. Do **not** delete a test to

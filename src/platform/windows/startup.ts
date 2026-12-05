@@ -3,7 +3,7 @@
  * the machine, compile the shim, bring up COM and the window class.
  *
  * Each failure is a *message*, not a throw, because a machine without the WebView2 runtime is a
- * supported state — `start()` resolves and reports, and `createWindow` throws the same text, so an
+ * supported state, `start()` resolves and reports, and `createWindow` throws the same text, so an
  * app can print the install remedy instead of dying in a stack trace nobody can act on. The strings
  * are pinned by `platform.test.ts`, so they move only with the test.
  */
@@ -27,7 +27,7 @@ export function startWindows(backend: WindowsBackend, appName: string): WindowsS
 		return {
 			ok: false,
 			unavailable:
-				"crust: the Win32 entry points did not resolve — user32, ole32 or kernel32 is missing an export this shim calls",
+				"crust: the Win32 entry points did not resolve, user32, ole32 or kernel32 is missing an export this shim calls",
 		};
 	}
 	const hr = Number(shim.shim_com_init());
@@ -36,7 +36,7 @@ export function startWindows(backend: WindowsBackend, appName: string): WindowsS
 	if (hr < 0) {
 		return {
 			ok: false,
-			unavailable: `crust: CoInitializeEx failed (${hresult(hr)}) — WebView2 needs a single-threaded apartment`,
+			unavailable: `crust: CoInitializeEx failed (${hresult(hr)}), WebView2 needs a single-threaded apartment`,
 		};
 	}
 	if (!Number(shim.shim_register_class(cstring(appName)))) {

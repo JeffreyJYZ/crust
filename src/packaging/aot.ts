@@ -1,6 +1,6 @@
 /**
  * Does this Bun accept `--aot`? The old probe in `build.ts` spawned `bun compile --help`,
- * which tests a *subcommand* that stable Bun does not have — it exits 1 ("Script not found
+ * which tests a *subcommand* that stable Bun does not have, it exits 1 ("Script not found
  * compile"), so the probe always answered "no" and the flag was never used. `bun build
  * --help` is no better: it does not list `--aot` even on 1.4.4, where the flag works.
  *

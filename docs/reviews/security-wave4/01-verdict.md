@@ -1,4 +1,4 @@
-# Verdict — wave 4 review, verified
+# Verdict, wave 4 review, verified
 
 Verified against `main` at `eef278f` by six read-only lanes. Reports: `verify-bridge.md`,
 `verify-nav.md`, `verify-process.md`, `verify-packaging.md`, `verify-updater.md`, `verify-data.md`.
@@ -13,7 +13,7 @@ retraction of 7 is correct.
 | 4 | sidecar gets no cwd | confirmed | low | fix |
 | 5 | package formats not host-checked | confirmed | low | fix |
 | 6 | binding filename mismatch | confirmed | low | fix |
-| 7 | vanilla scaffold unrestricted | **wrong** | — | close |
+| 7 | vanilla scaffold unrestricted | **wrong** |, | close |
 | 8 | updater authenticates bytes, not publisher | confirmed | **high** | fix |
 | 9 | `clipboard.writeImage` unreachable over JSON | overstated | low | fix (functional) |
 | 10 | filesystem scope shared between apps | confirmed | low | fix |
@@ -45,7 +45,7 @@ retraction of 7 is correct.
 Its severities ran high on two items and low on one. 16 was called High and depends on a page reading its
 own URL, which macOS does not permit; 33 was called High and is dev-only and grant-gated. Conversely 32
 (capability checked *after* the body is buffered) and 27 (a reload 401s the document) were not highs in its
-table and matter more in practice — 27 breaks an ordinary user action with no attacker involved.
+table and matter more in practice, 27 breaks an ordinary user action with no attacker involved.
 
 Its most valuable single observation is the composition in 8: an optional `pubkey` plus an allow-all
 capability default means "any page may install a build it chose". Neither half is a bug on its own; the pair
@@ -55,16 +55,16 @@ is the finding.
 
 Six lanes, disjoint files, one tree at `eef278f`:
 
-1. **bridge** — 14 scoped events, 15 target authority, 16 revoke on close, 27 reload credential, 32 admission
+1. **bridge**, 14 scoped events, 15 target authority, 16 revoke on close, 27 reload credential, 32 admission
    limit. Files: `src/bridge/**`, `src/plugins/window.ts`.
-2. **nav** — 1 base-URL origin check across three adapters, 28 listener lifecycle, 29 teardown, 31 instance
+2. **nav**, 1 base-URL origin check across three adapters, 28 listener lifecycle, 29 teardown, 31 instance
    identity. Files: `src/platform/**` adapters, `src/plugins/browser*/navigation*`.
-3. **process** — 2, 3, 4, 11, 12, 13, 22, 24, 26, 33. Files: `src/plugins/shell*`, `sidecar*`, `downloads*`,
+3. **process**, 2, 3, 4, 11, 12, 13, 22, 24, 26, 33. Files: `src/plugins/shell*`, `sidecar*`, `downloads*`,
    `src/platform/darwin/downloads*`, the downloads shim.
-4. **updater** — 8, 18, 19, 20, 23. Files: `src/plugins/updater*`, archive/symlink helpers.
-5. **data** — 9, 10, 17, 21, 25. Files: `src/bridge/client/**`, `src/bridge/server/assets.ts`,
+4. **updater**, 8, 18, 19, 20, 23. Files: `src/plugins/updater*`, archive/symlink helpers.
+5. **data**, 9, 10, 17, 21, 25. Files: `src/bridge/client/**`, `src/bridge/server/assets.ts`,
    `src/plugins/stronghold*`, `src/runtime-*scope*`, database plugin.
-6. **packaging** — 5, 6. Files: `src/cli/package*`, `src/cli/build/**extension*`, `scripts/e2e-native*`.
+6. **packaging**, 5, 6. Files: `src/cli/package*`, `src/cli/build/**extension*`, `scripts/e2e-native*`.
 
 Items needing a decision rather than a patch: 8 (must a pinned key become mandatory when the updater is
 enabled?) and 14 (are app-wide events intentional, or does the route take a label?). Both are answered in the

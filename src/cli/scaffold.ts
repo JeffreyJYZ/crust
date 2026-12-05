@@ -1,7 +1,7 @@
 /**
  * The scaffold machinery `crust init` and `crust wrap` both copy through: the template list, the token
  * substitution and the dependency pin. It lives here rather than in `init.ts` because a second command
- * that writes an app must not grow a second copy of the same loop — two copies drift, and the drift
+ * that writes an app must not grow a second copy of the same loop, two copies drift, and the drift
  * shows up as a scaffold that needs a hand edit before it builds.
  */
 
@@ -127,7 +127,7 @@ export async function templateAssets(
 		return {
 			assets: undefined,
 			error:
-				`the crust installation has no ${TEMPLATES[name]} — expected ` +
+				`the crust installation has no ${TEMPLATES[name]}, expected ` +
 				`${join(crustRoot, TEMPLATES[name])} on disk, or the same path embedded ` +
 				"with --asset. The package was installed without its templates/ directory",
 		};

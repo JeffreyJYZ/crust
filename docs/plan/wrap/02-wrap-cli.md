@@ -1,4 +1,4 @@
-# `crust wrap <url>` — the CLI
+# `crust wrap <url>`, the CLI
 
 ## What it writes
 
@@ -19,7 +19,7 @@ The app directory holds:
 | `public/app.js` | the bridge caller: `browser.open` / `update` / `state` / `navigate` / `close`, `window.setTitle`, `opener.openUrl` |
 | `public/chrome.js`, `public/tabs.js` | the strip lane's: geometry and tab model, no bridge calls |
 | `public/style.css` | the chrome's layout; the surface region is the rest |
-| `main.ts` | `ready` / `window-all-closed` only — no app command, the page talks to plugins |
+| `main.ts` | `ready` / `window-all-closed` only, no app command, the page talks to plugins |
 | `package.json`, `.gitignore` | the usual scaffold pair |
 | `icon.png` | only when an icon was found **and** is at least 1024x1024 |
 
@@ -32,19 +32,19 @@ tab strip lane, which rewrote those files under this lane mid-task (`app.js` →
 
 ## The capability list is derived, not written
 
-The first version hand-listed `browser:open`, `navigate`, `state`, `close`, `update` — and the page
+The first version hand-listed `browser:open`, `navigate`, `state`, `close`, `update`, and the page
 called `browser.setBounds`, which was not granted. It built, it type-checked, and it refused at
 runtime, because declaring `security` turns the bridge deny-by-default and a grant is checked per
 command, not per plugin.
 
 So `src/cli/wrap-actions.ts` reads every `window.crust.invoke("<plugin>", "<command>"` **and** every
 bare `call("<plugin>", "<command>"` in `templates/wrap/public/*.js`, and the config's action list is
-exactly that set — no more, no less. `renderCapabilities` groups by plugin (a capability is named by
+exactly that set, no more, no less. `renderCapabilities` groups by plugin (a capability is named by
 the plugin it covers) and `grantNames` names the same set, so the two halves cannot disagree.
 
 `wrap-actions.test.ts` is the thing that keeps them in step: it derives the set from the page,
 renders the config, runs the real `validateConfig` and `compileCapabilities`, and asserts every call
-is allowed to `main` — plus that the granted set equals the called set. Verified by mutation:
+is allowed to `main`, plus that the granted set equals the called set. Verified by mutation:
 deleting `browser:update` from the grant reddens both derivation tests. A page rewrite that adds a
 call the config does not grant will fail there, which is the point.
 
@@ -71,7 +71,7 @@ that proves the call:
 | `browser:navigate` | `public/app.js:115` |
 | `opener:openUrl` | `public/app.js:158` |
 
-`public/app.js:22-24` is the helper's own `window.crust.invoke(plugin, command, args)` — variables,
+`public/app.js:22-24` is the helper's own `window.crust.invoke(plugin, command, args)`, variables,
 so it names no action and is skipped; the literal call sites above are what the grant covers.
 `public/app.js:165` is the `browser:popup` subscription and is deliberately absent.
 
@@ -79,8 +79,8 @@ so it names no action and is skipped; the literal call sites above are what the 
 
 1. **`browser.origins` carries no path.** `src/config/validate-features.ts:33` compares an origin
    against a load's origin, so `https://x.com/news` authorises nothing while reading as though it
-   did — and the validator refuses it. `parseWrappedUrl` returns `url` (path kept, what the page
-   opens) and `origin` (scheme, host, port — what the config takes) separately, so the two can
+   did, and the validator refuses it. `parseWrappedUrl` returns `url` (path kept, what the page
+   opens) and `origin` (scheme, host, port, what the config takes) separately, so the two can
    never be confused.
 2. **The capability action is `<plugin>:<command>`.** The generated table names `browser:open`,
    `browser:navigate`, `browser:state`, `browser:close` and `browser:update`, plus
@@ -93,7 +93,7 @@ so it names no action and is skipped; the literal call sites above are what the 
 
 - `http:` and `https:` only. The refusal names both, and says why (an embedded surface loads
   http(s) and nothing else).
-- **A bare host is accepted and read as `https://`** — the one convenience, documented in
+- **A bare host is accepted and read as `https://`**, the one convenience, documented in
   `crust wrap --help` and here. `example.com:8080` is a bare host too, because a scheme needs a
   letter first; `new URL` would otherwise read `example.com:` as the scheme.
 - Credentials are refused: `origin` would discard them, so the config would authorise a load it
@@ -111,12 +111,12 @@ reason prints as a `note` line. `iconOf` skips a `data:` href (already inline, n
 falls back to `/favicon.ico` at the page's origin.
 
 An icon is written only when `pngDimensions` reads at least 1024x1024, because `pngToIcns` refuses a
-smaller source — writing `app.icon` for a 32px favicon would be the hand edit this command exists to
+smaller source, writing `app.icon` for a 32px favicon would be the hand edit this command exists to
 avoid. The skip says so and names `--icon`.
 
 ## What it verifies
 
-- `bun test src/cli` — 284 pass. `wrap.test.ts` (URL, name, template, a scaffolded config through
+- `bun test src/cli`, 284 pass. `wrap.test.ts` (URL, name, template, a scaffolded config through
   the real `validateConfig`) and `wrap-page.test.ts` (title, `shortcut icon`, `data:` skip,
   `/favicon.ico` fallback, 503, unreachable host, PNG size).
 - **Scaffolded and built for real**, not asserted: into a temp dir, `bun install`, then
@@ -124,7 +124,7 @@ avoid. The skip says so and names `--icon`.
   `assets 3 files from public/`, `assembled … dist/hn.app`, ad-hoc sign.
 - Refusals driven through the real entry point: `ftp://` names both schemes, `file:///etc/passwd`
   is refused, credentials are refused, `--name a/b` is refused, `--name` on `init` is refused.
-- `bun run check:lines` — every new file is under 200 lines (`wrap.test.ts` was split into
+- `bun run check:lines`, every new file is under 200 lines (`wrap.test.ts` was split into
   `wrap-page.test.ts` for exactly this).
 
 Not verified here: the app's runtime behaviour (the surface actually loading the origin) needs a
@@ -134,13 +134,13 @@ surface lane's in-flight `browser:update` work in `src/plugins/browser.ts` and
 
 ## What a tab strip needs from the surface API
 
-The strip has landed, and the surface API it needed is `browser:update` — show, hide and re-place a
+The strip has landed, and the surface API it needed is `browser:update`, show, hide and re-place a
 surface without rebuilding it, so scroll position, form state and history survive a switch. It is
 granted, and derived, so it cannot be forgotten again.
 
 - One tab is one surface at one label. A new tab is a second `browser.open` with its own label.
 - Switching is two `browser.update` calls (`visible: false` on the outgoing, `true` on the
-  incoming) — no reload, no new surface.
+  incoming), no reload, no new surface.
 - Geometry is `insets` (the chrome's measured height, zero elsewhere), re-resolved natively on
   resize, so the page never computes a rectangle.
 - Per-tab state is `browser.state` per label, so the strip keeps a label→state map rather than a

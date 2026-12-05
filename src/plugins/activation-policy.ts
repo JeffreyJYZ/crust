@@ -7,8 +7,8 @@
  * the platform exists, rather than a config threaded through five constructors.
  *
  * `auto` is an ordinary launch and is the default, so an app with no `testing` section behaves
- * exactly as it did. `none` and `on-demand` both suppress launch activation — that is the whole
- * point, a probe must not steal the front — and differ only in what an accessibility read does:
+ * exactly as it did. `none` and `on-demand` both suppress launch activation, that is the whole
+ * point, a probe must not steal the front, and differ only in what an accessibility read does:
  * `none` refuses with `needs-activation`, `on-demand` activates once and then answers.
  */
 

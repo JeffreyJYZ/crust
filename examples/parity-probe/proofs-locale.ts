@@ -18,7 +18,7 @@ function context(): { emit: (event: string, data: unknown) => void; heard: strin
 }
 
 /**
- * Commands are typed by their own arity — `current` takes none, `set` takes a context — so the
+ * Commands are typed by their own arity, `current` takes none, `set` takes a context, so the
  * probe invokes by name through one loose view instead of repeating a cast per command.
  */
 function invoker(commands: unknown): (name: string, ...args: unknown[]) => Promise<unknown> {

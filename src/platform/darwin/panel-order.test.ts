@@ -1,5 +1,5 @@
 /**
- * C5/C20 — the panel table's takeover order.
+ * C5/C20, the panel table's takeover order.
  *
  * `open_panel.c` and `save_panel.c` shared one panel pointer, one answered flag and one path list, and
  * each took them over with `panel_reset()` followed by assigning the pointer. That gap is the defect:

@@ -6,7 +6,7 @@
 //   - `permission-request` answers FALSE, which denies microphone, camera, geolocation and clipboard
 //     reads outright: a remote page inside the app must never be able to ask the process for them.
 //
-// The surface carries no bridge token at all — the plugin builds it from a fresh view, so
+// The surface carries no bridge token at all, the plugin builds it from a fresh view, so
 // `window.crust` does not exist inside it.
 
 #define SHIM_BROWSER_POPUP_CAP 2048

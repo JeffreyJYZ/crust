@@ -5,7 +5,7 @@
 //
 // **Every return here is `int`.** `AssocQueryStringW`, `CLSIDFromString`, `CoCreateInstance`,
 // `SHCreateStreamOnFileEx` and `SHCreateItemFromParsingName` all answer a 32-bit HRESULT, and a
-// `shim_i64` declaration reads an undefined top half of RAX — the trap `CoInitializeEx` already paid
+// `shim_i64` declaration reads an undefined top half of RAX, the trap `CoInitializeEx` already paid
 // for (see `abi-width.test.ts`). `shim_preview_hresult` is the one place a failure is widened, so a
 // sign test in JavaScript survives the trip.
 //

@@ -1,6 +1,6 @@
 /**
  * The artefact itself, checked rather than trusted: an ELF carrying the AppImage type-2 magic, an
- * executable bit, a size floor, and the AppDir `--appimage-extract` gives back — `AppRun`, the
+ * executable bit, a size floor, and the AppDir `--appimage-extract` gives back, `AppRun`, the
  * binary it names, the `.desktop` entry and the icon. Every string is compared with the function
  * that writes it (`appRun`, `desktopEntry`), so the image cannot drift from the code that made it.
  */
@@ -70,7 +70,7 @@ export async function artifactPhase(
 		"appimage elf",
 		exists && startsWith(head, ELF) && startsWith(head, APPIMAGE_TYPE_2, 8),
 		exists
-			? `first bytes ${[...head].map((b) => b.toString(16).padStart(2, "0")).join(" ")} — ELF with the AI\\x02 type-2 magic`
+			? `first bytes ${[...head].map((b) => b.toString(16).padStart(2, "0")).join(" ")}, ELF with the AI\\x02 type-2 magic`
 			: "no image to read",
 	);
 
@@ -85,7 +85,7 @@ export async function artifactPhase(
 	verdict.check(
 		"appimage mode",
 		exists && (info.mode & 0o111) !== 0,
-		exists ? `mode ${(info.mode & 0o777).toString(8)} — the image is executable` : "no image",
+		exists ? `mode ${(info.mode & 0o777).toString(8)}, the image is executable` : "no image",
 	);
 
 	// The printed line is a claim about a file, so its size and path are compared with the file.
@@ -100,7 +100,7 @@ export async function artifactPhase(
 		printedOk
 			? `printed ${printed?.size} (${printed?.bytes} bytes) ${printed?.path} (${printed?.tool})`
 			: `printed ${printed ? `${printed.size} / ${printed.bytes} bytes / ${printed.path}` : "(no appimage line)"}` +
-					` — the file is ${formatBytes(bytes)} (${bytes} bytes) at ${staged.image}`,
+					`, the file is ${formatBytes(bytes)} (${bytes} bytes) at ${staged.image}`,
 	);
 
 	await mkdir(extractDir, { recursive: true });
@@ -112,7 +112,7 @@ export async function artifactPhase(
 		extract.code === 0 && extracted?.isDirectory() === true,
 		extract.code === 0
 			? `${staged.image} --appimage-extract gave back ${root}`
-			: `--appimage-extract exited ${extract.code} — ${lastLine(extract.stderr) || lastLine(extract.stdout)}`,
+			: `--appimage-extract exited ${extract.code}, ${lastLine(extract.stderr) || lastLine(extract.stdout)}`,
 	);
 	if (extracted?.isDirectory() !== true) return;
 
@@ -128,7 +128,7 @@ export async function artifactPhase(
 			targetStat?.isFile() === true,
 		appRunBody === appRun(BINARY_NAME)
 			? `AppRun is executable and execs usr/bin/${BINARY_NAME}, which exists`
-			: `AppRun holds ${JSON.stringify(appRunBody)} — expected ${JSON.stringify(appRun(BINARY_NAME))}`,
+			: `AppRun holds ${JSON.stringify(appRunBody)}, expected ${JSON.stringify(appRun(BINARY_NAME))}`,
 	);
 
 	const desktopPath = join(root, "usr", "share", "applications", `${staged.id}.desktop`);
@@ -139,7 +139,7 @@ export async function artifactPhase(
 		desktop === expected,
 		desktop === expected
 			? `${staged.id}.desktop carries Name=${staged.name}, Exec=${BINARY_NAME}, Icon=${staged.id}`
-			: `desktop entry is ${JSON.stringify(desktop)} — expected ${JSON.stringify(expected)}`,
+			: `desktop entry is ${JSON.stringify(desktop)}, expected ${JSON.stringify(expected)}`,
 	);
 
 	const link = await readlink(join(root, `${staged.id}.desktop`)).catch(() => "");

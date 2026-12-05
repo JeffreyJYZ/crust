@@ -1,6 +1,6 @@
 /**
  * Mode 3 of the Windows probe: the product path and nothing else. Modes 1 and 2 call
- * `NavigateToString` themselves, so a green there may be the probe warming the webview for it — this
+ * `NavigateToString` themselves, so a green there may be the probe warming the webview for it, this
  * mode is what settles whether the app's own call works.
  *
  * Split from `attach.test.ts` when that file outgrew the line cap.

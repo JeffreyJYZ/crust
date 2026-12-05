@@ -1,5 +1,5 @@
 /**
- * `crust:positioner` — put a window at one of nine places on the main screen: centred, a corner, or an edge midpoint of its visible frame. The screen's visible frame is injected, never queried, so this module holds no AppKit and a test states the screen it means.
+ * `crust:positioner`, put a window at one of nine places on the main screen: centred, a corner, or an edge midpoint of its visible frame. The screen's visible frame is injected, never queried, so this module holds no AppKit and a test states the screen it means.
  * `y` grows upward, as AppKit's does, so "top" is the largest `y`: a `topLeft` window sits under the menu bar and a `bottomLeft` one above the dock.
  */
 

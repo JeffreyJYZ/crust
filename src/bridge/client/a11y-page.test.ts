@@ -2,7 +2,7 @@
  * The page half of `crust:accessibility`, exercised through the injected bytes a page receives.
  *
  * The fake DOM lives in `a11y-page-fake.ts` so this file holds only the proofs. Nothing here imports
- * a parallel copy of the implementation — the snippet is evaluated with `new Function` exactly as
+ * a parallel copy of the implementation, the snippet is evaluated with `new Function` exactly as
  * `installPage` does, so a module-scope reference in the serialised function would surface here.
  */
 import { describe, expect, test } from "bun:test";

@@ -1,4 +1,4 @@
-# Hunt 22 — data plugins (`fs`, `store`, SQLite/`database`, `stronghold`)
+# Hunt 22, data plugins (`fs`, `store`, SQLite/`database`, `stronghold`)
 
 Scope read: `src/plugins/fs*.ts`, `store*.ts`, `database*.ts`, `stronghold*.ts`,
 `window-persist-store.ts`, the runtime wiring in `src/runtime-plugins*.ts`, the corresponding guides,
@@ -7,7 +7,7 @@ and the hunt-21 predecessor `docs/reviews/hunt-21/12-persistence-crypto.md`.
 `node:os`/`node:fs/promises` in-process); `read` means source only. No repo file was changed except
 this report. No Windows or Linux runtime is claimed.
 
-## High — SQL `ATTACH DATABASE` escapes the name rule and the app data root
+## High, SQL `ATTACH DATABASE` escapes the name rule and the app data root
 
 - where: `src/plugins/database.ts:89-96,116-160`; `src/plugins/database-args.ts:36-54`;
   `src/plugins/database-name.ts:39-87`; `site/app/docs/guides/database/page.mdx:29-38,46-51`
@@ -29,15 +29,15 @@ this report. No Windows or Linux runtime is claimed.
   name a filesystem path), and state in the guide that the boundary is per-connection, not global.
   A full fix maps any attached path through the same `databaseFile`/`contains` rule.
 
-## Medium — every `database` statement runs synchronously on the bridge event loop
+## Medium, every `database` statement runs synchronously on the bridge event loop
 
 - where: `src/plugins/database.ts:116-160`; `site/app/docs/guides/files/page.mdx:3`;
   `research/bridge.md:216`; `research/bridge/traps.ts:100-117`
 - mechanism: `(measured)` the handlers are declared `async` but call
   `db.prepare(sql).run/all/get(...)` directly. `bun:sqlite` in this build (Bun 1.4.5) exposes no
   async variant: `stmt.runAsync`, `allAsync` and `getAsync` are all `undefined`. This is the exact
-  blocking-handler shape the repo measures in `research/bridge.md` — one slow invoke stalls every
-  other invoke and the Cocoa pump — and `fs.ts:2` explicitly avoids it. A page-supplied recursive
+  blocking-handler shape the repo measures in `research/bridge.md`, one slow invoke stalls every
+  other invoke and the Cocoa pump, and `fs.ts:2` explicitly avoids it. A page-supplied recursive
   CTE or a large `query` is therefore an event-loop freeze, not a slow request.
 - reachable by: any page calls `database.query` with a long-running statement while another invoke
   is pending. Measured: a `WITH RECURSIVE cnt(x) … x<2000000 SELECT sum(x)` statement took 173 ms;
@@ -47,7 +47,7 @@ this report. No Windows or Linux runtime is claimed.
   not possible, document that `database` violates the bridge's "every command is async" rule and
   bound read result sizes.
 
-## Medium — `exec` and `query` silently discard every statement after the first
+## Medium, `exec` and `query` silently discard every statement after the first
 
 - where: `src/plugins/database.ts:123,141,155`; `src/plugins/database-args.ts:36-54`
 - mechanism: `(measured)` `db.prepare(sql)` compiles only the first statement of a multi-statement
@@ -62,7 +62,7 @@ this report. No Windows or Linux runtime is claimed.
 - smallest fix: reject multi-statement SQL before `db.prepare` (the same tokenizer check that can
   refuse `ATTACH`), or execute all statements and report the combined outcome.
 
-## Medium — a concurrent `open` leaves a stronghold session with a stale snapshot; `set` answers ok but `get` lies
+## Medium, a concurrent `open` leaves a stronghold session with a stale snapshot; `set` answers ok but `get` lies
 
 - where: `src/plugins/stronghold.ts:64,69-95,102-133,135-151,178-194`;
   `src/plugins/stronghold-concurrency.test.ts:99-113`
@@ -81,13 +81,13 @@ this report. No Windows or Linux runtime is claimed.
   to `open` builds on the session `open` installed; or refuse the mutation when `session !== active`
   instead of committing under a session that will never see it.
 
-## Medium — the runtime's `fs` scope store is machine-wide, so persisted grants cross app boundaries
+## Medium, the runtime's `fs` scope store is machine-wide, so persisted grants cross app boundaries
 
 - where: `src/runtime-plugins.ts:48,51-54`; `src/plugins/fs-scope.ts:84,139-158`;
   `src/runtime-plugins.ts:72-74,192-194` (contrast: the data plugins get `appRoot`)
 - mechanism: `(measured)` `scoped()` builds `createFsPlugin({ allow: fs.scope })` with no `app` and
   no `root`, so `createFsScope` puts `scope.json` at
-  `defaultStateRoot(options.app ?? "crust")/scope.json` — the same path for every crust app — while
+  `defaultStateRoot(options.app ?? "crust")/scope.json`, the same path for every crust app, while
   `store`, `database` and `stronghold` are built with this app's `appRoot`. Grants persisted by one
   app are merged into every other app's `current()` on first use, and `scopeRevoke` is reachable
   from a page in every app (`fs-scope.ts:186`), so one app's page can delete another app's persisted
@@ -99,11 +99,10 @@ this report. No Windows or Linux runtime is claimed.
   `["<home>/allowed", "<home>/secret"]` after I seeded only
   `<home>/Library/Application Support/crust/scope.json` with `<home>/secret`. No
   `my-app/scope.json` existed.
-- smallest fix: build it like the data plugins —
-  `createFsPlugin({ allow: fs.scope, app: appId, root: appRoot })` — so each app's persisted grants
+- smallest fix: build it like the data plugins, `createFsPlugin({ allow: fs.scope, app: appId, root: appRoot })`, so each app's persisted grants
   stay in its own root.
 
-## Medium — `fs` authorizes a canonical path but reads and writes the caller's raw path (TOCTOU)
+## Medium, `fs` authorizes a canonical path but reads and writes the caller's raw path (TOCTOU)
 
 - where: `src/plugins/fs.ts:100-107,129-190`; `src/plugins/fs.ts:114-124`;
   `src/plugins/preview.ts:107-116` (the fixed pattern)
@@ -120,9 +119,9 @@ this report. No Windows or Linux runtime is claimed.
   `OUTSIDE`, the outside file's bytes. A live symlink-flip loop produced the same outside read on
   its first attempt.
 - smallest fix: return `canonical(value)` from `scoped()` and use that returned path in every
-  command, including `list`/`entrySize` — the same change preview already made.
+  command, including `list`/`entrySize`, the same change preview already made.
 
-## Low — store and stronghold reads are per-instance snapshots, so another instance's commit is invisible
+## Low, store and stronghold reads are per-instance snapshots, so another instance's commit is invisible
 
 - where: `src/plugins/store-scope.ts:46-53`; `src/plugins/store.ts:116-124,148-153`;
   `src/plugins/stronghold.ts:135-151,178-194`
@@ -132,15 +131,15 @@ this report. No Windows or Linux runtime is claimed.
   something. In a running app the runtime builds one instance per namespace, so this is a host/test
   and multi-instance shape, not a single-page failure; it is recorded because the docs describe
   two instances over one file as a normal case.
-- reachable by: two `createStorePlugin({ root })` instances on one root — A caches an empty store,
+- reachable by: two `createStorePlugin({ root })` instances on one root, A caches an empty store,
   B sets `seed`, then `A.get("seed")` answered `value: null` and `A.keys()` answered `keys: []`.
-  Two stronghold instances over one vault — after A set `token`, `B.get` answered
+  Two stronghold instances over one vault, after A set `token`, `B.get` answered
   `{ ok:false, code:"not-found" }` and `B.keys()` answered `keys: []`, while a fresh instance saw
   `["token"]`.
 - smallest fix: re-read under the same file lock on reads, or document reads as snapshot-isolated
   per plugin instance.
 
-## Low — `withFileLock` keys on the raw path string, not the canonical file
+## Low, `withFileLock` keys on the raw path string, not the canonical file
 
 - where: `src/plugins/store-file.ts:24-37`; used by `store-scope.ts:71`,
   `stronghold.ts:77,111,159`, `window-persist-store.ts:94-96`
@@ -181,8 +180,7 @@ this report. No Windows or Linux runtime is claimed.
   `databaseFile` refuses absolute paths, separators, `..` and non-token names, and
   `ensureDatabaseFile` re-checks the canonical path after `mkdir` (`database-name.ts:39-87`).
   A *static* symlink inside the root is still refused (`database-scope.test.ts:41-55`); the escape
-  found here is through SQL, not the name. Every bound value reaches `stmt.run/all/get` as data —
-  nothing is interpolated into the SQL string.
+  found here is through SQL, not the name. Every bound value reaches `stmt.run/all/get` as data, nothing is interpolated into the SQL string.
 - **Database `readonly` engine enforcement**: `read` plus `measured`. `new Database(file, { readonly: true })`
   is a real engine-level read-only open (`database.ts:93-96`); a direct `INSERT` on such a handle
   fails. The ATTACH read above is a separate boundary problem.

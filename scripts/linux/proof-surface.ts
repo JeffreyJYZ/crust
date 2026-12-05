@@ -1,6 +1,6 @@
 /**
  * The positioned container, proven on real GTK: the app's own page is the window container's main
- * child, a second webview placed over it loads its own document, and `state` answers per handle —
+ * child, a second webview placed over it loads its own document, and `state` answers per handle  - 
  * the app's view while the surface loads, then the surface after it. Moving a surface is a rectangle
  * change, not a reload.
  *
@@ -20,7 +20,7 @@ const LOAD_MS = 20_000;
 
 /**
  * How long the title is allowed to lag FINISHED. `load-changed` reports the navigation, and WebKit
- * fills the document's title a main-context iteration or two later — measured: the first read after
+ * fills the document's title a main-context iteration or two later, measured: the first read after
  * FINISHED answered `""` on the ubuntu gate while the document had already parsed.
  */
 const TITLE_MS = 2_000;

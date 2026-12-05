@@ -108,7 +108,7 @@ export function parseAccelerator(text: string): ParsedAccelerator {
 	// that key in every app. The menu grammar already refuses this; the hot key grammar must too.
 	if (modifiers.length === 0) {
 		throw new AcceleratorError(
-			`shortcut: "${text}" needs at least one modifier — a bare key would swallow ordinary typing`,
+			`shortcut: "${text}" needs at least one modifier, a bare key would swallow ordinary typing`,
 			keyToken,
 		);
 	}

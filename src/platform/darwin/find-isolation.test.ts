@@ -1,7 +1,7 @@
 /**
  * Two regressions in one seam: a repeat used to re-run one process-wide query on whichever window
  * the command named, and an older completion used to settle a newer search. Both are proved here
- * with a recording native and no WebKit — the ids and the per-webview text never leave JS.
+ * with a recording native and no WebKit, the ids and the per-webview text never leave JS.
  */
 import { toArrayBuffer } from "bun:ffi";
 import { describe, expect, test } from "bun:test";

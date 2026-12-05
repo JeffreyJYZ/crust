@@ -16,7 +16,7 @@ import { fail, line } from "./util.ts";
 export function signVerdict(result: SignResult): string[] {
 	return [
 		...signingReality(result),
-		"notarize not run — needs notarytool credentials, then `stapler staple`",
+		"notarize not run, needs notarytool credentials, then `stapler staple`",
 	];
 }
 
@@ -35,8 +35,8 @@ export function signSidecarPaths(bundle: string, names: readonly string[]): stri
 /**
  * The Developer ID stage inside `crust build --sign`: hardened runtime and the
  * JIT entitlement replace the ad-hoc signature the build applied. Every declared sidecar is
- * re-signed with the same identity first — codesign never re-signs already-signed nested code.
- * No identity ever reaches here on an uncredentialed machine — `stageRefusal` refuses first.
+ * re-signed with the same identity first, codesign never re-signs already-signed nested code.
+ * No identity ever reaches here on an uncredentialed machine, `stageRefusal` refuses first.
  */
 export async function signStage(
 	bundle: string,

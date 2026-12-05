@@ -30,7 +30,7 @@ export async function clearSurvivors(pattern: string): Promise<void> {
 }
 
 /**
- * Wait for every matching process to be gone, then return what is left. A child that just got `SIGTERM` needs a moment to leave the process table, so an immediate `pgrep` proves nothing — bounded, because a survivor that never dies must be reported rather than waited on.
+ * Wait for every matching process to be gone, then return what is left. A child that just got `SIGTERM` needs a moment to leave the process table, so an immediate `pgrep` proves nothing, bounded, because a survivor that never dies must be reported rather than waited on.
  */
 export async function survivorsOf(pattern: string, settleMs = 2000): Promise<number[]> {
 	const deadline = performance.now() + settleMs;

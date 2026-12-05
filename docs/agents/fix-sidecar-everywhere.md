@@ -1,4 +1,4 @@
-# Lane L2 — fix-sidecar-everywhere (measured 2026-11-18)
+# Lane L2, fix-sidecar-everywhere (measured 2026-11-18)
 
 ## The three drop paths
 - `src/cli/build/single-app.ts:51` omitted F4's `sidecars`/`projectDir`, so a single-file build
@@ -9,7 +9,7 @@
   `src/packaging/installers-sidecars.ts` reads the manifest from either shape via `declaredSidecars`,
   then reuses `copySidecars` to stage the same names, modes and manifest into the packed tree.
 - `src/cli/util.ts` `resolveBackendEntry` picked `src/main.ts` even when index.html named it as
-  the Vite page module. It now skips that candidate using `htmlModuleEntry` from `dev.ts` — F4's
+  the Vite page module. It now skips that candidate using `htmlModuleEntry` from `dev.ts`, F4's
   helper is imported, not copied. Explicit `--entry` still wins.
 
 ## NSIS detail

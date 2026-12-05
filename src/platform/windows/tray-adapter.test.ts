@@ -2,7 +2,7 @@
  * `crust:tray` on Windows, through the real plugin and a fake symbol table.
  *
  * No icon is created and no menu is shown: that needs a notification area and a human. What is
- * proven is the mapping — the labels C receives, the refusal `setTitle` answers, every C 0 turned
+ * proven is the mapping, the labels C receives, the refusal `setTitle` answers, every C 0 turned
  * into a typed failure carrying the reason, and the click a poll hands back to the plugin's own
  * wiring.
  */
@@ -32,7 +32,7 @@ describe("tray.setTitle on Windows", () => {
 			ok: false,
 			code: "handler-error",
 			message:
-				'crust: tray.setTitle cannot apply "crust" — a Windows notification-area icon has no ' +
+				'crust: tray.setTitle cannot apply "crust", a Windows notification-area icon has no ' +
 				"text label; call tray.setTooltip for the text it can show",
 		});
 		expect(calls).toEqual([]);
@@ -58,7 +58,7 @@ describe("tray.setTooltip on Windows", () => {
 			ok: false,
 			code: "handler-error",
 			message:
-				"crust: tray.setTooltip was not applied — " +
+				"crust: tray.setTooltip was not applied, " +
 				"Shell_NotifyIconW(NIM_MODIFY, NIF_TIP) returned FALSE",
 		});
 	});
@@ -117,7 +117,7 @@ describe("tray.setMenu on Windows", () => {
 		expect(result).toEqual({
 			ok: false,
 			code: "handler-error",
-			message: "crust: tray.setMenu was not applied — TrackPopupMenu did not resolve",
+			message: "crust: tray.setMenu was not applied, TrackPopupMenu did not resolve",
 		});
 	});
 });
@@ -140,7 +140,7 @@ describe("tray.show, hide and destroy on Windows", () => {
 			ok: false,
 			code: "handler-error",
 			message:
-				"crust: tray.hide was not applied — Shell_NotifyIconW(NIM_DELETE) returned FALSE",
+				"crust: tray.hide was not applied, Shell_NotifyIconW(NIM_DELETE) returned FALSE",
 		});
 	});
 

@@ -1,6 +1,6 @@
 /**
  * `crust:autostart` against a temp home: the plist path, its contents, the atomic write leaving no temp file
- * behind, and a refusal that names the missing app. launchd itself is not under test — nothing here loads a
+ * behind, and a refusal that names the missing app. launchd itself is not under test, nothing here loads a
  * plist, so these proofs stop at "the file launchd would read is correct". The disable/isEnabled half lives
  * in `autostart-state.test.ts`.
  */

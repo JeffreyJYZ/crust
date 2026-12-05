@@ -9,7 +9,7 @@ browser: {
 },
 ```
 
-An entry is an **origin** — scheme, host and port — never a path: the check a load goes through compares origins, so a path in this list would authorise nothing while reading as though it did. A path, query or fragment in an entry is a config error naming its index.
+An entry is an **origin**, scheme, host and port, never a path: the check a load goes through compares origins, so a path in this list would authorise nothing while reading as though it did. A path, query or fragment in an entry is a config error naming its index.
 
 ## An overlay, not a DOM element
 
@@ -27,13 +27,13 @@ await crust.invoke("browser", "open", {
 
 ## Capturing the surface
 
-`browser.capture { label }` answers `{ ok, width, height, scale, png }` — a base64 PNG with no `data:` prefix, at the surface's own page pixels. It exists because a browser surface is a **native sibling view**: `window.capture` photographs the app's own `WKWebView` and a native view beside it is never part of that render, so the overlay is missing from the picture. `browser.capture` is the picture of what was embedded, and its `width`/`height` are the surface's page pixels — the bound in points times `scale`, so a 480×640 surface on a Retina display reports 960×1280. An unknown label is `not-found`.
+`browser.capture { label }` answers `{ ok, width, height, scale, png }`, a base64 PNG with no `data:` prefix, at the surface's own page pixels. It exists because a browser surface is a **native sibling view**: `window.capture` photographs the app's own `WKWebView` and a native view beside it is never part of that render, so the overlay is missing from the picture. `browser.capture` is the picture of what was embedded, and its `width`/`height` are the surface's page pixels, the bound in points times `scale`, so a 480×640 surface on a Retina display reports 960×1280. An unknown label is `not-found`.
 
-The surface runs from its own webview — a `WKWebView` configuration on macOS, a WebView2 controller in a child window on Windows, a `WebKitWebView` in the window's overlay on Linux — so it carries **no bridge token** and no `window.crust`. Anything that must read the embedded page belongs in your backend, against an API, not in an embedded browser.
+The surface runs from its own webview, a `WKWebView` configuration on macOS, a WebView2 controller in a child window on Windows, a `WebKitWebView` in the window's overlay on Linux, so it carries **no bridge token** and no `window.crust`. Anything that must read the embedded page belongs in your backend, against an API, not in an embedded browser.
 
 `target=_blank` and `window.open` never create a second webview. The URL is re-checked against `browser.origins` and, when allowed, handed to the system browser through the opener; the page is told on `browser:popup`. Each platform refuses it in its own place: a `WKUIDelegate` on macOS, the `NewWindowRequested` event with `Handled` set on Windows, and the `create` signal on Linux.
 
-`capture` is macOS-only: WebKit renders the surface's own picture there, while WebView2's `CapturePreview` needs an `IStream` and WebKitGTK's `get_snapshot` answers a cairo surface, so both answer `not-implemented` naming the call — never a screenshot of the screen, which would show something else.
+`capture` is macOS-only: WebKit renders the surface's own picture there, while WebView2's `CapturePreview` needs an `IStream` and WebKitGTK's `get_snapshot` answers a cairo surface, so both answer `not-implemented` naming the call, never a screenshot of the screen, which would show something else.
 
 ## Absent means nothing loads
 

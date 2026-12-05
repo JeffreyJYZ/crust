@@ -23,7 +23,7 @@ shim_i64 shim_handler_first_field(void) { return (shim_i64)(void *)*(void **)&g_
 
 
 /**
- * What WebView2 handed the callback, per step — kept beside what `result` holds now. Equal means the
+ * What WebView2 handed the callback, per step, kept beside what `result` holds now. Equal means the
  * object we read later is the object it passed; different means the field was overwritten after the
  * store (a second `handler_init`), which is a different fix from "WebView2 passed a non-object".
  */
@@ -36,7 +36,7 @@ void *shim_handler_created(int step) {
 /**
  * 1 when the controller completion fired inside `CreateCoreWebView2Controller`, 0 when a later pump
  * iteration got it. An inline completion means the webview was constructed reentrantly and never saw a
- * message loop — the measurement that decides whether a fault on the first `Navigate` is ours.
+ * message loop, the measurement that decides whether a fault on the first `Navigate` is ours.
  */
 int shim_ctrl_inline(void) { return g_ctrl_inline; }
 
@@ -65,7 +65,7 @@ int shim_apartment_type(void) {
 	g_apartment_hresult = 0;
 	if (!CoGetApartmentType) return -1;
 	// Two real out-params: the qualifier is not optional, and passing NULL answered E_INVALIDARG
-	// (0x80070057) on the runner — which read as "not initialised" for two runs.
+	// (0x80070057) on the runner, which read as "not initialised" for two runs.
 	g_apartment_hresult = CoGetApartmentType(&type, &qualifier);
 	if (g_apartment_hresult != 0) return -1;
 	g_apartment_type = type;
@@ -135,7 +135,7 @@ void *shim_controller_slot(int index) {
 // Nothing in this unit's link set defines `__chkstk`: `12_win32.c` binds no such name, `cc()` passes no
 // library, and Bun builds TinyCC with `TCC_LIBTCC1: ""` (`scripts/build/deps/tinycc.ts`), so
 // `win32/lib/chkstk.S` never reaches the link. The call lands in a relocation filled with `-1`, which is
-// the `0xFFFFFFFFFFFFFFFF` every Windows run reported — the first `Navigate` fault was this prologue,
+// the `0xFFFFFFFFFFFFFFFF` every Windows run reported, the first `Navigate` fault was this prologue,
 // not the URL string.
 //
 // The same helper is required on Windows ARM64, so this is not an x64-only rule: `arm64-gen.c`'s
@@ -145,7 +145,7 @@ void *shim_controller_slot(int index) {
 //
 // `shim_frame_probe_small` is the positive control: a 2048-byte local, a 2080-byte frame, the inline
 // prologue. Its 4096-byte twin was measured on `windows-latest` (2026-11-16): it printed
-// `stage frame_probe_large …` and the child ended with exit 3, so it is not kept — a probe that must
+// `stage frame_probe_large …` and the child ended with exit 3, so it is not kept, a probe that must
 // crash cannot live in a green suite. `frame.test.ts` fails the suite for any local array reaching 4096
 // bytes, so the rule does not depend on anyone remembering it.
 //

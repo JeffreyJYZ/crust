@@ -1,6 +1,6 @@
 /**
  * macOS platform implementation: AppKit over `bun:ffi`, loading a prebuilt shim when one is shipped and compiling with TinyCC otherwise. Ported from the M0 spike (window visible at 299.5 ms, webview 165 ms, page 925 ms, two resizes survived); `site/app/docs/design/page.mdx` explains the shim and the pump.
- * Every selector is preflighted once, because an uncaught Objective-C exception terminates the process with SIGABRT and no JavaScript error; no JS string passes into C — `const char *` gets an encoded buffer and every object stays native-side as an opaque pointer. The symbol table stays in this file because `arity.test.ts` compares it against the shim parts.
+ * Every selector is preflighted once, because an uncaught Objective-C exception terminates the process with SIGABRT and no JavaScript error; no JS string passes into C, `const char *` gets an encoded buffer and every object stays native-side as an opaque pointer. The symbol table stays in this file because `arity.test.ts` compares it against the shim parts.
  */
 
 import { FFIType } from "bun:ffi";

@@ -57,7 +57,7 @@ function signatures(names: string[]): Record<string, { args: never[]; returns: F
 /** Read the exported symbol table. Works for an artefact built on another architecture. */
 function exportedNames(path: string, platform: Platform): string[] {
 	const tool = Bun.which("nm");
-	if (tool === null) throw new Error("crust: nm not found — install binutils / Xcode tools");
+	if (tool === null) throw new Error("crust: nm not found, install binutils / Xcode tools");
 	const flags = platform === "darwin" ? ["-gU"] : ["-D", "--defined-only"];
 	const run = Bun.spawnSync([tool, ...flags, path], { stdout: "pipe", stderr: "pipe" });
 	if (run.exitCode !== 0) {

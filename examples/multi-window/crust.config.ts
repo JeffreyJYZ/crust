@@ -3,7 +3,7 @@ import type { CrustConfig } from "crust";
 /**
  * Two windows, one page. Each entry opens the same `index.html` with the label it
  * was created under in the query string, because `crust:window` has no command
- * that answers "which window am I" — see the README's gaps section. `scout` is
+ * that answers "which window am I", see the README's gaps section. `scout` is
  * declared in `security.grants`, not here, so the page can create it at runtime
  * without a duplicate at startup.
  */
@@ -15,14 +15,14 @@ export default {
 			url: "/?window=main",
 			width: 760,
 			height: 520,
-			title: "Multi-window — main",
+			title: "Multi-window, main",
 		},
 		{
 			label: "inspector",
 			url: "/?window=inspector",
 			width: 420,
 			height: 300,
-			title: "Multi-window — inspector",
+			title: "Multi-window, inspector",
 		},
 	],
 	security: {

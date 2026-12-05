@@ -6,7 +6,7 @@
  * into it, resize it, and close it so no conhost outlives the app.
  *
  * Polled, not callback: `ReadFile` on a console pipe blocks until the child writes, and the only
- * thread JavaScript may block is none of them. 20 ms is one frame at 50 Hz — a keystroke echo lands
+ * thread JavaScript may block is none of them. 20 ms is one frame at 50 Hz, a keystroke echo lands
  * well inside the time a person can notice, and an idle terminal costs one shim call per tick.
  */
 import { ptr } from "bun:ffi";
@@ -26,7 +26,7 @@ const POLL_MS = 20;
  */
 const MAX_DRAIN_FRAMES = 8;
 
-/** Why `open` refused, in the C's own words — a machine missing an export names the export. */
+/** Why `open` refused, in the C's own words, a machine missing an export names the export. */
 function refuseOpen(shim: WindowsPtyShim): string {
 	const missing = shim.shim_pty_missing();
 	if (missing) return `ConPTY is not available: kernel32!${missing} did not resolve`;
@@ -52,7 +52,7 @@ export function environmentBlock(env: Record<string, string>): Uint8Array {
 			return a < b ? -1 : a > b ? 1 : 0;
 		});
 	const entries = names.map((key) => `${key}=${String(env[key] ?? "").replace(/\0/g, "")}`);
-	// One NUL between entries, two at the end — including when there are no entries.
+	// One NUL between entries, two at the end, including when there are no entries.
 	return new Uint8Array(Buffer.from(`${entries.join("\0")}\0\0`, "utf16le"));
 }
 

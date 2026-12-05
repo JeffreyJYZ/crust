@@ -1,6 +1,6 @@
 /**
  * The platform calls the browser adapter makes, injectable so a unit test never compiles C or sends
- * AppKit a message. The real set is built on first use — `cc()` and the navigation unit both compile
+ * AppKit a message. The real set is built on first use, `cc()` and the navigation unit both compile
  * lazily, so merely importing the plugin costs nothing.
  */
 import type { BrowserBounds, BrowserInsets, BrowserState } from "@/plugins/browser";

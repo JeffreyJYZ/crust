@@ -1,7 +1,7 @@
 /**
  * One answer to "which extensions does this project have, and which of them are broken", for both
  * `crust dev` and `crust build`. The directory and the config's `extensions` list are the same two
- * inputs `src/cli/build.ts` resolves with, so a project cannot load in dev and vanish in a build —
+ * inputs `src/cli/build.ts` resolves with, so a project cannot load in dev and vanish in a build  - 
  * and the failure sentences are spelled once, here, because a dev run prints the same text the build
  * refuses with.
  */

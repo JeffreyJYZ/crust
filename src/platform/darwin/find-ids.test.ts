@@ -1,7 +1,7 @@
 /**
  * Five superseded searches must not share a completion identity. The C unit is compiled with a
  * probe appended that mints blocks and invokes them directly, so the wrapped-slot misattribution
- * is visible as the id the sink receives — no WebKit search and no window are needed.
+ * is visible as the id the sink receives, no WebKit search and no window are needed.
  */
 import { cc, FFIType } from "bun:ffi";
 import { describe, expect, test } from "bun:test";

@@ -1,7 +1,7 @@
 /**
  * `window.capture`: a label in, the page's own render out as base64 PNG.
- * The chain is the one `window-chrome.ts` and `window-state.ts` run — adapter, member, label, then
- * the platform — with one difference that is the whole point of the command: an adapter with no
+ * The chain is the one `window-chrome.ts` and `window-state.ts` run, adapter, member, label, then
+ * the platform, with one difference that is the whole point of the command: an adapter with no
  * `capture` is not a stale adapter but a platform whose webview cannot render a picture, so it
  * answers `not-implemented` naming the API rather than `unknown-adapter`. That keeps a caller's
  * branch honest on Linux and Windows, where the answer is never a silent success.

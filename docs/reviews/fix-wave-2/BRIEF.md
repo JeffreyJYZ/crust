@@ -8,14 +8,14 @@ before the fix, and leaves the gate green.
 - One tree, no worktree. Work in `~/dev/crust`.
 - `rg`, never `grep`/`find`. `fd` for paths. Never scan from `/`, `~` or a repo root without a path.
 - Run every build and test in the foreground and wait for it inside the same call.
-- `bun check` is the type gate. `bun run test` is the suite (never bare `bun test` — it sweeps the
+- `bun check` is the type gate. `bun run test` is the suite (never bare `bun test`, it sweeps the
   vendored `research/electrobun` mirror and reports ~68 spurious failures). `bun run check:lines`
   is the 200-line cap: split a file, never trim it.
 - Never run `bun fmt` without an explicit path list.
 - Never `open` a built bundle; never move the cursor or synthesize input on the user's screen.
 - Do not write to the global `AGENTS.md`. Record what you learned in `docs/agents/<lane>.md`.
 - A claim needs a command behind it. Quote the command, not just the number.
-- Touch only the files your lane owns. If you spot a defect outside your files, report it — do not
+- Touch only the files your lane owns. If you spot a defect outside your files, report it, do not
   fix it.
 
 ## Context: where the evidence is
@@ -24,18 +24,18 @@ before the fix, and leaves the gate green.
 before you start. The probes under `docs/reviews/next-wave/probes/` are not collected by the gate;
 use them, and if your fix makes one pass, say so.
 
-## Lane F1 — `fix-capabilities` (highest priority)
+## Lane F1, `fix-capabilities` (highest priority)
 
 Read `docs/reviews/next-wave/defects.md` §1 and the probe
 `docs/reviews/next-wave/probes/capability-spoof.test.ts`.
 
 The defect: `src/bridge/server/invoke.ts:129` takes the window label from the request body and
 `:49` uses it for `capabilities.allows`. One process-wide token means any page holding it can claim
-any label. `src/bridge/window-identity.ts:15` states the opposite — "a label is a routing hint,
-never authority" — so the code and the design note disagree.
+any label. `src/bridge/window-identity.ts:15` states the opposite, "a label is a routing hint,
+never authority", so the code and the design note disagree.
 
 Fix: bind the label to the credential. Record token→label when the document is served
-(`handler.ts:52-65`), mint a token per document, and authorise on the bound label — ignoring the
+(`handler.ts:52-65`), mint a token per document, and authorise on the bound label, ignoring the
 body field for authorisation. Keep the body field working for routing where a label is genuinely
 just routing, and keep the single-token path working for a dev-server page that never went through
 the document route.
@@ -46,7 +46,7 @@ Own: `src/bridge/server.ts`, `src/bridge/server/{invoke,handler,capabilities,typ
 Prove: the probe goes green, and a new test shows a second window's document gets only its own
 grants. If a per-document token breaks the dev-server path, that test says so.
 
-## Lane F2 — `fix-updater` + `fix-shell-env` + gate list
+## Lane F2, `fix-updater` + `fix-shell-env` + gate list
 
 Three small defects, one lane, because each is a narrow file.
 
@@ -56,14 +56,14 @@ Three small defects, one lane, because each is a narrow file.
 2. `defects.md` §3: the shell env injection blocklist misses a lowercase spelling. Own:
    `src/plugins/shell-env.ts`. Fold before the check.
 3. `docs/reviews/next-wave/test-quality.md` finding 1: `package.json:31`'s test path list omits
-   `src/config/`, `src/extensions/`, root `src/*.test.ts` and `examples/` — 171 tests in 29 files
+   `src/config/`, `src/extensions/`, root `src/*.test.ts` and `examples/`, 171 tests in 29 files
    never run in the gate or CI. Own: `package.json`. Add the paths, run `bun run test`, and report
    the new totals. If any newly-collected test fails, that is a real defect: fix it if it is in your
    files, else report it and exclude nothing silently.
 
 Own: `src/plugins/updater*.ts`, `src/plugins/shell-env.ts`, `package.json`, and tests beside them.
 
-## Lane F3 — `fix-native-leaks`
+## Lane F3, `fix-native-leaks`
 
 Read `docs/reviews/next-wave/native-surface.md` §leaks.
 
@@ -77,18 +77,18 @@ serve and per refused task; `dl_nsstring` returning +1 with no release in `dl_st
 than a refusal the adapter can report.
 
 Remember the documented trap: never `free()` GLib memory in the Linux shim, and here never hand a
-Cocoa object to `free` — release it through its own `-release`. `bun fmt` cannot parse `.c`; check
+Cocoa object to `free`, release it through its own `-release`. `bun fmt` cannot parse `.c`; check
 with `clang -fsyntax-only -std=c99 -Wall` against the assembled shim source.
 
 Prove: whatever is testable in Bun gets a test; for the C, a comment stating the ownership rule plus
 a syntax check is the floor, and a live assertion is better.
 
-## Lane F4 — `fix-sidecars-and-dev`
+## Lane F4, `fix-sidecars-and-dev`
 
 Two gaps, both from the reports.
 
 1. `docs/reviews/next-wave/packaging.md` finding 1: `build.sidecars` is validated and documented but
-   never passed to `buildApp` — `src/cli/build.ts:125` omits it, so a built app's manifest is empty
+   never passed to `buildApp`, `src/cli/build.ts:125` omits it, so a built app's manifest is empty
    and every `sidecar.spawn` name is refused. Own: `src/cli/build.ts`, `src/packaging/build.ts`.
    Wire it and prove a built app's manifest names its sidecars.
 2. `docs/reviews/next-wave/first-run.md` finding 1: `crust dev` on the Svelte and Vue scaffolds dies
@@ -102,7 +102,7 @@ Own: `src/cli/build.ts`, `src/packaging/build.ts`, `src/cli/dev*.ts`, `src/runti
 Prove: a test for the manifest; `crust dev` on svelte and vue actually opening a window, driven in
 a temp dir you delete afterwards.
 
-## Lane F5 — `fix-docs-truth`
+## Lane F5, `fix-docs-truth`
 
 Read `docs/reviews/next-wave/docs-truth.md`.
 
@@ -111,7 +111,7 @@ Four false claims: the pump interval (docs say 0.25 ms, the shim passes 4 ms), `
 against the plugin's 5 levels and 1 MiB rotation, and the perf page's stale binary size and idle
 footprint (`docs/reviews/next-wave/perf.md` measured 86.18 MiB and 120.7 MiB).
 
-A claim gets corrected to what the code measures, never the code bent to the claim — unless the
+A claim gets corrected to what the code measures, never the code bent to the claim, unless the
 claim is the better behaviour and the change is one line, in which case say so and make it.
 
 Own: `site/app/docs/**`. Do not touch `src/`.

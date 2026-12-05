@@ -1,7 +1,7 @@
 /**
  * The four NSWindow action selectors are `id sender` actions. The IMP reads x2
  * as that argument, so each objc_msgSend must carry three parameters and pass
- * an explicit nil sender — a two-parameter cast leaves x2 undefined. This is a
+ * an explicit nil sender, a two-parameter cast leaves x2 undefined. This is a
  * source-level check: these bodies run only on a live AppKit event thread, and
  * the bug is invisible until that IMP happens to read sender.
  */

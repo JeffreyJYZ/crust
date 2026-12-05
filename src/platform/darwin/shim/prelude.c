@@ -1,5 +1,5 @@
-// crust macOS shim — compiled at launch by bun:ffi's cc().
-// Four measured rules (research/cc.md, research/objc.md, `site/app/docs/design/page.mdx`): every objc_msgSend site casts to a FIXED prototype, because the plain varargs form compiles and delivers wrong values with no diagnostic (41 arrived as 1806466472) and nothing but zero-argument sends survives it; no framework headers, since TinyCC cannot reach AppKit or Foundation, so every symbol is a hand-written extern over void *; no struct crosses the export boundary, so CGRect is only built and read here and JS sees scalars and pointers; and nothing builds an NSString from a short string that then leaves C, because a short ASCII NSString is a tagged pointer that cannot survive bun:ffi's number round-trip and `+[NSString stringWithUTF8String:]` aborts Bun outright — strings stay in C via -initWithBytes:length:encoding:.
+// crust macOS shim, compiled at launch by bun:ffi's cc().
+// Four measured rules (research/cc.md, research/objc.md, `site/app/docs/design/page.mdx`): every objc_msgSend site casts to a FIXED prototype, because the plain varargs form compiles and delivers wrong values with no diagnostic (41 arrived as 1806466472) and nothing but zero-argument sends survives it; no framework headers, since TinyCC cannot reach AppKit or Foundation, so every symbol is a hand-written extern over void *; no struct crosses the export boundary, so CGRect is only built and read here and JS sees scalars and pointers; and nothing builds an NSString from a short string that then leaves C, because a short ASCII NSString is a tagged pointer that cannot survive bun:ffi's number round-trip and `+[NSString stringWithUTF8String:]` aborts Bun outright, strings stay in C via -initWithBytes:length:encoding:.
 // Deliberately absent, each a measured crash or a dead path: the title, the string intern table, and every NSString helper that returned an object across the boundary (shim_string, shim_nsstring_from_data, shim_data).
 
 typedef void *obj_t;
@@ -45,7 +45,7 @@ void *shim_instance_method(void *cls, obj_t sel) { return class_getInstanceMetho
 // crust_own / crust_retain / crust_release there so the audit sees the +1 and its balance; a raw
 // objc_msgSend(release) would fix the leak but leave the audit under-counting this unit.
 
-// [obj respondsToSelector:sel] — the only existence test that is safe on an
+// [obj respondsToSelector:sel], the only existence test that is safe on an
 // instance, and the honest one on a class object.
 int shim_responds(obj_t obj, obj_t candidate) {
 	obj_t s = sel_registerName("respondsToSelector:");

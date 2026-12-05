@@ -4,7 +4,7 @@
  * on its own without dragging the native wiring with it.
  *
  * `info` is the page's route to `app.info()`: a command, not an `app:info` event, because the
- * answer has no moment to happen — it is the same on every call, and a page that wants it asks.
+ * answer has no moment to happen, it is the same on every call, and a page that wants it asks.
  * The same handlers also arm `app:` event delivery (`subscribePageEvents`), which is the only
  * place a page-side `ctx.emit` exists outside the bridge itself; arming is idempotent, so a page
  * that calls any `app.*` command at startup hears `app:activate` from then on.

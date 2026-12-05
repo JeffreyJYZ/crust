@@ -1,7 +1,7 @@
 /**
  * The Windows dialog adapter, proved without comdlg32: every assertion is about the arguments that
  * reach C and the status that comes back, because that is the whole of this layer. The panel itself
- * needs a person to click it, and no test on this machine can do that — which is exactly why the
+ * needs a person to click it, and no test on this machine can do that, which is exactly why the
  * cancel path and the argument mapping are what is pinned here.
  */
 import { describe, expect, test } from "bun:test";

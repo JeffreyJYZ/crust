@@ -1,10 +1,10 @@
-# Report — updater cluster (findings 8, 18, 19, 20, 23)
+# Report, updater cluster (findings 8, 18, 19, 20, 23)
 
 Tree: `main` at `eef278f`. No commit, push, tag, PR, GUI or e2e run. One tree, no extra worktree.
 
 ## Finding → change → proof
 
-### 8 — digest-only updates need a named opt-in
+### 8, digest-only updates need a named opt-in
 
 - **Changed:** `UpdaterOptions.allowUnsigned` added. `requiresPublisherKey` in `updater-signature.ts`
   refuses `check` and `download` when there is no pinned `pubkey` and no `allowUnsigned: true`.
@@ -13,19 +13,19 @@ Tree: `main` at `eef278f`. No commit, push, tag, PR, GUI or e2e run. One tree, n
   plugin stays under the line cap; its semantics are otherwise unchanged. The gate runs before
   `fetchJson`, `makeTempDir` and `download`.
 - **Test:** `src/plugins/updater-wave4-integrity.test.ts`, "with no pin and no opt-in, download and
-  check refuse by name before the adapter runs" — asserts both commands refuse, that the adapter
+  check refuse by name before the adapter runs", asserts both commands refuse, that the adapter
   throws if reached, and that the message names both config keys. A second test asserts an explicit
   `allowUnsigned: true` still permits a digest-only download; a third validates a `crust.config.ts`
   updater section and drives both arms through `createUpdaterPlugin`. `validate-updater.test.ts`
   adds boolean acceptance/refusal for `updater.allowUnsigned`.
 - **Old test updated:** `updater-hunt21-integrity.test.ts:56` encoded "an app with no pinned key may
   still download with a digest alone". It now passes `allowUnsigned: true` and says so; the new
-  default-refusal test above carries the behaviour change. It was not weakened — the exact same
+  default-refusal test above carries the behaviour change. It was not weakened, the exact same
   success assertion remains, under the explicit opt-in.
 - **Deliberately not changed:** page-supplied `signature`/`pubkey` handling, `config` command output
   (no new echoed field), and the pinned-key rule: a pinned app still requires a signature.
 
-### 18 — bound inflation while it happens
+### 18, bound inflation while it happens
 
 - **Changed:** `readEntryData` in the new `updater-inflate.ts` uses
   `node:zlib.inflateRawSync(raw, { maxOutputLength: cap - budget.used })`. Bun's `Bun.inflateSync`
@@ -35,13 +35,13 @@ Tree: `main` at `eef278f`. No commit, push, tag, PR, GUI or e2e run. One tree, n
   declared-size check stays only as an early refusal. `readArchive(bytes, cap?)` takes an optional
   cap for tests; production uses `MAX_INFLATED_BYTES` unchanged.
 - **Test:** `updater-wave4-integrity.test.ts`, "a small declared size cannot let a large deflate
-  stream allocate past the cap" — a 1 MB expansion declares 10 bytes; with a 64 KiB cap the reader
+  stream allocate past the cap", a 1 MB expansion declares 10 bytes; with a 64 KiB cap the reader
   refuses with `/output limit/` and **not** with `/directory declares/`, proving the decoder stopped
   the allocation rather than the post-hoc metadata comparison. An honest archive under a larger cap
   still reads.
 - **Deliberately not changed:** wire-size cap (`MAX_DOWNLOAD_BYTES`), zip64 refusal, CRC handling.
 
-### 19 — symlink cycles as a graph
+### 19, symlink cycles as a graph
 
 - **Changed:** `assertNoLinkCycles` in `updater-slip.ts` resolves every link target inside the root,
   indexes each link under all of its path prefixes, and walks the resulting graph with an explicit
@@ -55,7 +55,7 @@ Tree: `main` at `eef278f`. No commit, push, tag, PR, GUI or e2e run. One tree, n
 - **Deliberately not changed:** `assertLinkInside` and `assertNoSymlinkParents` keep their existing
   refusals; one-link cycles still fail with the older, clearer message.
 
-### 20 — tree digest covers type, mode and link target
+### 20, tree digest covers type, mode and link target
 
 - **Changed:** new `updater-digest.ts` hashes `lstat` metadata: an explicit `l`/`d`/`f` type tag,
   `mode & 0o7777` in octal, the relative name, file bytes, and for symlinks the `readlink` target.
@@ -68,7 +68,7 @@ Tree: `main` at `eef278f`. No commit, push, tag, PR, GUI or e2e run. One tree, n
 - **Deliberately not changed:** plain-file sha256 (the value a manifest publishes), and the
   relative-name rule proved by the existing tests.
 
-### 23 — cap and clean abandoned downloads
+### 23, cap and clean abandoned downloads
 
 - **Changed:** `createReceipts(adapter)` now owns cleanup. `MAX_OUTSTANDING_DOWNLOADS = 8`; `record`
   evicts the oldest receipt by insertion order and calls `discardTemps` on its dirs. A module-level

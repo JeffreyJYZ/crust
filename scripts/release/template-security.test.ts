@@ -2,7 +2,7 @@
  * Every scaffold must grant the page it ships.
  *
  * Declaring `security.capabilities` turns the bridge deny-by-default, so a template's config is only
- * correct when its grant covers the exact actions its own page calls — a scaffold that refuses its
+ * correct when its grant covers the exact actions its own page calls, a scaffold that refuses its
  * own page on first run is worse than no sample. The page is read, its `invoke` calls extracted, and
  * each one run through the real matcher, so a template that stops calling `greet` or starts calling a
  * plugin fails here instead of at a user's first launch.
@@ -45,8 +45,8 @@ function configObject(source: string): unknown {
  * Every action a page calls, in the bridge's own spelling.
  *
  * `invoke("greet", { … })` is the app form: `invoke` is a dispatcher, so the gate checks the command
- * the `name` selects — `app:greet`, not the wire key `app:invoke`. `invoke("fs", "readTextFile")` is
- * the plugin form and travels as `fs:readTextFile` — the two forms `install.ts` documents.
+ * the `name` selects, `app:greet`, not the wire key `app:invoke`. `invoke("fs", "readTextFile")` is
+ * the plugin form and travels as `fs:readTextFile`, the two forms `install.ts` documents.
  */
 function actionsIn(source: string): string[] {
 	const found = new Set<string>();

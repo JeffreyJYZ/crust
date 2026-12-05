@@ -1,5 +1,5 @@
 /**
- * `crust:navigation.loadUrl` — the one command that starts a fresh load rather than moving through history. The URL and label are validated before any native call, an adapter without a load path answers `not-implemented` naming `loadRequest:`, and a resolver refusal keeps its `bad-request`.
+ * `crust:navigation.loadUrl`, the one command that starts a fresh load rather than moving through history. The URL and label are validated before any native call, an adapter without a load path answers `not-implemented` naming `loadRequest:`, and a resolver refusal keeps its `bad-request`.
  */
 
 import { describe, expect, test } from "bun:test";

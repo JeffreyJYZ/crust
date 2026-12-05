@@ -1,4 +1,4 @@
-// crust Linux shim — compiled at launch by bun:ffi's cc(). No #include at all:
+// crust Linux shim, compiled at launch by bun:ffi's cc(). No #include at all:
 // every GTK/WebKit symbol is a hand-written prototype reached through
 // dlopen/dlsym, so the unit links nothing beyond libc and a missing library or
 // symbol comes back as a message instead of a load-time crash. One fixed

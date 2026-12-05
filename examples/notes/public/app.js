@@ -35,7 +35,7 @@ import { createList } from "./view.js";
 	var names = [];
 
 	if (!api || typeof api.invoke !== "function") {
-		show("This page needs the crust bridge — open it with `crust dev`.", "error");
+		show("This page needs the crust bridge, open it with `crust dev`.", "error");
 		editor.placeholder = "No bridge: window.crust is missing.";
 		return;
 	}
@@ -61,7 +61,7 @@ import { createList } from "./view.js";
 
 	function openNote(name) {
 		if (dirty && name !== current) {
-			show("Unsaved changes in “" + current + "” — save with ⌘S, then switch.", "error");
+			show("Unsaved changes in “" + current + "”, save with ⌘S, then switch.", "error");
 			return Promise.resolve();
 		}
 		if (name === current) {
@@ -173,7 +173,7 @@ import { createList } from "./view.js";
 	editor.addEventListener("input", function () {
 		dirty = true;
 		updateTitle();
-		show("unsaved — ⌘S", "");
+		show("unsaved, ⌘S", "");
 	});
 
 	listEl.addEventListener("keydown", list.move);

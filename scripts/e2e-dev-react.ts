@@ -1,6 +1,6 @@
 /**
  * E2E for `crust dev` with `dev.url` set: a React+Vite page served from another origin, its live token read from the temp handshake named by `devHandshakePath()`, and `invoke` answered across origins.
- * Cold start is the proof — Vite measured 0.66-1.08 s to listen and lost the race in 0 of 4 scratch runs before `dev.ts` waited for the URL; scaffold built by `crust init --react`, never copied, so it cannot drift. Phases in `dev-react/phases/`.
+ * Cold start is the proof, Vite measured 0.66-1.08 s to listen and lost the race in 0 of 4 scratch runs before `dev.ts` waited for the URL; scaffold built by `crust init --react`, never copied, so it cannot drift. Phases in `dev-react/phases/`.
  */
 
 import { mkdtemp, rm } from "node:fs/promises";
@@ -36,8 +36,8 @@ async function main(): Promise<number> {
 	} finally {
 		// The CLI (`dev --dir <scratch>`) and the runtime (`--config <scratch>/…`)
 		// both name the scratch directory on their argv, so either is clearable by
-		// path. The dev server does not — it runs as `bun --bun
-		// ./node_modules/.bin/vite` with the project as its cwd — which is why the
+		// path. The dev server does not, it runs as `bun --bun
+		// ./node_modules/.bin/vite` with the project as its cwd, which is why the
 		// survivor check also holds every child's pid: a `pgrep -f vite` would match
 		// every Vite on the machine, and a bare path pattern would miss this one.
 		if (scratch !== undefined) {
@@ -55,7 +55,7 @@ async function proof(verdict: Verdict, scratch: string): Promise<number> {
 	// ---- 3. No warm-up: the cold start is the point -----------------------
 	// This used to run the dev server once and stop it, because `crust dev` created the
 	// window before Vite listened and the page request went into a closed port. `dev` now
-	// waits for the URL, so the fixture stays cold — pre-bundled dependencies would hide
+	// waits for the URL, so the fixture stays cold, pre-bundled dependencies would hide
 	// exactly the race this file exists to catch.
 
 	// ---- 4. `crust dev` starts the frontend, and the dev server answers ----

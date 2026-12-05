@@ -1,5 +1,5 @@
 /**
- * `crust:sidecar` — spawn a declared binary and own the one live-child registry. `spawn` inserts;
+ * `crust:sidecar`, spawn a declared binary and own the one live-child registry. `spawn` inserts;
  * `sidecar-commands.ts` reads the same map for `write`/`list`/`kill`, so an id is never a no-op.
  */
 

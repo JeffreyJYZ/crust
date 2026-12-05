@@ -1,5 +1,5 @@
 /**
- * `crust:sidecar` — spawn a binary that shipped inside the bundle beside the app's executable.
+ * `crust:sidecar`, spawn a binary that shipped inside the bundle beside the app's executable.
  * Names come from `build.sidecars`; a page cannot name a program that was not declared, and a
  * declared name whose file is missing is a typed failure rather than a bare `ENOENT` from spawn.
  * The four commands (spawn/write/list/kill) share one live-child registry in `sidecar-control.ts`.

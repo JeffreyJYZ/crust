@@ -6,7 +6,7 @@
  * window's code.
  *
  * A compiled binary has no readable `import.meta.dir`, so the C travels inside the binary as text
- * and is materialised before `cc()` sees it — the device `media-capture-ffi.ts` uses.
+ * and is materialised before `cc()` sees it, the device `media-capture-ffi.ts` uses.
  *
  * Nothing here is called at import time: `browserUnit()` compiles on first use, so a non-macOS
  * process that merely loads the plugin never pays for `cc()`.

@@ -11,7 +11,7 @@ Traps found on the developer-facing surface, worth keeping across sessions. Evid
   an unexplained `forbidden`.
 - **`App.invoke` is a different call path from the bridge.** It passes no `ctx`, does not convert
   thrown errors to `CrustError`, and does not turn a `notImplemented()` return value into a
-  `not-implemented` failure — the handler's `{ ok: false }` object comes back as resolved data.
+  `not-implemented` failure, the handler's `{ ok: false }` object comes back as resolved data.
   The bridge path (`createRunner`) does all three. Error and not-implemented shapes therefore depend
   on whether the call came from the page or from `main.ts`.
 - **`define.ts` has two "not implemented" channels.** `notImplemented()` returns a value;

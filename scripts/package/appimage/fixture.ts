@@ -1,7 +1,7 @@
 /**
  * The AppImage proof's fixture: a scratch copy of `examples/hello` with the icon `crust package
  * --format appimage` requires, and the names the example's own manifest decides. Nothing here
- * guesses an id, a version or an artefact name — they come from the config the build reads.
+ * guesses an id, a version or an artefact name, they come from the config the build reads.
  */
 import { cp, mkdir, readdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -69,7 +69,7 @@ export function iconPng(size = ICON_PIXELS): Buffer {
 	]);
 }
 
-/** The example's manifest as data, with the icon added — one source for id, name and version. */
+/** The example's manifest as data, with the icon added, one source for id, name and version. */
 async function exampleConfig(): Promise<{
 	app: { id: string; name: string; version: string; icon?: string };
 }> {
@@ -100,7 +100,7 @@ export async function stageProject(scratch: string): Promise<Staged> {
 	return { scratch, dist, image: join(dist, `${id}-${version}.AppImage`), id, name, version };
 }
 
-/** Every `.AppImage` in `dir`, sorted — the set a second run must not grow. */
+/** Every `.AppImage` in `dir`, sorted, the set a second run must not grow. */
 export async function listAppImages(dir: string): Promise<string[]> {
 	const entries = await readdir(dir).catch(() => [] as string[]);
 	return entries.filter((name) => name.endsWith(".AppImage")).sort();

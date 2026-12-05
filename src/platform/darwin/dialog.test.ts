@@ -48,7 +48,7 @@ describe("dialog adapter", () => {
 
 	/**
 	 * A windowless app cannot attach a sheet, and the old fallback blocked the JS
-	 * thread on `-runModal` — so nothing, `dialog.cancel` included, could ever answer
+	 * thread on `-runModal`, so nothing, `dialog.cancel` included, could ever answer
 	 * it. The adapter now resends into the free-standing presentation and awaits the
 	 * same poll, which is what these two tests pin down without needing a window.
 	 */

@@ -1,5 +1,5 @@
 /**
- * The fake DOM behind `a11y-page.test.ts`: only what the injected page commands read —
+ * The fake DOM behind `a11y-page.test.ts`: only what the injected page commands read  - 
  * `querySelector`, `getElementById`, `textContent`, attributes, children, focus and shadow roots.
  * The snippet under test is still evaluated with `new Function`, so nothing here is imported by it.
  */

@@ -86,7 +86,7 @@ int shim_dialog_save(const char *title, const char *suggested, const char *filte
 	return shim_dlg_start(title, filters, suggested, 1, 0, parent);
 }
 
-// 0 idle, 1 pending, 2 accepted, 3 cancelled — read between pump slices, on the thread GTK answers on.
+// 0 idle, 1 pending, 2 accepted, 3 cancelled, read between pump slices, on the thread GTK answers on.
 int shim_dialog_status(void) { return g_dlg_state; }
 
 // -1 is the truncation sentinel: the adapter refuses the whole answer instead of returning a path
@@ -98,7 +98,7 @@ const char *shim_dialog_path(int index) {
 	return g_dlg_paths[index];
 }
 
-// End the panel the way its Cancel button would. 1 when one was up, 0 when nothing was pending —
+// End the panel the way its Cancel button would. 1 when one was up, 0 when nothing was pending  - 
 // which is an ordinary race with the human's own click, never an error.
 int shim_dialog_cancel(void) {
 	if (g_dlg_state != SHIM_DIALOG_PENDING || !g_dlg_dialog) return 0;

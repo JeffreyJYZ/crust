@@ -2,7 +2,7 @@
  * The Win32 + WebView2 shim, as one compilation unit assembled from parts. It must stay one unit:
  * `20_class.c`'s window procedure resizes the controller that `41_surfaces.c`'s table holds, and the
  * prelude forward-declares both sides, so the order below is load-bearing rather than layout.
- * No `#include` anywhere — every Win32 and COM entry point is a hand-written prototype, and every
+ * No `#include` anywhere, every Win32 and COM entry point is a hand-written prototype, and every
  * one of them is resolved at runtime by `12_win32.c`, which is what lets TinyCC compile and link
  * this with no SDK and no import library.
  */
@@ -47,13 +47,13 @@ import browserInsets from "./shim/60_browser_insets.c" with { type: "text" };
 
 /**
  * LF, always. A Windows checkout can hand back CRLF, and the source-scanning assertions in this
- * layer match on `\n\t` inside multi-line expectations — so without this the same assertion passes
+ * layer match on `\n\t` inside multi-line expectations, so without this the same assertion passes
  * on macOS and Linux and fails only on the Windows runner (measured 2026-11-16, `callback.test.ts`).
  */
 export const lf = (text: string): string => text.replace(/\r\n/g, "\n");
 
 /**
- * One shim part from disk, normalised to LF — the **test-facing half of the same rule** `SHIM_PARTS`
+ * One shim part from disk, normalised to LF, the **test-facing half of the same rule** `SHIM_PARTS`
  * applies. `shimSource` is what `ffi.ts` compiles, so normalising it was right for the product, but a
  * test that scans the C reads the file itself and never goes through it; fixing one half and not the
  * other is exactly how the Windows runner stayed red after the first attempt.
@@ -70,7 +70,7 @@ export function readShimSource(): string {
 /** The parts, in the only order that compiles. */
 export const SHIM_PARTS = [
 	lf(prelude),
-	// The clipboard/opener/`os.info` pointer table, which `12_win32.c` binds — it must precede it.
+	// The clipboard/opener/`os.info` pointer table, which `12_win32.c` binds, it must precede it.
 	lf(pointerCore),
 	// The style/opacity/placement/pointer table, on the same rule: before `12_win32.c` binds it.
 	lf(styleDecls),
@@ -91,7 +91,7 @@ export const SHIM_PARTS = [
 	lf(handlerPool),
 	lf(probe),
 	lf(window),
-	// The handle table the webview stops being a singleton on, then the two halves of that surface —
+	// The handle table the webview stops being a singleton on, then the two halves of that surface  - 
 	// window-keyed lifecycle before handle-keyed calls, because `42_webview.c` navigates the surface it
 	// has just bound.
 	lf(surfaces),
@@ -125,7 +125,7 @@ export const SHIM_PARTS = [
 	// The same unit's second half: the event registration and the URL readbacks, which name the
 	// slots above. Split for the line cap, not for a second compilation unit.
 	lf(browserUrls),
-	// The pointer: no hwnd, so no place in `40_window.c`'s table — but `20_class.c`'s WM_SETCURSOR
+	// The pointer: no hwnd, so no place in `40_window.c`'s table, but `20_class.c`'s WM_SETCURSOR
 	// re-applies it, and the prelude's forward declaration is what keeps its position free.
 	lf(cursorMembers),
 ] as const;

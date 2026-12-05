@@ -46,7 +46,7 @@ async function build(plan: Plan): Promise<boolean> {
 	}
 	// `compileExtension` already emitted into `OUT`, and the generated module opens its dylib from
 	// its own directory, so the dylib and the module end up side by side with no copy in between.
-	// The name is left to `writeBindings`, which uses the host's suffix — naming a `.dylib` here
+	// The name is left to `writeBindings`, which uses the host's suffix, naming a `.dylib` here
 	// would point Linux and Windows at a file their compilers never wrote.
 	await writeBindings({ outDir: OUT, name: plan.name, symbols: SYMBOLS });
 	console.log(`  ${plan.name}  ${result.tool} -> ${result.output}`);
@@ -62,7 +62,7 @@ async function main(): Promise<number> {
 	for (const plan of PLAN) if (!(await build(plan))) failed += 1;
 	if (failed > 0) {
 		console.log(
-			`\n${failed} of ${PLAN.length} failed — install the missing toolchain, or see crust doctor`,
+			`\n${failed} of ${PLAN.length} failed, install the missing toolchain, or see crust doctor`,
 		);
 		return 1;
 	}

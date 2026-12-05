@@ -1,7 +1,7 @@
 /**
  * The pointer on Windows: `crust:window`'s `setCursor` and `setCursorVisible`. Split from
- * `window-adapter.ts` because both are process-wide — macOS has one cursor per app, and Win32's
- * `SetCursor` and `ShowCursor` are the thread's — so neither takes a label and neither can go through
+ * `window-adapter.ts` because both are process-wide, macOS has one cursor per app, and Win32's
+ * `SetCursor` and `ShowCursor` are the thread's, so neither takes a label and neither can go through
  * the adapter's own `require`.
  *
  * **The shape's proof is `LoadCursorW`.** It answers a handle or null, so a refused constant is a 0
@@ -12,7 +12,7 @@
  * the side asked for and answers it; this adapter compares the sign with the request, so a call that
  * did not get there is a named failure rather than a claim.
  *
- * The window procedure re-applies the shape on every `WM_SETCURSOR` — without that the next mouse move
+ * The window procedure re-applies the shape on every `WM_SETCURSOR`, without that the next mouse move
  * would reset it to the class arrow, which is why the first pass refused this member instead of
  * shipping a no-op.
  */
@@ -36,7 +36,7 @@ export function windowsCursorAdapter(
 		if (current === undefined) {
 			throw new WindowAdapterError(
 				"handler-error",
-				"crust: the Windows shim is not loaded — the pointer needs a started platform",
+				"crust: the Windows shim is not loaded, the pointer needs a started platform",
 			);
 		}
 		return current;

@@ -2,7 +2,7 @@
  * The `bun:ffi` edge for the ConPTY unit: one `cc()` call, its own symbol table, and the table of
  * kernel32 entry points the C resolves at runtime.
  *
- * Kept apart from `ffi.ts` on purpose — see `pty-source.ts`. Declared by hand like every other shim:
+ * Kept apart from `ffi.ts` on purpose, see `pty-source.ts`. Declared by hand like every other shim:
  * a `cstring` argument is a NUL-terminated byte buffer, never a JavaScript string, and `bun:ffi`
  * throws on a string before C runs.
  */
@@ -25,7 +25,7 @@ export interface WindowsPtyShim {
 	/** 1 when every kernel32 entry point resolved; 0 with the gap named by `shim_pty_missing`. */
 	shim_pty_load(): number;
 	shim_pty_ready(): number;
-	/** The first entry point that did not resolve, or "" — the machine's own report. */
+	/** The first entry point that did not resolve, or "", the machine's own report. */
 	shim_pty_missing(): string | null;
 	/** Why the last call ended as it did, always one line. */
 	shim_pty_reason(): string | null;
@@ -81,7 +81,7 @@ export const PTY_PREFLIGHT: readonly PtyPreflightEntry[] = [
 	k32("GetLastError", "a refused call reports no number"),
 	k32("CreatePipe", "there is no wire between the page and the console"),
 	k32("CloseHandle", "every pipe and process handle leaks"),
-	k32("CreatePseudoConsole", "there is no pseudo-console at all — this is the whole feature"),
+	k32("CreatePseudoConsole", "there is no pseudo-console at all, this is the whole feature"),
 	k32("ResizePseudoConsole", "pty.resize cannot change the size the program inside sees"),
 	k32("ClosePseudoConsole", "pty.close leaves conhost and its pipes alive"),
 	k32("CreateProcessW", "no shell is ever started on the console"),

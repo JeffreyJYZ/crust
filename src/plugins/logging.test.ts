@@ -1,6 +1,6 @@
 /**
  * `crust:logging`'s command surface against a temp root: the level filter, the JSONL append, and the two
- * hunt-50 findings that must not survive — a sink-error line never appears in `tail`, and `WriteResult.line`
+ * hunt-50 findings that must not survive, a sink-error line never appears in `tail`, and `WriteResult.line`
  * is absent when nothing was stored. `tail`'s filters live in `logging-tail.test.ts`. Nothing here writes
  * outside the temp directory.
  */

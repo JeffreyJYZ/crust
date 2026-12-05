@@ -1,5 +1,5 @@
 /**
- * The shim's namespace members — clipboard, opener, `os.info` and the file panels — split out of
+ * The shim's namespace members, clipboard, opener, `os.info` and the file panels, split out of
  * `backend.ts` when that interface passed the line cap.
  *
  * They are here rather than in one file because each belongs to a plugin namespace of its own: a
@@ -11,7 +11,7 @@ export interface WindowsNamespaceShim {
 	/**
 	 * The clipboard, over `OpenClipboard`/`GetClipboardData(CF_UNICODETEXT)`. `ready` answers 1 when
 	 * every entry point resolved; `read` copies UTF-8 into a caller buffer and answers the length the
-	 * whole string needs — 0 for no text, -1 when the clipboard could not be opened — so a long copy
+	 * whole string needs, 0 for no text, -1 when the clipboard could not be opened, so a long copy
 	 * is re-read at its exact size rather than truncated. `write` is 1 written, 0 refused, -1 the
 	 * clipboard could not be opened.
 	 */
@@ -21,7 +21,7 @@ export interface WindowsNamespaceShim {
 
 	/**
 	 * The opener, over `ShellExecuteW("open", …)`. 1 when the shell took the request, 0 when it
-	 * answered a `SE_ERR_*` code at or below 32 — which is *not* an HRESULT, and
+	 * answered a `SE_ERR_*` code at or below 32, which is *not* an HRESULT, and
 	 * `shim_opener_reason_text` carries the step and the number.
 	 */
 	shim_opener_open_path(bytes: Uint8Array, length: number): number;
@@ -68,7 +68,7 @@ export interface WindowsNamespaceShim {
 	/**
 	 * The preview host: the shell's `IPreviewHandler`, created from the file's registered CLSID and
 	 * hosted in a child window. `show` answers 0 shown, 1 no-handler (nothing is registered for that
-	 * extension — an ordinary answer, not a defect) and 2 preview-failed, with `step`/`hresult`
+	 * extension, an ordinary answer, not a defect) and 2 preview-failed, with `step`/`hresult`
 	 * naming the call that refused. `ready` is 1 when shlwapi, ole32 and shell32 export everything
 	 * the sequence needs; only this surface asks for shlwapi, so it is bound on first use.
 	 */

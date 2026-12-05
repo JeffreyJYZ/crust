@@ -73,7 +73,7 @@ lost by waiting.
 Updated from the tagged archive: \`v${version}\`, sha256 \`${sha}\`. The formula test now
 expects \`crust --version\` to print \`${version}\`.
 
-Upstream gate at the tag: \`bun check\`, the unit suite, and the e2e suites — see the tag
+Upstream gate at the tag: \`bun check\`, the unit suite, and the e2e suites, see the tag
 message and the repo's CI run for this commit.
 `;
 }

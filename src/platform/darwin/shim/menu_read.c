@@ -1,10 +1,10 @@
 // --- menu api, readback ----------------------------------------------------
 // Part 2 of `98_menu_api.c`, concatenated into that unit so it shares its helpers and
-// statics: it compiles nowhere alone. It reads `-[NSApp mainMenu]` — the menu AppKit
-// holds, not the spec that asked for it — and flattens it, because no struct crosses
+// statics: it compiles nowhere alone. It reads `-[NSApp mainMenu]`, the menu AppKit
+// holds, not the spec that asked for it, and flattens it, because no struct crosses
 // bun:ffi. Root rows come first, then each row's children, recursively; `parent` is an index.
-// The walk is bounded by the 64-row cap and by the builder's depth 8 — a spec deeper than the
-// builder can install — so a caller that reads the live bar sees the whole tree AppKit holds.
+// The walk is bounded by the 64-row cap and by the builder's depth 8, a spec deeper than the
+// builder can install, so a caller that reads the live bar sees the whole tree AppKit holds.
 
 #define MENU_READ_MAX 64
 #define MENU_READ_BYTES 256

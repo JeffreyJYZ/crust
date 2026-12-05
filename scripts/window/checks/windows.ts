@@ -80,7 +80,7 @@ export function checkWindows(verdict: Verdict, byTag: Map<string, PageAnswer>): 
 		"setTitle bad",
 		titleBadOk,
 		titleBadOk
-			? `a NUL title answered ${show(titleFailure)} — an error, not a silent success`
+			? `a NUL title answered ${show(titleFailure)}, an error, not a silent success`
 			: `page saw ${show(titleBad)}`,
 	);
 
@@ -96,7 +96,7 @@ export function checkWindows(verdict: Verdict, byTag: Map<string, PageAnswer>): 
 
 	// The observable, not the intent: a page cannot see which window is key, so
 	// what is assertable is that the second call answers exactly what the first
-	// did — no state machine, no drift, no error on a repeat.
+	// did, no state machine, no drift, no error on a repeat.
 	const sameTwice = focusOk && show(focus1) === show(focus2);
 	verdict.check(
 		"focus twice",

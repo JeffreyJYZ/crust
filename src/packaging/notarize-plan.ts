@@ -125,8 +125,8 @@ export function buildNotarizePlan(options: NotarizeOptions, zipPath?: string): N
 			{ name: "validate", command: ["xcrun", "stapler", "validate", appPath] },
 			// No `-t install`: that form asks Gatekeeper to assess *installing* a package,
 			// and it rejects every `.app` with exit 3 even when the ticket is stapled and
-			// valid. The default (`-t execute`) is the question a user actually has — does
-			// this bundle launch — and it is the form `verify.ts` already uses.
+			// valid. The default (`-t execute`) is the question a user actually has, does
+			// this bundle launch, and it is the form `verify.ts` already uses.
 			{ name: "spctl", command: ["spctl", "-a", "-vvv", appPath] },
 		],
 	};
@@ -137,12 +137,12 @@ export function describeNotarize(result: NotarizeResult): string {
 	if (!result.status) {
 		const reason = result.reason ?? "unknown reason";
 		const requires = result.requires ?? "unknown requirement";
-		return `notarize refused   ${reason} — requires ${requires}`;
+		return `notarize refused   ${reason}, requires ${requires}`;
 	}
 	const id = result.submissionId ? `  ${result.submissionId}` : "";
 	const lines = [`notarize ${result.status.padEnd(9)}${id}  ${result.appPath}`];
 	// A failed staple/validate/spctl step carries a status too. Dropping its reason here
-	// prints "notarize rejected" with no exit code and no tool text — unusable in a build log.
+	// prints "notarize rejected" with no exit code and no tool text, unusable in a build log.
 	if (result.reason) lines.push(`  ${result.reason}`);
 	if (result.log) lines.push(`  ${result.log.trim()}`);
 	for (const issue of result.issues ?? []) lines.push(`  ${issue}`);

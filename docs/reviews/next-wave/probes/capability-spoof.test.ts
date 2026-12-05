@@ -7,7 +7,7 @@
  * decoration and every capability grant is bypassable.
  *
  * Run: bun test docs/reviews/next-wave/probes/capability-spoof.test.ts
- * Expected: RED — the second test fails because the spoofed label is granted.
+ * Expected: RED, the second test fails because the spoofed label is granted.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 

@@ -5,7 +5,7 @@
  * remember the grant belong to one translation unit, not to every window's code.
  *
  * A compiled binary cannot read `import.meta.dir`, so the C travels inside it as text and is
- * materialised before `cc()` sees it — the device `dock-ffi.ts` uses.
+ * materialised before `cc()` sees it, the device `dock-ffi.ts` uses.
  */
 
 import { cc, FFIType } from "bun:ffi";

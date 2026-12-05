@@ -1,6 +1,6 @@
 /**
  * C-4: `pty`'s record cap bounds only *dead* terminals, so a page that opens and never closes them was
- * unbounded — 200 opens produced 200 live `Bun.Terminal`s and subprocesses. The live cap refuses by
+ * unbounded, 200 opens produced 200 live `Bun.Terminal`s and subprocesses. The live cap refuses by
  * name. Driven through an injected backend on purpose: a real pty per open would put 32 subprocesses in
  * the process-wide reap set and race the real-pty suite, which is a property of the test, not the cap.
  */

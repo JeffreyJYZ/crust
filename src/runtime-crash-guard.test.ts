@@ -1,6 +1,6 @@
 /**
  * The guard's own proofs, run without crashing this machine: every fault happens inside a child the test spawned, and the guard is a separate process the test can watch die.
- * The fault is a real one — a null dereference compiled through `cc()` — because a JS-sent fatal signal does not reach an installed handler here: `process.kill(process.pid, "SIGSEGV")` reaps the child by the default disposition (measured: exit 139, no record), while the same signal delivered from outside the process runs the handler and exits 70. A real fault is also the crash the product exists to record.
+ * The fault is a real one, a null dereference compiled through `cc()`, because a JS-sent fatal signal does not reach an installed handler here: `process.kill(process.pid, "SIGSEGV")` reaps the child by the default disposition (measured: exit 139, no record), while the same signal delivered from outside the process runs the handler and exits 70. A real fault is also the crash the product exists to record.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -45,8 +45,8 @@ const CRASH_MODULE = join(import.meta.dir, "platform/darwin/crash.ts");
 const BOOM_C = `int boom(void) {\n\tvolatile int *p = (volatile int *)0;\n\treturn *p;\n}\n`;
 
 /**
- * A child that waits for the guard to exist before arming — arming earlier would be undone by the
- * guard's own cleanup — then ends the way `ending` says.
+ * A child that waits for the guard to exist before arming, arming earlier would be undone by the
+ * guard's own cleanup, then ends the way `ending` says.
  */
 function childSource(boom: string, record: string, go: string, ending: string): string {
 	return [

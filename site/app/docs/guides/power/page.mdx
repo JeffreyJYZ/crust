@@ -20,7 +20,7 @@ const power = await window.crust.invoke("power", "state");
 | field            | meaning                                                                           |
 | ---------------- | --------------------------------------------------------------------------------- |
 | `onAc`           | wall power right now                                                              |
-| `batteryPercent` | `0`–`100`, or `null` when the machine has no battery — a desktop is on wall power |
+| `batteryPercent` | `0`–`100`, or `null` when the machine has no battery, a desktop is on wall power |
 | `lowPowerMode`   | the System Settings flag, read through `-[NSProcessInfo isLowPowerModeEnabled]`   |
 
 `null` is a real answer for a machine without a battery, not a failure; branch on it rather than on `0`.

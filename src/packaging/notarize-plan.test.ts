@@ -96,7 +96,7 @@ describe("describeNotarize", () => {
 				requires: "a Developer ID Application certificate",
 			}),
 		).toBe(
-			"notarize refused   ad-hoc identity cannot be notarized — requires a Developer ID Application certificate",
+			"notarize refused   ad-hoc identity cannot be notarized, requires a Developer ID Application certificate",
 		);
 	});
 

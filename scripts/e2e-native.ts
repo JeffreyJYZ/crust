@@ -4,7 +4,7 @@
  * answer back. The probe waits for the Rust answer, which the page only asks for after the Zig one
  * resolved, so one line proves both calls crossed the bridge.
  * A dylib that fails to dlopen shows up as `extensions … loaded` below its file count or as a
- * missing `direct` line — the two numbers the runtime prints before any page exists.
+ * missing `direct` line, the two numbers the runtime prints before any page exists.
  */
 
 import { stat } from "node:fs/promises";
@@ -71,7 +71,7 @@ async function main(): Promise<number> {
 		build.code === 0,
 		build.code === 0
 			? "scripts/native-extensions.ts exited 0"
-			: `exit ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
+			: `exit ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
 	);
 	for (const dylib of [`clock${dylibSuffix()}`, `libclock${dylibSuffix()}`]) {
 		const info = await stat(join(GENERATED, dylib)).catch(() => undefined);
@@ -94,7 +94,7 @@ async function main(): Promise<number> {
 		"bridge rust",
 		run.matched !== null,
 		run.matched ??
-			`no rustclock answer within ${DEV_TIMEOUT_MS / 1000} s — ` +
+			`no rustclock answer within ${DEV_TIMEOUT_MS / 1000} s, ` +
 				(lastLine(run.stdout) || lastLine(run.stderr) || "crust dev printed nothing"),
 	);
 	verdict.check(
@@ -121,7 +121,7 @@ async function main(): Promise<number> {
 		/extensions\s+2 of 2 files loaded/.test(run.stdout),
 		/extensions\s+2 of 2 files loaded/.test(run.stdout)
 			? "both extension files loaded"
-			: "an extension file failed to load — the runtime printed why above",
+			: "an extension file failed to load, the runtime printed why above",
 	);
 
 	const cleanExit = run.code === 0;

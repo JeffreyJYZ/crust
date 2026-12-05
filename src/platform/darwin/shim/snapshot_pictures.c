@@ -3,7 +3,7 @@
 // struct and the frame table) and before `snapshot_ids.c`, whose `shot_finish` this defines.
 //
 // **The picture is per capture, not one static.** A late callback for capture A used to begin with
-// `shot_clear()`, which released the `shot_png` capture B had just written and B had not read yet —
+// `shot_clear()`, which released the `shot_png` capture B had just written and B had not read yet  - 
 // the promise was saved by the id filter but the bytes were gone, so B answered "produced no PNG
 // bytes" for a render that succeeded. Each capture writes its own slot and each read names the
 // generation it wants, the same rule the completion blocks follow.
@@ -54,8 +54,8 @@ static shot_picture *shot_picture_for(int id) {
 }
 
 /**
- * The slot a capture may write: its own (a re-finish), else a free one, else — with every slot holding
- * an unread picture — the one its id maps to. That last case frees a picture whose generation nobody
+ * The slot a capture may write: its own (a re-finish), else a free one, else, with every slot holding
+ * an unread picture, the one its id maps to. That last case frees a picture whose generation nobody
  * has read, which is bounded by SHOT_PICTURES and far better than one static that frees on every finish.
  */
 static shot_picture *shot_picture_take(int id) {

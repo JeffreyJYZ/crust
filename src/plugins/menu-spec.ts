@@ -1,5 +1,5 @@
 /**
- * `crust:menu`'s spec grammar: the item tree and the accelerator text, parsed into the plan an adapter builds. Pure — no adapter, no AppKit — so every refusal is testable without opening a menu, and the plugin keeps only the command surface.
+ * `crust:menu`'s spec grammar: the item tree and the accelerator text, parsed into the plan an adapter builds. Pure, no adapter, no AppKit, so every refusal is testable without opening a menu, and the plugin keeps only the command surface.
  */
 
 export type MenuModifier = "command" | "control" | "option" | "shift";
@@ -73,7 +73,7 @@ export function parseAccelerator(text: string): {
 		if (modifier === undefined) {
 			throw new MenuSpecError(
 				"bad-accelerator",
-				`menu: "${text}" has an unknown modifier "${part}" — only Cmd, Ctrl, Alt and Shift are accepted`,
+				`menu: "${text}" has an unknown modifier "${part}", only Cmd, Ctrl, Alt and Shift are accepted`,
 				part,
 			);
 		}
@@ -96,7 +96,7 @@ export function parseAccelerator(text: string): {
 	if (!/^[!-~]$/.test(keyToken)) {
 		throw new MenuSpecError(
 			"bad-accelerator",
-			`menu: "${text}" has an unknown key "${keyToken}" — one printable ASCII character`,
+			`menu: "${text}" has an unknown key "${keyToken}", one printable ASCII character`,
 			keyToken,
 		);
 	}

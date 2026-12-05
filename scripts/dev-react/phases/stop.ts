@@ -35,7 +35,7 @@ export async function stopPhase(
 			proc.command.includes(join(REPO_ROOT, "src", "runtime.ts")),
 	);
 	// The template runs the dev server under Bun. If it went through the `.bin`
-	// shebang instead, `node` would hold it — which is the bug this guards against.
+	// shebang instead, `node` would hold it, which is the bug this guards against.
 	const viteUnderBun = vite !== undefined && !/\bnode\b/.test(vite.command.split(" ")[0] ?? "");
 	verdict.check(
 		"processes",
@@ -44,10 +44,10 @@ export async function stopPhase(
 			? `the tree held both children (${owned.length} pids seen), matched by argv: ` +
 					`${vite.command.replace(scratch, "<scratch>")}`
 			: vite !== undefined && !viteUnderBun
-				? `the dev server is running under node, not Bun: ${vite.command} — the template's ` +
+				? `the dev server is running under node, not Bun: ${vite.command}, the template's ` +
 					"`bun --bun` is not reaching the runtime, so a machine whose node cannot run " +
 					"the tool would fail here"
-				: `the child tree is missing ${vite === undefined ? "the dev server" : "the runtime"} — ` +
+				: `the child tree is missing ${vite === undefined ? "the dev server" : "the runtime"}, ` +
 					(seen
 						.map((proc) => `${proc.pid}: ${proc.command || "<no argv>"}`)
 						.join(" | ") || "no children"),

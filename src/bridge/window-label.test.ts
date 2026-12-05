@@ -4,7 +4,7 @@
  *
  * The identity is the document URL. The bridge reads `?window=<label>` off the document request and
  * injects it, the page client sends it on every invoke, and `window.label` answers the label the
- * request carried — so nothing here reads the adapter, and nothing guesses which window asked.
+ * request carried, so nothing here reads the adapter, and nothing guesses which window asked.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";

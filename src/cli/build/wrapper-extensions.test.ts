@@ -1,7 +1,7 @@
 /**
  * The extension block's one ordering rule: declaring it loads nothing, and only the register line
  * does. A compiled app re-runs its own executable as the crash guard, so an extension that a static
- * import evaluated would run its module body in a process that opens no window — the guard check the
+ * import evaluated would run its module body in a process that opens no window, the guard check the
  * wrapper writes above this block is what skips it, and both halves are launched here for real.
  */
 

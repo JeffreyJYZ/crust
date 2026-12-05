@@ -1,5 +1,5 @@
 // --- sheet completion: a hand-built global block ---------------------------
-// `beginSheetModalForWindow:completionHandler:` takes a block, and a sheet started with a NULL one can only ever be started — which is what this path did until now. A block is plain memory, { isa, flags, reserved, invoke, descriptor }; a GLOBAL block (isa `__NSGlobalBlock__`, bit 28) needs no copy or dispose helper and no heap, so C builds it with no compiler support and `Block_copy` is a documented no-op.
+// `beginSheetModalForWindow:completionHandler:` takes a block, and a sheet started with a NULL one can only ever be started, which is what this path did until now. A block is plain memory, { isa, flags, reserved, invoke, descriptor }; a GLOBAL block (isa `__NSGlobalBlock__`, bit 28) needs no copy or dispose helper and no heap, so C builds it with no compiler support and `Block_copy` is a documented no-op.
 // Bit 30 is BLOCK_HAS_SIGNATURE, and setting it without a real signature makes the runtime read past this struct, so it is never set. The isa comes from objc_getClass rather than the `_NSConcreteGlobalBlock` data symbol, so a missing symbol cannot break linking; `notifications.c` builds its two handlers the same way, measured working.
 #define SHIM_BLOCK_IS_GLOBAL (1 << 28)
 
@@ -8,7 +8,7 @@ typedef struct {
 	unsigned long size;
 } shim_block_descriptor;
 
-// (^)(NSModalResponse response) — NSInteger, so long long on arm64. The block
+// (^)(NSModalResponse response), NSInteger, so long long on arm64. The block
 // itself is the hidden first argument, exactly as the runtime sends it.
 typedef struct {
 	void *isa;
@@ -55,8 +55,8 @@ static void panel_sheet_invoke(void *block, long long response) {
 }
 
 // The window a sheet attaches to. `-keyWindow` is nil whenever the process is
-// not the active app — which an unbundled `bun` process frequently is, because
-// macOS 14+ restricts self-activation — so falling back to the main window and
+// not the active app, which an unbundled `bun` process frequently is, because
+// macOS 14+ restricts self-activation, so falling back to the main window and
 // then the first visible window is what makes a picker work from the background
 // rather than answer "no window". A sheet on an off-screen window raises, so
 // the fallback only accepts a visible one.
@@ -103,4 +103,4 @@ static int panel_sheet_target(obj_t *out) {
 	return *out ? 1 : 0;
 }
 
-// Opens an NSOpenPanel. `runModal = 1` calls -runModal and BLOCKS this thread until the user answers, stopping the JavaScript thread and the pump — stated as blocking rather than dressed up as async. `runModal = 0` sheets with a real completion handler and returns at once with SHIM_PANEL_SHEET_STARTED: the handler records the NSModalResponse, copies -URLs and sets the done flag, so the caller polls shim_sheet_done() while pump and bridge run. With no key window it answers SHIM_PANEL_NO_WINDOW without sending.
+// Opens an NSOpenPanel. `runModal = 1` calls -runModal and BLOCKS this thread until the user answers, stopping the JavaScript thread and the pump, stated as blocking rather than dressed up as async. `runModal = 0` sheets with a real completion handler and returns at once with SHIM_PANEL_SHEET_STARTED: the handler records the NSModalResponse, copies -URLs and sets the done flag, so the caller polls shim_sheet_done() while pump and bridge run. With no key window it answers SHIM_PANEL_NO_WINDOW without sending.

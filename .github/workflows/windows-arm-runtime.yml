@@ -96,7 +96,7 @@ jobs:
             # driver on Windows: `window.setSize` is page-facing and answers `not-implemented`
             # there, since `runtime-plugins.ts` registers `createWindowPlugin()` with no
             # adapter off macOS. `SetWindowPos` is the same `WM_SIZE` path a user's drag takes,
-            # so it is the path under test — larger first, then smaller, because a one-way
+            # so it is the path under test, larger first, then smaller, because a one-way
             # constraint passes a one-way test.
             - name: patch the scaffold with the resize proof
               shell: pwsh

@@ -1,6 +1,6 @@
 // --- menu api prelude: the shared statics and constructors -------------------
 // Split from 98_menu_api.c at the line cap. Still ONE translation unit with the api, readback and
-// context parts — they share the build stack, the runtime target and every static here, plus the
+// context parts, they share the build stack, the runtime target and every static here, plus the
 // ownership audit prelude injected by menu-ffi.ts. Never add either part to SHIM_PARTS: menu_nsstring
 // and menu_has collide with 55_menu.c's.
 
@@ -81,7 +81,7 @@ static int menu_make_target(void) {
 		if (!super) return 0;
 		void *cls = objc_allocateClassPair(super, "CrustMenuTarget", 0);
 		if (!cls) return 0;
-		// "v@:@" — void return, self, _cmd, one object argument. A failed selector disposes the
+		// "v@:@", void return, self, _cmd, one object argument. A failed selector disposes the
 		// pair: an allocated, unregistered name is invisible to objc_getClass but still occupied.
 		if (!class_addMethod(cls, sel_registerName("crustMenuSelected:"), menu_imp, "v@:@")) {
 			objc_disposeClassPair(cls); // crustMenuSelected:

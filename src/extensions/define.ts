@@ -1,7 +1,7 @@
 /**
  * The extension seam: an extension is a plugin a project ships as its own `.ts` file, discovered
  * from disk and embedded by `crust build`, so it needs no `main.ts` registration. The definition is
- * `definePlugin`'s — same validation, same `"<name>.<command>"` handler keys — plus a brand, so a
+ * `definePlugin`'s, same validation, same `"<name>.<command>"` handler keys, plus a brand, so a
  * plain plugin can never be mistaken for one and the loader can refuse it by name.
  */
 
@@ -35,7 +35,7 @@ export function defineExtension<Name extends string, Commands extends CommandMap
 	if (RESERVED_EXTENSION_NAMES.has(name)) {
 		throw new CrustError(
 			"bad-request",
-			`defineExtension: extension "${name}" collides with the core plugin "${name}" — a name is a namespace, so pick another`,
+			`defineExtension: extension "${name}" collides with the core plugin "${name}", a name is a namespace, so pick another`,
 		);
 	}
 	const branded: Extension<Name, Commands> = Object.freeze({

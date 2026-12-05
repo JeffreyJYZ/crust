@@ -1,6 +1,6 @@
 /**
  * The one page read `crust wrap` does, at scaffold time: the `<title>` and the icon. It is deliberately
- * small and deliberately forgiving — a failed fetch is a scaffold that still works, with the host as
+ * small and deliberately forgiving, a failed fetch is a scaffold that still works, with the host as
  * the name and no icon, never a command that refuses to write anything.
  *
  * Two limits, both because this runs on someone's machine before they have asked for a build: a
@@ -104,7 +104,7 @@ function titleOf(html: string): string | undefined {
 /**
  * The icon a page names: the first `link` whose `rel` token list contains `icon`, falling back to
  * `/favicon.ico` at the page's own origin. `rel` is a token list, so `shortcut icon` and
- * `icon shortcut` both count — matching the whole attribute would miss the first.
+ * `icon shortcut` both count, matching the whole attribute would miss the first.
  */
 function iconOf(html: string, pageUrl: string): string | undefined {
 	for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {
@@ -149,7 +149,7 @@ export async function readPage(url: string, cap: number = PAGE_BYTE_CAP): Promis
 		if (!response.ok) {
 			return {
 				...empty,
-				skipped: `page read skipped — ${response.status} ${response.statusText}`.trim(),
+				skipped: `page read skipped, ${response.status} ${response.statusText}`.trim(),
 			};
 		}
 		const finalUrl = response.url.length > 0 ? response.url : url;
@@ -158,7 +158,7 @@ export async function readPage(url: string, cap: number = PAGE_BYTE_CAP): Promis
 		const html = new TextDecoder("utf-8").decode(read.bytes);
 		const skipped =
 			read.truncated && cap === PAGE_BYTE_CAP
-				? `page read stopped at the ${PAGE_BYTE_CAP} byte cap — the title may be missing`
+				? `page read stopped at the ${PAGE_BYTE_CAP} byte cap, the title may be missing`
 				: undefined;
 		return {
 			metadata: { title: titleOf(html), iconUrl: iconOf(html, finalUrl) },
@@ -170,6 +170,6 @@ export async function readPage(url: string, cap: number = PAGE_BYTE_CAP): Promis
 		};
 	} catch (caught) {
 		const reason = caught instanceof Error ? caught.message : String(caught);
-		return { ...empty, skipped: `page read skipped — ${reason}` };
+		return { ...empty, skipped: `page read skipped, ${reason}` };
 	}
 }

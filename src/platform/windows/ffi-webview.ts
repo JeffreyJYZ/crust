@@ -1,11 +1,11 @@
 /**
  * The WebView2 half of the `cc()` symbol table: the surface table's entry points, the environment and
  * controller steps, and the probe readbacks that describe an object. Split out of `ffi.ts` when that
- * file reached the line cap — the same seam that keeps `backend-webview.ts` apart from `backend.ts`,
+ * file reached the line cap, the same seam that keeps `backend-webview.ts` apart from `backend.ts`,
  * and the same rule `ffi-core.ts` and `ffi-dialog.ts` follow.
  *
- * Every call whose subject is one surface takes the handle from `41_surfaces.c` — 0 for the app's own
- * window — so a second webview is addressable without a second window.
+ * Every call whose subject is one surface takes the handle from `41_surfaces.c`, 0 for the app's own
+ * window, so a second webview is addressable without a second window.
  */
 import { FFIType } from "bun:ffi";
 
@@ -23,7 +23,7 @@ export const webviewSymbols = {
 	shim_webview_live: { args: [], returns: I32 },
 
 	// The handle table: `shim_webview_index` is how a window's handle is learned, and
-	// `shim_webview_set_bounds` is `put_Bounds` on that surface's own controller — the call that turns
+	// `shim_webview_set_bounds` is `put_Bounds` on that surface's own controller, the call that turns
 	// a second webview into a second webview *somewhere*.
 	shim_webview_index: { args: [P], returns: I32 },
 	shim_webview_set_bounds: { args: [I32, F64, F64, F64, F64], returns: I32 },

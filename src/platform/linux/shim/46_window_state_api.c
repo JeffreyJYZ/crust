@@ -36,7 +36,7 @@ int shim_window_position(void *win, int *out) {
 	return 1;
 }
 
-// The GdkWindowState word, or -1 when the widget has no GdkWindow yet — before
+// The GdkWindowState word, or -1 when the widget has no GdkWindow yet, before
 // `show` there is nothing for GDK to answer about, and 0 would claim "neither
 // iconified nor fullscreen" instead of "unknown".
 int shim_window_state(void *win) {

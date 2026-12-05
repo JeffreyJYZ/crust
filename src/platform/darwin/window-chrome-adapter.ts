@@ -1,5 +1,5 @@
 /**
- * The labelled half of the chrome commands: map a label to its `NSWindow *` and keep the rule AppKit does not. `-setStyleMask:` moves the window's frame — adding a title bar grows it upward — so the frame is read first, re-applied when it moved, and read back to prove it took. A frame that cannot be read is refused before the mask is touched, because then a toggle could not be undone.
+ * The labelled half of the chrome commands: map a label to its `NSWindow *` and keep the rule AppKit does not. `-setStyleMask:` moves the window's frame, adding a title bar grows it upward, so the frame is read first, re-applied when it moved, and read back to prove it took. A frame that cannot be read is refused before the mask is touched, because then a toggle could not be undone.
  * The sends are a parameter so the rule is proved without a window; the real ones are `window-chrome.ts`.
  */
 
@@ -32,7 +32,7 @@ export function windowChromeAdapter(
 			if (!readable(before)) {
 				throw new WindowAdapterError(
 					"handler-error",
-					`crust: window ${JSON.stringify(label)} decorations were not changed — ` +
+					`crust: window ${JSON.stringify(label)} decorations were not changed, ` +
 						"its frame could not be read, so a title-bar toggle could not be undone",
 				);
 			}

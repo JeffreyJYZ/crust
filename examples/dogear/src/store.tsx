@@ -2,7 +2,7 @@
  * The state the panels share: the folder, the notes in it, one status line, the
  * run log, and the two inline-edit flags.
  *
- * State only — every transition lives in a hook that takes this object — so a
+ * State only, every transition lives in a hook that takes this object, so a
  * component renders a value without owning behaviour, and two hooks can touch
  * the same field with no cycle between them.
  */

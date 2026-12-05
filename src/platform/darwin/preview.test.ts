@@ -2,7 +2,7 @@
  * The preview adapter and its teardown, driven with a fake so nothing reaches AppKit.
  * `QLPreviewPanel` is the system's own window: showing it takes keyboard focus from whatever the
  * human is doing, so this file never calls the real `show`. What it proves is the seam that used to
- * be the defect in every other panel — the adapter's own refusals, and the owner comparison a second
+ * be the defect in every other panel, the adapter's own refusals, and the owner comparison a second
  * window's close depends on. The compiled unit is `preview-unit.test.ts`.
  */
 import { afterEach, describe, expect, test } from "bun:test";

@@ -70,22 +70,22 @@ function cleanup(root: string, ...libraries: (LoadedLibrary | undefined)[]): voi
 
 const DRIVER_PROBE = probeDriver();
 if (DRIVER_PROBE.details.length > 0)
-	console.warn(`crust: shim compiler probe failed — ${DRIVER_PROBE.details.join("; ")}`);
+	console.warn(`crust: shim compiler probe failed, ${DRIVER_PROBE.details.join("; ")}`);
 
 // Only a platform fact may skip. A missing compiler on Windows is a broken
 // runner after msvc-dev-cmd, so the test fails by name instead of passing.
 const skipReason =
-	process.platform !== "win32" ? "not Windows — a PE cannot be dlopened here" : undefined;
+	process.platform !== "win32" ? "not Windows, a PE cannot be dlopened here" : undefined;
 const PE_TEST =
 	"a real DLL beside the exe loads through dlopen" +
-	(skipReason === undefined ? "" : ` — skipped: ${skipReason}`);
+	(skipReason === undefined ? "" : `, skipped: ${skipReason}`);
 
 test.skipIf(skipReason !== undefined)(
 	PE_TEST,
 	async () => {
 		if (DRIVER_PROBE.candidates.length === 0)
 			throw new Error(
-				`crust: no runnable compiler for the Windows shim proof — cl and clang both failed the compiler probe (${DRIVER_PROBE.details.join("; ")})`,
+				`crust: no runnable compiler for the Windows shim proof, cl and clang both failed the compiler probe (${DRIVER_PROBE.details.join("; ")})`,
 			);
 		const root = mkdtempSync(join(tmpdir(), "crust-winshim-"));
 		let opened: LoadedLibrary | undefined;

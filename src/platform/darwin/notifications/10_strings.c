@@ -33,7 +33,7 @@ static int nf_has_instance(const char *cls, const char *selname) {
 	return class_getInstanceMethod(c, nf_sel(selname)) != 0;
 }
 
-// [obj respondsToSelector:sel] — the honest existence test for a class object.
+// [obj respondsToSelector:sel], the honest existence test for a class object.
 static int nf_responds(obj_t obj, const char *selname) {
 	if (!obj) return 0;
 	obj_t s = nf_sel("respondsToSelector:");

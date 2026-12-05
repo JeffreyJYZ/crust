@@ -1,6 +1,6 @@
 /**
  * The registry's `dialog` choice, proved on macOS: an injected adapter shows which OS arm answered,
- * and each real factory is reached far enough to answer by name — no platform is attached, so no
+ * and each real factory is reached far enough to answer by name, no platform is attached, so no
  * comdlg32 call is made, and GTK is absent, so the Linux arm refuses naming
  * `gtk_file_chooser_native_new` rather than pretending.
  */
@@ -52,7 +52,7 @@ describe("the dialog the registry picks", () => {
 describe("the registry's dialog registration", () => {
 	/**
 	 * The end-to-end half: `nativePlugins` must carry exactly one `dialog`, and it must be the
-	 * adapted one — a bare plugin would answer `not-implemented` here, and a duplicate name would
+	 * adapted one, a bare plugin would answer `not-implemented` here, and a duplicate name would
 	 * make the registry refuse to start.
 	 */
 	test("registers one adapted dialog on each platform, never the bare refusal", async () => {

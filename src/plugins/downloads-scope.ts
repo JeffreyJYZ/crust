@@ -2,8 +2,8 @@
  * Where a download may be written. A destination is a write the page chose, so it is checked here
  * against the app's data root before WebKit ever sees it: a path outside that root is a defect, not
  * a preference, and a sibling whose name merely starts the root is outside it too.
- * A lexical check alone is not enough — a symlink already sitting inside the root resolves outside
- * it — so the containment test runs on the canonical form of both ends.
+ * A lexical check alone is not enough, a symlink already sitting inside the root resolves outside
+ * it, so the containment test runs on the canonical form of both ends.
  */
 
 import { readlinkSync, realpathSync } from "node:fs";

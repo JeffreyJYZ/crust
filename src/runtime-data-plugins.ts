@@ -1,7 +1,7 @@
 /**
  * The three file-backed built-ins share one per-app data root. Split out of `runtime-plugins.ts`
  * at the 200-line cap so `store`, `database` and `stronghold` cannot drift into different
- * directories — the reason they are built here instead of left as bare core registrations.
+ * directories, the reason they are built here instead of left as bare core registrations.
  */
 
 export interface DataPlugins {

@@ -20,7 +20,7 @@ backward compatible, or ships an automatic migration.
 ## What "smooth" has to mean here
 
 A crust app is a Bun backend plus the system WebView. The webview's compositor is the same one Tauri
-uses, so a 30 fps crust app is not a renderer limit — it is work crust puts on the main thread, on the
+uses, so a 30 fps crust app is not a renderer limit, it is work crust puts on the main thread, on the
 webview's script thread, or on the wire between them. The baseline has to separate those three:
 render the same page with no crust bridge traffic, then with the bridge idle, then with the bridge
 under load, and report fps and long-task counts for each.

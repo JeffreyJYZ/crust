@@ -1,10 +1,10 @@
 /**
  * The macOS accessibility half behind `crust:accessibility`: whether this process may use the
  * accessibility API, the one system prompt that grants it, and a count of the app's own window's AX
- * children — the measurement that proves a window exposes a tree instead of only claiming to.
+ * children, the measurement that proves a window exposes a tree instead of only claiming to.
  * The C boundary is `accessibility-ffi.ts`; this file is the adapter the plugin takes structurally.
  * `prompt()` is the only call here that raises a system dialog, so it is never made by a test or a
- * probe — only by a command a person invoked.
+ * probe, only by a command a person invoked.
  */
 
 import { accessibilityUnit, type AccessibilityUnit } from "./accessibility-ffi.ts";
@@ -35,7 +35,7 @@ export type { AccessibilityPageUnit } from "./accessibility-page-ffi.ts";
 /**
  * What the walk found. `counted` carries a real number, `noWindowsListed` means the AX window list
  * was empty (which a process reading its own tree can get while a window is on screen), and
- * `refused` means the AX API itself said no — three different answers, reported differently.
+ * `refused` means the AX API itself said no, three different answers, reported differently.
  */
 export const AX_STATUS = { counted: 0, noWindowsListed: 1, refused: 2 } as const;
 
@@ -64,7 +64,7 @@ export interface DarwinAccessibilityAdapter {
 const message = (error: unknown): string =>
 	error instanceof Error ? error.message : String(error);
 
-/** The unit, or the reason it could not be compiled — a compile failure is a refusal, not a throw. */
+/** The unit, or the reason it could not be compiled, a compile failure is a refusal, not a throw. */
 function compiled(): AccessibilityUnit | string {
 	try {
 		return accessibilityUnit();
@@ -92,7 +92,7 @@ function report(unit: AccessibilityUnit, answer: number): AxElementReport {
 	return axElementReport(reasonOf(unit, `crust_ax_element_count answered ${answer}`), answer);
 }
 
-/** The page unit, or the reason it could not be compiled — a refusal, never a throw. */
+/** The page unit, or the reason it could not be compiled, a refusal, never a throw. */
 function pageCompiled(): AccessibilityPageUnit | string {
 	try {
 		return accessibilityPageUnit();

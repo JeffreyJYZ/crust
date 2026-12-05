@@ -74,8 +74,8 @@ export function assertLinkInside(entry: ArchiveEntry, root: string): void {
 }
 
 /**
- * A later entry below a symlink is written *through* that link — `mkdir` and `writeFile` both
- * follow it — so the tree `install` renames is not the entry list the digest described. Refuse the
+ * A later entry below a symlink is written *through* that link, `mkdir` and `writeFile` both
+ * follow it, so the tree `install` renames is not the entry list the digest described. Refuse the
  * whole class, whatever order the two entries came in.
  */
 export function assertNoSymlinkParents(entries: readonly ArchiveEntry[]): void {
@@ -100,7 +100,7 @@ export function assertNoSymlinkParents(entries: readonly ArchiveEntry[]): void {
 /**
  * A cycle can span several links: `A/l -> ../B` and `B/l -> ../A` each point inside the root and
  * neither points at its own parent, so a one-link check passes. Follow the resolved graph as a
- * whole — an edge exists when a link's target lands at or below another link — and refuse before
+ * whole, an edge exists when a link's target lands at or below another link, and refuse before
  * extraction, where branching cycles otherwise multiply the work until the OS hits ELOOP.
  */
 export function assertNoLinkCycles(entries: readonly ArchiveEntry[]): void {

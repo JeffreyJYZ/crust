@@ -1,7 +1,7 @@
 /**
  * The power unit's C boundary: `shim/power.c` (battery, idle, assertion) joined with
  * `shim/power_events.c` (the sleep and lock notification observers) into one translation unit,
- * compiled by `cc()` with IOKit, CoreGraphics, Foundation, CoreFoundation and AppKit linked by name —
+ * compiled by `cc()` with IOKit, CoreGraphics, Foundation, CoreFoundation and AppKit linked by name  - 
  * no artifact, no header. AppKit supplies `NSWorkspace`, whose center posts the sleep notification.
  * The shim's four rules hold here: no framework header, no object and no struct across `bun:ffi`,
  * every string arriving as bytes, and one fixed prototype per call. This file knows symbols and

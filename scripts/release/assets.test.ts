@@ -1,7 +1,7 @@
 /**
  * The win-arm asset is one this machine cannot execute, so the verifier must prove it by
- * container and say plainly that it did not run. These tests build a stand-in PE on disk —
- * no Windows runner needed — and drive the same `checkAsset` the release verifier uses.
+ * container and say plainly that it did not run. These tests build a stand-in PE on disk  - 
+ * no Windows runner needed, and drive the same `checkAsset` the release verifier uses.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";

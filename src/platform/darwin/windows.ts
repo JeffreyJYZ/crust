@@ -55,7 +55,7 @@ export class WindowRegistry {
 	}
 
 	/**
-	 * The absolute URL a tracked window was asked to load — what a later `window.create` resolves a relative URL against. The bridge URL is the runtime's private state (only a dev handshake puts it in `CRUST_BRIDGE_URL` or the temp file at `devHandshakePath()`, neither readable by a built app running from `/`), while the document the app's windows were loaded with is here, absolute and verified by the webview.
+	 * The absolute URL a tracked window was asked to load, what a later `window.create` resolves a relative URL against. The bridge URL is the runtime's private state (only a dev handshake puts it in `CRUST_BRIDGE_URL` or the temp file at `devHandshakePath()`, neither readable by a built app running from `/`), while the document the app's windows were loaded with is here, absolute and verified by the webview.
 	 */
 	url(label: string): string | undefined {
 		return this.#windows.get(label)?.url;
@@ -85,7 +85,7 @@ export class WindowRegistry {
 	labels(): string[] {
 		// Only windows AppKit still holds. A closed window's native object survives on
 		// purpose (the liveness read needs it), so the map alone reports windows that
-		// are gone — and a page that closed a window and asked for the list saw it back.
+		// are gone, and a page that closed a window and asked for the list saw it back.
 		return [...this.#windows.entries()]
 			.filter(([, entry]) => this.#isOpen(entry.win))
 			.map(([label]) => label);
@@ -112,7 +112,7 @@ export class WindowRegistry {
 	 * built it and the registry kept it, so this is the authoritative pointer: a caller that
 	 * knows the label reaches its own window's view without walking `-contentView`'s subviews,
 	 * which is the only route from a bare window pointer. A closed window is pruned here for
-	 * the same reason `handle()` prunes it — its view is no longer anything to act on.
+	 * the same reason `handle()` prunes it, its view is no longer anything to act on.
 	 */
 	webview(label: string): number | undefined {
 		const entry = this.#windows.get(label);
@@ -126,7 +126,7 @@ export class WindowRegistry {
 
 	/**
 	 * The window's AppKit window device number while it is open, or 0 once it
-	 * has closed — the liveness number crust's own contract promises, not the
+	 * has closed, the liveness number crust's own contract promises, not the
 	 * raw `-windowNumber` (which keeps its value after a close; see
 	 * `windowLiveness`). Undefined means the label was never created.
 	 */

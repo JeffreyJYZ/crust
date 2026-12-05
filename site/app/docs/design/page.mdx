@@ -6,16 +6,15 @@ constraint. The measurements behind each claim are on the [evidence page](/docs/
 ## The premise
 
 There is no `cargo`, no Xcode project, no SDK. Every AppKit call goes through `bun:ffi` into the
-Objective-C runtime. The only C is a shim — about 7,000 lines across 64 files, assembled into one
+Objective-C runtime. The only C is a shim, about 7,000 lines across 64 files, assembled into one
 translation unit of hand-written `extern`s over `void *`, with no framework headers. How that C
 becomes native code has three paths, in lookup order:
 
 1. **A released app, when the artefact is present.** The platform loads a signed library beside
    the executable: `<dirname(process.execPath)>/../Frameworks/<name>` inside a darwin `.app`, or
    `<dirname(process.execPath)>/<name>` beside a linux flat binary. The name carries the machine's
-   architecture token (`arm64` or `x64`). CI compiles it once with the platform compiler —
-   `clang -dynamiclib -O2` with AppKit, Foundation, WebKit and CoreFoundation on darwin,
-   `cc -shared -fPIC -O2` with the GTK/WebKitGTK flags on linux — and signs it nested with the app.
+   architecture token (`arm64` or `x64`). CI compiles it once with the platform compiler, `clang -dynamiclib -O2` with AppKit, Foundation, WebKit and CoreFoundation on darwin,
+   `cc -shared -fPIC -O2` with the GTK/WebKitGTK flags on linux, and signs it nested with the app.
    Its exported symbols are exactly the ones the FFI declarations already name.
 2. **A checkout that ran the build step.** The same library at `dist/native/<name>` wins next.
 3. **Otherwise, TinyCC inside Bun compiles the audited source at launch, as before.** No error and
@@ -23,7 +22,7 @@ becomes native code has three paths, in lookup order:
    build step, and why `bun add -g`, `brew` and `bunx` keep working with no library shipped.
 
 The first candidate that loads wins. A file that exists but fails to `dlopen` is a hard error
-naming its path, never a silent fall back — a broken shipped artefact must be loud, the `0.2.14`
+naming its path, never a silent fall back, a broken shipped artefact must be loud, the `0.2.14`
 lesson of a green tree and a broken package. The `allow-unsigned-executable-memory` entitlement is
 added only when the app will compile at launch; a bundled library does not need it.
 
@@ -34,7 +33,7 @@ for its tag and is never compared.
 
 The cost is not why this changed. That compile measures about 99 ms cold and 21 ms warm, and the
 loader comment puts `cc()` at 3–20 ms. The TinyCC-vs-clang probe (PR #114) built the same source
-four ways — TinyCC, `clang -O2`, `clang -O0` and a second `clang -O2` as a noise control — loaded
+four ways, TinyCC, `clang -O2`, `clang -O0` and a second `clang -O2` as a noise control, loaded
 in one process. The byte loop was the one real difference: TinyCC's ran 2.5× slower at about 13 ns
 per call. The pump path measured identical across all four. Loading a prebuilt library is about
 security posture and skipping a compile at startup, not about making any page-visible operation
@@ -43,7 +42,7 @@ faster.
 ## Four constraints that follow
 
 **`objc_msgSend` is variadic, and a variadic declaration lies.** Declared as `void *objc_msgSend(void *, void *, ...)`
-it compiles and runs, then delivers wrong argument values with no diagnostic — a `takeInt:` sent
+it compiles and runs, then delivers wrong argument values with no diagnostic, a `takeInt:` sent
 41 arrived as 1806466472. Every call site therefore casts to a fixed prototype per arity and
 return kind (`shim_send_p1`, `shim_send_pq1`, `shim_send_vb1`, …). Zero-argument sends happen to
 survive; nothing else does.
@@ -51,7 +50,7 @@ survive; nothing else does.
 **Structs cannot cross.** `CGRect`, `CGSize` and `CGAffineTransform` are the danger zone. The
 shim builds them on the C stack and calls the initializer itself, so a window is created with
 `initWithContentRect:styleMask:backing:defer:` while no struct ever reaches JavaScript. Views are
-laid out with constraints — four edge pins on the webview, no size of its own — and `setFrame:`
+laid out with constraints, four edge pins on the webview, no size of its own, and `setFrame:`
 lives inside the shim, which is what `window.setSize` and `window.setPosition` reach.
 
 **Nothing is typed, and a bad selector kills the process.** A selector the receiver does not
@@ -70,7 +69,7 @@ with no width or height of its own. That chain is the whole resize path: the win
 view, the content view's size is the webview's, and the page sees whatever the window became.
 
 Both halves are load-bearing, and each hides the other. A fixed width/height pair added on top of the
-pins holds the webview at the size the window opened at — measured 2026-11-18, a window resized to
+pins holds the webview at the size the window opened at, measured 2026-11-18, a window resized to
 `1400x840` with content and webview still `1100x760`, which is what "apps can't be resized" looked
 like from the page. Remove only those constants and the content view, which has no constraints of its
 own, collapses to `0x0` and takes the webview with it. So the content view keeps autoresizing, the
@@ -81,13 +80,13 @@ again after it shrinks, because a one-way constraint passes growing alone.
 
 ## The run loop
 
-`[NSApp run]` never returns, so it cannot be called — Bun's event loop would stop. The Cocoa loop
+`[NSApp run]` never returns, so it cannot be called, Bun's event loop would stop. The Cocoa loop
 is pumped from JavaScript on a **16 ms timer** (`PUMP_INTERVAL_MS`), and each tick drains AppKit's
 event queue (`nextEventMatchingMask:` with a 4 ms deadline → `sendEvent:` → `updateWindows`) before
 falling back to a 2 ms `CFRunLoopRunInMode`.
 
 Slice length decides tick fidelity: a sweep (`research/runloop`) found 0.25 ms and 0.5 ms both
-delivered 186 of 187 ticks, 1 ms reached 96.8%, and 4 ms only 82.4% — a 4 ms slice is _worse than
+delivered 186 of 187 ticks, 1 ms reached 96.8%, and 4 ms only 82.4%, a 4 ms slice is _worse than
 not pumping at all_. That is the tuning evidence for a shorter slice; the shipped shim
 (`shim/50_app.c`) passes a 4 ms deadline and a 2 ms fallback, so the measured optimum is not the
 value in the code. Blocking JavaScript blocks drawing, so long work belongs on a `Worker`.
@@ -101,7 +100,7 @@ named in the content security policy. This is also what makes `crust dev` work: 
 `dev.url` exactly once, so the dev server must already be up.
 
 The gate on `/_crust/*` is the **bearer token**; the origin check only rejects a _present_ and
-foreign `Origin`. An absent header is not a cross-origin request — a browser always sends `Origin`
+foreign `Origin`. An absent header is not a cross-origin request, a browser always sends `Origin`
 on one, and WebKitGTK's `EventSource` sends none at all on a same-origin GET, so refusing a null
 `Origin` killed every plugin event on Linux (`ctx.emit` to theme, menu, tray, downloads, navigation,
 shell and network) while POST invoke kept working. A page from another origin still carries its own
@@ -109,14 +108,14 @@ shell and network) while POST invoke kept working. A page from another origin st
 
 ## How a page loads
 
-A page loads from the **bridge URL** (`http://127.0.0.1:<port>/`), navigated by the platform's own call — darwin sends `-loadRequest:`. No platform registers a custom scheme to serve a page: a scheme that cannot serve bytes earns nothing, and `crust://` is already taken. `urlScheme` is optional app config with no default, so `crust://` belongs to an app's deep links, never to the framework.
+A page loads from the **bridge URL** (`http://127.0.0.1:<port>/`), navigated by the platform's own call, darwin sends `-loadRequest:`. No platform registers a custom scheme to serve a page: a scheme that cannot serve bytes earns nothing, and `crust://` is already taken. `urlScheme` is optional app config with no default, so `crust://` belongs to an app's deep links, never to the framework.
 
-That leaves a new platform one job: implement `Platform` — the five required methods `start`, `pump`, `createWindow`, `window`, `quit`, plus the optional `windowLabels?()` and `lifecycle?()` hooks when the platform can answer them. A page-serving scheme invented per platform is how two lanes produced two incompatible loaders for one contract.
+That leaves a new platform one job: implement `Platform`, the five required methods `start`, `pump`, `createWindow`, `window`, `quit`, plus the optional `windowLabels?()` and `lifecycle?()` hooks when the platform can answer them. A page-serving scheme invented per platform is how two lanes produced two incompatible loaders for one contract.
 
 ## Why the page comes over loopback and not a custom scheme
 
-Tauri and Butter both serve the page from a custom URI scheme — `tauri://localhost` and
-`butter://` — so there is no TCP port listening at all. crust serves it from a loopback HTTP
+Tauri and Butter both serve the page from a custom URI scheme, `tauri://localhost` and
+`butter://`, so there is no TCP port listening at all. crust serves it from a loopback HTTP
 server, which means a port exists. This section is why, because "everyone else does it" is the
 obvious question and the answer is not "we did not think about it".
 
@@ -131,7 +130,7 @@ is **not an origin** the way `http://…` is. That has consequences nobody expec
   scripting, storage partitioning and `postMessage` targeting behave differently.
 - **Each engine treats it differently.** WebKit on macOS handles its scheme properly. WebView2 on
   Windows needs the scheme explicitly registered as "web-like" or the request handler never fires
-  at all — silently, with no error.
+  at all, silently, with no error.
 
 The workaround every framework lands on is to _pretend_ the scheme is a website: Tauri serves
 `tauri://localhost` on macOS but **`http://tauri.localhost` on Windows** (or
@@ -147,7 +146,7 @@ service workers are available, `location.origin` is a real value, and every plat
 same because every platform's engine already knows what an http origin is.
 
 That is why crust's page is the same shape under `crust dev` and in a built app, and why a new
-platform only implements `Platform` — five required methods and two optional hooks — instead of
+platform only implements `Platform`, five required methods and two optional hooks, instead of
 also owning a URI scheme.
 
 ### The one thing a scheme actually buys
@@ -155,7 +154,7 @@ also owning a URI scheme.
 With no socket, there is nothing for another local process to connect to. crust's bearer token
 exists to make up for that: a page that cannot present it is refused `401`. Since the token moved
 onto the navigation URL it is no longer readable from a document fetch, so the practical gap is
-narrow — a local process can no longer _get_ the app's authority, it can only try to guess it.
+narrow, a local process can no longer _get_ the app's authority, it can only try to guess it.
 
 Weighing that against three platforms needing their own scheme handler, a dev-server/production
 split, and the secure-context workaround above, the socket was kept. The decision was reviewed on
@@ -171,7 +170,7 @@ loads, and `crypto.subtle` is defined.
 ## Known shape, stated honestly
 
 - **~86 MiB is the floor**, because Bun is embedded. The honest claim is "no bundled Chromium",
-  never "as small as Tauri" — Tauri ships no JavaScript engine.
+  never "as small as Tauri", Tauri ships no JavaScript engine.
 - **Ad-hoc signing by default.** It runs locally and Gatekeeper refuses it anywhere else until
   `crust build --sign` puts a Developer ID on it.
 - **The polled pump is the only option here.** BunKit's event-driven pump is strictly better and

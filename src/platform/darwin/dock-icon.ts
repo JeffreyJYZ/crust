@@ -1,7 +1,7 @@
 /**
  * The dock icon, split out of `platform.ts` when that file crossed the 200-line cap. `app.icon`
  * reached only the packaged `.app`'s `Info.plist`, so a built app showed its icon and the same app
- * under `crust dev` showed the generic one — the one place the two launches disagreed on appearance.
+ * under `crust dev` showed the generic one, the one place the two launches disagreed on appearance.
  */
 import { shim } from "./index.ts";
 import { cstr } from "./objc.ts";

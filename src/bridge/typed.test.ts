@@ -1,5 +1,5 @@
 /**
- * Lane A — typed IPC, runtime half.
+ * Lane A, typed IPC, runtime half.
  *
  * A type error cannot be asserted at runtime, so the three negatives live as `@ts-expect-error`
  * directives *inline here*: if a wrong name, a wrong input or a wrong output ever stopped being a
@@ -23,7 +23,7 @@ type NotesMap = {
 	"notes.count": { input: void; output: number };
 };
 
-/** A one-entry map whose input is a string — the shape the old two-argument form misread. */
+/** A one-entry map whose input is a string, the shape the old two-argument form misread. */
 type GreetMap = { greet: { input: string; output: string } };
 
 describe("typedHost", () => {

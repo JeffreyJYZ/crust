@@ -2,7 +2,7 @@
 
 Scope: findings 1 and 3 of `docs/reviews/defects-wave3/02-windows.md`.
 
-## Finding 1 — frame scanner skipped non-bare declarators
+## Finding 1, frame scanner skipped non-bare declarators
 
 - `src/platform/windows/frames.ts`: `declaration()` now returns `LocalArray[]`, not
   `LocalArray | undefined`. It strips initialisers, splits top-level commas, accepts pointer
@@ -20,10 +20,9 @@ Scope: findings 1 and 3 of `docs/reviews/defects-wave3/02-windows.md`.
   two separate 2048-byte arrays in one frame are not summed. `frames.ts` sits at the 200-line
   cap, so a per-frame sum needs a split by responsibility first.
 
-## Finding 3 — preflight table and probe
+## Finding 3, preflight table and probe
 
-- `src/platform/windows/preflight.ts`: added the four kernel32 binds the table was missing —
-  `GetCurrentThreadId`, `GetTickCount64`, `VirtualQuery`, `LoadLibraryW` (21 -> 25 entries
+- `src/platform/windows/preflight.ts`: added the four kernel32 binds the table was missing, `GetCurrentThreadId`, `GetTickCount64`, `VirtualQuery`, `LoadLibraryW` (21 -> 25 entries
   plus the WebView2 loader export, matching the shim's 25 `SHIM_BIND`s). Exported
   `SymbolResolver` and `missingEntryPoints(entries, resolves)`.
 - `src/platform/windows/backend-default.ts`: `probe()` now sets `missing` by asking the OS
@@ -43,5 +42,5 @@ Scope: findings 1 and 3 of `docs/reviews/defects-wave3/02-windows.md`.
 - `bun check`: clean (630 files).
 - `bun test` on `frame.test.ts`, `preflight.test.ts`, `imports.test.ts`: 24 pass, 0 fail.
 - `bun run check:lines`: fails on `src/packaging/extension-compile.test.ts` (265) and
-  `src/packaging/extension-bindings.test.ts` (222) — other lanes' files, untouched here.
+  `src/packaging/extension-bindings.test.ts` (222), other lanes' files, untouched here.
   All files in this lane are at or under 200 lines (`frames.ts` is exactly 200).

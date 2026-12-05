@@ -1,4 +1,4 @@
-# preview — the macOS QuickLook panel (platform half)
+# preview, the macOS QuickLook panel (platform half)
 
 Owns `src/platform/darwin/{preview.ts,preview-unit.ts,pump.ts}` and
 `src/platform/darwin/shim/{125_preview,126_preview_data,127_preview_observer,128_preview_panel,129_preview_probe}.c`.
@@ -25,7 +25,7 @@ The plugin (`src/plugins/preview.ts`), its capability and its config section bel
 - **`-orderOut:` does not hide the panel once the owner window has closed.** Measured on macOS 27:
   after a raw `-close`, `-isVisible` stayed 1 and the panel's pixels stayed on screen; the same send
   before the close works. So the teardown is a `NSWindowWillCloseNotification` observer for that one
-  window — the poll is a fallback, not the mechanism.
+  window, the poll is a fallback, not the mechanism.
 - **`screencapture -l <window>` replays the last frame of an ordered-out window.** A 64 KB PNG proves
   the panel rendered a document; it does not prove the panel is visible. Hiding is read from
   `-isVisible`/`-isKeyWindow`.
@@ -38,7 +38,7 @@ The plugin (`src/plugins/preview.ts`), its capability and its config section bel
   (`bytesOf`); tests must too.
 - **`platform.ts` was exactly 200 lines**, so the pump had nowhere to grow: the timer and its per-tick
   preview poll moved to `pump.ts`. Any future per-tick work belongs there.
-- `bun fmt` has no C parser — shim `.c` files are hand-formatted, and `bun run check:lines` counts them
+- `bun fmt` has no C parser, shim `.c` files are hand-formatted, and `bun run check:lines` counts them
   against the 200-line cap (hence five parts).
 
 ## How it was proved

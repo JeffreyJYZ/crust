@@ -3,12 +3,12 @@
  * `gtk_native_dialog_show` and answered through its `"response"` signal.
  *
  * **Why not `gtk_dialog_run` / `gtk_native_dialog_run`.** Both run a nested `GMainLoop` on the
- * calling thread, which here is Bun's main thread — the same thread the shim's pump slices run on.
+ * calling thread, which here is Bun's main thread, the same thread the shim's pump slices run on.
  * The nested loop would not deadlock: it iterates the same default `GMainContext` the pump iterates,
  * and nothing in the shim caches context state, so it would return cleanly. It would simply block
  * every timer for as long as the panel was up, which is exactly what the darwin sheet path exists to
  * avoid. `show` returns at once and the signal arrives inside a normal `g_main_context_iteration`
- * slice, so the pump, the page and `dialog.cancel` all keep working — and cancelling is a real
+ * slice, so the pump, the page and `dialog.cancel` all keep working, and cancelling is a real
  * answer here, not a permanent `{ cancelled: false }`.
  *
  * A modal still needs a person: nothing on this machine can click GTK, so what the tests prove is

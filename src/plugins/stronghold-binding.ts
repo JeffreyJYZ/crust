@@ -102,7 +102,7 @@ export async function readName(
 
 /**
  * Upgrade an opened v1 vault in place. A legacy field has no AAD and cannot distinguish a copied
- * ciphertext from the original — that historical tampering cannot be detected after the fact — but
+ * ciphertext from the original, that historical tampering cannot be detected after the fact, but
  * once this returns every field on disk is bound and later swaps are refused.
  */
 export async function bindStore(

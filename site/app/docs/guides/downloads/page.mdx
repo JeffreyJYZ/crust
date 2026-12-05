@@ -44,7 +44,7 @@ The URL must carry a scheme; a bare path is a rejected invoke, because a scheme-
 
 The default is `<app data root>/downloads`, and the root defaults to `~/Library/Application Support/<app>`. `createDownloadsPlugin(adapter, { root, app })` sets both.
 
-`setDirectory` accepts an **absolute** path inside that root. A relative path, or one that resolves outside it — including a sibling whose name merely starts with the root's — is a rejected invoke carrying `bad-request`. `resolve` collapses `..` first, so a walk out of the root is refused rather than normalised away.
+`setDirectory` accepts an **absolute** path inside that root. A relative path, or one that resolves outside it, including a sibling whose name merely starts with the root's, is a rejected invoke carrying `bad-request`. `resolve` collapses `..` first, so a walk out of the root is refused rather than normalised away.
 
 ## Events
 
@@ -59,4 +59,4 @@ A late native event for a settled entry is dropped: a cancelled download that We
 
 ## Failure shape
 
-Without an adapter, each command answers `not-implemented` with `requires: "WKDownloadDelegate"`. A webview that refused the send, or a `cancel` WebKit did not perform, is a rejected invoke carrying `handler-error`. Cancelling an unknown id, or one already finished, is `bad-request` — not a silent no-op.
+Without an adapter, each command answers `not-implemented` with `requires: "WKDownloadDelegate"`. A webview that refused the send, or a `cancel` WebKit did not perform, is a rejected invoke carrying `handler-error`. Cancelling an unknown id, or one already finished, is `bad-request`, not a silent no-op.

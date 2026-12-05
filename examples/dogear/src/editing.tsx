@@ -1,5 +1,5 @@
 /**
- * Create, rename and delete — the three things that change the folder itself.
+ * Create, rename and delete, the three things that change the folder itself.
  *
  * Create and Rename share the inline field; only the target differs. Rename
  * refuses while a draft is unsaved, because the draft is keyed by the path and
@@ -56,7 +56,7 @@ export function useEditing(store: Store, files: Files) {
 			}
 
 			if (activePath === null) {
-				setStatus({ kind: "bad", text: "nothing to rename — open a note first" });
+				setStatus({ kind: "bad", text: "nothing to rename, open a note first" });
 				return;
 			}
 			if (target === activePath) {

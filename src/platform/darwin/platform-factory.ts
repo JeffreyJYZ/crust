@@ -7,7 +7,7 @@ import { DarwinPlatform } from "./platform.ts";
 
 /**
  * Build the macOS platform: `appName` names failures, `activate` is `app.activate` (`always` when
- * omitted — that is what puts a window in the accessibility tree), `icon` is `app.icon`.
+ * omitted, that is what puts a window in the accessibility tree), `icon` is `app.icon`.
  * `microphone` is `security.microphone`: a built bundle carries the purpose string, while
  * `crust dev` is unbundled, so macOS has no `Info.plist` to read and capture there is refused.
  */

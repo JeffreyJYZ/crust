@@ -28,7 +28,7 @@ int perf_has_sel(obj_t obj, const char *name) {
 }
 
 /**
- * PRIVATE WebKit selector _setWindowOcclusionDetectionEnabled: — unsupported SPI,
+ * PRIVATE WebKit selector _setWindowOcclusionDetectionEnabled:, unsupported SPI,
  * harness scaffolding only, NEVER a shipped default. Stops WebKit suspending rAF
  * for a non-frontmost probe window. Returns 1 only when the selector existed.
  */

@@ -1,6 +1,6 @@
 /**
  * The console half: the page-world tap records from document start, and `testing.console` reads it
- * back. The tap's real home is the bridge's page script — this proves the same source records a
+ * back. The tap's real home is the bridge's page script, this proves the same source records a
  * page's `console.log` and that a page without it answers `not-implemented` rather than `[]`.
  */
 

@@ -9,12 +9,12 @@ export default {
 	// An origin, never a path: the load check compares origins, so a path here would
 	// authorise nothing. The wrapped page keeps its own path in the URL the page opens.
 	//
-	// Offline, `"self"` is the app's own origin — the bridge serves the embedded bundle
+	// Offline, `"self"` is the app's own origin, the bridge serves the embedded bundle
 	// from it, so the surface loads `/site/index.html` relative to it and no port is fixed.
 	// Remote mode names the wrapped origin instead.
 	browser: { origins: ["{{origin}}"] },
 	// The actions below are derived from public/*.js at scaffold time, so the grant is
-	// exactly what the page calls — no more, no less. Declaring any capability turns the
+	// exactly what the page calls, no more, no less. Declaring any capability turns the
 	// bridge deny-by-default and a grant is checked per command, so a hand-kept list is a
 	// built app that refuses its own surface at runtime. A new call needs no edit here.
 	security: {

@@ -1,5 +1,5 @@
 /**
- * `crust build` — compile the backend with Bun, assemble and ad-hoc sign `X.app` on darwin;
+ * `crust build`, compile the backend with Bun, assemble and ad-hoc sign `X.app` on darwin;
  * `--sign --notarize --dmg` turn that ad-hoc build into a release artefact. Windows and Linux
  * ship the flat binary instead. The two sizes print separately because they answer different
  * questions: the compiled binary is what Bun produced, the assembled bundle is what a recipient's
@@ -48,7 +48,7 @@ export async function build(options: CliOptions, seams: StageSeams = {}): Promis
 	}
 
 	const loaded = await loadConfig({ dir: options.dir, configPath: options.config });
-	console.log(`crust build — ${loaded.path}`);
+	console.log(`crust build, ${loaded.path}`);
 	const config = loaded.config;
 
 	// A missing install is the state a clone or a clean leaves behind, and it has to be
@@ -63,7 +63,7 @@ export async function build(options: CliOptions, seams: StageSeams = {}): Promis
 			"build",
 			options.entry
 				? `backend entry ${options.entry} does not exist under ${options.dir}`
-				: `no backend entry in ${options.dir} — expected src/main.ts or main.ts`,
+				: `no backend entry in ${options.dir}, expected src/main.ts or main.ts`,
 		);
 	}
 	const entry = backend.path;
@@ -98,7 +98,7 @@ export async function build(options: CliOptions, seams: StageSeams = {}): Promis
 		"assets",
 		assets.length > 0
 			? `${assets.length} file${assets.length === 1 ? "" : "s"} from ${assetsLabel}/`
-			: `none — ${assetsLabel}/ is empty or missing`,
+			: `none, ${assetsLabel}/ is empty or missing`,
 	);
 
 	// An extension is an import inside the binary, so a file the config names must be there now:
@@ -174,7 +174,7 @@ export async function build(options: CliOptions, seams: StageSeams = {}): Promis
 		line("app", `${formatBytes(assembled.assembledBytes)}  ${assembled.appPath}`);
 	}
 	console.log(`  ${result.nativeSummary}`);
-	line("sign", signed ? "ad-hoc (codesign --sign -)" : "none — codesign is macOS-only");
+	line("sign", signed ? "ad-hoc (codesign --sign -)" : "none, codesign is macOS-only");
 	if (signed) {
 		line("gatekeeper", "refused on another machine until a Developer ID signature exists");
 	}
@@ -182,16 +182,16 @@ export async function build(options: CliOptions, seams: StageSeams = {}): Promis
 		if (!assembled) {
 			return fail(
 				"build",
-				`release stages need an .app — none assembled on ${process.platform}`,
+				`release stages need an .app, none assembled on ${process.platform}`,
 			);
 		}
 		const stageCode = await runStages(assembled.appPath, options, config, seams);
 		if (stageCode !== 0) return stageCode;
 	}
 	if (assembled) {
-		console.log(`\ndone — open it locally with: open ${assembled.appPath}`);
+		console.log(`\ndone, open it locally with: open ${assembled.appPath}`);
 	} else {
-		console.log(`\ndone — run it locally with: ${result.binaryPath}`);
+		console.log(`\ndone, run it locally with: ${result.binaryPath}`);
 	}
 	return 0;
 }

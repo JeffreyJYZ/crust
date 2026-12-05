@@ -2,12 +2,12 @@
 
 Submitting a signed bundle to Apple and stapling the ticket, in the one order that works. The argv is a pure value in `notarize-plan.ts`, so what a test asserts is what runs.
 
-**Run it:** `crust build --sign --notarize` — one command, with `--notarize` after `--sign` in the release order build → ad-hoc sign → `--sign` → `--notarize` → `--dmg`. Credentials come from the environment — `CRUST_SIGNING_IDENTITY`, then either `CRUST_NOTARY_PROFILE` or `CRUST_NOTARY_APPLE_ID` with `CRUST_NOTARY_PASSWORD` and `CRUST_NOTARY_TEAM_ID` — and on a machine with no Developer ID certificate the preflight refusal is printed verbatim with exit 1. `--notarize` requires `--sign`. The stages are described in [Packaging](/docs/guides/package).
+**Run it:** `crust build --sign --notarize`, one command, with `--notarize` after `--sign` in the release order build → ad-hoc sign → `--sign` → `--notarize` → `--dmg`. Credentials come from the environment, `CRUST_SIGNING_IDENTITY`, then either `CRUST_NOTARY_PROFILE` or `CRUST_NOTARY_APPLE_ID` with `CRUST_NOTARY_PASSWORD` and `CRUST_NOTARY_TEAM_ID`, and on a machine with no Developer ID certificate the preflight refusal is printed verbatim with exit 1. `--notarize` requires `--sign`. The stages are described in [Packaging](/docs/guides/package).
 
-On a machine with no Developer ID certificate the refusal is the whole output — exit 1, and no command ran:
+On a machine with no Developer ID certificate the refusal is the whole output, exit 1, and no command ran:
 
 ```
-notarize refused   ad-hoc identity cannot be notarized — requires a Developer ID Application certificate
+notarize refused   ad-hoc identity cannot be notarized, requires a Developer ID Application certificate
 ```
 
 The same shape names the missing credential when the identity is real but no route is set. Signing first is [`crust build --sign`](/docs/guides/package).
@@ -57,10 +57,10 @@ if (!result.ok) console.error(describeNotarize(result));
 
 `status` is `accepted`, `invalid` or `rejected`; `submissionId` is Apple's id; `issues` are notarytool's own messages, verbatim, never summarised.
 
-The submit JSON carries the verdict and the id but **not** the issues — those live behind `notarytool log <id>` — so a non-accepted submission costs one extra call. Without it the user gets "invalid" and nothing to fix. A non-JSON exit keeps the tool's own text as `log`.
+The submit JSON carries the verdict and the id but **not** the issues, those live behind `notarytool log <id>`, so a non-accepted submission costs one extra call. Without it the user gets "invalid" and nothing to fix. A non-JSON exit keeps the tool's own text as `log`.
 
 A failed `zip`, `staple`, `validate` or `spctl` step answers `status: "rejected"` with `reason` naming the step and its exit code, because the ticket is not the only thing that can go wrong.
 
 ## One line for a log
 
-`describeNotarize` prints `notarize <status>  <id>  <path>` and one indented line per issue, or `notarize refused   <reason> — requires <requirement>`. Two shapes, so a CLI does not invent a third.
+`describeNotarize` prints `notarize <status>  <id>  <path>` and one indented line per issue, or `notarize refused   <reason>, requires <requirement>`. Two shapes, so a CLI does not invent a third.

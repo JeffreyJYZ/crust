@@ -1,5 +1,5 @@
 /**
- * `crust:screen` — every display the machine has: its bounds, its work area, its scale and which
+ * `crust:screen`, every display the machine has: its bounds, its work area, its scale and which
  * one is primary. The native half is injected, never queried here, so this module holds no AppKit
  * and a test states the displays it means exactly as `positioner` does.
  *

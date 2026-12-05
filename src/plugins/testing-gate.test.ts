@@ -1,7 +1,7 @@
 /**
  * The `testing` gate, both halves, through the real registry. `CRUST_TEST=1` puts the namespace in
  * the core set and `click` reaches a page; without it the name is absent, so the bridge answers
- * `unknown-plugin` before any handler is asked — the same refusal a misspelt namespace gets.
+ * `unknown-plugin` before any handler is asked, the same refusal a misspelt namespace gets.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";

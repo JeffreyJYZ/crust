@@ -1,8 +1,8 @@
 /**
  * `crust:notification` on Linux, through the real plugin and a fake symbol table.
  *
- * Nothing here reaches a session bus: what is proven is the mapping the plugin owns — status 0 is the
- * only `delivered: true` — that a `GError` message arrives as the reason, and that a machine without
+ * Nothing here reaches a session bus: what is proven is the mapping the plugin owns, status 0 is the
+ * only `delivered: true`, that a `GError` message arrives as the reason, and that a machine without
  * libnotify is a refusal naming the library rather than a silent success.
  */
 import { describe, expect, test } from "bun:test";

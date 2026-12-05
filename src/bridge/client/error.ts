@@ -1,6 +1,6 @@
 /**
  * The page-facing error guard. `instanceof` cannot cross the bridge: the injected client builds its
- * error in the page realm, so the portable check is structural — the name that client stamps plus
+ * error in the page realm, so the portable check is structural, the name that client stamps plus
  * the fields its wire contract guarantees.
  */
 

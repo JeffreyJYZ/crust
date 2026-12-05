@@ -1,6 +1,6 @@
 /**
  * `crust:testing`'s reading commands against the fake page: `click`, `clickAt`, `query`, `waitFor`
- * and the refusals. Nothing here opens a window — the fake runs the plugin's real scripts, so the
+ * and the refusals. Nothing here opens a window, the fake runs the plugin's real scripts, so the
  * shapes, the codes and the timeout are all proven on the code that ships.
  */
 

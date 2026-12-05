@@ -4,14 +4,14 @@
 // and the five handlers), so the join order matters: this text must come second.
 //
 // Transcribed from the macOS SDK, because there is no SDK at cc() time:
-//   struct sigaction { union { handler } 0, sigset_t 8, int sa_flags 12 } — 16 bytes, because
+//   struct sigaction { union { handler } 0, sigset_t 8, int sa_flags 12 }, 16 bytes, because
 //                    Darwin's sigset_t is __uint32_t
 //   SIGILL 4, SIGABRT 6, SIGFPE 8, SIGBUS 10, SIGSEGV 11
 //   SA_NODEFER 0x0010, SA_SIGINFO 0x0040
 //   O_WRONLY 0x0001, O_CREAT 0x0200, O_TRUNC 0x0400
 
 // Variadic, exactly as libSystem declares it: with a fixed three-argument prototype TinyCC drops the
-// mode, and the record lands 0000 — unreadable by the guard, which is how that was found.
+// mode, and the record lands 0000, unreadable by the guard, which is how that was found.
 extern int open(const char *, int, ...);
 extern int close(int);
 extern int sigaction(int, const void *, void *);
@@ -39,7 +39,7 @@ typedef struct {
 } cr_action_t;
 
 // The disposition we replace at arm time belongs to whoever installed it, not to crust. Keep the
-// whole struct — handler, mask and flags — so disarm restores the disposition rather than SIG_DFL.
+// whole struct, handler, mask and flags, so disarm restores the disposition rather than SIG_DFL.
 #define CR_SIGNALS 5
 static const int cr_signal_numbers[CR_SIGNALS] = {
     CR_SIGSEGV, CR_SIGBUS, CR_SIGILL, CR_SIGFPE, CR_SIGABRT};

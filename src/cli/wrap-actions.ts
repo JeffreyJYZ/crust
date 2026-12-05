@@ -4,7 +4,7 @@
  * This exists because the list was wrong by hand once: the page called
  * `browser.setBounds` and the config granted `open`, `navigate`, `state`, `close` and
  * `update`, so a built app refused the call that gives the surface its rectangle. It
- * built, it type-checked, and it failed at runtime — declaring `security` turns the
+ * built, it type-checked, and it failed at runtime, declaring `security` turns the
  * bridge deny-by-default, and a grant is checked per command, not per plugin.
  *
  * So the page is the source: every `window.crust.invoke("<plugin>", "<command>"` in the
@@ -19,14 +19,14 @@ import type { CrustAsset } from "./assets.ts";
  *
  * Two spellings reach the bridge and both are read:
  *
- * - `window.crust.invoke("fs", "readTextFile")` — the plugin form, travelling as
+ * - `window.crust.invoke("fs", "readTextFile")`, the plugin form, travelling as
  *   `fs:readTextFile`.
- * - `invoke("greet", { … })` — the app form: `invoke` is a dispatcher, so the action is the
+ * - `invoke("greet", { … })`, the app form: `invoke` is a dispatcher, so the action is the
  *   command the `name` selects, `app:greet`, not the wire key `app:invoke`.
  *
  * A page may also wrap the bridge in its own helper (`call("browser", "open", …)`), so a
  * bare `call` with two string literals counts too. A call whose arguments are variables
- * (`invoke(plugin, command, args)`) names no action and is skipped — the helper's own
+ * (`invoke(plugin, command, args)`) names no action and is skipped, the helper's own
  * literal call sites are what the grant must cover.
  *
  * An optional type argument (`invoke<string>("greet", …)`) is part of the grammar.

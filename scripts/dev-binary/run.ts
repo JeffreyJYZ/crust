@@ -34,7 +34,7 @@ export async function runOnce(
 		failed.length === 0,
 		failed.length === 0
 			? `${result.matched} (${((result.matchedMs ?? 0) / 1000).toFixed(2)} s)`
-			: `missing ${failed.map(String).join(", ")} — ` +
+			: `missing ${failed.map(String).join(", ")}, ` +
 					(lastLine(result.stdout) || lastLine(result.stderr) || "nothing printed"),
 	);
 	let clean = result.code === 0;

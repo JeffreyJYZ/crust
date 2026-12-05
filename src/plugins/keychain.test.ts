@@ -1,5 +1,5 @@
 /**
- * `crust:keychain` — the OS credential store. Every case here is a behaviour a report would name:
+ * `crust:keychain`, the OS credential store. Every case here is a behaviour a report would name:
  * a missing credential is `{ found: false }` and not an error, a name that could address the wrong
  * entry is refused, and a platform with no adapter refuses by name instead of writing a plaintext file.
  */
@@ -95,7 +95,7 @@ describe("set, get and delete", () => {
 describe("names a caller may not pass", () => {
 	/**
 	 * A NUL truncates the name inside the C string every platform half hands the OS, so two different
-	 * credentials would collapse onto one entry — a secret read back for the wrong account.
+	 * credentials would collapse onto one entry, a secret read back for the wrong account.
 	 */
 	test("a NUL in a name is refused, so two names cannot collapse onto one entry", async () => {
 		const native = fakeKeychain();

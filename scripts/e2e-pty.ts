@@ -1,8 +1,8 @@
 /**
  * E2E for `crust:pty`: a real pty a page drives, proven without a window.
  *
- * The plugin is mounted exactly as `nativePlugins` mounts it — `createPtyPlugin({ shell })` with a
- * plugin context whose `emit` is the bridge's server-sent event channel — and then driven the way a
+ * The plugin is mounted exactly as `nativePlugins` mounts it, `createPtyPlugin({ shell })` with a
+ * plugin context whose `emit` is the bridge's server-sent event channel, and then driven the way a
  * page would: `open`, a typed command, the bytes read back out of `pty-data`, `close`. Nothing is
  * mocked: the terminal is `Bun.Terminal` and the program is a real `/bin/sh`.
  *

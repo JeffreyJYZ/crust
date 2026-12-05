@@ -50,7 +50,7 @@ int class_addMethod(void *cls, void *name, void *imp, const char *types) {
 
 /**
  * One class_addMethod fails, a duplicate class name cannot be reallocated until the pair is
- * disposed, and both are counted — the two halves of the wedge in native-surface.md §5.
+ * disposed, and both are counted, the two halves of the wedge in native-surface.md §5.
  */
 export const STUB_CLASS = `
 #include <string.h>

@@ -1,8 +1,8 @@
 import type { WindowsBrowserShim } from "./backend-browser.ts";
 
 /**
- * The WebView2 half of the shim — the environment, the controller, the attach, and the probe
- * functions that read an object's vtable back — split out of `backend.ts` when that interface passed
+ * The WebView2 half of the shim, the environment, the controller, the attach, and the probe
+ * functions that read an object's vtable back, split out of `backend.ts` when that interface passed
  * the line cap.
  *
  * The seam is the browser: every member here is a call on a WebView2 object or a number read out of
@@ -18,7 +18,7 @@ export interface WindowsWebViewShim extends WindowsBrowserShim {
 	shim_webview_live(): number;
 
 	/**
-	 * The handle a window's surface sits at — **0 for the app's own window** — or -1 once it closed.
+	 * The handle a window's surface sits at, **0 for the app's own window**, or -1 once it closed.
 	 * Every call whose subject is one surface takes that handle, so a second webview is addressable
 	 * without a second window.
 	 */
@@ -35,7 +35,7 @@ export interface WindowsWebViewShim extends WindowsBrowserShim {
 	shim_webview_bound(handle: number, which: number): number;
 
 	/**
-	 * The WebView2 path, one step at a time — the same functions `shim_webview_new` composes. A crash
+	 * The WebView2 path, one step at a time, the same functions `shim_webview_new` composes. A crash
 	 * inside a hand-built COM object is a jump, not an error code, so each step is separately callable
 	 * and each reports the HRESULT of its own call and of the callback that answered it.
 	 */
@@ -49,16 +49,16 @@ export interface WindowsWebViewShim extends WindowsBrowserShim {
 	shim_webview_navigate(handle: number, url: Uint8Array): number;
 	/** The HRESULT `Navigate` returned on that surface, for the print after the call. */
 	shim_navigate_hresult(handle: number): number;
-	/** `ICoreWebView2::get_Source` — S_OK proves the webview object is callable at all. */
+	/** `ICoreWebView2::get_Source`, S_OK proves the webview object is callable at all. */
 	shim_webview_source(handle: number): number;
-	/** `ICoreWebView2::NavigateToString` — the same string path with the URL parse removed. */
+	/** `ICoreWebView2::NavigateToString`, the same string path with the URL parse removed. */
 	shim_webview_navigate_string(handle: number): number;
-	/** `ICoreWebView2Controller::put_IsVisible(TRUE)` — the call every sample makes and this layer never did. */
+	/** `ICoreWebView2Controller::put_IsVisible(TRUE)`, the call every sample makes and this layer never did. */
 	shim_controller_visible(handle: number): number;
 
 	/**
-	 * The attach in its two halves — `get_CoreWebView2` (controller slot 25) and `put_Bounds` (slot 6, a
-	 * 16-byte struct by reference) — so a fault names which one. `shim_attach_hresult(handle, 0|1)` is
+	 * The attach in its two halves, `get_CoreWebView2` (controller slot 25) and `put_Bounds` (slot 6, a
+	 * 16-byte struct by reference), so a fault names which one. `shim_attach_hresult(handle, 0|1)` is
 	 * the HRESULT of each, and `shim_webview_handle` the ICoreWebView2 the first produced.
 	 */
 	shim_webview_bind(hwnd: number): number;
@@ -76,7 +76,7 @@ export interface WindowsWebViewShim extends WindowsBrowserShim {
 	shim_ctrl_mode(mode: number): number;
 
 	/**
-	 * The thread that owns a window, and the apartment this thread is in — 0 STA, 1 MTA, 2 neutral,
+	 * The thread that owns a window, and the apartment this thread is in, 0 STA, 1 MTA, 2 neutral,
 	 * 3 main STA, -1 not initialised. `com_init` answering S_OK is the claim; these are the check, and
 	 * `shim_apartment_bound` separates "never bound" from "the call failed".
 	 */
@@ -89,13 +89,13 @@ export interface WindowsWebViewShim extends WindowsBrowserShim {
 
 	/**
 	 * 0 when the object reads and its first field reads, 1 when the object does not, 2 when the vtable
-	 * does not — the difference between "the pointer is garbage" and "one entry is bad".
+	 * does not, the difference between "the pointer is garbage" and "one entry is bad".
 	 */
 	shim_object_state(obj: number): number;
 	shim_bad_object(): number;
 	/** The first `words` 32-bit words of `obj`, into a caller-owned buffer; 0 when unreadable. */
 	shim_object_bytes(obj: number, out: Uint32Array, words: number): number;
-	/** What WebView2 handed the callback for a step — compare with what `result` holds now. */
+	/** What WebView2 handed the callback for a step, compare with what `result` holds now. */
 	shim_handler_created(step: number): number;
 	/** The refcount `AddRef` answered for that object: > 0 taken, 0 refused, -1 unreadable. */
 	shim_handler_addref(step: number): number;
@@ -115,8 +115,8 @@ export interface WindowsWebViewShim extends WindowsBrowserShim {
 	shim_webview_slot(handle: number, index: number): number;
 
 	/**
-	 * The last vtable slot a call refused — `0`, `(void *)-1` or memory that is not committed and
-	 * executable — or -1. A refused slot returns `E_NOINTERFACE` instead of jumping, so a probe can
+	 * The last vtable slot a call refused, `0`, `(void *)-1` or memory that is not committed and
+	 * executable, or -1. A refused slot returns `E_NOINTERFACE` instead of jumping, so a probe can
 	 * still print the next line.
 	 */
 	shim_bad_slot(): number;
@@ -129,8 +129,8 @@ export interface WindowsWebViewShim extends WindowsBrowserShim {
 	shim_controller_hresult(): number;
 
 	/**
-	 * Which thread each step ran on — `0` COM init, `1` environment call, `2` environment callback,
-	 * `3` controller call, `4` controller callback — plus the calling thread now. `UI_E_WRONG_THREAD`
+	 * Which thread each step ran on, `0` COM init, `1` environment call, `2` environment callback,
+	 * `3` controller call, `4` controller callback, plus the calling thread now. `UI_E_WRONG_THREAD`
 	 * (0x802A000C) is what a mismatch looks like, so these are the numbers that settle it.
 	 */
 	shim_thread_at(step: number): number;

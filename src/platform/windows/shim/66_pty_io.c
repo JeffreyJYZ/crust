@@ -17,7 +17,7 @@ static void shim_pty_push(shim_pty_slot *slot, unsigned char byte) {
 	slot->total++;
 }
 
-// The reader thread. It ends when the console closes the output pipe — `shim_pty_close` does that
+// The reader thread. It ends when the console closes the output pipe, `shim_pty_close` does that
 // through `ClosePseudoConsole`, which is why close must happen before the handles are released.
 unsigned long shim_pty_reader(void *arg) {
 	shim_pty_slot *slot = (shim_pty_slot *)arg;

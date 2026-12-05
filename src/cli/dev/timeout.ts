@@ -10,9 +10,9 @@
 export function devTimeoutMessage(devUrl: string, beforeDevCommand?: string): string {
 	const hint = beforeDevCommand
 		? "Check the beforeDevCommand output above"
-		: `No beforeDevCommand is configured for ${devUrl} — start that server yourself`;
+		: `No beforeDevCommand is configured for ${devUrl}, start that server yourself`;
 	return (
-		`${devUrl} did not accept a connection within 30 s — the window loads it once and ` +
+		`${devUrl} did not accept a connection within 30 s, the window loads it once and ` +
 		`cannot retry, so nothing would render. ${hint}`
 	);
 }

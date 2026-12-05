@@ -4,7 +4,7 @@
  * `nativePlugins` picks the window adapter by OS, and the OS arm is chosen from `process.platform`;
  * but `runtime.ts` hands the registry only the *darwin* platform (that is the type the darwin arm
  * reads), so a Windows adapter has no argument to arrive through. The instance therefore registers
- * itself here when `createPlatform` builds it, and the registry asks by name — the same shape
+ * itself here when `createPlatform` builds it, and the registry asks by name, the same shape
  * `setBridgeToken` already uses, and the alternative is a second `createPlatform` call, which would
  * register a second window class and open a second HWND for every configured window.
  *

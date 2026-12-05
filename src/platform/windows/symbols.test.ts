@@ -1,10 +1,10 @@
 /**
- * The `cc()` symbol table — the seam that broke one step after the link worked.
+ * The `cc()` symbol table, the seam that broke one step after the link worked.
  *
  * On the real runner (2026-11-16) the shim compiled, linked and returned, and the smoke then died on
  * `shim.shim_com_init is not a function`. Nothing was missing from the declaration map: `cc()` hands
  * back `{ symbols, close }`, so a cast straight to the bare table type is accepted by the compiler
- * and makes every call `undefined`. Two things pin it — the map covers every symbol the backend
+ * and makes every call `undefined`. Two things pin it, the map covers every symbol the backend
  * calls, and the unwrap returns the table rather than the wrapper.
  */
 import { describe, expect, test } from "bun:test";
@@ -120,7 +120,7 @@ describe("the table cc() returns", () => {
 		const source = lf(readFileSync(join(DIR, "ffi.ts"), "utf8"));
 		const start = source.indexOf("export function compile(");
 		expect(start).toBeGreaterThan(-1);
-		// `return shimSymbols(cc({ … }))` — a bare `return cc({ … })` is the regression.
+		// `return shimSymbols(cc({ … }))`, a bare `return cc({ … })` is the regression.
 		expect(source.slice(start)).toContain("return shimSymbols(");
 	});
 });

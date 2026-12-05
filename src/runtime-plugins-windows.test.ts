@@ -1,7 +1,7 @@
 /**
  * Which window adapter the registry picks per OS, proven on macOS with the fake Windows backend.
  *
- * The shape this fixes, measured before the change with `nativePlugins([], undefined)` — the exact
+ * The shape this fixes, measured before the change with `nativePlugins([], undefined)`, the exact
  * call the Windows arm made, because `runtime.ts` hands the registry only the darwin platform:
  *
  *   window.setSize     -> {"ok":false,"code":"not-implemented","requires":"NSWindow"}
@@ -9,7 +9,7 @@
  *   window-state.save  -> {"ok":false,"code":"not-implemented","requires":"NSWindow"}
  *
  * So the Windows failure was a named refusal, not a thrown `TypeError`: no adapter was selected at
- * all. `os` is a parameter here for the same reason `nonDarwinScreenPlugin` takes one — the choice
+ * all. `os` is a parameter here for the same reason `nonDarwinScreenPlugin` takes one, the choice
  * is what is being proved, and no Win32 call is made.
  */
 import { afterEach, describe, expect, test } from "bun:test";
@@ -87,8 +87,8 @@ describe("the window adapter the registry picks", () => {
 
 	/**
 	 * `positioner` is wired for Windows now: the placements are converted into Win32's y-down work
-	 * area by `window-positioner.ts`. A ghost label proves the real plugin is registered — a bare
-	 * `positionerPlugin` would answer `not-implemented` before it ever looked at the label — without
+	 * area by `window-positioner.ts`. A ghost label proves the real plugin is registered, a bare
+	 * `positionerPlugin` would answer `not-implemented` before it ever looked at the label, without
 	 * touching a monitor, which on this machine would compile the shim.
 	 */
 	test("positioner is the adapted one on win32, and still answers unknown-window", async () => {
@@ -134,7 +134,7 @@ describe("the window adapter the registry picks", () => {
 
 	/**
 	 * Linux used to be pinned here as bare. It now has an arm of its own
-	 * (`runtime-plugins-linux.test.ts`), which owns both cases — wired and not-yet-built — because the
+	 * (`runtime-plugins-linux.test.ts`), which owns both cases, wired and not-yet-built, because the
 	 * active-platform registry is process-wide state and this file must not depend on what an earlier
 	 * test file left in it.
 	 */

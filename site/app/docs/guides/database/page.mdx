@@ -26,14 +26,14 @@ await window.crust.invoke("database", "close", { handle });
 | `open`  | `{ name, readonly? }`    | `{ ok: true, handle, path, readonly }`         |
 | `close` | `{ handle }`             | `{ ok: true, handle }`                         |
 | `exec`  | `{ handle, sql, args? }` | `{ ok: true, changes, lastInsertRowid }`       |
-| `query` | `{ handle, sql, args? }` | `{ ok: true, rows }` — read-only by statement  |
-| `get`   | `{ handle, sql, args? }` | `{ ok: true, row }` — the first row, or `null`; read-only by statement |
+| `query` | `{ handle, sql, args? }` | `{ ok: true, rows }`, read-only by statement  |
+| `get`   | `{ handle, sql, args? }` | `{ ok: true, row }`, the first row, or `null`; read-only by statement |
 
 ## `query` and `get` cannot write
 
 `query` and `get` are read-only **by statement**, not by reading the SQL text. SQLite classifies
 each prepared statement itself (`sqlite3_stmt_readonly`), and a statement it marks as writing is
-refused with `sql-error` before it is stepped — so `INSERT … RETURNING` and a CTE that writes are
+refused with `sql-error` before it is stepped, so `INSERT … RETURNING` and a CTE that writes are
 refused even though they look like a `SELECT` and would answer rows. `SELECT`, `VALUES`, `EXPLAIN`
 and a reading `PRAGMA` still work. Use `exec` for anything that changes data; its message says so.
 
@@ -42,7 +42,7 @@ says. An app whose migration ran through `query` must move it to `exec`.
 
 ## A name is a name, never a path
 
-`name` resolves inside the app's data directory — `~/Library/Application Support/<app id>` — and the
+`name` resolves inside the app's data directory, `~/Library/Application Support/<app id>`, and the
 file is `<name>.sqlite`. A name carries letters, digits, `_`, `-` and one `.`; an absolute path, a
 separator, `..` or a dot-only name is refused by name, so a page cannot describe a way out of the
 directory. A name is not `<name>.sqlite` twice either: `notes` and `notes.sqlite` are one file.
@@ -81,15 +81,15 @@ A writable `open` creates the file `0600` and tightens an existing loose file to
 ## Failures are values
 
 A statement that throws, a malformed payload and a write on a read-only handle all answer the same
-shape — the invoke resolves, and `ok: false` says what happened:
+shape, the invoke resolves, and `ok: false` says what happened:
 
 ```js
 { ok: false, code: "sql-error", message: "no such table: note" }
-{ ok: false, code: "unknown-handle", message: "database: no open handle \"db-3\" — …" }
+{ ok: false, code: "unknown-handle", message: "database: no open handle \"db-3\", …" }
 ```
 
 `sql-error` carries SQLite's own message, so a page can show it or branch on it. `unknown-handle` is
-a handle that was closed, or never opened — never a SQL error, and never a rejected invoke with a
+a handle that was closed, or never opened, never a SQL error, and never a rejected invoke with a
 stack. `open` alone can reject with `bad-request`, which is the name rule refusing a path.
 
 ## Scope

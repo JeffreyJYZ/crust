@@ -3,7 +3,7 @@
 Scope: every row of `SYNTHESIS.md` (rows 9–114, 106 rows) audited against merged `main` at `0846df6`.
 A lane report is a claim; each `fixed` below was checked by opening the cited file on `main` and
 finding both the change and a test that would fail without it. Rows marked source-only have no
-test — the fix lives in docs/config/C source with no executable assertion. No table row was
+test, the fix lives in docs/config/C source with no executable assertion. No table row was
 withdrawn or unreachable, so `dropped` is empty; the SYNTHESIS "Dropped" section is separate.
 
 Second audit (wave 2): the 20 rows that were `open` at `e33c5fa` were re-checked against merges
@@ -12,8 +12,8 @@ Every one of those rows had its target file last touched by one of those five co
 carries a fix plus a failing-without-it test on `main`; all 20 verdicts below are corrected.
 A `regression check` confirms the five highest-severity fixed rows survived the wave-2 sequence.
 
-Verdict key: `fixed` — change + test present on `main`; `open` — defect still reachable;
-`dropped` — none. `S` marks source-only (no test).
+Verdict key: `fixed`, change + test present on `main`; `open`, defect still reachable;
+`dropped`, none. `S` marks source-only (no test).
 
 | # | Sev | Verdict | Evidence on `main` |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Verdict key: `fixed` — change + test present on `main`; `open` — defect stil
 | 10 | HIGH | fixed | `src/config/validate-shell.ts:14,111` warns on execution-capable programs; `src/config/hunt21-security.test.ts` ("warns for every program whose argv can execute a command"). |
 | 11 | HIGH | fixed | `src/config/validate-security.ts` `scriptDirective()` resolves CSP3 order; `hunt21-security.test.ts` ("loose script-src-elem wins over strict script-src"). |
 | 12 | HIGH | fixed | `src/platform/windows/shim/57_browser.c` returns -1; adapter refuses `<=0`; `src/platform/windows/browser.test.ts` ("create that answers handle 0 is a failure"). |
-| 13 | HIGH | fixed | `src/plugins/browser.ts:116` builds the decision; all three adapters consult it — darwin `browser-navigation-policy.ts` + `shim/navigation_policy.c`, windows `browser-navigation.ts` + `shim/58_browser_events.c`, linux `browser-navigation.ts` + `shim/31_browser.c`. Tests: `src/plugins/browser-navigation.test.ts` + `browser-navigation.test.ts` in each platform tree. Deferral closed by lanes 4/3. |
+| 13 | HIGH | fixed | `src/plugins/browser.ts:116` builds the decision; all three adapters consult it, darwin `browser-navigation-policy.ts` + `shim/navigation_policy.c`, windows `browser-navigation.ts` + `shim/58_browser_events.c`, linux `browser-navigation.ts` + `shim/31_browser.c`. Tests: `src/plugins/browser-navigation.test.ts` + `browser-navigation.test.ts` in each platform tree. Deferral closed by lanes 4/3. |
 | 14 | HIGH | fixed | `src/plugins/stronghold.ts` takes the path-keyed file lock and re-reads inside it; `stronghold-concurrency.test.ts` ("concurrent set keeps both secrets"). |
 | 15 | HIGH | fixed | `src/runtime-data-plugins.ts` builds stronghold with the app data root; `runtime-plugins-vault.test.ts` ("two app ids can never resolve to one file"). |
 | 16 | HIGH | fixed | `src/platform/darwin/menu-api.ts` uses disjoint tag ranges; `menu-id-table.test.ts` ("popping a context menu cannot reindex the app bar"). |
@@ -74,11 +74,11 @@ Verdict key: `fixed` — change + test present on `main`; `open` — defect stil
 | 63 | MEDIUM | fixed | `src/single-export.ts` uses `Bun.Transpiler.scan`; `single-export-regex.test.ts` ("regex before a default export"). |
 | 64 | MEDIUM | fixed | `src/bridge/typed.ts:98-120` `invoke()` addresses `app.invoke` with a 3-arg call so a string input stays data, and `invokePlugin()` splits dotted keys; `src/bridge/typed.test.ts` ("a string input stays the app command's argument", "invokePlugin splits a dotted map key"). Closed by #55. |
 | 65 | MEDIUM | fixed | `src/runtime-host.ts` mints label-bound tokens; `src/vite.ts` selects by `?window=`; `src/bridge/dev-label-token.test.ts` ("served page cannot fetch another label's token"). |
-| 66 | MEDIUM | fixed (S) | `site/app/docs/guides/keychain/page.mdx` + `site/public/SKILL.md` document the ad-hoc entitlement refusal; no test — doc-only. Lane 6 skipped it, lane 2 (#48) closed it. |
+| 66 | MEDIUM | fixed (S) | `site/app/docs/guides/keychain/page.mdx` + `site/public/SKILL.md` document the ad-hoc entitlement refusal; no test, doc-only. Lane 6 skipped it, lane 2 (#48) closed it. |
 | 67 | MEDIUM | fixed | `src/config/validate-single-instance.ts` + `lockIdFor()` in the runtime; `single-instance-isolation.test.ts` ("one app id in two project dirs names two different locks"). |
 | 68 | MEDIUM | fixed | `scripts/line-cap.ts` no longer prunes bare `build`; `line-cap-roots.test.ts`. |
 | 69 | MEDIUM | fixed | `scripts/check-links.ts` walks `site/lib/nav.ts`; `check-links.test.ts` ("nav entry pointing at a missing route is reported"). |
-| 70 | MEDIUM | fixed (S) | `docs/agents/defects.md:3-5` now says FIXED with code references; no test — doc-only. |
+| 70 | MEDIUM | fixed (S) | `docs/agents/defects.md:3-5` now says FIXED with code references; no test, doc-only. |
 | 71 | LOW | fixed | `src/platform/windows/pty-conpty.ts` `environmentBlock()` + `shim/65_pty_open.c:151-154` passes it with `CREATE_UNICODE_ENVIRONMENT`; `pty-env-block.test.ts` + `pty-spawn-guard.test.ts`. |
 | 72 | LOW | fixed | `src/plugins/pty-args.ts` uses `Buffer.byteLength`; `pty-lifecycle.test.ts` ("cap counts UTF-8 bytes"). |
 | 73 | LOW | fixed | `src/plugins/pty-args.ts` requires `Number.isInteger`; `pty-lifecycle.test.ts` ("fractional size is refused"). |
@@ -119,9 +119,9 @@ Verdict key: `fixed` — change + test present on `main`; `open` — defect stil
 | 108 | LOW | fixed | `src/bridge/client/install.ts:52-69` `markHandshake` rejects `ready` on 4xx with the status/reason; `src/bridge/client/invoke.ts:151` passes the real status. `src/bridge/client.test.ts` ("a 401 refusal rejects ready with the status and the bridge's reason"). Closed by #55. |
 | 109 | LOW | fixed | `src/bridge/client/install.ts:133-159` `once()` has a named 30 s timeout that removes the waiter on settle/timeout; `src/bridge/client.test.ts` ("once rejects with a named timeout and leaves no waiter behind"). Closed by #55. |
 | 110 | LOW | fixed | `src/runtime-host.ts` + `src/dev-handshake-path.ts` moved the handshake out of `.crust` and remove it on stop/exit; `src/bridge/dev-handshake.test.ts` ("removes the file on stop"). Lane 6 closed lane 7's deferral. |
-| 111 | LOW | fixed (S) | `docs/agents/preview-darwin.md`, `changelog-truth.md`, `window-webview.md` now mark the surfaces wired; no test — doc-only. |
-| 112 | LOW | fixed (S) | `site/app/docs/guides/browser/page.mdx:30` now states page pixels = bound × scale; no test — doc-only. |
-| 113 | LOW | fixed (S) | `site/app/docs/reference/api/page.mdx:7` now says 34 registered + 5 conditional = 39; no test — doc-only. |
+| 111 | LOW | fixed (S) | `docs/agents/preview-darwin.md`, `changelog-truth.md`, `window-webview.md` now mark the surfaces wired; no test, doc-only. |
+| 112 | LOW | fixed (S) | `site/app/docs/guides/browser/page.mdx:30` now states page pixels = bound × scale; no test, doc-only. |
+| 113 | LOW | fixed (S) | `site/app/docs/reference/api/page.mdx:7` now says 34 registered + 5 conditional = 39; no test, doc-only. |
 | 114 | LOW | fixed | `.github/workflows/ci.yml` + `scripts/release/gate.ts` run `skill:check`; `scripts/release/gate.test.ts` ("gate checks the committed SKILL.md command table"). |
 
 Counts: **fixed 106** (101 with a test, 5 source-only) / **open 0** / **dropped 0**.
@@ -132,41 +132,41 @@ None. All 20 rows that were open at `e33c5fa` closed in wave 2 (#53–#57); each
 in the table above, with the file and test that prove it. Summary by row:
 
 **HIGH**
-- #19 — fixed: `src/cli/build.ts:118-127` validates then embeds only clean exports; `entry-validation.test.ts` + `build-validation.test.ts` (#53).
+- #19, fixed: `src/cli/build.ts:118-127` validates then embeds only clean exports; `entry-validation.test.ts` + `build-validation.test.ts` (#53).
 
 **MEDIUM**
-- #28 — fixed: `pty-conpty.ts:27,88-94` bounds `drain()` and `server/events.ts:90-101,140` bounds `emit()`; `pty-drain-budget.test.ts` + `server-events.test.ts` (#57).
-- #33 — fixed: `accessibility-trust.ts:54-118` returns typed `handler-error` on adapter throw; `accessibility-trust-refusal.test.ts` (#57).
-- #35 — fixed: `extension-names.ts:63-87` refuses generated-local symbol names; `extension-bindings-validation.test.ts` (#53).
-- #36 — fixed: `extension-bindings.ts:126-142` opens a fresh image before closing the working handle; `extension-bindings-abi.test.ts` (#53).
-- #46 — fixed: `app-loop.ts:51,99` calls `configureDeepLink()`; `runtime-deep-link-wiring.test.ts` (#54).
-- #47 — fixed: `app-loop.ts:128-140` + `app-deep-link.ts:29-58` attach and deliver; `runtime-deep-link-wiring.test.ts` (#54).
-- #52 — fixed: `darwin/shortcuts.ts:153-180` + `shim/shortcuts.c` keep bookkeeping until the OS agrees; `shortcuts.test.ts` + `shortcuts-c.test.ts` (#56).
-- #64 — fixed: `bridge/typed.ts:98-120` adds `invokePlugin()` and routes `invoke()` through `app.invoke`; `typed.test.ts` (#55).
+- #28, fixed: `pty-conpty.ts:27,88-94` bounds `drain()` and `server/events.ts:90-101,140` bounds `emit()`; `pty-drain-budget.test.ts` + `server-events.test.ts` (#57).
+- #33, fixed: `accessibility-trust.ts:54-118` returns typed `handler-error` on adapter throw; `accessibility-trust-refusal.test.ts` (#57).
+- #35, fixed: `extension-names.ts:63-87` refuses generated-local symbol names; `extension-bindings-validation.test.ts` (#53).
+- #36, fixed: `extension-bindings.ts:126-142` opens a fresh image before closing the working handle; `extension-bindings-abi.test.ts` (#53).
+- #46, fixed: `app-loop.ts:51,99` calls `configureDeepLink()`; `runtime-deep-link-wiring.test.ts` (#54).
+- #47, fixed: `app-loop.ts:128-140` + `app-deep-link.ts:29-58` attach and deliver; `runtime-deep-link-wiring.test.ts` (#54).
+- #52, fixed: `darwin/shortcuts.ts:153-180` + `shim/shortcuts.c` keep bookkeeping until the OS agrees; `shortcuts.test.ts` + `shortcuts-c.test.ts` (#56).
+- #64, fixed: `bridge/typed.ts:98-120` adds `invokePlugin()` and routes `invoke()` through `app.invoke`; `typed.test.ts` (#55).
 
 **LOW**
-- #74 — fixed: `preview-surface.ts:34-54,86-115` answers typed `preview-failed`; `preview-surface.test.ts` (#56).
-- #75 — fixed: `preview-unit.ts:85-119` compiles in a private dir removed in `finally`; `preview-unit.test.ts` (#56).
-- #76 — fixed: `darwin/browser.ts:95-100` checks `shim_browser_attach`'s return; `browser-adapter.test.ts` (#56).
-- #78 — fixed: `testing-observe.ts:47-71` reports wall time and wraps probe failures; `testing-honesty.test.ts` (#57).
-- #80 — fixed: `testing-script.ts:77-101` proves the click with a listener; `testing-honesty.test.ts` (#57).
-- #81 — fixed: `testing-fake.ts:99-111` marks every answer `fake:true`; `testing-honesty.test.ts` (#57).
-- #82 — fixed: `extension-bindings.ts:67-93,101-102` validates names/types before emitting; `extension-bindings-validation.test.ts` (#53).
-- #101 — fixed: `sidecar-commands.ts:93-113` answers `killed:false` on a departed child; `sidecar-kill-honesty.test.ts` (#57).
-- #107 — fixed: `page-console.ts:43-55` catches a throwing `toString`; `testing-console.test.ts` (#55).
-- #108 — fixed: `client/install.ts:52-69` rejects `ready` on 4xx; `client.test.ts` (#55).
-- #109 — fixed: `client/install.ts:133-159` times out `once()` and clears the waiter; `client.test.ts` (#55).
+- #74, fixed: `preview-surface.ts:34-54,86-115` answers typed `preview-failed`; `preview-surface.test.ts` (#56).
+- #75, fixed: `preview-unit.ts:85-119` compiles in a private dir removed in `finally`; `preview-unit.test.ts` (#56).
+- #76, fixed: `darwin/browser.ts:95-100` checks `shim_browser_attach`'s return; `browser-adapter.test.ts` (#56).
+- #78, fixed: `testing-observe.ts:47-71` reports wall time and wraps probe failures; `testing-honesty.test.ts` (#57).
+- #80, fixed: `testing-script.ts:77-101` proves the click with a listener; `testing-honesty.test.ts` (#57).
+- #81, fixed: `testing-fake.ts:99-111` marks every answer `fake:true`; `testing-honesty.test.ts` (#57).
+- #82, fixed: `extension-bindings.ts:67-93,101-102` validates names/types before emitting; `extension-bindings-validation.test.ts` (#53).
+- #101, fixed: `sidecar-commands.ts:93-113` answers `killed:false` on a departed child; `sidecar-kill-honesty.test.ts` (#57).
+- #107, fixed: `page-console.ts:43-55` catches a throwing `toString`; `testing-console.test.ts` (#55).
+- #108, fixed: `client/install.ts:52-69` rejects `ready` on 4xx; `client.test.ts` (#55).
+- #109, fixed: `client/install.ts:133-159` times out `once()` and clears the waiter; `client.test.ts` (#55).
 
 ## Regression check
 
 The five highest-severity fixed rows, re-opened on `main` at `0846df6` after the wave-2 sequence:
 
-- #9 updater signature gate — intact: `updater-download.ts:48` still refuses a missing signature with a pinned `pubkey`.
-- #10 shell.allow warning — intact: `validate-shell.ts:112-115` still `console.warn`s on execution-capable argv.
-- #11 CSP directive resolution — intact: `validate-security.ts:112-126` still resolves `script-src-elem` → `script-src` → `default-src`.
-- #15 stronghold per-app vault — intact: `runtime-plugins.ts:48,74` still computes `appRoot` and passes it to `dataPlugins()`.
-- #20 Windows `0x37` mask — intact: `shim/11_win32_style.c:67` still ORs NOSIZE/NOMOVE/NOZORDER/NOACTIVATE/FRAMECHANGED = `0x37`.
+- #9 updater signature gate, intact: `updater-download.ts:48` still refuses a missing signature with a pinned `pubkey`.
+- #10 shell.allow warning, intact: `validate-shell.ts:112-115` still `console.warn`s on execution-capable argv.
+- #11 CSP directive resolution, intact: `validate-security.ts:112-126` still resolves `script-src-elem` → `script-src` → `default-src`.
+- #15 stronghold per-app vault, intact: `runtime-plugins.ts:48,74` still computes `appRoot` and passes it to `dataPlugins()`.
+- #20 Windows `0x37` mask, intact: `shim/11_win32_style.c:67` still ORs NOSIZE/NOMOVE/NOZORDER/NOACTIVATE/FRAMECHANGED = `0x37`.
 
 ## Open count
 
-HIGH 0 · CRASH 0 · MEDIUM 0 · LOW 0 — total **0**.
+HIGH 0 · CRASH 0 · MEDIUM 0 · LOW 0, total **0**.

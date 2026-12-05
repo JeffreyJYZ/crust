@@ -1,6 +1,6 @@
 /**
  * Generation rotation. `app.jsonl` is the live file; past `maxBytes` it becomes `app.1.jsonl`, the
- * old `app.1.jsonl` becomes `app.2.jsonl`, and the oldest generation is deleted — the last one to
+ * old `app.1.jsonl` becomes `app.2.jsonl`, and the oldest generation is deleted, the last one to
  * go, so a burst cannot lose the oldest surviving line before a newer one. `errors.jsonl` uses the
  * same rule with one archive.
  *

@@ -1,6 +1,6 @@
 /**
  * The Windows display list, driven through a fake shim: what can be checked off Windows is the
- * arithmetic — ten doubles in, one record out — and that a shim which cannot enumerate answers an
+ * arithmetic, ten doubles in, one record out, and that a shim which cannot enumerate answers an
  * empty list rather than a fabricated display.
  *
  * This unit has never been called against a real monitor, so these tests are the shape and the
@@ -67,7 +67,7 @@ describe("the windows screen adapter", () => {
 	});
 
 	test("a display whose record was refused is skipped, not answered as a zero rectangle", () => {
-		// count says two, but the second index answers 0 — a display that vanished between the two
+		// count says two, but the second index answers 0, a display that vanished between the two
 		// calls, which is exactly what a monitor unplugged mid-read looks like.
 		const adapter = windowsScreenAdapter(() => fakeShim(2, [PRIMARY]));
 		expect(adapter.list()).toHaveLength(1);

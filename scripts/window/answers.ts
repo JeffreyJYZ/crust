@@ -94,7 +94,7 @@ export function childReport(answer: PageAnswer | undefined): ChildReport | undef
  * Whether the page was told the window is gone. Two answers count, and the second is the honest one:
  * `{ ok: false, code: "unknown-window" }` for a label the platform never held, and `{ ok: true, open:
  * false }` for one it held and no longer does. `isOpen` used to answer `unknown-window` for a closed
- * label because the gate consulted only `list()`, which prunes closed windows — so this probe pinned
+ * label because the gate consulted only `list()`, which prunes closed windows, so this probe pinned
  * the defect. It now accepts the answer the plugin was always meant to give, and still refuses a
  * label that reports `open: true`.
  */

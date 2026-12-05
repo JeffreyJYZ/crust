@@ -114,7 +114,7 @@ export function changedSinceDownload(
 	actual: string,
 	expected: string,
 ): UpdaterFailure {
-	const message = `crust: updater.install: ${path} changed since download — sha256 ${actual}, verified ${expected}`;
+	const message = `crust: updater.install: ${path} changed since download, sha256 ${actual}, verified ${expected}`;
 	return { ok: false, code: "hash-mismatch", message, path };
 }
 
@@ -127,6 +127,6 @@ export function archiveChangedSinceDownload(
 	actual: string,
 	expected: string,
 ): UpdaterFailure {
-	const message = `crust: updater.install: the archive ${path} changed since download — sha256 ${actual}, verified ${expected}`;
+	const message = `crust: updater.install: the archive ${path} changed since download, sha256 ${actual}, verified ${expected}`;
 	return { ok: false, code: "hash-mismatch", message, path };
 }

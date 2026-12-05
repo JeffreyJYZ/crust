@@ -51,7 +51,7 @@ static void *shim_host_for(void *web, void *win) {
 	int slot = -1;
 	if (host || !web || !shim_fixed_new || !shim_container_add) return host;
 	// Find the slot *before* creating the widget. With all 32 taken, the old order built a
-	// GtkFixed that never reached a container and never got destroyed — one floating reference
+	// GtkFixed that never reached a container and never got destroyed, one floating reference
 	// leaked per refused open.
 	for (int i = 0; i < SHIM_BOX_MAX; i++) {
 		if (!shim_host_view[i]) {
@@ -71,7 +71,7 @@ static void *shim_host_for(void *web, void *win) {
 // Put a child at a rectangle in window points inside one window's box. The first
 // call adds it as an overlay child; a later call moves it, so a resize or a drag
 // is a rectangle change rather than another webview. GTK warns when a widget is
-// added twice, so membership is asked of GTK itself — no table to go stale when
+// added twice, so membership is asked of GTK itself, no table to go stale when
 // a surface's widget is destroyed and a new one takes its address.
 int shim_webview_place(void *box, void *web, int x, int y, int w, int h) {
 	void *host;
@@ -117,7 +117,7 @@ int shim_webview_place(void *box, void *web, int x, int y, int w, int h) {
  * Place a surface by four margins and let GtkOverlay do the rest: an overlay child with expand on
  * and FILL alignment is allocated the box minus its margins, so a window resize re-resolves the
  * rectangle with no handler in C. The webview is the overlay child directly, not a GtkFixed
- * wrapper — the wrapper exists to pin an absolute rectangle, which is the opposite of an inset.
+ * wrapper, the wrapper exists to pin an absolute rectangle, which is the opposite of an inset.
  * 0 when GTK cannot answer the margin calls, never a silent no-op.
  */
 int shim_webview_place_insets(void *box, void *web, int top, int right, int bottom, int left) {

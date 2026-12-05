@@ -2,7 +2,7 @@
  * The ConPTY adapter against a fake symbol table: the parts of it that can be wrong off Windows.
  *
  * The real console is proven on a Windows runner (`scripts/windows/pty.ts`). What is proven here is
- * the contract around it — a missing export is named rather than called, the ring is drained in
+ * the contract around it, a missing export is named rather than called, the ring is drained in
  * order and copied, the child's own exit code is what `exited` answers, and a refused write or
  * resize is a throw the plugin turns into `terminal-closed` rather than a silent no-op.
  */

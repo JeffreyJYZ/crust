@@ -2,7 +2,7 @@
  * The measurement table for `window.capture`: one launch per window state, through the probe at
  * `scripts/probe-capture-window-state.ts`, so a fix can be checked against numbers instead of
  * intuition. Each row says what the seam answered and whether the PNG it handed back is a real
- * picture — decoded, counted, not trusted.
+ * picture, decoded, counted, not trusted.
  *
  * Nothing here is activated: the probe is an accessory app and its window is ordered front with
  * `orderFrontRegardless`, which never activates. The `onscreen` and `orderedout-plain` rows do put a

@@ -15,14 +15,14 @@ Seven capabilities are missing from an app built on crust. The question for ever
 
 ## Every report answers the same shape
 
-1. **Verdict** — one of `crust feature`, `crust tooling`, `crust config`, `app side`, `blocked by the
+1. **Verdict**, one of `crust feature`, `crust tooling`, `crust config`, `app side`, `blocked by the
    platform`, plus one sentence of why.
-2. **Evidence** — `path:line` for every claim about the current code. A claim with no line is a guess.
-3. **What it would take** — the smallest honest design: the API a page or app calls, the platform work
+2. **Evidence**, `path:line` for every claim about the current code. A claim with no line is a guess.
+3. **What it would take**, the smallest honest design: the API a page or app calls, the platform work
    per OS, new files, and which existing seam it plugs into (`Platform`, a plugin, CLI, config key).
-4. **What breaks** — security, the 200-line cap, test/e2e shape, and anything that would make crust worse.
-5. **Estimate** — S / M / L with a reason, not a number of days.
-6. **What stays the app's job** — the half crust should not absorb.
+4. **What breaks**, security, the 200-line cap, test/e2e shape, and anything that would make crust worse.
+5. **Estimate**, S / M / L with a reason, not a number of days.
+6. **What stays the app's job**, the half crust should not absorb.
 
 ## Rules for every lane
 

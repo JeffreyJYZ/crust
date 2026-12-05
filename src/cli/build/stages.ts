@@ -37,12 +37,12 @@ export function stageRefusal(options: CliOptions, seams: StageSeams = {}): strin
 	const env = seams.env ?? process.env;
 	if (options.notarize && !options.sign) {
 		return (
-			"notarize requires --sign — an ad-hoc signature cannot be submitted; add " +
+			"notarize requires --sign, an ad-hoc signature cannot be submitted; add " +
 			"--sign with CRUST_SIGNING_IDENTITY"
 		);
 	}
 	if (options.dmg && platform !== "darwin") {
-		return `--dmg has no disk image on ${platform} — a disk image is macOS only`;
+		return `--dmg has no disk image on ${platform}, a disk image is macOS only`;
 	}
 	if (options.sign && platform !== "darwin") {
 		return `--sign needs codesign, which is macOS-only (this platform is ${platform})`;
@@ -50,14 +50,14 @@ export function stageRefusal(options: CliOptions, seams: StageSeams = {}): strin
 	const identity = env.CRUST_SIGNING_IDENTITY?.trim() ?? "";
 	if (options.sign && identity.length === 0) {
 		return (
-			'sign requires CRUST_SIGNING_IDENTITY — set "Developer ID Application: ' +
+			'sign requires CRUST_SIGNING_IDENTITY, set "Developer ID Application: ' +
 			'Name (TEAMID)"'
 		);
 	}
 	if (options.notarize) {
 		const preflight = preflightNotarize({ appPath: "", ...notarizeEnv(env) });
 		if (!preflight.ok) {
-			return `notarize requires ${preflight.requires === CREDENTIAL_REQUIRES ? "notarytool credentials" : "a Developer ID signature"} — ${preflight.requires}`;
+			return `notarize requires ${preflight.requires === CREDENTIAL_REQUIRES ? "notarytool credentials" : "a Developer ID signature"}, ${preflight.requires}`;
 		}
 	}
 	return undefined;

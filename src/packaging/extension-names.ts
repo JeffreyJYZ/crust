@@ -82,7 +82,7 @@ export function checkName(name: string): void {
 	if (GENERATED_LOCALS.has(name)) {
 		throw new Error(
 			`symbol ${JSON.stringify(name)} collides with a name the generated bindings module declares ` +
-				`(ffi, open, DYLIB, reload, …) — rename the C symbol or the generated export`,
+				`(ffi, open, DYLIB, reload, …), rename the C symbol or the generated export`,
 		);
 	}
 	if (STRICT_ILLEGAL.has(name)) {

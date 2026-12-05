@@ -1,7 +1,7 @@
 /**
  * The asset half of release verification: what a release says it attached, the download,
  * and the checks on one file. `verify-assets.ts` owns argument parsing and the verdict, so
- * neither module outgrows one screen — and the split is by responsibility, not by length.
+ * neither module outgrows one screen, and the split is by responsibility, not by length.
  */
 import { chmod, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -83,7 +83,7 @@ export interface AssetResult {
 	bytes: number;
 }
 
-/** Present, non-trivial, the right container, and — only on its own platform — executes. */
+/** Present, non-trivial, the right container, and, only on its own platform, executes. */
 export async function checkAsset(
 	key: Target,
 	dir: string,

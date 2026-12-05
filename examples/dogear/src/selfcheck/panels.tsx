@@ -4,7 +4,7 @@
  *
  * `dialog.openPanel` and `dialog.savePanel` each start an AppKit sheet, and only
  * a human can complete a *pick*. Step 11 cancels the folder sheet step 10 left up
- * — the page's own Cancel button is the one answer a scripted run can give — and
+ *, the page's own Cancel button is the one answer a scripted run can give, and
  * the save panel is left up, because there is no such way to answer it. Nothing
  * here writes a path the save panel answered with.
  */
@@ -52,10 +52,10 @@ export async function runPanelSteps(checks: Checks, note: ListEntry): Promise<vo
 	//     `dialog.cancel` is the way out of a sheet no human answered, and its
 	//     own answer is not the evidence: the folder pick step 10 started has to
 	//     resolve as cancelled, with no path, so a cancel that reported success
-	//     while leaving the invoke pending fails here — and so does one that
+	//     while leaving the invoke pending fails here, and so does one that
 	//     reports nothing pending while step 10's sheet is still up. Nothing is
 	//     written either way. Then the save panel, asked the way the Save as…
-	//     button asks it — one sheet at a time, so the folder one is gone first —
+	//     button asks it, one sheet at a time, so the folder one is gone first  - 
 	//     and it stays up like the folder sheet did, because a pick needs a human.
 	try {
 		const cleared = await plugin<{ cancelled: boolean }>("dialog", "cancel", {});

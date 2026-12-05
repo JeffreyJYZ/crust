@@ -1,4 +1,4 @@
-# Lane U — tray tooltip, navigation loadUrl, store named stores (2026-11-17)
+# Lane U, tray tooltip, navigation loadUrl, store named stores (2026-11-17)
 Source ledger: `docs/agents/butter-coverage.md` F3/F6/F7.
 ## fixed
 - `store.ts` + new `store-scope.ts`: every command takes optional `{ name }`; the empty name keeps `store.json`, a named one uses `store.<name>.json`, one cached `StoreScope` per name. Traversal-style names are `bad-request` before a path is built.

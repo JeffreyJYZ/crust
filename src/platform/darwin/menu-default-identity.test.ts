@@ -1,6 +1,6 @@
 /**
  * `menu.isDefault` used to infer identity from "two roots, first titled after the app", so a page
- * that rebuilt the bar with that shape — and removed ⌘C/⌘V/⌘Q — could answer true. The C unit now
+ * that rebuilt the bar with that shape, and removed ⌘C/⌘V/⌘Q, could answer true. The C unit now
  * records the pointer of the bar crust installed and compares identity; this pins both halves.
  */
 import { describe, expect, test } from "bun:test";

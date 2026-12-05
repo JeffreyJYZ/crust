@@ -1,4 +1,4 @@
-# Report — bound the download history
+# Report, bound the download history
 
 ## Cap and eviction
 
@@ -33,13 +33,13 @@ second copy of the defect to fix.
 In `src/plugins/downloads-bound.test.ts` (a sibling, because `downloads.test.ts` was already at the
 repo's 200-line cap; that file is left untouched):
 
-- `only the newest MAX_FINISHED_DOWNLOADS settled rows remain` — cap with oldest dropped.
-- `a download still in flight is never evicted by settled rows` — live row survives.
-- `cancel and failure remove partial files, completion keeps its file` — disk proof for all three endings.
+- `only the newest MAX_FINISHED_DOWNLOADS settled rows remain`, cap with oldest dropped.
+- `a download still in flight is never evicted by settled rows`, live row survives.
+- `cancel and failure remove partial files, completion keeps its file`, disk proof for all three endings.
 
 In `src/platform/darwin/downloads.test.ts`:
 
-- `an id WebKit never told a destination has no partial file` — the seam invents no path.
+- `an id WebKit never told a destination has no partial file`, the seam invents no path.
 
 ## Gate
 

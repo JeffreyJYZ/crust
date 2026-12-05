@@ -1,6 +1,6 @@
 /**
  * The attacks the security review measured against paths, each performed against the real plugin and refused: a file the page named `echo`, a symlink that borrows an allowed name or leaves `cwdRoot`, and a `cwd` that is a symlink out.
- * The rule they are tested against: the allow list says *what* may run, as a real path, while `cwdRoot` bounds the working directory and relative paths — so an allowlisted absolute program runs wherever it lives, and a relative one still has to resolve inside.
+ * The rule they are tested against: the allow list says *what* may run, as a real path, while `cwdRoot` bounds the working directory and relative paths, so an allowlisted absolute program runs wherever it lives, and a relative one still has to resolve inside.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

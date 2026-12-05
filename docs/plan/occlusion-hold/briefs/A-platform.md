@@ -1,4 +1,4 @@
-# Lane A — platform hold: owners, TTL, release paths
+# Lane A, platform hold: owners, TTL, release paths
 
 Repo: `/Users/jyz/dev/worktrees/crust/merge-main`, branch `fix/occlusion-hold`. One tree, no worktree.
 Contract (read first, it is authoritative): `docs/plan/occlusion-hold/00-contract.md`.
@@ -23,14 +23,14 @@ a signature change on their side, write it in your report instead. Lane C owns d
 The hold mechanism the contract specifies, at the platform layer:
 
 1. A long-lived hold that acquires both existing ref-counted owners (`occlusion.ts:71`, `:83`) and keeps the
-   composited bit up for its whole lifetime — not one capture.
+   composited bit up for its whole lifetime, not one capture.
 2. A TTL that cannot be infinite, defaulting per the contract, with a timer that releases on expiry.
 3. Explicit release by holder, idempotent, and correct when two holders (capture plus long hold, or two long
    holds) overlap: the last release is what clears a bit, and one holder must never restore another's.
 4. Release on every terminal path the contract lists: TTL, explicit, window close (`window-adapter.ts:89-90`),
    `before-quit` (`app-quit.ts:16-25`), partial-acquire rollback, and the test gate being off.
 5. Named errors from code, exactly as the contract names them, including `occlusion-unavailable` when the private
-   selector is absent — today that string exists only as prose in `SKILL.md:454`.
+   selector is absent, today that string exists only as prose in `SKILL.md:454`.
 6. Hermetic tests: a fake sender/owner where possible so TTL and release paths are proven without a GUI. A test that
    needs a real window must not front the app and must go through `probe-run -c` if it launches anything.
 
@@ -39,7 +39,7 @@ Read `occlusion.ts` and `snapshot-take.ts` fully before editing; the capture pat
 ## Rules
 
 - `rg` not `grep`/`find`; scoped paths. No `sed`, no ad-hoc `python3`.
-- `bun fmt <your paths only>` — never a repo-wide `bun fmt`.
+- `bun fmt <your paths only>`, never a repo-wide `bun fmt`.
 - Run only your own test files during the loop, e.g. `bun test src/platform/darwin/occlusion-owner.test.ts`, plus
   `bun check` on the files you touched. The coordinator runs the full gate.
 - Keep every file at or under 200 lines (`bun run check:lines` is the gate). Split by responsibility, never by

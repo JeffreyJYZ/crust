@@ -1,23 +1,23 @@
 # Updater
 
-Check, download, install — the updater minus the installer binary. The runtime registers it when the config has an `updater` section; an app with no update story carries no download-and-replace surface at all.
+Check, download, install, the updater minus the installer binary. The runtime registers it when the config has an `updater` section; an app with no update story carries no download-and-replace surface at all.
 
 ```ts
 // crust.config.ts
 updater: {
 	endpoint: "https://updates.jyz.land/notes.json",
 	pubkey: "…",          // Ed25519 public key, base64: required unless allowUnsigned
-	allowFileUrl: false,  // true permits a file: artifact — for a test, not for a shipped app
+	allowFileUrl: false,  // true permits a file: artifact, for a test, not for a shipped app
 },
 ```
 
-**A key is required unless the app opts out.** With no `pubkey` and no `allowUnsigned: true`, `check` and `download` refuse before any fetch — `invalid-arguments` with `requires: "updater.pubkey"`, naming both keys — and a startup warning logs the same thing. An app that really wants a digest alone sets `updater.allowUnsigned: true`; there is no third state where neither is set and updates still work.
+**A key is required unless the app opts out.** With no `pubkey` and no `allowUnsigned: true`, `check` and `download` refuse before any fetch, `invalid-arguments` with `requires: "updater.pubkey"`, naming both keys, and a startup warning logs the same thing. An app that really wants a digest alone sets `updater.allowUnsigned: true`; there is no third state where neither is set and updates still work.
 
 ```ts
 updater: { endpoint: "…", allowUnsigned: true }, // digest-only, the named opt-in
 ```
 
-A test or a private transport passes its own adapter: `createUpdaterPlugin(adapter, options)`. `updater.config` answers what the app pinned — `{ endpoint, pubkey, autoCheck, allowFileUrl }` — so a page can tell which of the refusals below would apply before it calls anything.
+A test or a private transport passes its own adapter: `createUpdaterPlugin(adapter, options)`. `updater.config` answers what the app pinned, `{ endpoint, pubkey, autoCheck, allowFileUrl }`, so a page can tell which of the refusals below would apply before it calls anything.
 
 ## check
 
@@ -37,9 +37,9 @@ The endpoint answers one JSON object:
 
 `version` and `url` are required; `notes` stays unparsed Markdown, and `sha256` is 64 hex characters. Versions compare numerically, so `0.10.0` beats `0.9.0` and `1.0.0` beats `1.0.0-beta.1`.
 
-The `endpoint` obeys the same scheme rule as `download`'s `url`: `https` only, and `file:` only when the app set `updater.allowFileUrl`. A page-supplied `http:` endpoint is refused as `invalid-arguments` naming `check` — `crust: updater.check refuses a http: url: only https is fetched` — with `requires: "updater.allowFileUrl"` for a `file:` one. The refusal travels in `error`, so `check` still never rejects.
+The `endpoint` obeys the same scheme rule as `download`'s `url`: `https` only, and `file:` only when the app set `updater.allowFileUrl`. A page-supplied `http:` endpoint is refused as `invalid-arguments` naming `check`, `crust: updater.check refuses a http: url: only https is fetched`, with `requires: "updater.allowFileUrl"` for a `file:` one. The refusal travels in `error`, so `check` still never rejects.
 
-A manifest that names a `pubkey` other than the pinned one is `bad-manifest` — `the manifest's pubkey is not this app's` — so a hostile endpoint cannot substitute its own key.
+A manifest that names a `pubkey` other than the pinned one is `bad-manifest`, `the manifest's pubkey is not this app's`, so a hostile endpoint cannot substitute its own key.
 
 `check` never rejects: no update is `{ available: false, version }`, and a failure is `{ available: false, error: { code, message } }`.
 
@@ -87,7 +87,7 @@ const signed = await window.crust.invoke("updater", "download", {
 // { ok: true, sha256: "…", signer: "…" }
 ```
 
-The key comes from `updater.pubkey` in the config and nowhere else — a `pubkey` a page ships is never used, so a page cannot verify its own artifact with its own key:
+The key comes from `updater.pubkey` in the config and nowhere else, a `pubkey` a page ships is never used, so a page cannot verify its own artifact with its own key:
 
 ```
 crust: updater.download requires updater.pubkey in crust.config.ts to verify a signature, and this app pins none, got …
@@ -105,7 +105,7 @@ const done = await window.crust.invoke("updater", "install", {
 // { ok: true, appPath: "/Applications/Notes.app", backup: "/Applications/Notes.app.old" }
 ```
 
-`install` — and `relaunch` below — rename a macOS `.app` and launch it with `open -n`. On Linux and Windows they refuse **before touching disk** with `{ ok: false, code: "unsupported-platform", message }` naming the platform: `crust: updater.install: auto-update replaces a macOS .app bundle and relaunches with open -n; platform linux has no install path, so this update cannot be applied`. `check` and `download` work on every platform; only the two bundle commands are macOS-only.
+`install`, and `relaunch` below, rename a macOS `.app` and launch it with `open -n`. On Linux and Windows they refuse **before touching disk** with `{ ok: false, code: "unsupported-platform", message }` naming the platform: `crust: updater.install: auto-update replaces a macOS .app bundle and relaunches with open -n; platform linux has no install path, so this update cannot be applied`. `check` and `download` work on every platform; only the two bundle commands are macOS-only.
 
 Install takes **only an artifact this same run downloaded and verified**. The plugin keeps a receipt per path, and a path it never verified is refused rather than trusted:
 
@@ -116,16 +116,16 @@ crust: updater.install refuses …: no updater.download verified it in this run,
 That is `unverified-artifact`. A verified artifact that changed afterwards is re-hashed before the swap and refused if the digest moved:
 
 ```
-crust: updater.install: … changed since download — sha256 <actual>, verified <expected>
+crust: updater.install: … changed since download, sha256 <actual>, verified <expected>
 ```
 
-That is `hash-mismatch`. `adapter.sha256` digests a directory as a tree, so a `.app` artifact's bytes are verifiable the same way a zip's are — but a signature over that tree is a separate problem, and the next section is about it.
+That is `hash-mismatch`. `adapter.sha256` digests a directory as a tree, so a `.app` artifact's bytes are verifiable the same way a zip's are, but a signature over that tree is a separate problem, and the next section is about it.
 
-Both paths must already be `.app` directories — an archive is not extracted here. The new bundle is renamed over the old one, and the old one is parked at `<appPath>.old`, which is replaced on the next install. One rename on one volume is atomic; a cross-volume move fails rather than degrading into a copy that is no longer atomic.
+Both paths must already be `.app` directories, an archive is not extracted here. The new bundle is renamed over the old one, and the old one is parked at `<appPath>.old`, which is replaced on the next install. One rename on one volume is atomic; a cross-volume move fails rather than degrading into a copy that is no longer atomic.
 
 Nothing runs `codesign`: the signature belongs to whoever shipped the artifact.
 
-Check `ok` to know whether the app came back. `relaunch: true` that fails answers `{ ok: false, code: "relaunch-failed", installed: true, appPath, backup }` — the new bundle is installed but not running, and no rollback is attempted. A forward rename followed by a failed restore is `rollback-failed` with `parkedAt: <backup>`, naming the only copy of the old app.
+Check `ok` to know whether the app came back. `relaunch: true` that fails answers `{ ok: false, code: "relaunch-failed", installed: true, appPath, backup }`, the new bundle is installed but not running, and no rollback is attempted. A forward rename followed by a failed restore is `rollback-failed` with `parkedAt: <backup>`, naming the only copy of the old app.
 
 ## One limitation: a bundle cannot carry a signature
 
@@ -133,14 +133,14 @@ Check `ok` to know whether the app came back. `relaunch: true` that fails answer
 
 | artifact                   | `sha256`                      | Ed25519 `signature`                |
 | -------------------------- | ----------------------------- | ---------------------------------- |
-| a file — zip, dmg, tarball | verifies over its bytes       | verifies over the same bytes       |
-| a `.app` bundle — a tree   | verifies over the tree digest | **not expressed by this contract** |
+| a file, zip, dmg, tarball | verifies over its bytes       | verifies over the same bytes       |
+| a `.app` bundle, a tree   | verifies over the tree digest | **not expressed by this contract** |
 
 A tree has no single byte sequence to sign, so there is nothing for `download` to hand the verifier. `adapter.sha256` copes with a directory; the signature path does not, and pretending otherwise would be a check that always passes.
 
-The shipped node adapter writes one file, so a bundle also needs an adapter whose `download` produces the tree — the parity probe's does exactly that, by copying the directory into the temp dir.
+The shipped node adapter writes one file, so a bundle also needs an adapter whose `download` produces the tree, the parity probe's does exactly that, by copying the directory into the temp dir.
 
-**What an author should ship.** A signed archive. Verify the signature over the archive — your own step, or as the file artifact `download` produces — extract it, and make the extracted `.app` the artifact `download` produced. `install` still demands a receipt from this run, so a bundle that appeared by any other route is refused, which is the point: the extraction has to be inside the download the plugin verified.
+**What an author should ship.** A signed archive. Verify the signature over the archive, your own step, or as the file artifact `download` produces, extract it, and make the extracted `.app` the artifact `download` produced. `install` still demands a receipt from this run, so a bundle that appeared by any other route is refused, which is the point: the extraction has to be inside the download the plugin verified.
 
 **What the probe proves, and what it does not.** `bun run e2e:parity` prints:
 
@@ -156,7 +156,7 @@ A signed **file** verified with the pinned key, the verified **tree** swapped, a
 await window.crust.invoke("updater", "relaunch", { appPath: "/Applications/Notes.app" });
 ```
 
-`relaunch` — and an `install` with `relaunch: true` — only touches **this app's own bundle**, resolved from `process.execPath`. Anything else is refused:
+`relaunch`, and an `install` with `relaunch: true`, only touches **this app's own bundle**, resolved from `process.execPath`. Anything else is refused:
 
 ```
 crust: updater.relaunch: … is not this app's bundle; relaunch only starts /Applications/Notes.app
@@ -172,7 +172,7 @@ Both are `not-an-app-bundle`. The comparison is on `realpath`, so a symlink to t
 
 ## Still usable
 
-The hardening does not close the update path. A pinned `updater.pubkey`, a `download` with `sha256` over `https`, and an `install` of the path that download returned is the whole flow, and it works: the swap lands, the old bundle is parked at `.old`, and `relaunch: true` starts the new one. The signed variant is a file artifact — an archive you extract inside the download — for the reason in the section above.
+The hardening does not close the update path. A pinned `updater.pubkey`, a `download` with `sha256` over `https`, and an `install` of the path that download returned is the whole flow, and it works: the swap lands, the old bundle is parked at `.old`, and `relaunch: true` starts the new one. The signed variant is a file artifact, an archive you extract inside the download, for the reason in the section above.
 
 ## Failure codes
 
@@ -182,14 +182,14 @@ The hardening does not close the update path. A pinned `updater.pubkey`, a `down
 | `check-failed`        | the manifest request answered non-2xx, or the fetch threw                                     |
 | `bad-manifest`        | the JSON is not an object, a field has the wrong shape, or its `pubkey` is not the pinned one |
 | `download-failed`     | the artifact request answered non-2xx, or the write threw                                     |
-| `hash-mismatch`       | the computed digest differs — at download, or after the artifact changed                      |
+| `hash-mismatch`       | the computed digest differs, at download, or after the artifact changed                      |
 | `signature-mismatch`  | the bytes do not match the manifest signature                                                 |
 | `unverified-artifact` | `install` was handed a path this run never verified                                           |
 | `install-failed`      | the rename failed, including a cross-volume move                                              |
 | `rollback-failed`     | the forward rename failed and restoring the old bundle failed too; `parkedAt` names its copy  |
 | `not-an-app-bundle`   | a path is not an existing `.app`, or is not this app's own bundle                             |
-| `unsupported-platform`| `install` or `relaunch` on Linux or Windows — no macOS `.app` install path                     |
+| `unsupported-platform`| `install` or `relaunch` on Linux or Windows, no macOS `.app` install path                     |
 | `relaunch-failed`     | the swap landed (`installed: true`) but the launcher still refused                             |
 | `handler-error`       | an adapter threw something it could not name                                                  |
 
-`check` reports the first three inside `error`; `download` and `install` answer `{ ok: false, code, message, path?, requires? }`. `requires` names the argument or config key that would have let the call through — `sha256`, `signature`, `updater.pubkey`, `updater.allowFileUrl` — so a UI can point at the fix rather than the symptom.
+`check` reports the first three inside `error`; `download` and `install` answer `{ ok: false, code, message, path?, requires? }`. `requires` names the argument or config key that would have let the call through, `sha256`, `signature`, `updater.pubkey`, `updater.allowFileUrl`, so a UI can point at the fix rather than the symptom.

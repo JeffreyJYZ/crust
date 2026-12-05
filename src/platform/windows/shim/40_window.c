@@ -37,7 +37,7 @@ int shim_window_set_title(shim_h hwnd, const char *title) {
 
 // One `WM_NULL` posted to the window's own queue: a queued message `shim_pump` can only answer with a
 // dispatch count, and `DefWindowProcW` does nothing with it, so posting one changes no state. It exists
-// because a fresh window with an empty queue is indistinguishable from a dead pump — the smoke asserted
+// because a fresh window with an empty queue is indistinguishable from a dead pump, the smoke asserted
 // `nativeMessages >= 1` on traffic it hoped WebView2 would leave behind, and a loaded runner queued
 // nothing in 120 ms (2026-11-20, run 44754520437: 0 messages over 8 live slices). 1 posted, 0 refused.
 int shim_window_post_null(shim_h hwnd) {
@@ -72,7 +72,7 @@ int shim_window_client_num(shim_h hwnd, int component) {
 // 0 = x, 1 = y, 2 = width, 3 = height, of the *window* rect (title bar and borders included), which
 // is the same frame `SetWindowPos` moves and resizes.
 // All four components in one call, into a caller-owned `int[4]`: 1 written, 0 when `GetWindowRect`
-// failed. One at a time could not report failure — a component of 0 is a legal x, y, width or height,
+// failed. One at a time could not report failure, a component of 0 is a legal x, y, width or height,
 // so a closed handle answered `0x0` and a caller could not tell that from a zero-sized window.
 int shim_window_frame(shim_h hwnd, int *out) {
 	int rect[4];

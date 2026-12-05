@@ -2,7 +2,7 @@
  * `crust/native/<platform>` is the supported way for an app that mounts its own native set to get
  * that platform's adapter factories. Three proofs: the package maps one subpath per platform, each
  * subpath re-exports only its own platform statically (no computed load, no other platform), and
- * a `bun build --compile` consumer actually embeds and loads the factories — the trace that used
+ * a `bun build --compile` consumer actually embeds and loads the factories, the trace that used
  * to end in `Cannot find package 'crust' imported from /$bunfs`.
  *
  * The compiled consumer prints type names and exits; it opens no panel and creates no window,

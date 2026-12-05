@@ -44,13 +44,13 @@ export function abandonSnapshot(reason: string): boolean {
 	const live = pending;
 	pending = undefined;
 	if (live === undefined) return false;
-	live.fail(new Error(`crust: window.capture abandoned — ${reason}`));
+	live.fail(new Error(`crust: window.capture abandoned, ${reason}`));
 	return true;
 }
 
 /**
  * Start one snapshot and await its completion. The pending resolver is installed before the send,
- * because a handler that ran during `takeSnapshotWithConfiguration:` would otherwise be lost — and
+ * because a handler that ran during `takeSnapshotWithConfiguration:` would otherwise be lost, and
  * on a cached page that is exactly when it runs. The id is minted here, never by C, so a completion
  * that arrives after a supersession can be recognised and discarded.
  */

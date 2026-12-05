@@ -2,7 +2,7 @@
  * The sidebar: one row per note, the inline delete confirmation, and the arrow
  * keys that move between rows.
  *
- * The list owns no data of its own — `render(names, current)` is told what to
+ * The list owns no data of its own, `render(names, current)` is told what to
  * show, and the two commands a click can reach arrive through `bind()`, so this
  * module never imports the page's state machine and the page never builds DOM.
  */

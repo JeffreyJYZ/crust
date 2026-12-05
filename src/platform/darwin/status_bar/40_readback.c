@@ -1,7 +1,7 @@
 // --- readback for evidence -------------------------------------------------
 // AppKit's claims about the item besides the title: visibility flag, reserved
 // length, the button's window. Each returns a primitive, so nothing crosses as
-// an object or struct, and each is preflighted. Never proof a pixel was drawn —
+// an object or struct, and each is preflighted. Never proof a pixel was drawn  - 
 // a screenshot is that proof, and a run reports the two separately.
 
 // -1 means "this AppKit has no -[NSStatusItem isVisible]", which is different
@@ -22,7 +22,7 @@ double tray_item_length(obj_t item) {
 
 // The button's window number, which is the identity `screencapture -l` takes.
 // 0 when the item has no button, the button has no window, or that window has
-// no number — all three are the honest "nothing to capture" answer.
+// no number, all three are the honest "nothing to capture" answer.
 long long tray_button_window(obj_t item) {
 	if (!item) return 0;
 	if (!tray_has_instance("NSStatusItem", "button")) return 0;

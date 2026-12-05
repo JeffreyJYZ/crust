@@ -1,6 +1,6 @@
 /**
  * The pointer on Windows. No platform and no window: both commands are process-wide, so the adapter
- * takes the shim directly — which is also what makes them provable on a machine with no user32.
+ * takes the shim directly, which is also what makes them provable on a machine with no user32.
  *
  * The two facts worth pinning are the ones the first pass refused over: `setCursor` fails when
  * `LoadCursorW` answers nothing, and `setCursorVisible` compares the count `ShowCursor` answered with

@@ -1,5 +1,5 @@
 /**
- * Phase 1: `crust dev app.tsx` — the generated runner opens a window, the bridge
+ * Phase 1: `crust dev app.tsx`, the generated runner opens a window, the bridge
  * serves the page from `.crust/single`, and the page's own `invoke("info")` is
  * answered.
  */
@@ -19,7 +19,7 @@ export async function devPhase(verdict: Verdict, scratch: string, paths: Paths):
 			"dev info",
 			answer !== null,
 			answer ??
-				`no info answer within ${DEV_TIMEOUT_MS / 1000} s — ` +
+				`no info answer within ${DEV_TIMEOUT_MS / 1000} s, ` +
 					(lastLine(dev.text("out")) ||
 						lastLine(dev.text("err")) ||
 						"crust dev printed nothing"),
@@ -36,7 +36,7 @@ export async function devPhase(verdict: Verdict, scratch: string, paths: Paths):
 			served && module,
 			served && module
 				? ".crust/single/{index.html,page.js} written by the dev build"
-				: `the dev build never wrote .crust/single — index.html ${served ? "ok" : "missing"}, ` +
+				: `the dev build never wrote .crust/single, index.html ${served ? "ok" : "missing"}, ` +
 						`page.js ${module ? "ok" : "missing"}`,
 		);
 

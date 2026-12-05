@@ -23,7 +23,7 @@ static br_t br_msg0(br_t obj, const char *sel) {
 	return ((br_t(*)(void *, void *))objc_msgSend)(obj, sel_registerName(sel));
 }
 
-// [obj respondsToSelector:sel] — the only existence test that is safe on an instance, and every
+// [obj respondsToSelector:sel], the only existence test that is safe on an instance, and every
 // send in this unit is guarded, because an uncaught ObjC exception terminates the process.
 static int br_has(br_t obj, const char *name) {
 	if (!obj) return 0;

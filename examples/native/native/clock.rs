@@ -1,4 +1,4 @@
-//! clock — the Rust half of the `rustclock` extension.
+//! clock, the Rust half of the `rustclock` extension.
 //!
 //! The same three C symbols as `clock.zig`, with the same signatures, so the generated bindings
 //! module and the TypeScript half are shared: the language under the dylib is invisible above

@@ -1,4 +1,4 @@
-# darwin accessibility AX hunt — 20
+# darwin accessibility AX hunt, 20
 
 Scope: `src/platform/darwin/accessibility*.ts` (four files) and their C units
 `src/platform/darwin/shim/106_accessibility*.c` (two files). Read-only source inspection. No app
@@ -11,11 +11,11 @@ read in `src/plugins/accessibility{,-page,-trust}.ts`, `src/runtime-plugins.ts` 
 
 | Read | Site | Can block? |
 | --- | --- | --- |
-| `AXIsProcessTrusted` | `shim/accessibility.c:70` (`crust_ax_trusted`) | No — local TCC state read. |
+| `AXIsProcessTrusted` | `shim/accessibility.c:70` (`crust_ax_trusted`) | No, local TCC state read. |
 | `AXIsProcessTrustedWithOptions` | `shim/accessibility.c:87` (`crust_ax_prompt`) | No. Apple: "Prompting occurs asynchronously and does not affect the return value." Raises the TCC dialog. |
 | `AXUIElementCreateApplication(getpid())` | `shim/accessibility.c:101`, `shim/accessibility_page.c:124,156` | Element construction, local. |
-| `AXUIElementCopyAttributeValue(app, AXWindows)` | `shim/accessibility.c:107`, `shim/accessibility_page.c:159` | **Yes** — synchronous AX read. |
-| `AXUIElementCopyAttributeValue(window, AXChildren)` | `shim/accessibility.c:124` | **Yes** — synchronous AX read. |
+| `AXUIElementCopyAttributeValue(app, AXWindows)` | `shim/accessibility.c:107`, `shim/accessibility_page.c:159` | **Yes**, synchronous AX read. |
+| `AXUIElementCopyAttributeValue(window, AXChildren)` | `shim/accessibility.c:124` | **Yes**, synchronous AX read. |
 | `AXUIElementCopyAttributeValue(element, AXWindowNumber)` | `shim/accessibility_page.c:171`, inside the loop at `:168-179` | **Yes, once per window.** |
 | AppKit reads in `ax_window` (`sharedApplication`, `windows`, `keyWindow`, `title`, `accessibilityLabel`) | `shim/accessibility_page.c:80-100` | Main-thread AppKit reads; stall if AppKit needs the runloop. |
 
@@ -30,13 +30,13 @@ tick. None of the reads below has a timeout or an off-thread path.
 
 ## Findings
 
-### 1. HIGH (blocks the whole app) — `accessibility.focus` does N+1 unbounded synchronous AX reads
+### 1. HIGH (blocks the whole app), `accessibility.focus` does N+1 unbounded synchronous AX reads
 
 - where: `shim/accessibility_page.c:159` (`AXWindows`) and `:168-179` (the `AXWindowNumber`
   loop at `:171`); AppKit half at `:79-103`; adapter `src/platform/darwin/accessibility.ts:142-152`;
   command `src/plugins/accessibility-page.ts:140-155`.
 - mechanism: `ax_window(label)` first walks every AppKit window, reading `title` and, when present,
-  `accessibilityLabel` for each (`:92-101`) — up to two AppKit reads per window. It then issues one
+  `accessibilityLabel` for each (`:92-101`), up to two AppKit reads per window. It then issues one
   `AXUIElementCopyAttributeValue(AXWindows)` (`:159`) and one `AXUIElementCopyAttributeValue` per
   window looking for `AXWindowNumber` (`:171`), until a match is found. A label that matches the last
   window, or matches none, pays all of them. Every read is a synchronous FFI call on the JS thread,
@@ -53,7 +53,7 @@ tick. None of the reads below has a timeout or an off-thread path.
   `AXUIElementCopyMultipleAttributeValues` on the app element, or do the window match off the JS
   thread behind a bounded timeout. At minimum cap the number of windows walked.
 
-### 2. MEDIUM (blocks a probe callers are told to use) — `elementCount` is two unbounded synchronous AX reads
+### 2. MEDIUM (blocks a probe callers are told to use), `elementCount` is two unbounded synchronous AX reads
 
 - where: `shim/accessibility.c:107` (`AXWindows`) and `:124` (`AXChildren`); adapter
   `src/platform/darwin/accessibility.ts:114-120`; command
@@ -61,22 +61,22 @@ tick. None of the reads below has a timeout or an off-thread path.
 - mechanism: two sequential `AXUIElementCopyAttributeValue` calls on the JS thread, no timeout. The
   self-process caveat is reported honestly (empty AXWindows while a window is on screen,
   `accessibility.c:95-99`), but that is a correctness note, not a bound on time. This call is
-  presented as a cheap read — "reads that answer typed values" in `src/plugins/accessibility.test.ts:175`
-  and the guides — so a page or test that polls it stalls the pump for the full duration of each read.
+  presented as a cheap read, "reads that answer typed values" in `src/plugins/accessibility.test.ts:175`
+  and the guides, so a page or test that polls it stalls the pump for the full duration of each read.
 - how reached: `crust.accessibility.elementCount()` over the bridge → `trustCommands.elementCount`
   (`accessibility-trust.ts:75-92`) → `darwinAccessibilityAdapter().elementCount`
   (`accessibility.ts:114-120`) → `crust_ax_element_count`. Capability-gated at `invoke.ts:59-65`.
 - smallest fix: batch the two reads or move them off the JS thread; failing that, document the call as
   blocking in `site/app/docs/guides/accessibility/page.mdx`.
 
-### 3. LOW (inverse of a blocking read) — the dialog-raising call is page-reachable behind a comment only
+### 3. LOW (inverse of a blocking read), the dialog-raising call is page-reachable behind a comment only
 
 - where: `src/platform/darwin/accessibility.ts:109-113` (`prompt`), `shim/accessibility.c:77-91`
   (`crust_ax_prompt` → `AXIsProcessTrustedWithOptions` at `:87`), command
   `src/plugins/accessibility-trust.ts:55-67`, declared at `src/plugins/accessibility.ts:73-80`.
 - mechanism: the "never called by a test or a probe, only by a command a person invoked" rule is
   prose in `accessibility.ts:6-7` and `accessibility-page.test.ts:5-6`, not code. The Apple docs check
-  above confirms this call does **not** block on the user, so it is not a blocking-read defect — it is
+  above confirms this call does **not** block on the user, so it is not a blocking-read defect, it is
   the opposite: the one call in this area that puts a real system dialog on the user's screen, exposed
   as an ordinary bridge command. A page granted `accessibility.prompt` can raise it repeatedly.
 - how reached: same bridge chain as finding 2, with `trustCommands.prompt` →
@@ -84,7 +84,7 @@ tick. None of the reads below has a timeout or an off-thread path.
   `src/bridge/server/invoke.ts:38-39` bypasses the capability check entirely.
 - smallest fix: require an explicit app-side opt-in, or expose `prompt` only through a native path.
 
-### 4. LOW — objects created in the two page paths are never released
+### 4. LOW, objects created in the two page paths are never released
 
 - where: `shim/accessibility_page.c:110,113-115,122-132` (`message`, `priority`, dictionary),
   `:142-145` (`name` in `crust_ax_title`), `:171-173` (`number_value` on a non-OK copy).
@@ -101,7 +101,7 @@ tick. None of the reads below has a timeout or an off-thread path.
 
 Four findings: 1 HIGH, 1 MEDIUM, 2 LOW. Two of the four (findings 1 and 2) are the blocking-read
 defects asked about. Checked and explicitly **not** reported: `AXIsProcessTrusted` (`accessibility.c:70`)
-and `AXIsProcessTrustedWithOptions` (`:87`) — the latter raises a dialog but returns immediately per
+and `AXIsProcessTrustedWithOptions` (`:87`), the latter raises a dialog but returns immediately per
 Apple's documentation; `AXUIElementCreateApplication` builds an element locally; `CFArrayGetCount` /
 `CFArrayGetValueAtIndex` are plain reads.
 

@@ -1,6 +1,6 @@
 // --- the browser surface: a child window over the app's page ---------------
 // `57_browser.c` compiles after `50_clipboard.c`, so `shim_utf8` is already defined when this part
-// uses it — the order `shim-source.ts` pins is load-bearing, not layout.
+// uses it, the order `shim-source.ts` pins is load-bearing, not layout.
 // A second WebView2 controller needs a window of its own (`CreateCoreWebView2Controller` takes an
 // HWND), so an overlay is a child of the app's window at the rectangle the caller reserved. The
 // surface table in `41_surfaces.c` already keys every call by handle; this part adds only what a
@@ -41,14 +41,14 @@ shim_h shim_child_new(shim_h parent, int x, int y, int w, int h) {
 }
 
 // The whole browser-surface create: the WebView2 composite, both policy handlers, then the first load.
-// The order is the point — a `NavigationCompleted` that fires before its handler exists leaves
+// The order is the point, a `NavigationCompleted` that fires before its handler exists leaves
 // `state.loading` true for the life of the surface, and a new window requested before
 // `NewWindowRequested` is handled becomes a window WebView2 owns. A refusal tears the surface down
 // rather than leaving a half-policed one.
 int shim_browser_surface_new(shim_h child, const char *url, const char *userData) {
 	int handle = shim_webview_create(child, userData);
 	// -1 is the single failure sentinel. Returning 0 here used to look like success to the adapter,
-	// and 0 is the app's own webview — a failed surface would alias the page it was meant to cover.
+	// and 0 is the app's own webview, a failed surface would alias the page it was meant to cover.
 	if (handle <= 0) return -1;
 	if (!shim_webview_watch(handle) || !shim_webview_refuse_popups(handle)) {
 		shim_webview_close(child);
@@ -76,7 +76,7 @@ int shim_child_move(shim_h child, int x, int y, int w, int h) {
 
 // `48_dialog.c` declares and binds ole32's allocator for the PIDL it releases; this part compiles after
 // it, so the same static is in scope here. A launch that never opened a panel has not resolved it yet,
-// and a string this layer owns must not leak one per state read, so the address is taken directly —
+// and a string this layer owns must not leak one per state read, so the address is taken directly  - 
 // not through `SHIM_BIND`, which the import test counts once per declaration.
 static void shim_browser_free(shim_wchar *text) {
 	if (!text) return;
@@ -123,7 +123,7 @@ int shim_webview_title_text(int handle, char *dst, int cap) {
 	return shim_webview_read(handle, 1, dst, cap);
 }
 
-// One BOOL getter on the ICoreWebView2: 1 true, 0 false, and 0 for a refused call too — a flag this
+// One BOOL getter on the ICoreWebView2: 1 true, 0 false, and 0 for a refused call too, a flag this
 // layer cannot read is not a flag to claim.
 static int shim_webview_flag(int handle, int slot) {
 	void *web = shim_surface_web(handle);

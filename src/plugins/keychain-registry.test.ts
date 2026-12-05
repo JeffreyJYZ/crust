@@ -1,5 +1,5 @@
 /**
- * `crust:keychain` has to be registered by the runtime, exported from a barrel, and documented — the
+ * `crust:keychain` has to be registered by the runtime, exported from a barrel, and documented, the
  * three places a plugin silently goes missing. Each case below reads the source that carries it, so a
  * plugin that exists in `src/plugins/` but reaches no page fails here instead of in a user's app.
  */

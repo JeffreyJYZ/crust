@@ -1,7 +1,7 @@
 /**
  * The menu and clipboard proofs, plus the verdict state the other proof file records into.
  * Both are real round trips through the framework's own command layer and the real AppKit
- * adapter — never a fake — and each restores what it changed before it returns.
+ * adapter, never a fake, and each restores what it changed before it returns.
  */
 import { createClipboardPlugin } from "crust/plugin";
 import { darwinClipboardAdapter } from "../../src/platform/darwin/clipboard.ts";
@@ -67,7 +67,7 @@ export function proveMenu(): boolean {
 		const read = commands.read;
 		if (typeof read !== "function") {
 			// Setting the bar is not reading it. Without a readback this surface is unproven.
-			console.log("menu      read unavailable — menu.read is not in this tree yet");
+			console.log("menu      read unavailable, menu.read is not in this tree yet");
 			return mark("menu", false);
 		}
 		const answer = read() as { ok?: boolean; items?: unknown[] };

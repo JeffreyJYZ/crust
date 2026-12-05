@@ -88,7 +88,7 @@ function metrics(
 export function delta(before: number, after: number, better: Direction, tolerance: number) {
 	if (before === 0 && after === 0) return { pct: 0, bad: false, text: "+0.0%" };
 	if (before === 0) {
-		// A percentage from zero is undefined. The change is the whole new value — 100% of it —
+		// A percentage from zero is undefined. The change is the whole new value, 100% of it  - 
 		// so score it against the same percent tolerance as every other row. ±inf in the text
 		// still flags the undefined baseline, and its sign matches the direction of movement.
 		const pct = after > 0 ? 100 : -100;
@@ -110,7 +110,7 @@ export function diffRecords(
 	const before = fieldOf(beforeFile);
 	const after = fieldOf(afterFile);
 	if (before === undefined || after === undefined) {
-		return "a sample has no frame block — only a completed record can be diffed";
+		return "a sample has no frame block, only a completed record can be diffed";
 	}
 	const lines = ["field                      before       after    delta  rule"];
 	const regressions: string[] = [];

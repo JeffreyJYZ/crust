@@ -6,7 +6,7 @@
  * `type` dispatch ordinary DOM events in the window's own webview, so nothing posts a CGEvent and
  * no Accessibility or Screen Recording grant is ever asked for. The native half is a single
  * `evaluateJavaScript` call, which is why the adapter is one method rather than an operating-system
- * surface — a platform that cannot evaluate a script answers `not-implemented` naming the call.
+ * surface, a platform that cannot evaluate a script answers `not-implemented` naming the call.
  */
 
 import type { CommandMap, NotImplemented } from "./define";
@@ -125,7 +125,7 @@ export interface HoveredResult extends FakeMarkedAnswer {
 	readonly hovered: true;
 }
 
-/** What the field holds after `type` — read back, never assumed. */
+/** What the field holds after `type`, read back, never assumed. */
 export interface TypedResult extends FakeMarkedAnswer {
 	readonly ok: true;
 	readonly value: string;

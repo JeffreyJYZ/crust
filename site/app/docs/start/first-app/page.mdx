@@ -27,7 +27,7 @@ The flag is the whole difference. Plain is the default, and passing any two flag
 The plain scaffold, measured from an empty directory:
 
 ```
-crust dev — /…/my-app/crust.config.ts
+crust dev, /…/my-app/crust.config.ts
   frontend  served by the bridge (public/index.html, no dev server)
 
   bridge    http://127.0.0.1:49283
@@ -62,10 +62,10 @@ Two arguments is an app command. A plugin command takes three: `invoke("fs", "re
 - **The backend is Bun.** It owns the app process; with the scaffold's `window-all-closed` listener, closing the window ends it.
 - **A backend edit restarts that process.** Under `dev.url` the dev server owns frontend files, so a `.tsx` or `.css` edit restarts nothing.
 - **Without `dev.url` the bridge serves `public/`** itself and injects its own client, so an edit shows on the next reload with no build step.
-- **The bridge binds `127.0.0.1`** on a port derived from `app.id`, so the page origin — and its `localStorage`, `IndexedDB` and caches — is stable across launches.
+- **The bridge binds `127.0.0.1`** on a port derived from `app.id`, so the page origin, and its `localStorage`, `IndexedDB` and caches, is stable across launches.
 
 ## Where to go next
 
-- [Project files](/docs/start/files) — which file is what, and the config surface.
-- [Windows](/docs/guides/window) — a second window, and what "closed" means.
-- [Config](/docs/reference/config) — every key and its default.
+- [Project files](/docs/start/files), which file is what, and the config surface.
+- [Windows](/docs/guides/window), a second window, and what "closed" means.
+- [Config](/docs/reference/config), every key and its default.

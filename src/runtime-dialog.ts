@@ -1,6 +1,6 @@
 /**
  * Which `dialog` instance a non-darwin run registers: an adapted one on Windows and Linux, and the
- * bare refusal everywhere else — FreeBSD, and a darwin run that attached no platform.
+ * bare refusal everywhere else, FreeBSD, and a darwin run that attached no platform.
  *
  * `dialog` is one of the two core namespaces with a native half, so the registry's own file carries
  * the choice rather than a second copy of the plugin. The adapters are injectable for the same reason

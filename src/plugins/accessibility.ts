@@ -1,5 +1,5 @@
 /**
- * `crust:accessibility` — one plugin, two surfaces.
+ * `crust:accessibility`, one plugin, two surfaces.
  *
  * - `announce`, `title` and `focus` are what a page uses to speak through the platform's accessibility
  *   layer: Butter's `a11y:announce` / `a11y:title` / `a11y:focus`, as commands so nothing depends on a
@@ -120,7 +120,7 @@ export function createAccessibilityPlugin(
 		const need = accessibilityNeed(command, platform);
 		return notImplemented(
 			`accessibility.${command}: this app passed an adapter without that method. Needs ` +
-				`${need.requires} — ${need.reason}.`,
+				`${need.requires}, ${need.reason}.`,
 			need.requires,
 		);
 	};

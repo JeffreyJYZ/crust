@@ -1,5 +1,5 @@
 /**
- * E2E for the multi-file app: every asset under `public/` embedded in the bundle, a backend owning its state, and a page that calls a command on load — built by `crust build`, then its binary launched directly (never `open`).
+ * E2E for the multi-file app: every asset under `public/` embedded in the bundle, a backend owning its state, and a page that calls a command on load, built by `crust build`, then its binary launched directly (never `open`).
  * The child runs in a scratch directory with one seeded note because a built app keeps its notes beside its launch directory; that makes the reported count checkable. macOS has no `timeout(1)`, so the deadline and the SIGKILL escalation are in `e2e-harness.ts`.
  */
 
@@ -78,7 +78,7 @@ async function proof(verdict: Verdict, scratch: string): Promise<number> {
 		"listed",
 		run.matched !== null,
 		run.matched ??
-			`no notes.list answer within ${APP_TIMEOUT_MS / 1000} s — ` +
+			`no notes.list answer within ${APP_TIMEOUT_MS / 1000} s, ` +
 				(lastLine(run.stdout) || lastLine(run.stderr) || "the binary printed nothing"),
 	);
 
@@ -92,7 +92,7 @@ async function proof(verdict: Verdict, scratch: string): Promise<number> {
 		counted
 			? `the backend listed ${reported}, and notes/ holds 1 note`
 			: reported === undefined
-				? "no count to check — the listed line never arrived"
+				? "no count to check, the listed line never arrived"
 				: `the backend listed ${reported}, but notes/ holds 1 note`,
 	);
 

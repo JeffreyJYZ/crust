@@ -1,6 +1,6 @@
 /**
  * The shape of `crust:theme`: the appearance values, the state a page is told, and the adapter a
- * platform supplies. Types only — the command surface lives in `theme.ts`, so a client can import a
+ * platform supplies. Types only, the command surface lives in `theme.ts`, so a client can import a
  * type without pulling the plugin in.
  */
 

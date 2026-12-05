@@ -72,7 +72,7 @@ from load spikes on this machine, not from a second code path.
 3. Same file: when every window is occluded or miniaturised after the first 120 startup ticks,
    `shim_pump` returns -1. `src/platform/darwin/pump.ts` backs the timer off to
    `OCCLUDED_PUMP_INTERVAL_MS = 100`; the next visible tick restores the normal cadence. The startup
-   grace is load-bearing — without it the window reports "not composited" during launch and the page
+   grace is load-bearing, without it the window reports "not composited" during launch and the page
    never loads. Occlusion detection is read, never disabled. No new public API.
 4. `src/platform/darwin/pump.ts` keeps the opt-in `CRUST_PUMP_STATS` counter that produced every tick
    number here. It also owns the -1 status interpretation, so `platform.ts` stays under the line cap.
@@ -131,7 +131,7 @@ page      PROOF DONE
 click, so it was not used. Drag is eight successive `window.setPosition` calls with `getPosition`
 readback after each; the capture is from move 4. A second window opens and appears in `window.list`.
 The last four lines are the reveal path: the page's own timer survives minimisation, unminimises,
-then reads the menu again. `frames=0` after reveal is the probe environment, not the pump — this
+then reads the menu again. `frames=0` after reveal is the probe environment, not the pump, this
 bundle is launched directly and never becomes frontmost, so WebKit suspends rAF exactly as lane C
 measured. Native responsiveness on reveal is proven; animation cadence on reveal is **not** proven
 by this probe and needs a frontmost run to close.
@@ -140,16 +140,16 @@ by this probe and needs a frontmost run to close.
 
 Final tree (branch `perf/pump`):
 
-- `bun check` — `✓ No type errors in 1,237 files`.
-- `bun run check:lines` — `PASS no file exceeds 200 lines`. Moving the shim-status coercion into
+- `bun check`, `✓ No type errors in 1,237 files`.
+- `bun run check:lines`, `PASS no file exceeds 200 lines`. Moving the shim-status coercion into
   `pump.ts` was required: the first version put `platform.ts` at 201 lines.
-- `bun run e2e:window` — `PASS 64/64 assertions`.
-- `bun run e2e:preview` — `PASS 6/6 assertions`.
-- `bun run test` — `2951 pass, 1 fail`; `bun run test:no-skips` — `2949 pass, 3 fail`. Every red is
+- `bun run e2e:window`, `PASS 64/64 assertions`.
+- `bun run e2e:preview`, `PASS 6/6 assertions`.
+- `bun run test`, `2951 pass, 1 fail`; `bun run test:no-skips`, `2949 pass, 3 fail`. Every red is
   environmental:
   - `scripts/butter-sweep.test.ts` AX row answers `{ detail: "frontmost-lost", lost: true }` instead
     of `ok`. It fails with the occlusion branch disabled too, and the test's own lines report
-    `frontmost before/after: ghostty` — shared-machine focus state, not this patch.
+    `frontmost before/after: ghostty`, shared-machine focus state, not this patch.
   - `testing-live.test.ts` (835 s) and `shortcuts-c.test.ts` (262 s) in `test:no-skips`, plus
     `compileExtension` (899 s) and the AOT probes (406–901 s) in earlier full runs, all timed out
     only under sibling compile load. Each passes alone in 0.26–1.65 s (`testing-live` and

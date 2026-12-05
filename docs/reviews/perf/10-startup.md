@@ -1,10 +1,10 @@
-# Lane M — launch to interactive, decomposed
+# Lane M, launch to interactive, decomposed
 
 **Verdict: an AppKit-only process takes 568 ms to first `requestAnimationFrame`; crust's additions
 are at or below the 21 ms control spread.** The crust launch is 635 ms p50 (608 ms after removing
 this harness's own 27 ms of snapshot/`cc` work). The bare floor is 568 ms p50 (536 ms after the same
-subtraction), so crust adds about 72 ms end to end, and no individual piece — activation policy,
-configuration, content-world scripts, scheme handler, process pool, bridge bind — is separable from
+subtraction), so crust adds about 72 ms end to end, and no individual piece, activation policy,
+configuration, content-world scripts, scheme handler, process pool, bridge bind, is separable from
 noise. No `src/**` file changed: there is no deferrable crust cost large enough to justify the risk,
 and the bridge is on the document path, not just the invoke path.
 
@@ -53,7 +53,7 @@ ms one at 3.83 → 6.97. Load, not a code path, separates them.
 
 Two rows in the table belong to the measuring tool, not to an app: `conditions snapshot
 (subprocesses)` 16 ms and `native shim cc compile` 11 ms (page-arm medians). The blank arm's
-contaminated median shows 51 ms and 32 ms for the same rows — those larger figures belong to the
+contaminated median shows 51 ms and 32 ms for the same rows, those larger figures belong to the
 blank arm and must not be subtracted from the page arm's total. Subtracting each run's own two rows
 from the page arm gives **p50 608 ms, p95 860 ms, min 573 ms, max 860 ms (n=10)**. That is the honest
 launch-to-interactive number for the measured path.
@@ -110,8 +110,8 @@ window number.
 The AppKit-only probe is measured in full in `10-startup-bare.md`. Its floor is **568 ms p50**
 (536 ms after its own harness rows), with 112 ms in `NSApplication`/window/webview, 243 ms in
 `loadHTMLString`/WebKit service start and 172 ms until first rAF. Across 12 cumulative arms the
-same-flag control spreads 21 ms; every crust piece — activation policy, configuration, 7,230 bytes
-of injected scripts, scheme handler, process pool, bridge bind — is at or inside that spread. The
+same-flag control spreads 21 ms; every crust piece, activation policy, configuration, 7,230 bytes
+of injected scripts, scheme handler, process pool, bridge bind, is at or inside that spread. The
 bridge is on the document path: `bare-no-bridge` never painted in 4 s. Inline instead of a loopback
 document saves 28 ms, inside noise. No `src/**` change followed.
 
@@ -156,10 +156,10 @@ an AppKit/WebKit floor that cannot be removed from a desktop app and a small cru
 | Command | Result |
 |---|---|
 | `bun check` | PASS, exit 0 (1,277 files) |
-| `bun run test` | PASS, exit 0 — 2990 pass / 0 fail |
-| `bun run test:no-skips` | PASS, exit 0 — 2990 pass / 0 fail, no unapproved skips |
+| `bun run test` | PASS, exit 0, 2990 pass / 0 fail |
+| `bun run test:no-skips` | PASS, exit 0, 2990 pass / 0 fail, no unapproved skips |
 | `bun run check:lines` | PASS, exit 0 |
-| `bun run e2e:single` | PASS, exit 0 — 27/27 assertions |
+| `bun run e2e:single` | PASS, exit 0, 27/27 assertions |
 
 ## Reproduce
 

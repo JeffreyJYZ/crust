@@ -1,7 +1,7 @@
 /**
  * `envPassthrough` as an attack surface, and the secret filter through every path that builds an env.
  * The validator gates config, but `childEnv` is also called directly (pty, sidecar, tests), so the
- * filter itself is what must hold — not only the path a config object happens to take.
+ * filter itself is what must hold, not only the path a config object happens to take.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

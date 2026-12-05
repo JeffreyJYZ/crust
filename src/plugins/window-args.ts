@@ -166,7 +166,7 @@ export function parseCreate(
  * A label the adapter does not list is not necessarily unknown: macOS drops a
  * closed window from `list()` while the adapter still tracks it, so `isOpen`
  * must answer `false` (and close stay idempotent) rather than `unknown-window`.
- * `isOpen` is the adapter's own oracle — it returns a boolean for a label it
+ * `isOpen` is the adapter's own oracle, it returns a boolean for a label it
  * holds and throws `unknown-window` for one it never held. A probe is caught
  * here so it can never throw past the gate; any other failure is left for the
  * command itself to surface.

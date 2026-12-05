@@ -32,7 +32,7 @@ Two halves, both in `.github/workflows/windows-arm-runtime.yml`:
 
 1. **Grant the command the proof adds.** Patch the scaffold's `crust.config.ts` in the same step that
    patches `main.ts` and `public/app.js`: `actions: ["app:greet", "app:viewport"]`. Keep the deny-by-
-   default shape — the proof should name its own action, never widen the template.
+   default shape, the proof should name its own action, never widen the template.
 2. **Make a refusal visible instead of silent.** Set `logging: { level: "debug", console: true }` in that
    patched config, so a refused invoke prints its `bridge.refuse` line with the reason and the run's
    stdout says `forbidden` rather than timing out. This also dogfoods the level work on Windows ARM.
@@ -43,7 +43,7 @@ stays as a backstop rather than the diagnostic.
 ## Finding while fixing
 
 `bridge.refuse` is a `warn`, and the mirror routes `warn` through `console.warn`, which is the
-*stderr* stream — so the workflow's stdout poll would never see it. The patched step therefore also
+*stderr* stream, so the workflow's stdout poll would never see it. The patched step therefore also
 prints the refusal reason from the combined stdout+stderr when the resize assertion fails, instead of
 relying on the settle timer's `viewport stayed …` line. Confirmed locally: `crust init` renders the
 config verbatim apart from its tokens, the two anchors the patch names exist in the rendered file, and
@@ -66,7 +66,7 @@ line. If the runner is unavailable, say so rather than claiming a pass.
 
 - Edit only `.github/workflows/windows-arm-runtime.yml` (and the brief if you need to record a finding).
 - `rg`/`fd`, never `grep`/`find`; `sd`, never `sed`; never `bun fmt` without a path list.
-- The repo's 200-line cap applies to `src`, `scripts`, `examples`, `site`, `templates` — not to
+- The repo's 200-line cap applies to `src`, `scripts`, `examples`, `site`, `templates`, not to
   `.github/workflows`.
 - Push with the `jyzbot` identity (`GH_TOKEN` is already the bot) and land through a PR only if `main`
   protection requires it; this repo lets the owner merge without review, but do not force-push.

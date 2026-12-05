@@ -15,11 +15,11 @@ import { crustRoot, exists } from "../util.ts";
 import { type Check, inline } from "./check.ts";
 
 /**
- * `cc()` the shipped shim once, exactly as the platform does at launch — the check a user cannot do by reading the project, since TinyCC compiling C with four frameworks linked is what fails when the toolchain is missing or the shim was edited into something C cannot parse. No side effects: no window, no application activation.
+ * `cc()` the shipped shim once, exactly as the platform does at launch, the check a user cannot do by reading the project, since TinyCC compiling C with four frameworks linked is what fails when the toolchain is missing or the shim was edited into something C cannot parse. No side effects: no window, no application activation.
  */
 export async function checkShim(): Promise<Check> {
 	// The shim is one translation unit assembled from numbered parts, so the check
-	// composes the same list the runtime does — reading whichever half this process
+	// composes the same list the runtime does, reading whichever half this process
 	// can see. Checking a single file would silently test a fragment.
 	const dir = resolve(crustRoot, "src/platform/darwin/shim");
 	let text: string;
@@ -33,7 +33,7 @@ export async function checkShim(): Promise<Check> {
 		label = dir;
 	} else {
 		// A compiled executable carries the parts as text, and `cc()` cannot read the
-		// embedded tree — TinyCC opens the path itself and the vfs is not a path it
+		// embedded tree, TinyCC opens the path itself and the vfs is not a path it
 		// can open. Materialise what this process can read and compile that.
 		const parts: string[] = [];
 		for (const name of SHIM_PART_NAMES) {
@@ -51,7 +51,7 @@ export async function checkShim(): Promise<Check> {
 		label = "embedded src/platform/darwin/shim/*.c";
 	}
 
-	// `cc()` takes a path, not a source string, so the composed unit is written out —
+	// `cc()` takes a path, not a source string, so the composed unit is written out  - 
 	// the same materialise-then-compile step the embedded branch always needed.
 	const temporary = join(tmpdir(), `crust-doctor-${process.pid}-shim.c`);
 	await Bun.write(temporary, auditSource(text));
@@ -83,7 +83,7 @@ export async function checkShim(): Promise<Check> {
 		return {
 			name: "shim",
 			status: "fail",
-			detail: `${label} does not compile — ${inline(text)}`,
+			detail: `${label} does not compile, ${inline(text)}`,
 		};
 	} finally {
 		if (temporary) await rm(temporary, { force: true });
@@ -106,7 +106,7 @@ export async function checkWindow(): Promise<Check> {
 		return {
 			name: "window",
 			status: "fail",
-			detail: `the macOS platform layer did not load — ${inline(text)}`,
+			detail: `the macOS platform layer did not load, ${inline(text)}`,
 		};
 	}
 }

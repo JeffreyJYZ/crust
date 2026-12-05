@@ -1,5 +1,5 @@
 /**
- * `crust:menu`'s refusals: the spec grammar, the accelerator grammar and the context point, each a typed value rather than a throw across the bridge. The adapter here is inert — nothing is built, so no menu exists to open.
+ * `crust:menu`'s refusals: the spec grammar, the accelerator grammar and the context point, each a typed value rather than a throw across the bridge. The adapter here is inert, nothing is built, so no menu exists to open.
  */
 
 import { describe, expect, test } from "bun:test";

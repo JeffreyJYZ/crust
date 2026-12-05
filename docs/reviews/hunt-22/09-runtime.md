@@ -1,4 +1,4 @@
-# Hunt 22 — app runtime and lifecycle
+# Hunt 22, app runtime and lifecycle
 
 Scope: `src/app.ts`, `src/app-loop.ts`, `src/runtime*.ts` and the helpers they call directly for the
 paths below. All findings are `read` from source and its tests; no binary was launched, no GUI probe
@@ -6,7 +6,7 @@ ran, and no file was changed. `hunt-21/15-lifecycle-processes.md` was read first
 (quit events, guard token, child reaping) are not re-reported as new, but one residual is named
 below.
 
-## MEDIUM — `app.use()` accepts built-in namespaces that the bridge then refuses at startup
+## MEDIUM, `app.use()` accepts built-in namespaces that the bridge then refuses at startup
 
 - where: `src/app-loop.ts:30-39,146-170`; `src/runtime.ts:102-108`; `src/runtime-plugins.ts:150-199`;
   `src/runtime-feature-plugins.ts:34-70`; `src/plugins/registry.ts:24-37`;
@@ -31,7 +31,7 @@ below.
   set into `mountable`) instead of hand-listing core plugins; add a test that mounts `shell` and
   expects `app.use` to throw.
 
-## MEDIUM — a deep-link URL that fails validation is thrown from `app.run()` and from a pump timer
+## MEDIUM, a deep-link URL that fails validation is thrown from `app.run()` and from a pump timer
 
 - where: `src/app-loop.ts:124-141`; `src/app-deep-link.ts:39-47`; `src/plugins/deep-link.ts:68-77,93-105`;
   `src/platform/darwin/deep-link.ts:85-113,139-147`.
@@ -52,7 +52,7 @@ below.
   and wrap the drain callback so a rejected link cannot escape the timer; keep `launch()` for the
   startup path only after validation succeeds.
 
-## MEDIUM (startup) — a failure after `platform.start()` leaves a started platform and created windows with no pump or bridge
+## MEDIUM (startup), a failure after `platform.start()` leaves a started platform and created windows with no pump or bridge
 
 - where: `src/app.ts:137-170`; `src/app-loop.ts:110-118`; `src/runtime.ts:172-178,188-197`.
 - mechanism: `App.run()` sets `#started`, calls `platform.start()`, opens every configured window,
@@ -60,18 +60,18 @@ below.
   isolation (contrast `emitOnQuit()` and the lifecycle watcher, which both catch). A throwing
   `ready` listener rejects `run()` before `platform.pump()`, before the lifecycle/watch intervals
   are installed and before `#quitter.timers()` is armed. The entry import then rejects;
-  `startApp()` responds with `await bridge?.stop()` only — it never calls `platform.quit()` and
+  `startApp()` responds with `await bridge?.stop()` only, it never calls `platform.quit()` and
   never closes the windows it just created. The CLI `catch` only sets `process.exitCode = 1`.
 - reachable: any `app.on("ready", ...)` listener that throws (a typo in a startup save, an
   unreachable service) or any statement after `await app.run()` that throws. The observable state
   is a platform that already started, windows that were logged as created, a stopped bridge and no
-  pump — pages cannot invoke anything and no quit watch exists, so closing the windows cannot
+  pump, pages cannot invoke anything and no quit watch exists, so closing the windows cannot
   terminate the app through the framework.
 - smallest fix: isolate `ready` listeners the same way quit listeners are isolated, and make the
   `startApp` entry-error path undo a partially started run (`platform.quit()` / close windows) in
   addition to stopping the bridge.
 
-## LOW — a quit begun during `ready` installs the watches after the quitter has already cleared them
+## LOW, a quit begun during `ready` installs the watches after the quitter has already cleared them
 
 - where: `src/app.ts:149-169`; `src/app-quit.ts:28-62`.
 - mechanism: `createQuitter().begin()` clears `windowCheck` and `lifecycleCheck` and sets
@@ -88,13 +88,13 @@ below.
 - smallest fix: arm the quitter with its timers before emitting `ready`, or have `timers()` refuse
   assignment when quitting has already begun.
 
-## MEDIUM — the crash guard's token does not close the recycled-pid window after a real crash
+## MEDIUM, the crash guard's token does not close the recycled-pid window after a real crash
 
 - where: `src/runtime-crash-guard-watch.ts:26-34,60-70`; `src/runtime-crash-guard-token.ts:28-46`;
   `src/runtime-crash-guard.ts:125-128`.
 - mechanism: the token is removed only in the armed parent's clean-exit handler
   (`startCrashGuard`'s `process.once("exit")`). On a fault the C handler `_exit`s, so the token
-  stays by design — that is what tells the guard a crash happened. The watch loop is
+  stays by design, that is what tells the guard a crash happened. The watch loop is
   `while (alive(pid) && guardTokenHeld(...))`, where `alive()` is only `kill(pid, 0)`. There is no
   check that a still-live pid is the process that armed the token. If the OS reuses the pid before
   the next 100 ms poll, the loop continues against the new process with the old token still held.
@@ -108,7 +108,7 @@ below.
   or a guard-owned generation in the record) and stop watching as soon as the armed process is
   gone, not whenever `kill(pid, 0)` still succeeds.
 
-## LOW — a guard that fails while recording a crash has no error path
+## LOW, a guard that fails while recording a crash has no error path
 
 - where: `src/runtime-crash-guard.ts:146-150`; `src/runtime-crash-store.ts:32-40`;
   `src/runtime-crash-write.ts:66-101`.

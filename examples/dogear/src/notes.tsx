@@ -44,7 +44,7 @@ export const MARKDOWN_FILTERS = [
 /** The window title: the open note, plus a dot while the editor holds unsaved text. */
 export function noteTitle(name: string | undefined, dirty = false): string {
 	if (name === undefined) return "Dogear";
-	return `Dogear — ${name}${dirty ? " •" : ""}`;
+	return `Dogear, ${name}${dirty ? " •" : ""}`;
 }
 
 /**
@@ -81,7 +81,7 @@ export function notePath(dir: string, name: string): string {
 	return `${dir.replace(/\/+$/, "")}/${name}`;
 }
 
-/** Markdown files only, newest first — `fs.list` reports every entry. */
+/** Markdown files only, newest first, `fs.list` reports every entry. */
 export function sortNotes(notes: Note[]): Note[] {
 	return [...notes].sort((left, right) => right.modified - left.modified);
 }

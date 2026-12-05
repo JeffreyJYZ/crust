@@ -14,7 +14,7 @@
  * `testing` is the one namespace behind a gate. It is registered only when
  * `process.env.CRUST_TEST === "1"`, so a normal `crust build` carries no `testing`
  * handler at all and a page calling `invoke("testing", …)` gets `unknown-plugin` like
- * any other unregistered namespace — the capability that drives a page cannot ship to
+ * any other unregistered namespace, the capability that drives a page cannot ship to
  * a user by accident. An environment variable rather than a config key is deliberate:
  * a `testing` key in an app's own `crust.config.ts` is a setting somebody could leave
  * on, while `CRUST_TEST=1` is a property of the process that is started.
@@ -54,7 +54,7 @@ export function testingEnabled(env: PluginEnv = process.env): boolean {
 /**
  * Every core plugin for one environment. The gate is read here rather than inside the plugin, so a
  * build that never sets the variable has no `testing` name in its registry to refuse with anything
- * but `unknown-plugin` — the same answer a typo in a namespace gets.
+ * but `unknown-plugin`, the same answer a typo in a namespace gets.
  */
 export function corePluginsFor(env: PluginEnv = process.env): readonly PluginDefinition[] {
 	return testingEnabled(env) ? [...ALWAYS, testingPlugin] : ALWAYS;

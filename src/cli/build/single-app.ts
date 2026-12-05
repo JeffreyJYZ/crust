@@ -1,5 +1,5 @@
 /**
- * `crust build app.tsx` — the same page bundle `crust dev` serves, embedded in
+ * `crust build app.tsx`, the same page bundle `crust dev` serves, embedded in
  * an `.app` instead of served from disk. No icon, no `beforeBuildCommand` and
  * no `app.icon` exist to read, because a single file has no config to name them.
  */
@@ -22,7 +22,7 @@ export async function buildSingle(
 	options: CliOptions = { dir: app.dir },
 	seams: StageSeams = {},
 ): Promise<number> {
-	console.log(`crust build — ${app.file} (one file, no config)`);
+	console.log(`crust build, ${app.file} (one file, no config)`);
 
 	let page: PageBuild;
 	try {
@@ -100,10 +100,10 @@ export async function buildSingle(
 			);
 			if (staged !== 0) return staged;
 		}
-		console.log(`\ndone — open it locally with: open ${assembled.appPath}`);
+		console.log(`\ndone, open it locally with: open ${assembled.appPath}`);
 	} else {
-		line("sign", "none — codesign is macOS-only");
-		console.log(`\ndone — run it locally with: ${result.binaryPath}`);
+		line("sign", "none, codesign is macOS-only");
+		console.log(`\ndone, run it locally with: ${result.binaryPath}`);
 	}
 	return 0;
 }

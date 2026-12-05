@@ -51,7 +51,7 @@ typedef struct {
 #define SHIM_WS_EX_LAYERED 0x00080000u
 #define SHIM_LWA_ALPHA 0x00000002u
 // The SWP_* bits the style calls use, spelled out from winuser.h. A style write passes zeroes for
-// x/y/w/h and HWND_TOP for hWndInsertAfter, so every "leave it alone" bit must be set explicitly —
+// x/y/w/h and HWND_TOP for hWndInsertAfter, so every "leave it alone" bit must be set explicitly  - 
 // without NOSIZE/NOMOVE the zeroes are taken as a new 0,0 position and a 0x0 size.
 #define SHIM_SWP_NOSIZE 0x0001u
 #define SHIM_SWP_NOMOVE 0x0002u
@@ -62,7 +62,7 @@ typedef struct {
 // is the one thing a topmost write must change, so NOZORDER is deliberately absent here.
 #define SHIM_SWP_TOPMOST (SHIM_SWP_NOSIZE | SHIM_SWP_NOMOVE | SHIM_SWP_NOACTIVATE)
 // A style write repaints the frame and changes nothing else: no move, no resize, no z-order, no
-// focus. FRAMECHANGED alone is not enough — the three "no change" bits are what keep the window at
+// focus. FRAMECHANGED alone is not enough, the three "no change" bits are what keep the window at
 // its current position, size and depth while the non-client area is redrawn.
 #define SHIM_SWP_FRAME_ONLY (SHIM_SWP_NOSIZE | SHIM_SWP_NOMOVE | SHIM_SWP_NOZORDER | SHIM_SWP_NOACTIVATE | SHIM_SWP_FRAMECHANGED)
 #define SHIM_HWND_TOPMOST ((shim_h)-1)

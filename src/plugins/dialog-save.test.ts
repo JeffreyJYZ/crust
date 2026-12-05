@@ -1,5 +1,5 @@
 /**
- * `crust:dialog`'s `savePanel`, without AppKit — same seam as `dialog.test.ts`, its own contract: an adapter written before the save panel existed keeps type-checking and reports the gap, the panel's overwrite confirmation is never duplicated, and a pending answer stays pending until the native one arrives.
+ * `crust:dialog`'s `savePanel`, without AppKit, same seam as `dialog.test.ts`, its own contract: an adapter written before the save panel existed keeps type-checking and reports the gap, the panel's overwrite confirmation is never duplicated, and a pending answer stays pending until the native one arrives.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -25,7 +25,7 @@ describe("dialog.savePanel", () => {
 	/**
 	 * An adapter written before the save panel existed keeps type-checking,
 	 * and the honest answer for it is still `not-implemented` naming the
-	 * selector — never an empty list.
+	 * selector, never an empty list.
 	 */
 	test("an open-only adapter reports the gap instead of a cancel", async () => {
 		const plugin = createDialogPlugin({

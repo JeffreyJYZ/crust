@@ -1,10 +1,10 @@
 /**
- * clock — an extension that owns state and pushes events.
+ * clock, an extension that owns state and pushes events.
  *
  * An extension is a plugin a project ships as its own `.ts` file: `crust dev` imports it and
  * `crust build` embeds it in the binary, so nothing in `main.ts` registers it. What makes this one
- * more than a plain plugin is the state it keeps between calls — a running interval and a tick
- * count — and the handler context it uses to emit `clock:tick` to every page on the bridge.
+ * more than a plain plugin is the state it keeps between calls, a running interval and a tick
+ * count, and the handler context it uses to emit `clock:tick` to every page on the bridge.
  *
  * Every command refreshes the sink, so a page that calls `now` after a reload still receives the
  * ticks of a timer another page started. `stopTimer` clears the interval, so a stopped clock leaves

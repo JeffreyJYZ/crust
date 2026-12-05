@@ -1,5 +1,5 @@
 /**
- * A command may answer a typed failure value instead of throwing — `window`, `tray`, `database`,
+ * A command may answer a typed failure value instead of throwing, `window`, `tray`, `database`,
  * `updater` and others use `{ ok: false, code, message }`. The bridge used to send every such value
  * with HTTP 200, so a caller that looked only at the transport could not tell a refusal from a
  * success. This maps the code onto the same status table `CrustError` uses and returns a non-200
@@ -50,7 +50,7 @@ export function resultStatus(result: unknown): number {
 	if (answer.ok !== false || typeof answer.code !== "string") return 200;
 	// `Object.hasOwn`, not a bare index: `code` is untrusted, and an inherited name such as
 	// `__proto__`, `constructor` or `toString` would otherwise skip the 400 default and hand
-	// `jsonResponse` an `undefined` status — which it turns into a 200 success.
+	// `jsonResponse` an `undefined` status, which it turns into a 200 success.
 	const condition = Object.hasOwn(CONDITION, answer.code) ? CONDITION[answer.code] : undefined;
 	return condition === undefined ? 400 : statusForCode(condition);
 }

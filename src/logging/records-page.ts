@@ -1,7 +1,7 @@
 /**
  * The page-source builder, split from `records.ts` when that file crossed the line cap. It takes the
- * one `crust:log` payload the page world dispatches — console lines, uncaught errors and unhandled
- * rejections — and shapes `page.console` / `page.error`.
+ * one `crust:log` payload the page world dispatches, console lines, uncaught errors and unhandled
+ * rejections, and shapes `page.console` / `page.error`.
  */
 
 import { oneLineMessage } from "./message.ts";

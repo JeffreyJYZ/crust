@@ -1,4 +1,4 @@
-# e2e:window regression — two defects from the hardening wave
+# e2e:window regression, two defects from the hardening wave
 
 **Root cause 1 (0 answers).** `assets.ts:133` passed a whole `<script>…</script>` element to
 `injectBootstrap`, which builds that element itself. The parser ends an inline script at the first

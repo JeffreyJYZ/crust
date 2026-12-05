@@ -1,5 +1,5 @@
 /**
- * `crust package` — every release artefact this project can build, one line each.
+ * `crust package`, every release artefact this project can build, one line each.
  * A format whose tool is absent prints its `requires` line and sets exit 1; it
  * never throws, so the remaining formats still build.
  */
@@ -42,7 +42,7 @@ async function runFormat(
 			if (!inputs.iconPath) {
 				return {
 					ok: false,
-					text: "appimage  unavailable  app.icon is not set — it needs a 512×512 PNG",
+					text: "appimage  unavailable  app.icon is not set, it needs a 512×512 PNG",
 				};
 			}
 			const result = await buildAppImage(
@@ -62,14 +62,14 @@ export async function packageCommand(
 	seams: PackageSeams = {},
 ): Promise<number> {
 	const loaded = await loadConfig({ dir: options.dir, configPath: options.config });
-	console.log(`crust package — ${loaded.path}`);
+	console.log(`crust package, ${loaded.path}`);
 	const config = loaded.config;
 
 	const bundle = await findBuildArtifact(options.dir, { appName: config.app.name });
 	if (!bundle) {
 		return fail(
 			"package",
-			`no build artefact in ${resolve(options.dir, "dist")} — run crust build first`,
+			`no build artefact in ${resolve(options.dir, "dist")}, run crust build first`,
 		);
 	}
 

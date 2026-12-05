@@ -1,8 +1,8 @@
 /**
  * The C half of `crust:testing`, compiled against a stub runtime. It proves the request id is
  * captured at send time: a newer evaluation cannot rewrite the id inside an older completion.
- * The test instrument copies each block at the point it is built — the same bytes WebKit's
- * `_Block_copy` keeps — and invokes the older copy after the newer request was sent.
+ * The test instrument copies each block at the point it is built, the same bytes WebKit's
+ * `_Block_copy` keeps, and invokes the older copy after the newer request was sent.
  */
 
 import { cc, FFIType } from "bun:ffi";

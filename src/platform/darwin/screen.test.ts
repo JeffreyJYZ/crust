@@ -1,6 +1,6 @@
 /**
  * The native half of `crust:screen` on macOS, proved against a stub rather than a real display
- * server: what can be checked off a GUI session is the coordinate flip — AppKit reports bottom-left
+ * server: what can be checked off a GUI session is the coordinate flip, AppKit reports bottom-left
  * with y up, and every caller of this plugin reads top-left page pixels with y down.
  *
  * The flip is the one place a mistake is silent: bounds and work area both still answer four finite
@@ -98,7 +98,7 @@ describe("bottom-left to top-left", () => {
 
 	test("the visible frame is flipped by the same ceiling, not by its own height", () => {
 		// A 60-point dock at the bottom: AppKit's visible frame starts 60 up, so its top edge is
-		// 60 + 815 = 875 and the flip puts it at 25 — under the menu bar, not at 0.
+		// 60 + 815 = 875 and the flip puts it at 25, under the menu bar, not at 0.
 		expect(toTopLeft({ x: 0, y: 60, width: 1440, height: 815 }, CEILING)).toEqual({
 			x: 0,
 			y: 25,

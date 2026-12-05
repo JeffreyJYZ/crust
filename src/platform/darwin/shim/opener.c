@@ -1,7 +1,7 @@
 // --- opener: the first half of the opener/system-information unit ------------
 // Compiled by platform/darwin/opener.ts together with 96_os_info.c, and deliberately absent from
 // SHIM_PARTS: NSWorkspace needs no window, and nothing here belongs in the window shim's unit.
-// The shim's four rules hold — one fixed prototype per objc_msgSend, no framework header, no object
+// The shim's four rules hold, one fixed prototype per objc_msgSend, no framework header, no object
 // and no struct across bun:ffi, and every string built from bytes on this side, because a short
 // ASCII NSString is a tagged pointer that cannot cross the boundary.
 
@@ -46,7 +46,7 @@ static void op_reason_set(const char *text) {
 
 const char *crust_opener_reason(void) { return op_reason; }
 
-// +[NSWorkspace sharedWorkspace] — nil on a system with no AppKit, which every entry point
+// +[NSWorkspace sharedWorkspace], nil on a system with no AppKit, which every entry point
 // checks before sending anything.
 static op_t op_workspace(void) {
 	op_t cls = objc_getClass("NSWorkspace");
@@ -54,7 +54,7 @@ static op_t op_workspace(void) {
 	return ((op_t (*)(void *, void *))objc_msgSend)(cls, sel_registerName("sharedWorkspace"));
 }
 
-// +[NSURL fileURLWithPath:] — the URL never leaves C, and the path stays the caller's bytes.
+// +[NSURL fileURLWithPath:], the URL never leaves C, and the path stays the caller's bytes.
 static op_t op_file_url(const char *bytes, long len) {
 	op_t path = op_nsstring(bytes, len);
 	if (!path) return 0;

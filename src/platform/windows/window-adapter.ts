@@ -1,8 +1,8 @@
 /**
  * The native half of `crust:window` on Windows, built on the `WindowsPlatform` the runtime created
  * and on the same user32 shim that platform calls. Nothing here re-implements window creation:
- * `create` is `WindowsPlatform.createWindow` plus the two facts that method cannot know — a label
- * already held, and the document a relative URL resolves against — both read from the platform.
+ * `create` is `WindowsPlatform.createWindow` plus the two facts that method cannot know, a label
+ * already held, and the document a relative URL resolves against, both read from the platform.
  *
  * **Coordinates are Win32's**: origin at the primary display's top-left, `y` growing downward,
  * matching `crust:screen`'s Windows half (whose own comment says the flip lives in the darwin half).
@@ -10,8 +10,8 @@
  * that axis; a page asking for `topLeft` still gets the top-left of the work area.
  *
  * The rest of the contract lives in two sibling modules on the same `require`: the geometry and the
- * four window-level toggles in `window-state-adapter.ts`, the style-driven members — always-on-top,
- * fullscreen, decorations, opacity — in `window-style-adapter.ts`, and the process-wide pointer in
+ * four window-level toggles in `window-state-adapter.ts`, the style-driven members, always-on-top,
+ * fullscreen, decorations, opacity, in `window-style-adapter.ts`, and the process-wide pointer in
  * `window-cursor-adapter.ts`, which needs the shim rather than a label.
  */
 import { invalidateNavigation } from "@/plugins/navigation-listeners";
@@ -54,7 +54,7 @@ export function windowsWindowAdapter(
 		if (shim === undefined) {
 			throw new WindowAdapterError(
 				"handler-error",
-				"crust: the Windows shim is not loaded — window commands need a started platform",
+				"crust: the Windows shim is not loaded, window commands need a started platform",
 			);
 		}
 		return { hwnd, shim };
@@ -63,7 +63,7 @@ export function windowsWindowAdapter(
 	/**
 	 * The app's own document, as an absolute base: only a bridge-owned tracked URL qualifies. A
 	 * foreign window is never a base, because the plugin appended the document token before this
-	 * resolution. Linux sorts labels; Windows uses insertion order — both are handled by the shared
+	 * resolution. Linux sorts labels; Windows uses insertion order, both are handled by the shared
 	 * rule, which checks the URL itself rather than relying on which label came first.
 	 */
 	const documentBase = (current: WindowsPlatform): URL =>
@@ -77,7 +77,7 @@ export function windowsWindowAdapter(
 		/**
 		 * One `platform.window(label)` answers both questions: a handle means a live window and is
 		 * refused, `undefined` means absent *or* closed and the call has already pruned the closed
-		 * entry — so a label nobody can see in `list` is free to create.
+		 * entry, so a label nobody can see in `list` is free to create.
 		 */
 		create(options): { label: string } {
 			const current = attached();
@@ -108,7 +108,7 @@ export function windowsWindowAdapter(
 			// refusal, not a crash: the page learns the window was not raised.
 			throw new WindowAdapterError(
 				"handler-error",
-				`crust: window ${JSON.stringify(label)} was not raised — ` +
+				`crust: window ${JSON.stringify(label)} was not raised, ` +
 					`SetForegroundWindow answered 0 (GetLastError ${Number(native.shim.shim_last_error())})`,
 			);
 		},
@@ -134,7 +134,7 @@ export function windowsWindowAdapter(
 		},
 
 		/**
-		 * Win32 answers liveness with `IsWindow`, and the registry prunes a closed label on read — so
+		 * Win32 answers liveness with `IsWindow`, and the registry prunes a closed label on read, so
 		 * a label that is gone answers `unknown-window` rather than `false`: unlike AppKit there is
 		 * no handle left to tell "closed" from "never existed".
 		 */

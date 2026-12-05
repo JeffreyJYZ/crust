@@ -1,4 +1,4 @@
-# Brief — does a release ship the shim built from the tagged source?
+# Brief, does a release ship the shim built from the tagged source?
 
 Repo: `/Users/jyz/dev/worktrees/crust/merge-main`, branch `fix/occlusion-hold`. Read-only except the two files named at the end.
 
@@ -21,12 +21,12 @@ reused/copied from something stale?**
    `dist/native` cache", say that, and say what would happen on a runner that did.
 3. Consumer risk: an app built with crust `v0.2.29` fetches the shim into `~/.cache/crust/native/v0.2.29/`
    and copies it into `Contents/Frameworks`. Is that path version-scoped, so an upgrade gets a new file?
-   Quote the layout. Then say whether any path can hand a **new crust version** an **old** shim — that is the
+   Quote the layout. Then say whether any path can hand a **new crust version** an **old** shim, that is the
    only genuinely dangerous case, and it is different from "same version, edited source".
 4. The author loop: for someone hacking on `app.c` in a checkout, what clears the stale prebuilt? Name the
    one command or step, and say whether any script already does it automatically.
 5. `CHANGELOG.md` already has a `## [0.2.29]` section. Read it and say whether it mentions this pump fix; if not,
-   add one bullet in the existing style — symptom first, then what changed, no PR number, no line numbers.
+   add one bullet in the existing style, symptom first, then what changed, no PR number, no line numbers.
    That is the only edit you may make here plus your report.
 
 ## Rules

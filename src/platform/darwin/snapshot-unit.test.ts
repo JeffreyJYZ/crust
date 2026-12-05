@@ -1,6 +1,6 @@
 /**
  * The macOS snapshot half, proven without a window. The C unit is compiled and its global
- * completion block built — the half that would otherwise only show as a handler that never fires —
+ * completion block built, the half that would otherwise only show as a handler that never fires  - 
  * and a null webview is refused instead of sending into nil. Every promise path then runs on a fake
  * `SnapshotShim`, so the base64, the measured size and each refusal are proved byte for byte
  * without WebKit. The real picture needs a live window: `scripts/e2e-capture.ts`.
@@ -112,7 +112,7 @@ describe("the capture promise", () => {
 
 	/**
 	 * The state measured on macOS 27: `takeSnapshot` starts, the page keeps running, and WebKit
-	 * never calls the completion handler — a window that has never been composited at -4000,-4000
+	 * never calls the completion handler, a window that has never been composited at -4000,-4000
 	 * does exactly this. A stall at the seam reproduces the state without depending on which app
 	 * owns the fullscreen Space, and must answer a named failure rather than a blank png.
 	 */

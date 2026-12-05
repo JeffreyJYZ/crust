@@ -4,8 +4,8 @@
  * **The seam.** WebKit wants two blocks, and a block cannot cross `bun:ffi`; the C side hand-builds
  * global blocks and the delegate's IMPs are one `JSCallback`. Every value this module reads back is
  * a C string, so no Objective-C object is ever held here.
- * **The destination.** WebKit asks for a path and waits, so the answer is chosen here — the
- * suggested name, made unique in the current directory — and written back through `dl_answer`.
+ * **The destination.** WebKit asks for a path and waits, so the answer is chosen here, the
+ * suggested name, made unique in the current directory, and written back through `dl_answer`.
  */
 
 import { FFIType, JSCallback, ptr } from "bun:ffi";
@@ -59,7 +59,7 @@ export function releaseUniquePath(path: string): void {
 /**
  * A name WebKit may suggest, made unique in `directory`: the suggested stem with ` (n)` before its
  * extension, so a second download of the same file never replaces the first. `existsSync` alone is a
- * race — the delegate asks before any file is written — so every answer is reserved as well.
+ * race, the delegate asks before any file is written, so every answer is reserved as well.
  */
 export function uniquePath(directory: string, suggested: string): string {
 	const cleaned = suggested.replace(/[/\\]/g, "_");

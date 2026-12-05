@@ -39,12 +39,11 @@ Totals as reported: **9 high, 64 medium, 76 low.**
 ## The highs, and why each is real
 
 1. **19** `window.create` with a bridge-owned URL drops `?window=`, so a caller granted only
-   `window:create` reaches `main`'s grants — measured `200` on `test:echo` from a worker-only caller.
+   `window:create` reaches `main`'s grants, measured `200` on `test:echo` from a worker-only caller.
    Same path with `//host` sends that token to a foreign origin.
 2. **19** (second) is the same primitive; counted separately because it exfiltrates rather than escalates.
-3. **07** SQLite `ATTACH DATABASE ?` takes an absolute path as a bound parameter, escaping the root —
-   measured reading a file outside it, and on a `readonly` handle.
-4. **07/19** `fs` canonicalises a path and then opens the raw one — measured outside-file read after an
+3. **07** SQLite `ATTACH DATABASE ?` takes an absolute path as a bound parameter, escaping the root, measured reading a file outside it, and on a `readonly` handle.
+4. **07/19** `fs` canonicalises a path and then opens the raw one, measured outside-file read after an
    in-scope check. Same class as the `i18n.load` bypass.
 5. **03** a `WKContentWorld` is cached without retain and freed by the per-tick autorelease drain, so the
    cached pointer can dangle. This is the only use-after-free in the set.
@@ -53,8 +52,7 @@ Totals as reported: **9 high, 64 medium, 76 low.**
 7. **11** sidecars stay ad-hoc signed because `codesign` will not re-sign already-signed nested code, so
    notarization rejects them.
 8. **11** no `--timestamp` on the Developer ID path, which Apple names as a notarization failure.
-9. **14** the sampler's 10 s window never applies, so p50/p95 are stale and the array grows unbounded —
-   which means published frame numbers over ten seconds are wrong.
+9. **14** the sampler's 10 s window never applies, so p50/p95 are stale and the array grows unbounded, which means published frame numbers over ten seconds are wrong.
 10. **17** the single-instance lock compares then unlinks in two syscalls; 1 double-acquire in 100 pairs.
 
 ## Outcomes
@@ -72,33 +70,33 @@ Totals as reported: **9 high, 64 medium, 76 low.**
 | #75 | runtime | autostart argv, quit events reach the page, single-instance lock is atomic, stronghold commits not dropped, deep-link throws cannot leave a half-started app |
 | #76 | shim | `WKContentWorld` retained against the pump's drain (the only use-after-free), tray/menu/find/announce releases, AX focus checked, `menu.read` walks every level, `trusted` distinguishes no-grant from compile failure, testing eval slot cannot cross-talk |
 | #77 | tail | multi-cookie redaction, compiled apps stop serving `cwd/public`, gate tests assert the abort, CLI `$` substitution, Windows tray newline, cursor idempotency, templates, docs |
-| #78 | test | the eval budget is measured in pump progress, not wall clock — a stopped pump and a hung page stopped reading alike, which reddened four PRs |
+| #78 | test | the eval budget is measured in pump progress, not wall clock, a stopped pump and a hung page stopped reading alike, which reddened four PRs |
 | #79 | leaks/logging | `runCommand` cancels its deadlines (512 ms → 24 ms hold), mirror line forgery (2 lines → 1), `seed`/`sid`/`keychain` redacted, one 2000-char page cap with a visible `…`, `__proto__` preserved. Overlay listener **argued down**: `destroy()` already calls the remover; a test counting add=1/remove=1 passes on unchanged source |
 | #80 | window | `invalid-title` gets its own code instead of overloading `invalid-label`, mapped to 400, documented in four places; the encoded-token item was already fixed by #68 and was not re-fixed |
 | #81 | compiled | framework cache moved to a private 0700 XDG dir with a content-hash marker and a planted-`runtime.ts` refusal, asset symlinks refused rather than silently skipped, stale `dist/single` output cleaned |
-| #82 | tests | six assertions that could not fail now fail when the bug is reintroduced — proven by disabling `reapChildren()` and finding 4 live children plus 4 leaked dirs, then zero |
+| #82 | tests | six assertions that could not fail now fail when the bug is reintroduced, proven by disabling `reapChildren()` and finding 4 live children plus 4 leaked dirs, then zero |
 | #83 | dev tokens | `19` F3 settled as a **documented non-fix**: the dev path has no server-side identity to bind a label to (navigation carries only `?window=`, Vite's transform context exposes no request, the handshake has `{url, token, tokens}` with no grant sets), so "Dev is not a boundary" is now stated in the dev and permissions guides |
-| #84 | shim | the four `class_addMethod` units dispose their class pair on every failure path, naming the selector — 13 branches proven against a fake ObjC runtime that refuses a reallocation while a pair is live, so the wedge's own symptom is the assertion |
+| #84 | shim | the four `class_addMethod` units dispose their class pair on every failure path, naming the selector, 13 branches proven against a fake ObjC runtime that refuses a reallocation while a pair is live, so the wedge's own symptom is the assertion |
 | #85 | test | the live-page test skips with a stated reason when `_setWindowOcclusionDetectionEnabled:` is absent, instead of asserting a private selector exists on every runner; the skip is allowlisted in `scripts/check-skips.ts` with the reason in `docs/agents/check-skips.md`, and a forced-absent run shows `<skipped />` rather than a pass |
 | #86 | testing | a completion with no waiter is counted and reported instead of collapsing into the timeout line, so a mismatched id stops being invisible (`src/plugins/testing-eval-queue.ts:57` returned silently before) |
-| #87 | testing | counts completions delivered off the sink thread and prints `offMain=` in the timeout line — which then refuted thread affinity with 110/110 on-thread completions instead of leaving it as the leading guess |
-| #88 | docs | release review found five undocumented behaviours — the `CRUST_SHIM_AUDIT=1` switch with its reachability limit, the pump-progress deadline, packaging re-signing, `perf diff` failures on stderr, and the single-file output clean-up — plus a stale `# 0.2.16` echo on the install page |
+| #87 | testing | counts completions delivered off the sink thread and prints `offMain=` in the timeout line, which then refuted thread affinity with 110/110 on-thread completions instead of leaving it as the leading guess |
+| #88 | docs | release review found five undocumented behaviours, the `CRUST_SHIM_AUDIT=1` switch with its reachability limit, the pump-progress deadline, packaging re-signing, `perf diff` failures on stderr, and the single-file output clean-up, plus a stale `# 0.2.16` echo on the install page |
 | #89 | testing | the eval deadline is wall time with a pump gate (30 s default instead of 4000 ms), so a starved runner pauses it and a live page answering 22 s late resolves while a hung page still fails naming its id; `frames` is labelled visibility-only and `visibility` plus a non-rAF heartbeat distinguish hidden from dead |
 
 ## Final state
 
 **23 PRs merged, 0 open.** Every high is closed. Of the mediums and lows: fixed with a red-then-green
-test, argued down with a quoted reason, or — in one case — settled as a documented limit with its
+test, argued down with a quoted reason, or, in one case, settled as a documented limit with its
 consequence stated where a user reads it (`#83`). Two findings were refuted by a test that passes on
 unchanged source (`20` overlay listener, part of `15`/`22`), which is the outcome a hunt wants and a
 report rarely records.
 
-Nothing in this set rests on "looks right": where runtime evidence was impossible — Linux GTK paths, the
-signing argv without a certificate — the report says so instead of implying a run that did not happen.
+Nothing in this set rests on "looks right": where runtime evidence was impossible, Linux GTK paths, the
+signing argv without a certificate, the report says so instead of implying a run that did not happen.
 
 **Released: `0.2.19`**, tag `v0.2.19` at `ea754cf`, six binaries published, Homebrew tap PR #63 merged,
 `brew`, `bun add -g` and `skills update crust` all answering `0.2.19`. The install-page pins moved after
-`bunx github:JeffreyJYZ/crust#v0.2.19 --version` answered `0.2.19` and `init` pinned that tag — not before.
+`bunx github:JeffreyJYZ/crust#v0.2.19 --version` answered `0.2.19` and `init` pinned that tag, not before.
 
 **Closed: the live-page defect, in `0.2.20`** (tag `v0.2.20`, main `acd1b80` green at run 45566252030). It took
 four wrong diagnoses to get the evidence that named it, so the trail is worth keeping:
@@ -113,7 +111,7 @@ theory (110/110 completions measured on the sink thread). `frames=0` was this fi
 misleading its reader: rAF never fires for a page WebKit considers hidden, so it measured visibility while
 being read as liveness. And `waited=[]` printed while a waiter was live, because the timeout path forgot the
 id before listing the survivors. What was actually wrong: a 4000 ms budget against a WebContent process
-starved at low QoS because WebKit treats the page as not visible — a spurious timeout that a `crust dev` user
+starved at low QoS because WebKit treats the page as not visible, a spurious timeout that a `crust dev` user
 with `window.crust.hide()` also hits, not only the CI runner.
 
 `#89` fixes it where it lives: the deadline is wall time with a pump gate (30 s default, so a starved runner

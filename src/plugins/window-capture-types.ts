@@ -20,7 +20,7 @@ export interface WindowSnapshot {
 	/**
 	 * Platform fact, not a page input: the finished bitmap has one distinct colour and zero
 	 * differing pixels. Absent when the platform cannot measure it (another platform, or a fake).
-	 * Pixels alone never decide a refusal — see `composited`.
+	 * Pixels alone never decide a refusal, see `composited`.
 	 */
 	readonly flat?: boolean;
 	/**

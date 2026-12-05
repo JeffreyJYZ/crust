@@ -2,7 +2,7 @@
  * The editor pane: the open note's heading, its word count, rename and delete,
  * and the textarea itself.
  *
- * Delete arms before it fires — the button's own label is the confirmation — and
+ * Delete arms before it fires, the button's own label is the confirmation, and
  * a blur re-applies the window title, because the dot means "the editor holds
  * text that is not on disk" and that is only settled when the person leaves.
  */

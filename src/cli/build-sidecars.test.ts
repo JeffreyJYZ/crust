@@ -7,7 +7,7 @@ import { SIDECAR_MANIFEST } from "@/plugins/sidecar";
 /**
  * The defect: build.sidecars was validated and documented but never passed to buildApp, so
  * `copySidecars` wrote `[]` and copied nothing. This runs the real CLI build into a temp dir
- * and reads the manifest the app actually ships — the wiring, not just the config validator.
+ * and reads the manifest the app actually ships, the wiring, not just the config validator.
  */
 
 const roots: string[] = [];

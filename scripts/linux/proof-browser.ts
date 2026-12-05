@@ -9,7 +9,7 @@
  * no page work, which is the whole reason insets exist.
  *
  * What it does not claim: a picture (`capture` refuses by name on this platform), and a popup handed
- * to the desktop — a runner has no browser to hand one to.
+ * to the desktop, a runner has no browser to hand one to.
  */
 
 import { linuxBrowserAdapter } from "../../src/platform/linux/browser.ts";
@@ -41,7 +41,7 @@ async function until(read: () => boolean, ms: number): Promise<boolean> {
 /**
  * The adapter, driven through the plugin exactly as a page drives it. The ports are the real ones,
  * wrapped so this proof knows the `WebKitWebView *` the adapter created and can read GTK's allocation
- * for it — the adapter deliberately keeps its views to itself.
+ * for it, the adapter deliberately keeps its views to itself.
  */
 export async function browserStep(
 	shim: LinuxShim & LinuxProofShim,

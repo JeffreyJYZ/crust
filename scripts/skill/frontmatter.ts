@@ -3,12 +3,12 @@
  *
  * `scripts/skill.ts --check` runs this so the requirement is enforced here rather than discovered
  * by a user whose install attempt reports `missing required frontmatter field(s): name, description`
- * and then `No skills found` — that failure shipped silently once, with every gate green.
+ * and then `No skills found`, that failure shipped silently once, with every gate green.
  *
  * The rules are the CLI's, not ours: both fields present and non-empty strings, the name shaped
  * like a skill directory (`lowercase letters, digits, "."`, "_" and "-"`, and no traversal), and the
  * description short enough to load (1024 characters). The frontmatter must also be the first bytes
- * of the file — a BOM, a blank line or a heading above it means the parser never sees a block.
+ * of the file, a BOM, a blank line or a heading above it means the parser never sees a block.
  */
 
 /** `name` as the CLI and the skill directories spell it: lowercase, digits, `.`, `_`, `-`. */

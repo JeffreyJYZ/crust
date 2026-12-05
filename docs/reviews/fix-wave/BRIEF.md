@@ -1,14 +1,14 @@
-# Fix wave — shared brief
+# Fix wave, shared brief
 
 You are one of 13 lanes fixing defects already found and written down in
 `docs/reviews/defects-wave3/`. Your task message names **your report file** and **the files you own**.
-Everything else in that directory is another lane's — do not touch them, do not read them unless your
+Everything else in that directory is another lane's, do not touch them, do not read them unless your
 own findings need the reference.
 
 ## Your job
 
 Read your report. Fix every finding in it, in the source. Then write a test that fails without your
-fix and passes with it — a finding whose fix has no test is half done, and the next wave re-finds it.
+fix and passes with it, a finding whose fix has no test is half done, and the next wave re-finds it.
 
 If a finding is wrong, say so in `docs/agents/<lane>.md` with the evidence and **do not change the
 code**. A wrong report is worth more corrected than obeyed.
@@ -20,7 +20,7 @@ code**. A wrong report is worth more corrected than obeyed.
 - **Never edit a file another lane owns.** If your fix needs it, say so in your final message instead.
 - **Never edit `AGENTS.md`, `CHANGELOG.md`, `package.json`, or anything under `site/` unless your list
   says so.**
-- **Never run `bun fmt` without an explicit path list** — it rewrites every file it can reach,
+- **Never run `bun fmt` without an explicit path list**, it rewrites every file it can reach,
   including twelve other lanes' work in progress. `bun fmt <your files>` only.
 - Do not revert, reformat or "tidy" anything you did not change.
 
@@ -34,9 +34,9 @@ bun run check:lines                              # 200-line cap; split, never tr
 ```
 
 `bun run check` covers the whole tree, so a type error in another lane's half-finished file is not
-yours to fix — name it and move on. `bun test` on your own files is the proof you must show.
+yours to fix, name it and move on. `bun test` on your own files is the proof you must show.
 
-**Do not run the full suite, `bun run e2e`, or a build** — twelve lanes are writing at once and a
+**Do not run the full suite, `bun run e2e`, or a build**, twelve lanes are writing at once and a
 whole-tree gate is the coordinator's job at the end.
 
 **Every file stays at or under 200 lines.** When a fix pushes a file over, split it by
@@ -53,9 +53,9 @@ responsibility; never delete a comment that records a measured reason.
 
 One message, no preamble:
 
-- **fixed** — file:line → what changed, for each finding
-- **tests added** — the file and the case
-- **not fixed** — the finding, the reason, whose file it belongs to
+- **fixed**, file:line → what changed, for each finding
+- **tests added**, the file and the case
+- **not fixed**, the finding, the reason, whose file it belongs to
 - **do not stop early.** If you finish your list, re-read your report and check each fix actually
   holds; a fix that compiles but does not change behaviour is not done.
 

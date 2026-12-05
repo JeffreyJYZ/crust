@@ -8,7 +8,7 @@
  *
  * **Clicks arrive by poll.** GTK's `activate` signal records the row; `pollClick()` reads it. The
  * plugin's own wiring is what turns it into `tray:click`, and the GTK main context the window shim
- * already iterates is what delivers the signal — no second loop, and no callback crossing bun:ffi.
+ * already iterates is what delivers the signal, no second loop, and no callback crossing bun:ffi.
  *
  * UNPROVEN ON LINUX, like the C unit behind it: the tests drive `notify-tray-fake.ts`.
  */
@@ -61,7 +61,7 @@ export function linuxTrayAdapter(options: LinuxTrayOptions = {}): LinuxTrayAdapt
 		const why = missing.length > 0 ? `${missing} did not resolve` : said || "GTK refused";
 		throw new TrayAdapterError(
 			"handler-error",
-			`crust: tray.${command} was not applied — ${why}`,
+			`crust: tray.${command} was not applied, ${why}`,
 		);
 	};
 
@@ -71,7 +71,7 @@ export function linuxTrayAdapter(options: LinuxTrayOptions = {}): LinuxTrayAdapt
 		setTitle(text: string): void {
 			throw new TrayAdapterError(
 				"handler-error",
-				`crust: tray.setTitle cannot apply ${JSON.stringify(text)} — a GtkStatusIcon has no ` +
+				`crust: tray.setTitle cannot apply ${JSON.stringify(text)}, a GtkStatusIcon has no ` +
 					"text label; call tray.setTooltip for the text it can show",
 			);
 		},

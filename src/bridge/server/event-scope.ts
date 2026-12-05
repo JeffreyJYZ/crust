@@ -15,7 +15,7 @@ declare module "../../plugins/define.ts" {
 	interface PluginContext {
 		/**
 		 * The label bound to the presenting credential when its document was minted. Use this for
-		 * "which window is this really" — unlike `window`, no body or query hint can change it.
+		 * "which window is this really", unlike `window`, no body or query hint can change it.
 		 * Absent only outside a bridge invocation, where there is no credential.
 		 */
 		readonly owner?: string;
@@ -33,8 +33,8 @@ export interface BridgePluginContext extends PluginContext {
 
 /**
  * Payloads that describe work one window caused. Shell output, sidecar output and download
- * progress carry paths and text a different window must not receive. Everything else — theme,
- * deep links, shortcuts, menu, power, network status — stays app-wide.
+ * progress carry paths and text a different window must not receive. Everything else, theme,
+ * deep links, shortcuts, menu, power, network status, stays app-wide.
  */
 export const WINDOW_PRIVATE_EVENTS = new Set([
 	"shell-output",
@@ -52,7 +52,7 @@ export const WINDOW_PRIVATE_EVENTS = new Set([
  * A private event with no authority is **dropped**, not broadcast (B3). `authority` is the label
  * bound to the presenting credential, and it is `undefined` for a token whose label entry was
  * deleted, for an unlabelled token, and for a host call. Passing that through to `emitScoped` meant
- * "no label", which `Events.emit` reads as the app-wide broadcast — so a download or shell payload
+ * "no label", which `Events.emit` reads as the app-wide broadcast, so a download or shell payload
  * with no owner reached every window's stream. There is no correct recipient for a private payload
  * with no owner, so the only safe answer is to send it to nobody.
  */

@@ -1,7 +1,7 @@
 /**
  * The navigation C unit: `shim/navigation.c` (the runtime `WKNavigationDelegate` and its
  * sink) joined with `shim/navigation_state.c` (the state reads, the history sends and the
- * webview lookup) into one translation unit, exactly as `opener.ts` joins its two halves —
+ * webview lookup) into one translation unit, exactly as `opener.ts` joins its two halves  - 
  * the second part uses the first's `nav_has`, `nav_copy` and `nav_error`.
  * Compiled at launch by `cc()`, so there is no native artifact and no Xcode. Every export
  * crosses as an int, a byte range or an opaque pointer: no object and no struct does.

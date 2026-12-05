@@ -8,7 +8,7 @@ import { startBridge } from "@/bridge/server.ts";
 import type { Check } from "./check.ts";
 
 /**
- * The port `startApp` will prefer for an app id — the same FNV-1a derivation as `preferredPortFor` (`45000 + hash % 4000`), duplicated here because doctor must know the *preferred* port to tell "stable" from "the app walked upward". A test starts the real runtime and compares the port it binds, so a change there fails the suite instead of leaving this stale.
+ * The port `startApp` will prefer for an app id, the same FNV-1a derivation as `preferredPortFor` (`45000 + hash % 4000`), duplicated here because doctor must know the *preferred* port to tell "stable" from "the app walked upward". A test starts the real runtime and compares the port it binds, so a change there fails the suite instead of leaving this stale.
  */
 export function preferredPort(appId: string): number {
 	let hash = 2166136261;
@@ -31,7 +31,7 @@ const PORT_ATTEMPTS = 20;
 const DOCTOR_HANDLERS = { "__doctor.ping": () => "pong" };
 
 /**
- * Bind the bridge the way the runtime does: the port derived from the app id, walking upward when taken, then the OS's choice. Doctor used to bind `0` only, which proves the bridge works but not the thing that changed — an app whose derived port is occupied still opens on a different origin and loses everything origin-scoped.
+ * Bind the bridge the way the runtime does: the port derived from the app id, walking upward when taken, then the OS's choice. Doctor used to bind `0` only, which proves the bridge works but not the thing that changed, an app whose derived port is occupied still opens on a different origin and loses everything origin-scoped.
  */
 function bindBridge(appId: string | undefined): BoundBridge | undefined {
 	const preferred = appId === undefined ? undefined : preferredPort(appId);
@@ -64,7 +64,7 @@ export async function checkBridge(appId: string | undefined): Promise<Check> {
 		return {
 			name: "bridge",
 			status: "fail",
-			detail: "could not bind any port — the OS refused every attempt, so the window has no bridge",
+			detail: "could not bind any port, the OS refused every attempt, so the window has no bridge",
 		};
 	}
 	const { bridge, preferred, drift } = bound;
@@ -90,7 +90,7 @@ export async function checkBridge(appId: string | undefined): Promise<Check> {
 			return {
 				name: "bridge",
 				status: "ok",
-				detail: `${bridge.url} answered "pong" (ephemeral — no app.id was read, so the stable port is not tested)`,
+				detail: `${bridge.url} answered "pong" (ephemeral, no app.id was read, so the stable port is not tested)`,
 			};
 		}
 		if (drift === 0) {
@@ -105,7 +105,7 @@ export async function checkBridge(appId: string | undefined): Promise<Check> {
 			status: "note",
 			detail:
 				`port ${preferred} is busy, so this launch binds ${bridge.port}; the page origin changes ` +
-				"and localStorage/IndexedDB from the previous origin do not carry over — close the app " +
+				"and localStorage/IndexedDB from the previous origin do not carry over, close the app " +
 				"holding that port",
 		};
 	} finally {

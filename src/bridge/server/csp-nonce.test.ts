@@ -76,8 +76,8 @@ describe("script nonce", () => {
 		const response = await documentOf(bridge);
 		const html = await response.text();
 		const csp = cspOf(response);
-		// The authored tag is stamped, so exactly the two nonce values the header names — the
-		// document's and the bootstrap's — are legal, and a bare `<script>` tag is not.
+		// The authored tag is stamped, so exactly the two nonce values the header names, the
+		// document's and the bootstrap's, are legal, and a bare `<script>` tag is not.
 		const nonces = [...html.matchAll(/<script nonce="([^"]+)"/g)].map((match) => match[1]);
 		expect(nonces.length).toBe(2);
 		for (const nonce of nonces) expect(csp).toContain(`'nonce-${nonce}'`);

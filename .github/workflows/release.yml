@@ -1,7 +1,7 @@
 name: release
 
 # A `v*` tag ships the standalone binary: one compiled executable per OS and arch,
-# attached to the GitHub Release for that tag. No npm anywhere — crust is never published
+# attached to the GitHub Release for that tag. No npm anywhere, crust is never published
 # to a registry, so this workflow never runs `npm publish` or `npm install`.
 #
 # Push ONE tag at a time. Pushing several tags in a single `git push` silently drops their
@@ -11,7 +11,7 @@ name: release
 #
 # The version is never written in this file: it is `package.json`'s. Every job passes
 # `--expect-version "${{ github.ref_name }}"`, which fails unless the tag names that
-# version — and on the host's own target the binary's own `--version` is asserted too.
+# version, and on the host's own target the binary's own `--version` is asserted too.
 
 on:
     push:
@@ -29,7 +29,7 @@ jobs:
     # release that may not exist yet is six chances to race on `gh release create`, and a
     # second creator fails on the duplicate. It is a DRAFT until every leg and the verifier
     # pass: a failed matrix leg must never leave a public "Latest" holding a subset of the
-    # binaries (measured once already — a win32-x64 target error shipped four assets).
+    # binaries (measured once already, a win32-x64 target error shipped four assets).
     create-release:
         name: create release
         runs-on: ubuntu-latest
@@ -113,7 +113,7 @@ jobs:
 
             # The arm64 leg is the one leg that installs Bun by URL rather than by version,
             # and the reason is measured, not theoretical. `setup-bun@v2` DOES support native
-            # Windows arm64 — it maps `RUNNER_ARCH=ARM64` to `bun-windows-aarch64.zip` for
+            # Windows arm64, it maps `RUNNER_ARCH=ARM64` to `bun-windows-aarch64.zip` for
             # Bun >= 1.3.10 (`src/utils.ts` `getArchitecture`), and this repo's own cache key
             # proves it picked that zip (`bun-xkUuKam78IJZnymCpIJthMZ/HBk=` is the sha1 of
             # that URL). What failed in run 46619712637 was the restore of that cached
@@ -186,7 +186,7 @@ jobs:
             # rest of the embedded tree, then proves it on the runner's own target: `--version`
             # against package.json, all three `init` scaffolds with their file counts, and
             # `doctor`. A binary for another OS cannot run on this runner, so that half is
-            # skipped and printed as skipped — never silently passed.
+            # skipped and printed as skipped, never silently passed.
             - name: build ${{ matrix.target }}
               run: bun run scripts/build-standalone.ts --target "${{ matrix.target }}" --expect-version "${{ github.ref_name }}"
 
@@ -224,7 +224,7 @@ jobs:
     # non-trivial in size, and the right container for its OS, and the runner's own platform's
     # asset must execute and print the tag's version. `scripts/release/verify-assets.ts` is the
     # committed verifier; `scripts/verify-release.ts` is a different one for a macOS `.app`.
-    # `always()` keeps this verifier on the hook even when a build leg failed — that is exactly
+    # `always()` keeps this verifier on the hook even when a build leg failed, that is exactly
     # the run where users need to hear which assets are missing, not a silent skip.
     verify:
         name: verify assets
@@ -279,5 +279,5 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft \
-                    --title "crust $GITHUB_REF_NAME — FAILED BUILD"
+                    --title "crust $GITHUB_REF_NAME, FAILED BUILD"
                   echo "left $GITHUB_REF_NAME as a flagged draft"

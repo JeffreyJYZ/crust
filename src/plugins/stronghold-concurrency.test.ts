@@ -1,7 +1,7 @@
 /**
  * The finding this file pins: `stronghold`'s write queue used to be per plugin instance, so two
  * instances over one vault each captured the same `entries` snapshot at `open` and the later atomic
- * rename dropped the earlier key — while both commands answered `ok`. The queue is now the
+ * rename dropped the earlier key, while both commands answered `ok`. The queue is now the
  * module-scoped file lock `store` already uses, and every mutation re-reads the file inside it.
  * The one-instance overlap and the replaced header live in `stronghold-concurrency-local.test.ts`.
  */

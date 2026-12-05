@@ -1,5 +1,5 @@
 /**
- * Phase 0-1: a scratch copy of `examples/hello` and `crust build` — the command
+ * Phase 0-1: a scratch copy of `examples/hello` and `crust build`, the command
  * `crust package` requires before any format can run, on the one host that can
  * produce a `.exe`. The copy keeps the checkout clean and gives `dist` a known start.
  */
@@ -79,12 +79,12 @@ export async function buildPhase(verdict: Verdict, scratch: string): Promise<Bui
 		"build",
 		built,
 		build.code !== 0
-			? `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`
+			? `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`
 			: "crust build exited 0",
 	);
 
 	if (!built) {
-		skip(verdict, AFTER_BUILD, "not checked — crust build failed");
+		skip(verdict, AFTER_BUILD, "not checked, crust build failed");
 		console.log(build.stdout + build.stderr);
 		return undefined;
 	}
@@ -99,7 +99,7 @@ export async function buildPhase(verdict: Verdict, scratch: string): Promise<Bui
 		present,
 		present
 			? `${binary} holds a ${binaryStat?.size ?? 0} byte ${BINARY_NAME}`
-			: `${binary} ${binaryStat === undefined ? "is missing" : `is ${binaryStat.size} bytes`} — ` +
+			: `${binary} ${binaryStat === undefined ? "is missing" : `is ${binaryStat.size} bytes`}, ` +
 					`dist holds ${entries.join(", ") || "nothing"}`,
 	);
 

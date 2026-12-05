@@ -1,6 +1,6 @@
 /**
  * The `preview` plugin's own behaviour, driven through a fake surface: a shown file, a hidden panel,
- * and the two distinct refusals — a platform with no panel versus a panel that refused this call.
+ * and the two distinct refusals, a platform with no panel versus a panel that refused this call.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 

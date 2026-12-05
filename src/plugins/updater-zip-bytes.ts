@@ -1,7 +1,7 @@
 /**
  * Raw byte access for the updater's zip reader: a `DataView` over an arbitrary slice, the
  * end-of-central-directory scan, and the range check every offset goes through. No entry policy
- * lives here — that is `updater-slip`'s job — so a truncated archive refuses by name instead of
+ * lives here, that is `updater-slip`'s job, so a truncated archive refuses by name instead of
  * surfacing a `DataView` `RangeError`.
  */
 

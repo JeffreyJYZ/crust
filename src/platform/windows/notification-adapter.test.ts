@@ -2,7 +2,7 @@
  * `crust:notification` on Windows, through the real plugin and a fake symbol table.
  *
  * Nothing here posts a balloon: that needs a notification area and a human to see it, so what is
- * proven is the mapping the plugin owns — status 0 is the only `delivered: true` — and that every
+ * proven is the mapping the plugin owns, status 0 is the only `delivered: true`, and that every
  * refusal arrives as a reason instead of an exception.
  */
 import { describe, expect, test } from "bun:test";
@@ -45,11 +45,11 @@ describe("notification.notify on Windows", () => {
 	test("no notification area is delivered: false, never a silent success", async () => {
 		const result = await plugin({
 			postStatus: NOTIFY_STATUS.noTray,
-			reason: "Shell_NotifyIconW(NIM_ADD) returned FALSE — no notification area",
+			reason: "Shell_NotifyIconW(NIM_ADD) returned FALSE, no notification area",
 		}).commands.notify({ title: "x" });
 		expect(result).toEqual({
 			delivered: false,
-			reason: "Shell_NotifyIconW(NIM_ADD) returned FALSE — no notification area",
+			reason: "Shell_NotifyIconW(NIM_ADD) returned FALSE, no notification area",
 		});
 	});
 
@@ -78,7 +78,7 @@ describe("notification.notify on Windows", () => {
 describe("notification.requestPermission on Windows", () => {
 	/**
 	 * There is no Windows equivalent to ask: no consent gates a balloon, and no API reports a state.
-	 * `granted` is that fact — a caller branching on it proceeds, which is the correct behaviour —
+	 * `granted` is that fact, a caller branching on it proceeds, which is the correct behaviour  - 
 	 * and the sentence it stands behind is exported so nothing has to infer it.
 	 */
 	test("answers granted, and says why there was nothing to ask", () => {

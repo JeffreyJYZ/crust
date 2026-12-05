@@ -1,4 +1,4 @@
-# Hunt 50 — store / database field
+# Hunt 50, store / database field
 
 Scope read: `src/plugins/store.ts`, `store-file.ts`, `store-scope.ts`, `database.ts`,
 `database-name.ts`, `database-args.ts`, `database-types.ts`, `define.ts`, `errors.ts`,
@@ -6,7 +6,7 @@ Scope read: `src/plugins/store.ts`, `store-file.ts`, `store-scope.ts`, `database
 claims below were run against the checked-out tree with Bun in temp directories; no source file was
 changed.
 
-## High — Case-differing store names share one physical file but get separate locks and caches
+## High, Case-differing store names share one physical file but get separate locks and caches
 
 - where: `src/plugins/store-scope.ts:28-34` (name → path), `src/plugins/store.ts:103-110` (scopes
   keyed by name), `src/plugins/store-file.ts:24-37` (lock keyed by the path string),
@@ -16,12 +16,12 @@ changed.
   default case-insensitive APFS these are the **same file** (the repo already folds case in
   `fs-scope-path.ts:57-61`, but the store path never uses that rule). `scopeFor` caches one
   `StoreScope` per *name*, so the two names get two scopes, two independent `entries` caches and two
-  different `withFileLock` keys. The invariant `store-file.ts:20-22` claims — one lock per file — is
+  different `withFileLock` keys. The invariant `store-file.ts:20-22` claims, one lock per file, is
   false for this pair, and the read-modify-write in `mutate` races.
 - reachable by: a page issues two named-store writes with names differing only in case:
   `Promise.all([store.set({name:"Alpha",key:"a",value:1}), store.set({name:"alpha",key:"b",value:2})])`.
   Measured: the file ended with only `{"fromAlpha":1}` in one run and only `{"fromLower":2}` in
-  another — one key permanently lost. Even sequential writes are wrong for reads: with both keys on
+  another, one key permanently lost. Even sequential writes are wrong for reads: with both keys on
   disk, `get({name:"Alpha",key:"fromLower"})` answered `value:null` while `get` via `alpha`
   answered `2`, because the two caches are never invalidated. On restart the case-`Alpha` reader
   would finally see the key, so the failure mode is silent in-session loss plus possible permanent
@@ -30,7 +30,7 @@ changed.
   derive the scope key from `samePath` of the resolved file; reject names that differ only by case
   on case-folding filesystems.
 
-## High — The write lock is process-local, so two app processes lose writes to the same store file
+## High, The write lock is process-local, so two app processes lose writes to the same store file
 
 - where: `src/plugins/store-file.ts:24` (`fileQueues` is a module-level map),
   `src/plugins/store-scope.ts:70-78` (read-modify-write), `src/plugins/store-file.ts:83-93`
@@ -41,11 +41,11 @@ changed.
   mtime/inode retry undone.
 - reachable by: launch two instances of the same crust app (no single-instance plugin required) and
   write different keys from each. Measured: two Bun processes, 25 disjoint `set` calls each on one
-  root, left 25 of 50 keys on disk — one process's entire writes gone.
+  root, left 25 of 50 keys on disk, one process's entire writes gone.
 - smallest fix: before rename, compare the file's mtime/inode/size with the value read, and retry the
   whole read-modify-write on mismatch (or take an OS-level lock file).
 
-## Medium — A second plugin instance's writes are invisible to the first instance's reads
+## Medium, A second plugin instance's writes are invisible to the first instance's reads
 
 - where: `src/plugins/store.ts:104-110` (one scope per name per instance),
   `src/plugins/store-scope.ts:47-53` (`loaded` caches forever), `:70-78` (`mutate` refreshes only its
@@ -61,7 +61,7 @@ changed.
 - smallest fix: invalidate or re-read caches when the file changes (mtime check in `loaded`), or key
   scopes by canonical path and share one scope per process.
 
-## Low — Missing top-level args become `handler-error` (500) instead of `bad-request` (400)
+## Low, Missing top-level args become `handler-error` (500) instead of `bad-request` (400)
 
 - where: `src/plugins/store.ts:116-118`, `:125-127`, `:135-137` (`requireKey(args.key, ...)` runs
   after `forArgs(args)`, which tolerates `undefined`), `src/plugins/database.ts:89`
@@ -88,5 +88,4 @@ unfinalized statement and with a second handle on the same file (both clean).
 Checked and clean: `withFileLock`'s chain/forget logic, corrupt-file rename-success reporting,
 `assertJsonValue`, bound-parameter SQL, `readonly` open, name containment, and the
 `__proto__` handling in store keys (previously reported clean and unchanged).
-Not re-reported: an unreadable or directory-backed `store.json` still reads as empty (`store-file.ts:58`)
-— pre-existing, already filed in hunt 20 item 3.
+Not re-reported: an unreadable or directory-backed `store.json` still reads as empty (`store-file.ts:58`), pre-existing, already filed in hunt 20 item 3.

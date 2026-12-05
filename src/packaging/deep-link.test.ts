@@ -1,5 +1,5 @@
 /**
- * The deep-link packaging proofs: a scheme table, the `CFBundleURLTypes` row, and the merge that puts it inside the plist rather than after it. No bundle is built here — `infoPlist` is pure text, so the merge is checkable as a string.
+ * The deep-link packaging proofs: a scheme table, the `CFBundleURLTypes` row, and the merge that puts it inside the plist rather than after it. No bundle is built here, `infoPlist` is pure text, so the merge is checkable as a string.
  */
 
 import { describe, expect, test } from "bun:test";

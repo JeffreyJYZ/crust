@@ -1,5 +1,5 @@
 /**
- * `crust:deep-link` proofs. Nothing here asks macOS to open a URL — that needs a registered bundle and a human — so they stop at the state the runtime feeds and at the event a page receives, and the report says so rather than implying a real launch was observed.
+ * `crust:deep-link` proofs. Nothing here asks macOS to open a URL, that needs a registered bundle and a human, so they stop at the state the runtime feeds and at the event a page receives, and the report says so rather than implying a real launch was observed.
  */
 
 import { describe, expect, test } from "bun:test";

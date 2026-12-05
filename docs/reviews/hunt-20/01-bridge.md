@@ -1,9 +1,9 @@
-# Hunt 20 — bridge server and invoke path
+# Hunt 20, bridge server and invoke path
 
-Field: `src/bridge/**` — capability tokens, document token binding, origin checks, wire contract,
+Field: `src/bridge/**`, capability tokens, document token binding, origin checks, wire contract,
 error mapping, body size/shape, event stream, page-reachable authority.
 
-## HIGH — Process token can mint a document token for any window label, amplifying its authority
+## HIGH, Process token can mint a document token for any window label, amplifying its authority
 
 - where: `src/bridge/server/handler.ts:78-87`, `src/bridge/server.ts:54-55`, `src/vite.ts:78`
 - mechanism: The process token is bound to `main` for invoke authority (`server.ts:55`,
@@ -29,7 +29,7 @@ error mapping, body size/shape, event stream, page-reachable authority.
   a different label; keep the process token host-only. At minimum, refuse a mint when the presented
   token is not explicitly marked as a seeding token.
 
-## LOW — Issued document tokens are never revoked and the label map grows without bound
+## LOW, Issued document tokens are never revoked and the label map grows without bound
 
 - where: `src/bridge/server.ts:54-55`, `src/bridge/server/handler.ts:80`
 - mechanism: Every mint does `state.labels.set(documentToken, label)`; nothing anywhere deletes an
@@ -42,7 +42,7 @@ error mapping, body size/shape, event stream, page-reachable authority.
 - smallest fix: Delete the document token from `labels` when its window closes, or give tokens an
   expiry and prune issued entries on each request.
 
-## LOW — Malformed percent-encoding in an asset path answers 500 instead of 400
+## LOW, Malformed percent-encoding in an asset path answers 500 instead of 400
 
 - where: `src/bridge/server/assets.ts:35`, `src/bridge/server/handler.ts:131-133`
 - mechanism: `decodeURIComponent(pathname)` throws `URIError` on a bad escape (`%zz`, truncated
@@ -50,12 +50,12 @@ error mapping, body size/shape, event stream, page-reachable authority.
   to `handler-error` (500). `measured`: `GET /%zz.js` returned
   `{"code":"handler-error","message":"URI error"}` with status 500. A client-side route is not a
   fault of the server, so a 400 `bad-request` is the correct answer.
-- reachable by: Any local process requests a URL containing a malformed escape — no token needed,
+- reachable by: Any local process requests a URL containing a malformed escape, no token needed,
   because the asset route is token-free.
 - smallest fix: Wrap `decodeURIComponent` in `assetBody` and throw `new CrustError("bad-request", …)`
   on `URIError`.
 
-## LOW — "Hostile window label" document test is vacuous
+## LOW, "Hostile window label" document test is vacuous
 
 - where: `src/bridge/client-guards.test.ts:48-58`
 - mechanism: The test fetches `${bridge.url}/?window=${encodeURIComponent(label)}` with no `?token=`,
@@ -97,8 +97,7 @@ error mapping, body size/shape, event stream, page-reachable authority.
   design and documented.
 - **Event stream** (`server/events.ts:82-140`): `read`. `sseFrame` strips CR/LF from event names and
   JSON-encodes data, so a plugin cannot forge frames; `detached()` removes itself from both sets, so
-  reconnects do not leak; `stop()` closes every stream. Events are global by design —
-  `PluginContext.emit` carries no label — so cross-window visibility is not a privilege boundary
+  reconnects do not leak; `stop()` closes every stream. Events are global by design, `PluginContext.emit` carries no label, so cross-window visibility is not a privilege boundary
   and is not claimed as one.
 - **Document/asset serving** (`server/assets.ts:30-81`, `server/csp.ts:45-49`): `read`. Traversal is
   blocked both by splitting on `/` and `\` and by the `resolve` + `root` + `sep` containment check;

@@ -39,11 +39,11 @@ crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]
 Refusals print `crust wrap: <message>` on stderr and exit 1. These are the exact messages:
 
 ```sh
-crust wrap: "ftp://example.com" is ftp: — wrap accepts http: and https: only, because an embedded surface loads http(s) and nothing else
-crust wrap: --name "a/b" contains a path separator — pass a bare name like hn, because wrap writes ./<name> and never sanitises one into a different directory
+crust wrap: "ftp://example.com" is ftp:, wrap accepts http: and https: only, because an embedded surface loads http(s) and nothing else
+crust wrap: --name "a/b" contains a path separator, pass a bare name like hn, because wrap writes ./<name> and never sanitises one into a different directory
 ```
 
-A missing URL answers `wrap needs a URL — pass https://example.com`. A name of `.` or `..`, or one with a control character, is refused for the same reason as a separator: the name is a directory and a bundle name a person sees, so it is never silently rewritten.
+A missing URL answers `wrap needs a URL, pass https://example.com`. A name of `.` or `..`, or one with a control character, is refused for the same reason as a separator: the name is a directory and a bundle name a person sees, so it is never silently rewritten.
 
 ### When the page cannot be read
 
@@ -52,9 +52,9 @@ The page read has a 4 second timeout and a 256 KiB cap on the bytes actually rea
 A failed read is a note, not a refusal. The command still writes the app, the display name falls back to the host, and no icon is written:
 
 ```sh
-crust wrap — https://news.ycombinator.com
+crust wrap, https://news.ycombinator.com
   target    /Users/me/hn
-  note      page read skipped — 503 Service Unavailable
+  note      page read skipped, 503 Service Unavailable
   name      news.ycombinator.com
 ```
 
@@ -77,25 +77,25 @@ Three caps apply, and every cap that bites is named in the output rather than si
 Every skip is a note, and a cross-origin asset is reported and not fetched:
 
 ```sh
-crust wrap — https://example.com
+crust wrap, https://example.com
   target    /Users/me/example.com
   name      example.com
   bundle    7 files, 57034 bytes in public/site/
-  note      cross-origin, not bundled — https://cdn.example.net/app.js
-  note      asset cap 60 reached, skipped — https://example.com/a/71.js
+  note      cross-origin, not bundled, https://cdn.example.net/app.js
+  note      asset cap 60 reached, skipped, https://example.com/a/71.js
 ```
 
 A path that cannot be mirrored (a `..` segment, a NUL, a backslash) and a fetch that fails are notes in the same shape, each naming the URL.
 
 Three things refuse, and all three are `--offline` only:
 
-- the page cannot be read at all — `cannot bundle <url> — <reason>`
-- the response is not HTML — `it answers <type>, not HTML`
-- the page names no same-origin asset — `it names no same-origin asset, so the app would load a page with no script, style or image`
+- the page cannot be read at all, `cannot bundle <url>, <reason>`
+- the response is not HTML, `it answers <type>, not HTML`
+- the page names no same-origin asset, `it names no same-origin asset, so the app would load a page with no script, style or image`
 
 An app that loads nothing is worse than no app, because it looks like it worked.
 
-The bundle needs no server of its own. `crust build` embeds `public/` — including `public/site/` — into the binary, and the bridge serves it from the app's own origin. So an offline app names the literal `"self"` in `browser.origins`, and the surface opens `/site/index.html` relative to that origin. Nothing is fixed to a port, and the app makes no request to the site it wrapped.
+The bundle needs no server of its own. `crust build` embeds `public/`, including `public/site/`, into the binary, and the bridge serves it from the app's own origin. So an offline app names the literal `"self"` in `browser.origins`, and the surface opens `/site/index.html` relative to that origin. Nothing is fixed to a port, and the app makes no request to the site it wrapped.
 
 ### What --offline cannot bundle
 
@@ -140,7 +140,7 @@ The generated config carries the origin only:
 browser: { origins: ["https://news.ycombinator.com"] },
 ```
 
-Under `--offline` that entry is the literal `"self"`, and the surface opens the bundled entry document, `/site/index.html`, relative to the app's own origin. `"self"` authorises that origin alone — a second origin, a different port or a lookalike host is refused — and it never exposes the token-gated app document at `/index.html`.
+Under `--offline` that entry is the literal `"self"`, and the surface opens the bundled entry document, `/site/index.html`, relative to the app's own origin. `"self"` authorises that origin alone, a second origin, a different port or a lookalike host is refused, and it never exposes the token-gated app document at `/index.html`.
 
 An entry is scheme, host and port. `parseWrappedUrl` returns the full URL, with its path and query, separately from the origin, so the page opens the address you named while the allow list gets the origin. A path in an entry would authorise nothing, because the load check compares `url.origin`, and config validation refuses one.
 

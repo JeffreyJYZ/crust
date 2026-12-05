@@ -50,7 +50,7 @@ export interface State {
 	onActiveSpace: boolean;
 	occlusion: number;
 	visible: boolean;
-	/** True when the view has never composited — the measured condition, whatever the Space. */
+	/** True when the view has never composited, the measured condition, whatever the Space. */
 	condition: boolean;
 	reason: string;
 }

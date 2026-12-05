@@ -1,7 +1,7 @@
-# Report — why `build (bun-windows-arm64)` could not find bun
+# Report, why `build (bun-windows-arm64)` could not find bun
 
 Scope: `.github/workflows/release.yml` only. `v0.2.29`'s release run 46359302667 ran this same leg green,
-so the target itself is not broken — something about the 2026-12-01 run was.
+so the target itself is not broken, something about the 2026-12-01 run was.
 
 ## 1. The workflow as it stands (`:88-111`)
 
@@ -46,7 +46,7 @@ export function getArchitecture(os, arch, version) {
 
   and `hasNativeWindowsArm64` treats a non-semver version such as `canary` as native. So on
   `RUNNER_ARCH=ARM64` with `bun-version: 1.4.4` it selects `bun-windows-aarch64.zip` natively. It never
-  ignored the arch, and it has no `arch` input — the arch comes from `process.arch` plus that version gate.
+  ignored the arch, and it has no `arch` input, the arch comes from `process.arch` plus that version gate.
 
 Confirmed against the real run, two independent ways:
 
@@ -78,8 +78,7 @@ Cache restored successfully
 
 The action's own sequence (`src/action.ts`) is: restore the cache into `bunPath`, call
 `getRevision(bunPath)` (`bun --revision`, then `--version`) to decide the restore was good, and only
-download when that returns nothing. Here `restoreCache` reported success, then the very next thing it does
-— executing `C:\Users\runneradmin\.bun\bin\bun.exe` — raised `Unable to locate executable file` from
+download when that returns nothing. Here `restoreCache` reported success, then the very next thing it does, executing `C:\Users\runneradmin\.bun\bin\bun.exe`, raised `Unable to locate executable file` from
 `@actions/io.which`, so `revision` stayed undefined and the action reported that as the failure rather
 than falling through to a download. The `setFailed` text is `which`'s, not a "bun missing after download"
 check.
@@ -93,7 +92,7 @@ only-variable:
 | v0.2.30 arm64 | 2026-12-01 | `D:\a\crust\crust` | `Unable to locate executable file` right after `Cache restored successfully` |
 
 Same image (`win11-vs2026-arm64/20261123.225`), same runner version `2.338.2`, same cache key, same
-`bun-version` — the workspace drive moved from `C:` to `D:` between the two runs, and
+`bun-version`, the workspace drive moved from `C:` to `D:` between the two runs, and
 `actions/toolkit`'s cache restores with `-C ${GITHUB_WORKSPACE}` while the archive's member names carry
 the drive they were saved under. `Cache restored successfully` is only tar's exit status; the file it
 claims to have written is not necessarily at the path the action then probes. And because
@@ -126,7 +125,7 @@ Keep the target. Two changes, both in `release.yml`:
    ```
 
    `src/action.ts` returns a `customUrl` unchanged from `getDownloadUrl`, and `isCacheEnabled` returns
-   false for a custom URL, so this leg can never be served a stale or wrong-drive entry again — the failure
+   false for a custom URL, so this leg can never be served a stale or wrong-drive entry again, the failure
    mode is removed, not just worked around. This is preferred over `no-cache: true` alone: a URL pin also
    fixes *which* artefact is fetched, so the leg's toolchain is named in the workflow instead of derived
    from `process.arch` plus a version gate in a third-party action.
@@ -150,15 +149,15 @@ Keep the target. Two changes, both in `release.yml`:
 
 Not chosen: dropping the target. It produced `crust-0.2.29-windows-arm64.exe` on 11-30 and is in
 `scripts/release/targets.ts` (`bun-windows-arm64`), `scripts/build-native/plan.ts`
-(`crust-shim-windows-arm64.dll`) and `src/platform/windows/shim-loader.ts` — a real product surface, and
+(`crust-shim-windows-arm64.dll`) and `src/platform/windows/shim-loader.ts`, a real product surface, and
 the verifier's `missing v0.2.30 has no asset named crust-0.2.30-windows-arm64.exe` is the correct
 complaint.
 
 ## 5. What was verified here, and what was not
 
-- `ruby -ryaml -e 'YAML.load_file(".github/workflows/release.yml")'` — parses; step order for the arm64
+- `ruby -ryaml -e 'YAML.load_file(".github/workflows/release.yml")'`, parses; step order for the arm64
   leg is checkout, URL install, version assertion, `bun install`, MSVC, `cl`, shim, build, attach.
-- `bun run scripts/release/native-asset.ts --help` — the tool loads and prints its usage (it exits non-zero
+- `bun run scripts/release/native-asset.ts --help`, the tool loads and prints its usage (it exits non-zero
   on `--help` by design: `FAIL pass --dir and --target`).
 - **Not** runnable here: a `windows-11-arm` runner. I cannot execute the fixed leg, cannot confirm the zip's
   inner layout, and cannot verify the new cache path works on Windows.
@@ -174,7 +173,7 @@ The next tag's run must show, on `build (bun-windows-arm64)`:
 ## 6. The second victim, and the drive-letter evidence
 
 `windows-arm-runtime.yml` (`runs-on: windows-11-arm`, `:40`) installs Bun the same way and failed on the
-same tag, 40 s earlier — job `142545931331`:
+same tag, 40 s earlier, job `142545931331`:
 
 ```
 09:45:50.121  Cache hit for: bun-xkUuKam78IJZnymCpIJthMZ/HBk=
@@ -186,11 +185,11 @@ same tag, 40 s earlier — job `142545931331`:
 Same key, same tar member, same second-long gap between "restored" and "cannot find". It now carries the
 identical remedy: explicit `bun-download-url` for `bun-windows-aarch64.zip`, `no-cache: true`, and a
 `bun --version` assertion folded into the existing arm64 check (which already had an unexplained
-`bun --version` line — it now proves 1.4.4 instead of printing whatever arrived).
+`bun --version` line, it now proves 1.4.4 instead of printing whatever arrived).
 
 ### The drive letter, quoted
 
-Same image, same repository, same job name, two days apart — the workspace is the only variable:
+Same image, same repository, same job name, two days apart, the workspace is the only variable:
 
 | when | job | image | `Working directory is` |
 | --- | --- | ----- | ---------------------- |
@@ -203,11 +202,11 @@ Same image, same repository, same job name, two days apart — the workspace is 
 Every green run is `C:\a\crust\crust`; both failures are `D:\a\crust\crust` on the *same* image build
 (`20261123.225`) that had already run this job green the day before. The cache entry
 `bun-xkUuKam78IJZnymCpIJthMZ/HBk=` was created 2026-11-18 06:57 (the first of the `C:` rows, which is the
-run whose log says `Downloading a new version of Bun: …bun-windows-aarch64.zip` — the very download that
+run whose log says `Downloading a new version of Bun: …bun-windows-aarch64.zip`, the very download that
 saved it). It was then restored on `C:` three times green, and on `D:` twice, failing. So the mechanism is
 fixed content, not a race: the entry the restore hands back was written on `C:`, and both failures are the
 first runs after the workspace moved. What the archive's member names look like cannot be dumped from here
-(it is a private Actions artefact and the run is over), so the exact tar-level reason is inference — but
+(it is a private Actions artefact and the run is over), so the exact tar-level reason is inference, but
 the correlation is exact, and `no-cache: true` removes the restore path altogether, so the fix does not
 depend on which of the two tar behaviours it is.
 
@@ -223,13 +222,13 @@ and named here rather than silently.
 
 There is no Windows arm64 job anywhere else, so two files were the whole surface. The real remedy for both
 would be to stop caching `~/.bun/bin/bun` at all on arm64 runners; `no-cache: true` on a URL-pinned install
-does that only for these two legs, which is why the third option from the brief — pin and `no-cache` — is
+does that only for these two legs, which is why the third option from the brief, pin and `no-cache`, is
 the shape used.
 
 ## 7. Operational consequence
 
 A workflow change does not retro-apply: `v0.2.30`'s run already exists and will stay failed. Its draft
-release stays a draft until a later tag ships a green matrix — nothing here rewrites, moves or deletes a
+release stays a draft until a later tag ships a green matrix, nothing here rewrites, moves or deletes a
 published tag. `windows-arm-runtime` on `v0.2.30` is likewise stuck red for that tag; the remedy lands on
 the next tag or a `workflow_dispatch` run.
 

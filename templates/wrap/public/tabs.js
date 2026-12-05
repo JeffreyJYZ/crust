@@ -2,7 +2,7 @@
  * The page's two no-DOM decisions, so both can be exercised without a browser.
  *
  * `crustTabs.create()` is the tab model: labels, activation, close. The page owns every DOM
- * node; this file owns nothing but state and the one rule a label carries — it is handed out
+ * node; this file owns nothing but state and the one rule a label carries, it is handed out
  * once and never reused, so a reply from a closed tab can never be mistaken for a live one.
  *
  * `crustTabs.decidePopup(event)` is the listener's decision for a `browser:popup` event. A
@@ -148,7 +148,7 @@
 	 * What to show for one `browser:popup` event.
 	 *
 	 * `{ show: false }` when the platform already handed it to the system opener, or when the
-	 * event carried no usable URL. Otherwise `{ show: true, url, host, text }` — the URL exactly
+	 * event carried no usable URL. Otherwise `{ show: true, url, host, text }`, the URL exactly
 	 * as the event carried it, and a host to name it by. Nothing here calls an opener.
 	 */
 	function decidePopup(event) {

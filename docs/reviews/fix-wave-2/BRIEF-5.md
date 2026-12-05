@@ -3,46 +3,46 @@
 Same shared rules as `docs/reviews/fix-wave-2/BRIEF.md`. One tree, `rg`/`fd`, foreground builds,
 200-line cap, never `bun fmt` without paths, only your own files, quotes over numbers.
 
-**Hand focus back when you finish.** If anything in your run launched or activated a GUI app — a
-`crust dev`, an `e2e:*`, a built bundle — capture the frontmost app *before* you start
+**Hand focus back when you finish.** If anything in your run launched or activated a GUI app, a
+`crust dev`, an `e2e:*`, a built bundle, capture the frontmost app *before* you start
 (`osascript -e 'tell application "System Events" to get name of first process whose frontmost is true'`)
 and restore that same app afterwards, falling back to `open -a Ghostty` only when the capture failed.
 
 These are the findings no lane has taken yet: the MEDIUM/LOW items in `defects.md` and
 `native-surface.md`, and the smaller API items.
 
-## Lane L8 — `fix-bridge-limits`
+## Lane L8, `fix-bridge-limits`
 
 `docs/reviews/next-wave/defects.md`:
 
-1. **§4 MEDIUM — `keychain.list` silently drops account names over 255 bytes.** A truncation that
+1. **§4 MEDIUM, `keychain.list` silently drops account names over 255 bytes.** A truncation that
    looks like "no such entry" is worse than a refusal. Own: `src/plugins/keychain*.ts` and the
    darwin/windows adapters if the buffer is there.
-2. **§5 LOW — `MAX_BODY_BYTES` is not enforced for chunked bodies.** `content-length` is the only
+2. **§5 LOW, `MAX_BODY_BYTES` is not enforced for chunked bodies.** `content-length` is the only
    thing checked, so `Transfer-Encoding: chunked` walks past the cap. Own: `src/bridge/server/**`.
 
 Read the section before you start; each names the file and the reachability. Do not touch
-`src/bridge/server/invoke.ts`'s capability logic — F1 and L4 own it.
+`src/bridge/server/invoke.ts`'s capability logic, F1 and L4 own it.
 
 Prove: a test per fix. For the chunked case, a request with no content-length that exceeds the cap is
 refused with the same code the sized path returns.
 
-## Lane L9 — `fix-native-tail`
+## Lane L9, `fix-native-tail`
 
 `docs/reviews/next-wave/native-surface.md` items 4 and 5:
 
-1. **FIFO ordering assumption in download completion tokens** — a completion that arrives out of
+1. **FIFO ordering assumption in download completion tokens**, a completion that arrives out of
    order is attributed to the wrong task.
-2. **A failed runtime class registration wedges the unit** — the class leaks and later registrations
+2. **A failed runtime class registration wedges the unit**, the class leaks and later registrations
    fail.
 
 Own: `src/platform/darwin/shim/downloads/*.c` and the leak's unit. F3 closed the files it named;
 re-read each before writing, and if your fix pushes a file past 200 lines, split the file rather than
 trim.
 
-Prove: the ownership tests F3 added are the harness — extend them, and show the red case first.
+Prove: the ownership tests F3 added are the harness, extend them, and show the red case first.
 
-## Lane L10 — `fix-api-shape`
+## Lane L10, `fix-api-shape`
 
 `docs/reviews/next-wave/api-design.md` items 2, 3 and 4:
 
@@ -60,10 +60,10 @@ adding to it; removing one is a breaking change and needs to be reported, not ma
 Prove: type-level tests where the item is a type, behaviour tests where it is runtime, and
 `bun run site:build` plus `bun run check:parity` for the config page.
 
-## Lane L11 — `fix-hollow-covers`
+## Lane L11, `fix-hollow-covers`
 
 `docs/reviews/next-wave/test-quality.md` finding 1's follow-up: F2 added `./src ./examples` to the gate,
-which is right, but two directories still have logic and thin cover — read the report's "no test at
+which is right, but two directories still have logic and thin cover, read the report's "no test at
 all" list and close the top three, in whatever order the report ranks them.
 
 Also: `src/packaging/extension-bindings-abi.test.ts` and `src/platform/darwin/screen.test.ts` were
@@ -72,4 +72,4 @@ if the runner cannot distinguish them, say so and propose the shape that would.
 
 Own: the test files the report names. Do not change production code.
 
-Prove: the three new tests each fail when the thing they name is broken — show one red, then green.
+Prove: the three new tests each fail when the thing they name is broken, show one red, then green.

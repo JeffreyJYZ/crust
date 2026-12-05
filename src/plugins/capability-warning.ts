@@ -1,14 +1,14 @@
 /**
  * The one line an app that relies on the allow-all capability default needs to see on its first
  * launch back. `security.capabilities` absent or empty allows every command, so a page that holds
- * no declared capability can still call anything — including the plugin the app just opted into.
+ * no declared capability can still call anything, including the plugin the app just opted into.
  *
  * The dangerous pair is the allow-all default beside a plugin whose only guard is its own config,
  * which is exactly `updater`: a page may call `updater:check` / `updater:download` freely, and the
  * refusal that protects them (`updater.pubkey`) is a config key rather than a grant. Narrowing the
  * table without pinning the key, or pinning the key beside an allow-all table, leaves one half open.
  *
- * Reads no files and refuses nothing — a working app keeps working. It only makes the half-safe
+ * Reads no files and refuses nothing, a working app keeps working. It only makes the half-safe
  * pair visible at launch instead of at the first refused call, the way `updater-trust-warning.ts`
  * does for the missing trust root.
  */

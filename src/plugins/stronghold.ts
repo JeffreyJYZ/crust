@@ -1,8 +1,8 @@
 /**
- * `crust:stronghold` — Tauri's encrypted store: one JSON file under the app's data directory, every key name and value
+ * `crust:stronghold`, Tauri's encrypted store: one JSON file under the app's data directory, every key name and value
  * sealed with AES-256-GCM under a key PBKDF2 derives from the password (parameters in `stronghold-crypto.ts`). Before
  * `open` every command answers `locked`, and a wrong password on an existing file is `bad-password` rather than a fresh
- * empty store — an empty store reads as "you had nothing saved", which is the one answer a locked vault must never give.
+ * empty store, an empty store reads as "you had nothing saved", which is the one answer a locked vault must never give.
  */
 
 import { join } from "node:path";

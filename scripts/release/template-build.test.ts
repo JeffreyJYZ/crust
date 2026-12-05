@@ -1,6 +1,6 @@
 /**
  * A scaffolded React app must build its frontend exactly once. `crust build`
- * already runs `beforeBuildCommand` — the same Vite build — so the template's
+ * already runs `beforeBuildCommand`, the same Vite build, so the template's
  * `build` script must not invoke Vite a second time on top of it.
  */
 import { describe, expect, test } from "bun:test";

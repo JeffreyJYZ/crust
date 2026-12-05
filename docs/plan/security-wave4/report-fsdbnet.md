@@ -1,4 +1,4 @@
-# Report — filesystem, database scope, network rules
+# Report, filesystem, database scope, network rules
 
 Tree: `/Users/jyz/dev/worktrees/crust/merge-main`. No commit, push, GUI or e2e was run. No files outside the assigned `fs*`, `database*` and `network*` set were changed. The other lane's read-only and 0600 work in `database-name.ts` / `database-readonly.ts` was read first and left intact.
 

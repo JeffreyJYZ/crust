@@ -4,7 +4,7 @@
  * `updater-receipt.ts` caps the *live* process (8 outstanding, evicted with their dirs) and cleans up
  * on `beforeExit`, but `beforeExit` does not run on SIGKILL or a segfault. Those dirs live under
  * `tmpdir()` with the `crust-update-` and `crust-extract-` prefixes, so the OS reclaims them
- * eventually — but "eventually" outlives a machine that downloads a lot of updates.
+ * eventually, but "eventually" outlives a machine that downloads a lot of updates.
  *
  * A startup sweep bounds what a crash leaves: only directories carrying this plugin's own prefixes,
  * only when older than `MAX_TEMP_AGE_MS`. The age bound is what keeps a sweep from deleting a dir a

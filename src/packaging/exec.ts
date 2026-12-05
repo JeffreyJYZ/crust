@@ -43,7 +43,7 @@ export async function runOrThrow(command: string[], options: RunOptions = {}): P
 }
 
 /**
- * Allocated size in KiB, the way the packaging probe measured it: `du -sk` reports allocated blocks, so this is the figure `research/packaging.md` quotes (86,580 KiB for the 85 MiB binary plus metadata). Deliberately not a sum of logical sizes — those differ by one block per file.
+ * Allocated size in KiB, the way the packaging probe measured it: `du -sk` reports allocated blocks, so this is the figure `research/packaging.md` quotes (86,580 KiB for the 85 MiB binary plus metadata). Deliberately not a sum of logical sizes, those differ by one block per file.
  * Windows has no `du` on the PATH a Bun process sees, and `Bun.spawn` throws `ENOENT` rather than answering, so that host falls back to the logical sum instead of failing a build over a size figure.
  */
 export async function allocatedKiB(path: string): Promise<number> {

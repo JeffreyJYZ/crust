@@ -1,5 +1,5 @@
 /**
- * `crust:preview` — the embedded panel a page shows a file in: `preview.show({ path, width?, height? })`
+ * `crust:preview`, the embedded panel a page shows a file in: `preview.show({ path, width?, height? })`
  * and `preview.hide()`. Always registered; an absent `preview` section only means the panel's own
  * default size.
  *
@@ -10,7 +10,7 @@
  *
  * **A platform that cannot preview says so.** macOS has `QLPreviewPanel`, Windows has the
  * `IPreviewHandler` host but no window handed to this registration, and Linux has no embedded system
- * preview API at all — each answers `not-implemented` naming what it waits on rather than opening the
+ * preview API at all, each answers `not-implemented` naming what it waits on rather than opening the
  * file in another app behind a command called `show`.
  */
 
@@ -114,7 +114,7 @@ export function createPreviewPlugin(
 				const target = await surface();
 				if (isNotImplemented(target)) return target;
 				// The panel floats over the owner window, and the owner is the label bound to the
-				// presenting credential — never `ctx.window`, the page's routing hint, which a body
+				// presenting credential, never `ctx.window`, the page's routing hint, which a body
 				// can point at any open window (B5). A host call has no credential and therefore no
 				// owner; the platform then chooses its own default window.
 				const answer = target.show({

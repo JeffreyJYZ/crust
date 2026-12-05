@@ -1,5 +1,5 @@
 /**
- * notes — a real two-pane app on crust: list on the left, editor on the right,
+ * notes, a real two-pane app on crust: list on the left, editor on the right,
  * plain files on disk.
  *
  * What it proves beyond `hello`: a plugin used from code (not only from the

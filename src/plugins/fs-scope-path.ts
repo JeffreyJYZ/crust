@@ -61,7 +61,7 @@ export function contains(prefix: string, target: string): boolean {
 
 /**
  * Whether two canonical paths name the same file. Folded where the filesystem folds: APFS and NTFS resolve
- * `SCOPE.json` and `scope.json` to one file, so a byte-wise compare there is a bypass — the same reason the
+ * `SCOPE.json` and `scope.json` to one file, so a byte-wise compare there is a bypass, the same reason the
  * network matcher folds its URLs. The fold is duplicated from `network-match.ts` on purpose: `fs` must not
  * import a network module to know how its own filesystem compares names.
  */

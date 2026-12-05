@@ -1,7 +1,7 @@
 /**
  * Closing one Win32 window. The controller goes first, then the window; Win32 reuses a freed
  * handle, so a second destroy on the same hwnd would fault. Dropping the label is left to the
- * registry's liveness read — `shim_window_destroy` makes `IsWindow` answer 0, so the next `get`
+ * registry's liveness read, `shim_window_destroy` makes `IsWindow` answer 0, so the next `get`
  * or `labels()` prunes it without a second map.
  */
 import type { WindowsShim } from "./backend.ts";

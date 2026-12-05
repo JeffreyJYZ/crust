@@ -1,8 +1,8 @@
 /**
  * The menu bar is where ⌘Q, ⌘C and ⌘V come from: AppKit dispatches each key
  * equivalent through its menu item's action, so an app with no `mainMenu` has no
- * shortcut at all. Nothing here shows a window — `NSMenu` construction needs none,
- * and the reads answer from the installed object — so the suite stays off the screen.
+ * shortcut at all. Nothing here shows a window, `NSMenu` construction needs none,
+ * and the reads answer from the installed object, so the suite stays off the screen.
  */
 import { describe, expect, test } from "bun:test";
 import { ptr } from "bun:ffi";
@@ -22,7 +22,7 @@ function has(action: string, key: string): number {
 describe("main menu", () => {
 	test("a fresh process has no main menu, so no shortcut", () => {
 		// Nothing in this suite starts AppKit, so the readback must be honestly
-		// empty before the install — a readback that reports 1 regardless proves
+		// empty before the install, a readback that reports 1 regardless proves
 		// nothing about the menu.
 		expect(Number(shim().symbols.shim_menu_ready() ?? -1)).toBe(0);
 		expect(has("terminate:", "q")).toBe(0);
@@ -32,7 +32,7 @@ describe("main menu", () => {
 		const installed = Number(shim().symbols.shim_menu_install(cstr("crust menu test")) ?? 0);
 		expect(installed).toBe(1);
 
-		// The app menu's Quit item — the one guaranteed item — with ⌘Q.
+		// The app menu's Quit item, the one guaranteed item, with ⌘Q.
 		expect(has("terminate:", "q")).toBe(1);
 		// The Edit menu, which is what makes ⌘C and ⌘V reach the focused webview.
 		expect(has("copy:", "c")).toBe(1);

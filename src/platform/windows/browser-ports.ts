@@ -5,7 +5,7 @@
  *
  * A surface is a child HWND of the app's window with its own controller, so `open` is three calls
  * (child window, controller, handle) and everything after it addresses the handle `41_surfaces.c`
- * hands out — 0 is the app's own webview, 1 the first surface, and so on.
+ * hands out, 0 is the app's own webview, 1 the first surface, and so on.
  */
 import { CrustError } from "@/bridge/errors";
 import type { BrowserBounds, BrowserInsets, BrowserState } from "@/plugins/browser";

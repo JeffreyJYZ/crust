@@ -1,7 +1,7 @@
 /**
  * The `crust:keychain` contract: what a command answers, what the native half must provide, and the
  * small pure builders both halves share. Kept apart from the commands so a platform half imports the
- * types without dragging the plugin's behaviour in — the shape `clipboard-contract.ts` uses.
+ * types without dragging the plugin's behaviour in, the shape `clipboard-contract.ts` uses.
  */
 
 /** Why a keychain command could not answer. */
@@ -14,7 +14,7 @@ export interface KeychainFailure {
 	readonly message: string;
 }
 
-/** `{ found: true, secret }` or `{ found: false }` — "not stored" is a normal answer, not an error. */
+/** `{ found: true, secret }` or `{ found: false }`, "not stored" is a normal answer, not an error. */
 export type KeychainGetResult =
 	| { readonly ok: true; readonly found: true; readonly secret: string }
 	| { readonly ok: true; readonly found: false };

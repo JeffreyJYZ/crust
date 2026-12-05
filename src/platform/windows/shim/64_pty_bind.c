@@ -50,7 +50,7 @@ static void shim_pty_fail(const char *what, unsigned int code) {
 }
 
 // The same line for a call that answers an HRESULT: `S_OK` is 0, so a failure is `hr < 0` and the
-// number to print is the HRESULT itself — `GetLastError` is not set by a refused `S_FALSE` path.
+// number to print is the HRESULT itself, `GetLastError` is not set by a refused `S_FALSE` path.
 static void shim_pty_fail_hresult(const char *what, int hr) {
 	char *at = shim_pty_text(g_pty_reason, what);
 	at = shim_pty_text(at, " (HRESULT ");
@@ -77,7 +77,7 @@ static int shim_pty_wide(const char *src, shim_wchar *dst, int cap) {
 	return n - 1;
 }
 
-// `__typeof__` keeps each pointer's exact prototype, so no cast is written twice — the one GNU
+// `__typeof__` keeps each pointer's exact prototype, so no cast is written twice, the one GNU
 // extension in this unit, the same one `12_win32.c` uses.
 #define SHIM_BIND(module, name)                           \
 	do {                                                  \
@@ -98,7 +98,7 @@ static int shim_pty_wide(const char *src, shim_wchar *dst, int cap) {
 // The reader thread `64_pty_io.c` defines; forward-declared so `open` can start it.
 unsigned long shim_pty_reader(void *arg);
 
-// 1 when every entry point resolved, 0 when one did not — named by `shim_pty_missing`. Asked
+// 1 when every entry point resolved, 0 when one did not, named by `shim_pty_missing`. Asked
 // before any other call, because a null pointer here is a call to address zero, not a bad return.
 int shim_pty_load(void) {
 	if (g_pty_state) return g_pty_state > 0;

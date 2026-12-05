@@ -3,7 +3,7 @@
  *
  * `remove` and `rename` check the entry *and its parent* (`fs.ts` `scopedEntry`), because a
  * mutation addresses a directory entry rather than its resolved target. For a granted prefix the
- * parent is by definition outside the boundary, so the granted root itself was refused — a
+ * parent is by definition outside the boundary, so the granted root itself was refused, a
  * behaviour change on a legitimate path, while `stat` and `list` of the same directory still worked.
  *
  * The parent test now skips a path that *is* a granted prefix. Everything else keeps its check: a
@@ -67,7 +67,7 @@ describe("the scope root is an ordinary path to remove, stat and rename", () => 
 	test("the granted root itself can be renamed inside the scope", async () => {
 		const { base, inside, plugin } = await layout();
 		const to = join(base, "moved");
-		// The destination's parent is outside the grant, so this one is still refused — which is
+		// The destination's parent is outside the grant, so this one is still refused, which is
 		// the honest answer, and it is what keeps a rename from carrying the tree out.
 		await expect(call(plugin, "rename", { from: inside, to })).rejects.toMatchObject({
 			code: "outside-scope",

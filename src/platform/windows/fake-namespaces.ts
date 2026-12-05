@@ -1,5 +1,5 @@
 /**
- * The fake's namespace members — clipboard, opener, `os.info` and the file panels — split out of
+ * The fake's namespace members, clipboard, opener, `os.info` and the file panels, split out of
  * `fake-shim.ts` when that table passed the line cap, and along the same seam `backend-namespaces.ts`
  * splits the real interface.
  *

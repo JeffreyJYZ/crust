@@ -88,7 +88,7 @@ export function validateShell(v: Validator, value: unknown): void {
 	validateEnvPassthrough(v, shell, "shell");
 	const cwdRoot = v.string(shell, "cwdRoot", "shell", false);
 	// The consumer resolves cwdRoot against process.cwd(), which is the project under `crust dev` but `/` in a
-	// built app — so a relative root draws a different boundary in each. Refuse it here, as fs.scope does.
+	// built app, so a relative root draws a different boundary in each. Refuse it here, as fs.scope does.
 	if (cwdRoot !== undefined && !isAbsolute(cwdRoot)) {
 		v.fail("shell.cwdRoot", "an absolute path", cwdRoot);
 	}
@@ -112,7 +112,7 @@ export function validateShell(v: Validator, value: unknown): void {
 		const base = baseName(item);
 		if (!EXECUTION_CAPABLE.has(primitiveOf(base))) return;
 		console.warn(
-			`crust config: ${path} ${JSON.stringify(item)} is an interpreter or an execution-capable tool — ` +
+			`crust config: ${path} ${JSON.stringify(item)} is an interpreter or an execution-capable tool, ` +
 				`allowing ${base} lets a page run any program and read any file this app can reach, ` +
 				"so the allow list no longer bounds what runs",
 		);

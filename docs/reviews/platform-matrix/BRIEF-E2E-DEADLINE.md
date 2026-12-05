@@ -28,12 +28,12 @@ out whether this harness can wait forever.
    up is worse than one that hangs visibly.
 4. **What a runner's display can actually do.** `window.setSize` to 1200x760 on a headless/CI display
    may be clamped by the WindowServer. If the assertion assumes the requested size is granted, say what
-   the honest assertion is — the page must *follow* the window, not match a number the runner may
+   the honest assertion is, the page must *follow* the window, not match a number the runner may
    refuse. Compare the page's viewport to the window's own `getSize`, not to the requested constant.
 
 ## What to change
 
-Fix what is genuinely wrong — a missing deadline, a verdict that can never resolve, an assertion that
+Fix what is genuinely wrong, a missing deadline, a verdict that can never resolve, an assertion that
 depends on the runner granting a size. **Keep the assertions meaningful**: the point is that a frozen
 page fails, and it must still fail.
 
@@ -42,13 +42,13 @@ so plainly and say what else could produce it. Do not invent a cause to have one
 
 ## Own
 
-`scripts/window/**`, `scripts/e2e-window.ts`, `scripts/e2e-harness.ts`. Nothing under `src/` — three
+`scripts/window/**`, `scripts/e2e-window.ts`, `scripts/e2e-harness.ts`. Nothing under `src/`, three
 lanes are editing `src/platform/**` right now.
 
 ## Rules
 
 - One tree, no worktree. `rg`/`fd`, never `grep`/`find`; `sd`, never `sed`. Never `bun fmt` without a
-  path list. 200-line cap — split, never trim.
+  path list. 200-line cap, split, never trim.
 - **The e2e opens a real window.** Run it as `probe-run -c 'bun run e2e:window'` so the app that was
   frontmost is restored, and never leave a stray process running.
 - **Bound every probe with `timeout`** and kill by explicit PID; an unbounded run is what we are

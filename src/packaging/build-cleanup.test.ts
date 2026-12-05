@@ -7,7 +7,7 @@ import { buildApp } from "./build";
 /**
  * A declared sidecar that vanishes between config validation and the copy makes the build throw
  * **after** the `.app` was renamed into place, so the old behaviour left a complete-looking bundle
- * whose sidecar is absent — exactly what `crust package` would then pack and ship. Assert the
+ * whose sidecar is absent, exactly what `crust package` would then pack and ship. Assert the
  * on-disk state, not the message.
  */
 

@@ -76,7 +76,7 @@ interface CacheMeta {
 	tag: string;
 }
 
-/** A cached file is reused only when its own sidecar still matches it — no network needed. */
+/** A cached file is reused only when its own sidecar still matches it, no network needed. */
 export async function cachedAssetUsable(path: string, metaPath: string): Promise<boolean> {
 	const [info, raw] = await Promise.all([
 		stat(path).catch(() => undefined),

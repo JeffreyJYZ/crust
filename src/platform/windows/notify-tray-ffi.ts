@@ -2,7 +2,7 @@
  * The `bun:ffi` edge for the notification + tray unit: one `cc()` call, its own symbol table, and the
  * table of Win32 entry points the C resolves.
  *
- * Kept apart from `ffi.ts` on purpose — see `notify-tray-source.ts` — and declared by hand for the
+ * Kept apart from `ffi.ts` on purpose, see `notify-tray-source.ts`, and declared by hand for the
  * same reason every other shim is: every `cstring` argument is a NUL-terminated byte buffer, never a
  * JavaScript string, and `bun:ffi` throws on one before C runs.
  */
@@ -18,14 +18,14 @@ const CS = FFIType.cstring;
 
 /**
  * The unit's exports, as JavaScript sees them. Every one takes ints or NUL-terminated bytes and
- * returns an int or a static string: no struct, no HWND and no HICON crosses this boundary — the
+ * returns an int or a static string: no struct, no HWND and no HICON crosses this boundary, the
  * `NOTIFYICONDATAW` the shell reads is built on the C stack.
  */
 export interface WindowsNotifyTrayShim {
 	/** 1 when every Win32 entry point resolved; 0 with the gap named by `shim_notify_missing`. */
 	shim_notify_load(): number;
 	shim_notify_ready(): number;
-	/** The first entry point that did not resolve, or "" — the machine's own report. */
+	/** The first entry point that did not resolve, or "", the machine's own report. */
 	shim_notify_missing(): string | null;
 	/** Why the last tray or balloon call ended as it did, always one line. */
 	shim_notify_reason(): string | null;
@@ -88,7 +88,7 @@ export const NOTIFY_TRAY_PREFLIGHT: readonly NotifyTrayPreflightEntry[] = [
 	{
 		module: "shell32.dll",
 		symbol: "Shell_NotifyIconW",
-		breaks: "no tray icon and no balloon — this is the whole mechanism on Windows",
+		breaks: "no tray icon and no balloon, this is the whole mechanism on Windows",
 	},
 ];
 

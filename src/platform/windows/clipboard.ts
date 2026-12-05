@@ -6,7 +6,7 @@
  *
  * **Text is the whole of what this carries.** PNG would need `CF_DIBV5` plus a GDI+ encode and
  * decode, which is a second library and a second format; `readImage`/`writeImage` therefore refuse by
- * name instead of answering empty bytes that read as "the clipboard holds no image" — a fake success
+ * name instead of answering empty bytes that read as "the clipboard holds no image", a fake success
  * is the failure mode this framework is trying to remove, not add.
  *
  * UNPROVEN ON WINDOWS: written on macOS, where no Win32 symbol exists. The tests drive the adapter
@@ -23,7 +23,7 @@ export const READ_CHUNK = 64 * 1024;
 
 /** `OpenClipboard` refusing is a real state (another process holds it), and it is not "empty". */
 const UNOPENED =
-	"crust: OpenClipboard refused, so the clipboard could not be read — another process may hold it";
+	"crust: OpenClipboard refused, so the clipboard could not be read, another process may hold it";
 
 /** Text this build could not encode is its own answer, never an empty clipboard. */
 const UNENCODABLE =
@@ -36,7 +36,7 @@ export const CLIPBOARD_READ = {
 	unencodable: -2,
 } as const;
 
-/** `1` written, `-1` the clipboard could not be opened — the C status as the plugin's verdict. */
+/** `1` written, `-1` the clipboard could not be opened, the C status as the plugin's verdict. */
 function verdict(status: number): ClipboardWriteVerdict {
 	if (status === 1) return "written";
 	if (status === -1) return "missing";
@@ -97,12 +97,12 @@ export function windowsClipboardAdapter(
 		// Refused by name: see the header. An empty result here would be a lie a page cannot detect.
 		readImage: (): Uint8Array | null => {
 			throw new Error(
-				"crust: clipboard.readImage needs CF_DIBV5 and a GDI+ encode of PNG, which this shim does not bind — the Win32 half carries text only",
+				"crust: clipboard.readImage needs CF_DIBV5 and a GDI+ encode of PNG, which this shim does not bind, the Win32 half carries text only",
 			);
 		},
 		writeImage: (): ClipboardWriteVerdict => {
 			throw new Error(
-				"crust: clipboard.writeImage needs a GDI+ PNG decode into CF_DIBV5, which this shim does not bind — the Win32 half carries text only",
+				"crust: clipboard.writeImage needs a GDI+ PNG decode into CF_DIBV5, which this shim does not bind, the Win32 half carries text only",
 			);
 		},
 	};

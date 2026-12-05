@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createSampler } from "./sampler.ts";
 
-/** A clock and a rAF queue the test advances by hand — no browser, no wall time. */
+/** A clock and a rAF queue the test advances by hand, no browser, no wall time. */
 function driver(start = 1000) {
 	let at = start;
 	let queued: ((now: number) => void) | undefined;
@@ -23,7 +23,7 @@ function driver(start = 1000) {
 			queued = undefined;
 			cb?.(at);
 		},
-		/** Move the clock without delivering a frame — what an occluded window does. */
+		/** Move the clock without delivering a frame, what an occluded window does. */
 		advance(ms: number): void {
 			at += ms;
 		},

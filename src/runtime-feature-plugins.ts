@@ -7,7 +7,7 @@
  * answers, and a name that resolves to nothing never reaches the bridge, because every definition
  * here exists or is not returned. `preview` carries the config's default size; its own commands are
  * the real panel, whose platform half answers `not-implemented` naming what it waits on where a
- * platform has no embedded preview — honest at the wire, and it keeps the documented capability
+ * platform has no embedded preview, honest at the wire, and it keeps the documented capability
  * action a real command name.
  */
 import type { BrowserConfig, PreviewConfig, PtyConfig } from "@/config";
@@ -25,7 +25,7 @@ export interface FeatureSections {
  * The plugin set these sections ask for. An absent `pty` answers no pty definition at all: a
  * page-reachable terminal is command execution, so it exists only because the app declared the
  * section, never because a plugin list mentioned its name. `preview` and `browser` are registered
- * either way — a panel is layout and an embedded page is bounded by its origin list, so neither
+ * either way, a panel is layout and an embedded page is bounded by its origin list, so neither
  * executes anything on its own.
  *
  * The Windows pty is reached by a dynamic import on this one string, so a macOS or Linux launch
@@ -53,7 +53,7 @@ export async function featurePlugins(
 	);
 	// With no `browser` section this still registers and allows no origin: the plugin reads
 	// `origins` and refuses every load rather than loading by default. Each platform gets its own
-	// native surface — WKWebView, WebView2, WebKitGTK — and a platform with none keeps the typed
+	// native surface, WKWebView, WebView2, WebKitGTK, and a platform with none keeps the typed
 	// `not-implemented` inside the same plugin.
 	if (process.platform === "darwin") {
 		const { darwinBrowserAdapter } = await import("@/platform/darwin/browser");

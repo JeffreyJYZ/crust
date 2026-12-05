@@ -2,8 +2,8 @@
  * The fail-closed URL bound, proven through the path a request really takes rather than by calling
  * `decide` with a string the handler could never produce.
  * The chain is: `net_copy` keeps at most `NET_TEXT - 1` bytes of the URL, the darwin adapter reads
- * those bytes into `URL_CHUNK`, and `decide` matches what it got. Two links used to disagree — a
- * 1024-byte read buffer under a 2047-byte bound — so every URL reached the matcher as a 1023-byte
+ * those bytes into `URL_CHUNK`, and `decide` matches what it got. Two links used to disagree, a
+ * 1024-byte read buffer under a 2047-byte bound, so every URL reached the matcher as a 1023-byte
  * prefix and the bound could never fire. Both halves are asserted here.
  */
 
@@ -15,7 +15,7 @@ import { fakeNetwork, ok, recorder } from "@/plugins/network-fake.ts";
 
 /**
  * What `net_copy` does to a URL before `decide` sees it: the whole string when it fits
- * `net_text[2048]`, otherwise the first 2047 bytes. Modelling it is the point — a test that hands
+ * `net_text[2048]`, otherwise the first 2047 bytes. Modelling it is the point, a test that hands
  * `decide` a 4 KB string exercises a length the native side never produces.
  */
 function nativeCopy(url: string): string {

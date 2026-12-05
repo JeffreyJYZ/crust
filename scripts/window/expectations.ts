@@ -155,7 +155,7 @@ export const APP_TIMEOUT_MS = 40_000;
 /**
  * `crust build` compiles the `.c` shim with TinyCC and then a ~90 MB binary: measured ~1 s here, and
  * tens of seconds on a cold runner. It runs before the app exists, so nothing else in this proof
- * bounds it — and a build whose helper keeps the stdout pipe open never returns at all.
+ * bounds it, and a build whose helper keeps the stdout pipe open never returns at all.
  */
 export const BUILD_TIMEOUT_MS = 180_000;
 

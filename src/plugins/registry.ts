@@ -117,7 +117,7 @@ function addHandler(
 }
 
 /**
- * Resolve a `HandlerSource` to a flat table. A registry is used as-is and a plugin list expanded the same way; a record carries either `"plugin.command"` keys pointing at functions or plugin names pointing at command maps — the dotted form being the escape hatch for internal commands that do not warrant a plugin object.
+ * Resolve a `HandlerSource` to a flat table. A registry is used as-is and a plugin list expanded the same way; a record carries either `"plugin.command"` keys pointing at functions or plugin names pointing at command maps, the dotted form being the escape hatch for internal commands that do not warrant a plugin object.
  */
 export function handlerMap(source: HandlerSource): Map<string, CommandHandler> {
 	const table = new Map<string, CommandHandler>();

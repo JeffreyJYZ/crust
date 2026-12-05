@@ -3,7 +3,7 @@
  *
  * A window that dies by any other route than `window.close` used to leave a live bearer token and its
  * event stream subscribed. And a *reload* of a revoked document answered JSON, which a browser shows
- * as a blank page — the app could neither see what happened nor act on it.
+ * as a blank page, the app could neither see what happened nor act on it.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { headers, SseReader, start, stopAll, testPlugin } from "./fixtures.ts";

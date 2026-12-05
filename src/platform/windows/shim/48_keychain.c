@@ -5,7 +5,7 @@
 // move that unit's declared-pointer count and module list for a surface that needs no window.
 //
 // Same two rules as every other part: nothing is linked, and every entry point is a pointer resolved
-// at runtime — TinyCC's PE import thunk for a DLL jumped to 0xFFFFFFFFFFFFFFFF on Windows x64
+// at runtime, TinyCC's PE import thunk for a DLL jumped to 0xFFFFFFFFFFFFFFFF on Windows x64
 // (2026-11-16). Strings are UTF-16 here and consumed here; only ints and byte buffers cross bun:ffi.
 
 typedef void *kc_h;
@@ -32,8 +32,8 @@ static int (*CredEnumerateW)(const kc_wchar *filter, kc_dword flags, kc_dword *c
 #define SHIM_KC_UTF8 65001u
 #define SHIM_KC_TARGET_MAX 2048
 #define SHIM_KC_BLOB_MAX 2560
-// ERROR_NOT_FOUND is the normal "no such credential" answer. Every other code — access denied
-// above all — is a refusal. A distinct negative keeps a refusal from reading as "nothing stored":
+// ERROR_NOT_FOUND is the normal "no such credential" answer. Every other code, access denied
+// above all, is a refusal. A distinct negative keeps a refusal from reading as "nothing stored":
 // -1 is that sentinel for get, so the read uses -3 and the adapter throws on any other negative.
 #define SHIM_KC_ERROR_NOT_FOUND 1168u
 #define SHIM_KC_REFUSED -3
@@ -87,7 +87,7 @@ int shim_keychain_available(void) {
 }
 
 // The one rule both refusal paths share. Exported so a test compiles and calls the real C mapping
-// on any host — the read and delete callers pass their own "not stored" and "refused" sentinels.
+// on any host, the read and delete callers pass their own "not stored" and "refused" sentinels.
 long long shim_keychain_status(kc_dword error, long long notFound, long long refused) {
 	return error == SHIM_KC_ERROR_NOT_FOUND ? notFound : refused;
 }
@@ -133,7 +133,7 @@ long long shim_keychain_get(const char *service, long long slen, const char *acc
 	void *found = 0;
 	if (!CredReadW(target, 1, 0, &found)) {
 		// Only ERROR_NOT_FOUND is "nothing stored". Access denied, a locked or a malformed store
-		// is a refusal the adapter throws on — collapsing both into -1 hid the real failure.
+		// is a refusal the adapter throws on, collapsing both into -1 hid the real failure.
 		return shim_keychain_status(getLastError(), -1, SHIM_KC_REFUSED);
 	}
 	if (!found) return SHIM_KC_REFUSED;
@@ -153,8 +153,8 @@ int shim_keychain_delete(const char *service, long long slen, const char *accoun
 	static kc_wchar target[SHIM_KC_TARGET_MAX];
 	if (kc_target(service, slen, account, alen, target, SHIM_KC_TARGET_MAX) != 0) return -2;
 	if (CredDeleteW(target, 1, 0)) return 1;
-	// Only ERROR_NOT_FOUND means the entry was already gone. Any other code — access denied above
-	// all — is a refusal, and returning 0 there is a lie the adapter turns into a silent success.
+	// Only ERROR_NOT_FOUND means the entry was already gone. Any other code, access denied above
+	// all, is a refusal, and returning 0 there is a lie the adapter turns into a silent success.
 	return shim_keychain_status(getLastError(), 0, -1);
 }
 

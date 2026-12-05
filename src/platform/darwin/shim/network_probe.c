@@ -2,7 +2,7 @@
 // Compiled only by `network-probe.ts`, never at app launch and never into the window shim, so the
 // handler unit stays handler-only. It builds a WKWebView from a configuration the caller registered
 // the scheme handler on, loads a URL through that scheme, pumps the run loop and reads the page's
-// title back — the four things a proof needs and no shipped module does.
+// title back, the four things a proof needs and no shipped module does.
 // The rect is built on the C stack so no struct crosses bun:ffi.
 
 typedef void *obj_t;
@@ -30,7 +30,7 @@ int net_probe_app(void) {
 	return 1;
 }
 
-// A fresh configuration, before any webview has used it — the only moment a handler is accepted.
+// A fresh configuration, before any webview has used it, the only moment a handler is accepted.
 obj_t net_probe_config(void) {
 	obj_t allocated = ((obj_t (*)(void *, void *))objc_msgSend)(
 	    objc_getClass("WKWebViewConfiguration"), sel_registerName("alloc"));

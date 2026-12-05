@@ -66,7 +66,7 @@ export async function spawnRuntime(options: RuntimeOptions) {
 }
 
 /**
- * The generated entry, written into `.crust/dev` — crust's own scratch, which the watcher ignores,
+ * The generated entry, written into `.crust/dev`, crust's own scratch, which the watcher ignores,
  * so writing it never restarts the runtime it feeds. `undefined` for a project with no extensions,
  * which keeps the plain `src/runtime.ts --config … --entry …` argv every project used before.
  */

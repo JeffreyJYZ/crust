@@ -1,7 +1,7 @@
 /**
  * The macOS half of `window.capture`: the byte seam, the promise's public surface and the shim.
  * `-takeSnapshotWithConfiguration:completionHandler:` answers later than it is sent, on the main
- * thread the pump drives, so the adapter awaits a `JSCallback` the C unit reports through — the
+ * thread the pump drives, so the adapter awaits a `JSCallback` the C unit reports through, the
  * same channel `find.ts` uses for its one BOOL. The seam speaks bytes (`SnapshotBytes`), not
  * pointers, for the reason `ClipboardShim` does: a fake proves the base64 and the size rule with no
  * WebKit, while only `darwinSnapshotShim` touches pointers and the C unit.
@@ -86,8 +86,8 @@ export function primeAvailable(): boolean {
 }
 
 /**
- * The opt-in a probe passes to `window.capture`. `ignoreOcclusion` says what the caller wants —
- * a picture of a view WebKit considers occluded — without naming the private selector behind it.
+ * The opt-in a probe passes to `window.capture`. `ignoreOcclusion` says what the caller wants  - 
+ * a picture of a view WebKit considers occluded, without naming the private selector behind it.
  * Absent means today's behaviour: no SPI call, no change to WebKit's rendering for the app.
  */
 export interface SnapshotOptions {

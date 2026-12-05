@@ -1,5 +1,5 @@
 /**
- * The runtime proof `crust:menu` needs: build a bar with the real adapter, then read `-[NSApp mainMenu]` back through the C unit. Nothing here opens a menu — no popup, no tracking loop, no window — so the suite can assert what AppKit holds instead of trusting the spec that asked for it.
+ * The runtime proof `crust:menu` needs: build a bar with the real adapter, then read `-[NSApp mainMenu]` back through the C unit. Nothing here opens a menu, no popup, no tracking loop, no window, so the suite can assert what AppKit holds instead of trusting the spec that asked for it.
  */
 
 import { describe, expect, test } from "bun:test";

@@ -1,8 +1,8 @@
 /**
- * The `pty` C unit — ConPTY on Windows — as one compilation unit assembled from four parts.
+ * The `pty` C unit, ConPTY on Windows, as one compilation unit assembled from four parts.
  *
  * Deliberately NOT in `shim-source.ts`, for the same reason the notification unit is not: it shares
- * nothing with the window shim — no slot table, no COM object, no HWND — and its own `cc()` call is
+ * nothing with the window shim, no slot table, no COM object, no HWND, and its own `cc()` call is
  * what lets ConPTY land without touching `ffi.ts`, `backend.ts`, `fake-shim.ts` or the shared
  * `PREFLIGHT` table.
  *
@@ -37,7 +37,7 @@ export const PTY_PARTS = [lf(contract), lf(binds), lf(opens), lf(io)] as const;
 /** The whole unit, joined on a line boundary so two declarations are never welded together. */
 export const ptySource = PTY_PARTS.join("\n");
 
-/** One part from disk, normalised to LF — what a source assertion reads, and what `cc()` compiles. */
+/** One part from disk, normalised to LF, what a source assertion reads, and what `cc()` compiles. */
 export function readPtyPart(name: string): string {
 	return lf(readFileSync(join(import.meta.dir, "shim", name), "utf8"));
 }

@@ -137,7 +137,7 @@ export function compileCommand(
 		// CL has no `/DEF` option. MS Learn's "Compiler-Controlled LINK Options" says CL
 		// forwards `/DEF` only when the .def is a positional file, or via `/link`. `/DEF:` in
 		// CL's own argument slot is an unknown option (D9002), silently ignored when the build
-		// succeeds — the DLL then exports nothing and every bound name is missing. `/link`
+		// succeeds, the DLL then exports nothing and every bound name is missing. `/link`
 		// must be last: every argument after it goes to LINK, including the source file.
 		argv.push("/link", `/DEF:${quote(def)}`);
 	}
@@ -152,6 +152,6 @@ export function compileCommand(
 export function locateCompiler(plan: BuildPlan, which: typeof Bun.which = Bun.which): string {
 	const found = which(plan.compiler);
 	if (found === null || found === undefined)
-		throw new Error(`compiler not found: ${plan.compiler} — ${plan.install} (${plan.target})`);
+		throw new Error(`compiler not found: ${plan.compiler}, ${plan.install} (${plan.target})`);
 	return found;
 }

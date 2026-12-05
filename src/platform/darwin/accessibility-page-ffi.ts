@@ -1,7 +1,7 @@
 /**
  * The page-facing half of the accessibility unit: `shim/accessibility_page.c` and
  * `shim/accessibility_focus.c`, concatenated into one unit and compiled by `cc()` with AppKit
- * and ApplicationServices linked by name — no artifact, no header.
+ * and ApplicationServices linked by name, no artifact, no header.
  * Split from `accessibility-ffi.ts` because these are the calls a page makes (speak, name a window,
  * move focus) while that one is the trust probe, and one bundle for both would put a page surface
  * behind a permission read it does not need.

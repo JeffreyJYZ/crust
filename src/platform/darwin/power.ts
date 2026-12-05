@@ -4,7 +4,7 @@
  * Two rules it enforces: every value crosses as a number (no object, no struct), and an assertion id
  * lives in the C unit's static storage so a release can always find it. The adapter also releases on
  * process exit, because an assertion outliving its process is the one failure this feature must not
- * have — the OS drops it with the process, but an explicit release is the proof.
+ * have, the OS drops it with the process, but an explicit release is the proof.
  */
 
 import { darwinPowerEvents } from "./power-events.ts";
@@ -63,7 +63,7 @@ export interface DarwinPowerAdapter {
 const message = (error: unknown): string =>
 	error instanceof Error ? error.message : String(error);
 
-/** The unit, or the reason it could not be compiled — a compile failure is a refusal, not a throw. */
+/** The unit, or the reason it could not be compiled, a compile failure is a refusal, not a throw. */
 function compiled(): PowerUnit | string {
 	try {
 		return powerUnit();
@@ -110,7 +110,7 @@ function releaseOnExit(): void {
 
 /**
  * The native half of `crust:power`. `preventSleep` answers the assertion id it holds, and
- * `allowSleep` releases it — 0 when nothing was held, which the plugin reports as `released: false`
+ * `allowSleep` releases it, 0 when nothing was held, which the plugin reports as `released: false`
  * rather than an error.
  */
 export function darwinPowerAdapter(): DarwinPowerAdapter {

@@ -1,11 +1,11 @@
 /**
  * One TypeScript half for both native clocks. The dylibs export the same three C symbols, so the
  * commands, the state and the events are written once and the language under `bun:ffi` disappears
- * above this file — only `flavor` records which one a call reached, so a page's answer proves which
+ * above this file, only `flavor` records which one a call reached, so a page's answer proves which
  * dylib answered it.
  *
  * The commands are `clock.ts`'s, from `examples/extensions`: `now` reads, `startTimer` owns an
- * interval, `stopTimer` reports the run. What differs is where the numbers come from — the epoch
+ * interval, `stopTimer` reports the run. What differs is where the numbers come from, the epoch
  * reading, the elapsed time and the tick count are all computed in native code.
  */
 import type { PluginContext } from "crust/plugin";

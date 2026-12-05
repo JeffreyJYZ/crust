@@ -96,7 +96,7 @@ export function declaredSecurity(
 		const reason = error instanceof Error ? error.message : String(error);
 		return {
 			error:
-				`crust-security in ${name} is not a one-line JSON object (${reason}) — ` +
+				`crust-security in ${name} is not a one-line JSON object (${reason}), ` +
 				`write it as // crust-security: {"csp":"…","microphone":"…"}`,
 		};
 	}

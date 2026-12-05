@@ -41,18 +41,18 @@ export interface IcnsResult {
 }
 
 /**
- * Read width/height straight out of the PNG IHDR chunk. `sips -g pixelWidth` would work but is a process spawn and fails with a far less useful message on a non-PNG; 24 bytes suffice — 8 signature, 4-byte length, `IHDR`, then width and height as big-endian uint32.
+ * Read width/height straight out of the PNG IHDR chunk. `sips -g pixelWidth` would work but is a process spawn and fails with a far less useful message on a non-PNG; 24 bytes suffice, 8 signature, 4-byte length, `IHDR`, then width and height as big-endian uint32.
  */
 function readPngSize(data: Uint8Array, source: string): { width: number; height: number } {
 	if (data.byteLength < 24) {
 		throw new Error(
-			`${source} is not a PNG: only ${data.byteLength} bytes — supply a real PNG for app.icon`,
+			`${source} is not a PNG: only ${data.byteLength} bytes, supply a real PNG for app.icon`,
 		);
 	}
 	const wrong = PNG_SIGNATURE.findIndex((byte, index) => data[index] !== byte);
 	if (wrong !== -1) {
 		throw new Error(
-			`${source} is not a PNG: bad signature byte ${wrong} — supply a real PNG for app.icon`,
+			`${source} is not a PNG: bad signature byte ${wrong}, supply a real PNG for app.icon`,
 		);
 	}
 	const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -60,7 +60,7 @@ function readPngSize(data: Uint8Array, source: string): { width: number; height:
 }
 
 /**
- * Convert a PNG to an `.icns`, or fail with the actual dimensions. The 1024 floor is not a nicety: `icon_512x512@2x.png` is 1024 pixels, so a smaller source must be upscaled and macOS then shows a soft icon at every size — failing here is the only clear outcome.
+ * Convert a PNG to an `.icns`, or fail with the actual dimensions. The 1024 floor is not a nicety: `icon_512x512@2x.png` is 1024 pixels, so a smaller source must be upscaled and macOS then shows a soft icon at every size, failing here is the only clear outcome.
  */
 export async function pngToIcns(options: IcnsOptions): Promise<IcnsResult> {
 	const data = new Uint8Array(await Bun.file(options.source).arrayBuffer());

@@ -1,4 +1,4 @@
-// crust M0 shim — compiled at launch by bun:ffi's cc().
+// crust M0 shim, compiled at launch by bun:ffi's cc().
 //
 // Rules this file obeys, each one measured (research/cc.md, research/objc.md):
 //
@@ -11,7 +11,7 @@
 //     hand-written extern over void *.
 //  3. No struct crosses the export boundary. CGRect is only ever built and read
 //     inside this file; JS sees scalars and pointers.
-//  4. No `stringWithUTF8:` — it aborts the process when handed a buffer
+//  4. No `stringWithUTF8:`, it aborts the process when handed a buffer
 //     (research/runloop/runloop.md, abort table). +[NSData dataWithBytes:length:]
 //     then -[NSString initWithData:encoding:] is the measured working path.
 
@@ -54,7 +54,7 @@ const char *shim_name_of_class(void *cls) {
 void *shim_instance_method(void *cls, obj_t sel) { return class_getInstanceMethod(cls, sel); }
 void *shim_class_method(void *cls, obj_t sel) { return class_getClassMethod(cls, sel); }
 
-// [obj respondsToSelector:sel] — the only existence test that is safe on an
+// [obj respondsToSelector:sel], the only existence test that is safe on an
 // instance, and the honest one on a class object (class_getClassMethod reports
 // +init/+valueForKey: as present on every class through the metaclass chain).
 int shim_responds(obj_t obj, obj_t candidate) {
@@ -122,7 +122,7 @@ void shim_send_vd1(obj_t r, obj_t s, double v) {
 	((void (*)(void *, void *, double))objc_msgSend)(r, s, v);
 }
 
-// [[cls alloc] init] — the struct-free constructor pair.
+// [[cls alloc] init], the struct-free constructor pair.
 obj_t shim_new(obj_t cls) {
 	obj_t a = sel_registerName("alloc");
 	obj_t i = sel_registerName("init");
@@ -209,7 +209,7 @@ obj_t shim_constraint(obj_t item, long long attr, long long rel, obj_t toItem, l
 	                                        item, attr, rel, toItem, toAttr, mult, c);
 }
 
-// The four-argument variant, which has no toItem at all — used for width and
+// The four-argument variant, which has no toItem at all, used for width and
 // height so that a nil toItem never has to be sent.
 obj_t shim_constraint_simple(obj_t item, long long attr, long long rel, double c) {
 	return ((obj_t (*)(void *, void *, void *, long long, long long, double))objc_msgSend)(
@@ -222,7 +222,7 @@ obj_t shim_constraint_simple(obj_t item, long long attr, long long rel, double c
 // -[NSView valueForKey:](@"frame") returns an NSValue; -getValue: fills a
 // CGRect. Both stay on the C stack: no struct crosses bun:ffi, and no out
 // pointer is handed across it either (a JS buffer's address is not what a
-// native ptr parameter receives — objc.md §4). Callers ask for one component
+// native ptr parameter receives, objc.md §4). Callers ask for one component
 // at a time: 0 = x, 1 = y, 2 = width, 3 = height.
 // A C string into an NSString, for selectors that take a string object. Fixed
 // prototype: a variadic declaration here would silently pass garbage.
@@ -280,7 +280,7 @@ const char *shim_intern_utf8(int i) {
 }
 
 // Loads a URL in a webview entirely inside C, so no object-valued argument
-// ever crosses bun:ffi — a short ASCII NSString is a tagged pointer and cannot
+// ever crosses bun:ffi, a short ASCII NSString is a tagged pointer and cannot
 // survive the trip. Returns 1 on success, 0 if any step returned null.
 int shim_webview_load(obj_t web, const char *url) {
 	obj_t allocd = ((obj_t (*)(void *, void *))objc_msgSend)(objc_getClass("NSString"),
@@ -359,6 +359,5 @@ int shim_mode_ok(obj_t mode) {
 	return buf[i] == 0 ? 1 : 0;
 }
 
-// The pump: one 0.25 ms slice. The slice length is what decides tick fidelity —
-// 4 ms delivered only 82.4% of a 16 ms tick (research/runloop/runloop.md).
+// The pump: one 0.25 ms slice. The slice length is what decides tick fidelity, // 4 ms delivered only 82.4% of a 16 ms tick (research/runloop/runloop.md).
 int shim_pump(obj_t mode) { return CFRunLoopRunInMode(mode, 0.00025, 1); }

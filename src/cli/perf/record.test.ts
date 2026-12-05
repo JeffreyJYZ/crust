@@ -63,7 +63,7 @@ describe("perf record", () => {
 	// Launching a real app, waiting for a paint and writing a sample cannot fit bun's 5 s default on a
 	// loaded CI runner: measured timing out at exactly 5000 ms in CI while passing locally in 3.2 s.
 	// `record` keeps its own internal deadline; this is only the test's own budget. A host that cannot
-	// paint still has to fail honestly (exit 2, no file) — the never-painted path is forced without
+	// paint still has to fail honestly (exit 2, no file), the never-painted path is forced without
 	// WebKit in the verdict fixture above.
 	test("round-trip: a real run diffs to zero, including the second sample window", async () => {
 		if (process.platform !== "darwin") {

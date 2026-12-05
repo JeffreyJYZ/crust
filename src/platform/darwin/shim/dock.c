@@ -2,7 +2,7 @@
 // Compiled by platform/darwin/dock.ts. The shim's four rules hold: one fixed prototype per
 // objc_msgSend, no framework header, no object and no struct across bun:ffi, and every string built
 // from bytes on this side, because a short ASCII NSString is a tagged pointer.
-// Progress is done entirely here — the NSProgressIndicator is built, installed and updated in C, so
+// Progress is done entirely here, the NSProgressIndicator is built, installed and updated in C, so
 // the dock tile's content view never becomes a value bun:ffi could be handed.
 
 typedef void *dock_t;
@@ -51,14 +51,14 @@ static void dock_release(dock_t object) {
 		((void (*)(void *, void *))objc_msgSend)(object, sel_registerName("release"));
 }
 
-// +[NSApplication sharedApplication] — nil on a system with no AppKit.
+// +[NSApplication sharedApplication], nil on a system with no AppKit.
 static dock_t dock_app(void) {
 	dock_t cls = objc_getClass("NSApplication");
 	if (!cls) return 0;
 	return ((dock_t (*)(void *, void *))objc_msgSend)(cls, sel_registerName("sharedApplication"));
 }
 
-// -[NSApplication dockTile] — nil before the app owns a tile.
+// -[NSApplication dockTile], nil before the app owns a tile.
 static dock_t dock_tile(void) {
 	dock_t app = dock_app();
 	if (!app) return 0;

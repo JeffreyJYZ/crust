@@ -1,4 +1,4 @@
-# Verify — package format validation and native-extension binding names
+# Verify, package format validation and native-extension binding names
 
 Source-level verification only. No app launch, no GUI, no e2e, no process spawn beyond reading files.
 Claims about appimagetool's runtime output and notarization are not executed here; the exact platform
@@ -8,11 +8,11 @@ checks that would settle them are named under each finding.
 
 | item | verdict | severity (mine) | decisive file:line | reason |
 |---|---|---|---|---|
-| 5 — formats not restricted to host | confirmed but overstated | Low | `src/cli/package/format.ts:16-29`; `src/packaging/appimage.ts:82-85` | Every format parses on every host and builders only `stat`; consequence is a broken artefact from an explicitly cross-host request, not a security boundary. |
-| 6 — wrong library filename in bindings | confirmed but overstated | Low | `scripts/native-extensions.ts:51`; `src/packaging/extension-compile.ts:47`; `src/packaging/extension-bindings.ts:97` | Compiler writes `clock.dylib`/`libclock.dylib`, generator emits `zigclock.dylib`/`rustclock.dylib`; dev-only example, explicit `dylib` option exists, and an e2e load test exists but is out of CI. |
-| paragraph before 7 — older Developer ID sidecar claim outdated | confirmed retraction (old defect already fixed) | n/a | `src/packaging/sign.ts:46,144`; `src/cli/sign.ts:63` | `signApp` signs nested sidecars with the Developer ID before sealing the bundle, and `build --sign` passes them. |
+| 5, formats not restricted to host | confirmed but overstated | Low | `src/cli/package/format.ts:16-29`; `src/packaging/appimage.ts:82-85` | Every format parses on every host and builders only `stat`; consequence is a broken artefact from an explicitly cross-host request, not a security boundary. |
+| 6, wrong library filename in bindings | confirmed but overstated | Low | `scripts/native-extensions.ts:51`; `src/packaging/extension-compile.ts:47`; `src/packaging/extension-bindings.ts:97` | Compiler writes `clock.dylib`/`libclock.dylib`, generator emits `zigclock.dylib`/`rustclock.dylib`; dev-only example, explicit `dylib` option exists, and an e2e load test exists but is out of CI. |
+| paragraph before 7, older Developer ID sidecar claim outdated | confirmed retraction (old defect already fixed) | n/a | `src/packaging/sign.ts:46,144`; `src/cli/sign.ts:63` | `signApp` signs nested sidecars with the Developer ID before sealing the bundle, and `build --sign` passes them. |
 
-## 5 — package formats are not restricted to the host
+## 5, package formats are not restricted to the host
 
 **What the code does.** `parseFormats()` (`src/cli/package/format.ts:16-29`) only checks membership in
 `FORMATS` (`:6`, `:11-13`) and de-duplicates; there is no `process.platform` anywhere in the file. The
@@ -34,8 +34,7 @@ sign steps first".
 **What that means.** Real correctness/UX defect, reachable as described. Severity Low, downgraded from
 Medium: the operator explicitly requested a foreign format (or used the per-host dmg default on a host
 that cannot produce it), and the packed bytes are the app's own binary. No privilege boundary, secret
-or integrity check is crossed. `format.test.ts:23-25` asserts every listed format parses on this host —
-a test that encodes the missing guard and must change with the fix.
+or integrity check is crossed. `format.test.ts:23-25` asserts every listed format parses on this host, a test that encodes the missing guard and must change with the fix.
 
 **Smallest fix.** Make `parseFormats(values, platform = process.platform)` reject a format whose target
 differs from `platform`, pass `process.platform` from both `argv.ts` call sites, and keep an explicit
@@ -48,7 +47,7 @@ win32/linux reject `dmg`), plus an `appimage.test.ts` case refusing a non-ELF bi
 is added. Runtime consequence not executed here: Linux CI's `e2e:appimage` (`.github/workflows/ci.yml:325-326`)
 is the exact check for an AppImage whose payload cannot exec, if such proof is wanted.
 
-## 6 — native-extension binding generation picks a filename the compiler did not write
+## 6, native-extension binding generation picks a filename the compiler did not write
 
 **The two strings, explicitly.**
 
@@ -73,7 +72,7 @@ on macOS carries `.dylib` and cannot open the `.so` a Linux build emits.
 **Correction to the finding.** It is wrong that no test verifies the generated module loads the
 compiler's output. `scripts/e2e-native.ts:68` runs this same build script, `:76-83` stats the compiler's
 `clock.dylib`/`libclock.dylib`, and `:86-104` starts a real `crust dev` and asserts both `zigclock.now`
-and `rustclock.now` answers — an end-to-end load check that would fail on the default names. But
+and `rustclock.now` answers, an end-to-end load check that would fail on the default names. But
 `e2e:native` is only a package script (`package.json:59`) and appears in no workflow; `.github/workflows/ci.yml`
 runs e2e package, e2e, parity, fullscreen, notes, single, dev react, window, dogear, preview, browser,
 appimage and nsis, but no native suite. `examples/native/extensions/generated/` is gitignored
@@ -97,7 +96,7 @@ equals `basename(compileExtension(...).output)` for zig and rust on darwin/linux
 and the compile tests each assert only their own half. The existing `e2e:native` already covers the
 runtime half but needs wiring into CI to gate it.
 
-## Paragraph before 7 — older report's Developer ID sidecar claim
+## Paragraph before 7, older report's Developer ID sidecar claim
 
 **Verdict: confirmed retraction; the older defect is already fixed.** `signApp` accepts `sidecars`
 (`src/packaging/sign.ts:42-46`), builds `targets = [...nativeLibraries, ...(options.sidecars ?? []),

@@ -1,4 +1,4 @@
-# Perf baseline, lane A — measured on this machine
+# Perf baseline, lane A, measured on this machine
 
 **Verdict: contaminated, indicative, not a clean baseline.** One-minute load was **4.27 measured**
 at the start and **4.08 measured** at the end, above the 2.0 limit in `docs/plan/perf/BRIEF.md`.
@@ -36,14 +36,14 @@ Proxy at report time on the Bun backend: **5,325,153 bytes heapUsed measured**,
 `window.capture` (crust's own capture, no OS screenshot): **ok measured**, **1800×1280 measured**
 at **scale 2 measured**, **146,752 base64 bytes measured**.
 
-## Occlusion scaffolding — dev only
+## Occlusion scaffolding, dev only
 
 `testing.activation: "none"` is correct for no focus theft but leaves the window occluded, and
 WebKit then suspends rAF: the earlier run reported `visibilityState=hidden` and **0 frames**. That
 arm was a failed measurement, not a slow app. The scaffold now applies, before the first page
 evaluate:
 
-- `-[WKWebView _setWindowOcclusionDetectionEnabled:NO]` — **private WebKit SPI, harness
+- `-[WKWebView _setWindowOcclusionDetectionEnabled:NO]`, **private WebKit SPI, harness
   scaffolding only, never a shipped default.** Occluding a background window is correct battery
   behaviour. This is why the field `occlusionDetection: false` is in the sample.
 - public `NSWindow setCollectionBehavior:` = 1 (`canJoinAllSpaces`) so the page renders on the
@@ -68,7 +68,7 @@ long-lived child; cleanup runs from `finally` and from an exit/SIGINT/SIGTERM/SI
 screenshot, no activation, no cursor movement. Probe wall time **9.6 s derived** from JSON
 timestamps, within the 15 s cap.
 
-## Lane E context — do not claim a win
+## Lane E context, do not claim a win
 
 Lane E measured each pump tick blocking **6.8 ms of the 16 ms budget** and cut it to **2.7 ms**.
 That change has not landed in this worktree. Any `--label after` run taken before it merges would
@@ -104,5 +104,5 @@ gate commands were run; no suite was re-run after a genuine regression.
 ## One number to attack first
 
 **40.74 fps measured** under sustained invokes plus 30 Hz SSE, down from **54.59 fps measured**
-idle — a **13.85 fps derived** drop at load 4.27. Attack the bridge-load path after lane E lands,
+idle, a **13.85 fps derived** drop at load 4.27. Attack the bridge-load path after lane E lands,
 not this contaminated cross-branch sample.

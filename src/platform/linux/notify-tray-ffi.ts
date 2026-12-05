@@ -2,7 +2,7 @@
  * The `bun:ffi` edge for the Linux notification + tray unit: one `cc()` call, its own symbol table,
  * and the two libraries the C resolves at runtime.
  *
- * Kept apart from `shim-ffi.ts` — see `notify-tray-source.ts`. `cc()` links nothing but libc, so a
+ * Kept apart from `shim-ffi.ts`, see `notify-tray-source.ts`. `cc()` links nothing but libc, so a
  * machine without libnotify or GTK still launches: the C answers `shim_notify_missing` with the name
  * of what was absent, and only that namespace refuses.
  */

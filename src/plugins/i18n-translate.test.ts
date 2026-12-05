@@ -1,6 +1,6 @@
 /**
  * `crust:i18n` translation: `{name}` interpolation, both plural forms, which catalogue a lookup answers
- * from, and the three refusals — a key in no form, a placeholder nothing supplies, an empty key.
+ * from, and the three refusals, a key in no form, a placeholder nothing supplies, an empty key.
  * The plural rule is `Intl.PluralRules`, so the count alone decides when a locale tag is unusable.
  */
 

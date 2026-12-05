@@ -27,7 +27,7 @@ long long shim_keychain_get(const char *service, long long slen, const char *acc
 	}
 	// **One** dictionary, five keys. An earlier version built the class/service/account query and a
 	// second dictionary holding only `kSecReturnData`/`kSecMatchLimit`, then searched with the
-	// second — a query that names no class says nothing about what to look for, so every read
+	// second, a query that names no class says nothing about what to look for, so every read
 	// answered -3 and a stored credential could never be read back. A CFDictionary value must be a
 	// CFTypeRef, so `kCFBooleanTrue` is the exported symbol and never a cast from 1.
 	const void *keys[5] = {kSecClass, kSecAttrService, kSecAttrAccount, kSecReturnData,
@@ -87,7 +87,7 @@ long long shim_keychain_list(const char *service, long long slen, char *dst, lon
 	void *svc = kc_cfstring(service, slen);
 	if (!svc) return -3;
 	// The service-only query, with `kSecReturnAttributes`: without a return type the result is an
-	// array of item *refs*, and `CFDictionaryGetValue` on a non-dictionary is not an error code —
+	// array of item *refs*, and `CFDictionaryGetValue` on a non-dictionary is not an error code  - 
 	// it is a C++ exception that takes the process down, which this list command did.
 	const void *qk[4] = {kSecClass, kSecAttrService, kSecMatchLimit, kSecReturnAttributes};
 	const void *qv[4] = {kSecClassGenericPassword, svc, kSecMatchLimitAll, kCFBooleanTrue};
@@ -106,7 +106,7 @@ long long shim_keychain_list(const char *service, long long slen, char *dst, lon
 				if (!name) continue;
 				// Size from the name, never a fixed 256-byte stack buffer: the old hard limit
 				// made CFStringGetCString fail for any longer account, and `continue` turned that
-				// into a silent omission — set accepts the name and get finds it, but list hides it.
+				// into a silent omission, set accepts the name and get finds it, but list hides it.
 				long units = CFStringGetLength(name);
 				long room = CFStringGetMaximumSizeForEncoding(units, SHIM_KCF_UTF8) + 1;
 				if (room <= 0) { total = -3; break; }

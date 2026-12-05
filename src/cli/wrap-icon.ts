@@ -13,7 +13,7 @@ export async function readIcon(
 ): Promise<{ bytes: Uint8Array; note?: undefined } | { bytes: undefined; note: string }> {
 	// Only http(s) is fetchable as a file; a `data:` icon is already inline.
 	if (!url.startsWith("http://") && !url.startsWith("https://")) {
-		return { bytes: undefined, note: `icon skipped — ${url} is not an http(s) URL` };
+		return { bytes: undefined, note: `icon skipped, ${url} is not an http(s) URL` };
 	}
 	try {
 		const response = await fetch(url, {
@@ -21,14 +21,14 @@ export async function readIcon(
 			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
 		});
 		if (!response.ok) {
-			return { bytes: undefined, note: `icon skipped — ${response.status} for ${url}` };
+			return { bytes: undefined, note: `icon skipped, ${response.status} for ${url}` };
 		}
 		const read = await readCapped(response.body, ICON_BYTE_CAP);
 		if (read.bytes.byteLength === 0)
-			return { bytes: undefined, note: `icon skipped — empty response for ${url}` };
+			return { bytes: undefined, note: `icon skipped, empty response for ${url}` };
 		return { bytes: read.bytes };
 	} catch (caught) {
 		const reason = caught instanceof Error ? caught.message : String(caught);
-		return { bytes: undefined, note: `icon skipped — ${reason}` };
+		return { bytes: undefined, note: `icon skipped, ${reason}` };
 	}
 }

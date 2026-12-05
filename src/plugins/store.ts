@@ -1,5 +1,5 @@
 /**
- * `crust:store` — Tauri's persistent key-value store: one JSON object under the app's data directory, held in memory so a read costs nothing and written atomically on every change. A corrupt file is moved aside once (`store.json.corrupt`) and the store starts empty, which the next answer reports as `recovered` so a page can tell it lost data instead of mistaking it for a missing key.
+ * `crust:store`, Tauri's persistent key-value store: one JSON object under the app's data directory, held in memory so a read costs nothing and written atomically on every change. A corrupt file is moved aside once (`store.json.corrupt`) and the store starts empty, which the next answer reports as `recovered` so a page can tell it lost data instead of mistaking it for a missing key.
  * Every command takes an optional `{ name }`: the empty name is the original `store.json`, a named one is its own `store.<name>.json` file, so two features keep separate keys without prefixing strings. Scopes are created lazily and cached per name.
  */
 

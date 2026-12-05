@@ -62,7 +62,7 @@ export interface ReportCrashResult {
 	root: string;
 }
 
-/** Repoint where page reports land. A `url` is deliberately not accepted — see the guide. */
+/** Repoint where page reports land. A `url` is deliberately not accepted, see the guide. */
 export interface ConfigureCrashArgs {
 	dir?: string;
 }

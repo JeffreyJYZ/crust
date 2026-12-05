@@ -4,7 +4,7 @@ crust has no `crust release`, no `crust update publish` and no app `--target` fl
 
 ## Bump the version and cut a tag
 
-There is no version command. `app.version` in `crust.config.ts` is the source of truth — edit it, commit, tag `v<version>`, push the tag. The scaffolded workflow triggers on `v*` and packages the tagged tree.
+There is no version command. `app.version` in `crust.config.ts` is the source of truth, edit it, commit, tag `v<version>`, push the tag. The scaffolded workflow triggers on `v*` and packages the tagged tree.
 
 ```sh
 sd 'version: "[0-9.]+"' 'version: "0.2.0"' crust.config.ts
@@ -17,7 +17,7 @@ git commit -am 'chore: 0.2.0' && git tag -a v0.2.0 -m '0.2.0' && git push origin
 
 `.github/workflows/release.yml` runs on `macos-14`, installs with `bun install --frozen-lockfile`, runs `bun run build` (which is `crust build`; the frontend build runs in `beforeBuildCommand`), then `bunx crust package --format dmg` and uploads `dist/*.dmg` to the release for the tag with `gh release create` / `gh release upload`. It needs no secret beyond the default `GITHUB_TOKEN`.
 
-Signing and notarization are deliberately not in it: the `crust build --sign` and `--notarize` stages need `CRUST_SIGNING_IDENTITY` and a notary profile, which are distribution decisions. Add them to the build command only when the certificate exists — `crust build --sign --notarize --dmg` runs all three stages in that order.
+Signing and notarization are deliberately not in it: the `crust build --sign` and `--notarize` stages need `CRUST_SIGNING_IDENTITY` and a notary profile, which are distribution decisions. Add them to the build command only when the certificate exists, `crust build --sign --notarize --dmg` runs all three stages in that order.
 
 ## Cross-compile: one command per host, not one flag
 
@@ -31,7 +31,7 @@ bunx crust build --help      # no --target option
 
 ## Publish an update
 
-Nothing in crust writes the manifest `updater.check` reads, or signs the artifact. On macOS the artifact is a zip of the `.app` that `crust build` produced in `dist/` — `download` extracts a real zip and hands `install` the `.app` inside it (see `src/plugins/updater-artifact.ts`). On Linux and Windows `build` produces a flat binary and `install`/`relaunch` refuse with `unsupported-platform`, so there is no updater artifact to publish. The `.dmg`, AppImage and NSIS files from `crust package` are release downloads, not updater artifacts. These commands produce the manifest by hand; they use OpenSSL 3/4 and `shasum`, both present on macOS and Linux GitHub runners.
+Nothing in crust writes the manifest `updater.check` reads, or signs the artifact. On macOS the artifact is a zip of the `.app` that `crust build` produced in `dist/`, `download` extracts a real zip and hands `install` the `.app` inside it (see `src/plugins/updater-artifact.ts`). On Linux and Windows `build` produces a flat binary and `install`/`relaunch` refuse with `unsupported-platform`, so there is no updater artifact to publish. The `.dmg`, AppImage and NSIS files from `crust package` are release downloads, not updater artifacts. These commands produce the manifest by hand; they use OpenSSL 3/4 and `shasum`, both present on macOS and Linux GitHub runners.
 
 ```sh
 # once. Keep key.pem outside the repo; it is the signing identity.
@@ -67,9 +67,9 @@ updater: {
 },
 ```
 
-A manifest carrying a different `pubkey` is refused as `bad-manifest`, so a hostile endpoint cannot swap in its own key. Overwrite that one JSON each release: the version moves, the URL and the key do not. The pubkey is the thing that never changes; a versioned file name such as `0.2.0.json` is the trap, because an installed app would have to ship a new build just to learn that a new build exists. `check` also follows up to five `https` redirects, so the feed may be a GitHub Release asset — `https://github.com/<owner>/<repo>/releases/latest/download/latest.json` answers 302 and is followed, while a hop to `http:` is refused.
+A manifest carrying a different `pubkey` is refused as `bad-manifest`, so a hostile endpoint cannot swap in its own key. Overwrite that one JSON each release: the version moves, the URL and the key do not. The pubkey is the thing that never changes; a versioned file name such as `0.2.0.json` is the trap, because an installed app would have to ship a new build just to learn that a new build exists. `check` also follows up to five `https` redirects, so the feed may be a GitHub Release asset, `https://github.com/<owner>/<repo>/releases/latest/download/latest.json` answers 302 and is followed, while a hop to `http:` is refused.
 
-Two constraints from the updater contract matter here. `install` accepts only a receipt from a `download` this same run verified, so the bytes at `url` must be the exact bytes the signature covers — extract inside the download, never before it. And a signature is over an artifact's bytes, so sign the archive, not the `.app` tree; a tree has no single byte sequence to sign. The full contract is in [Updater](/docs/guides/updater).
+Two constraints from the updater contract matter here. `install` accepts only a receipt from a `download` this same run verified, so the bytes at `url` must be the exact bytes the signature covers, extract inside the download, never before it. And a signature is over an artifact's bytes, so sign the archive, not the `.app` tree; a tree has no single byte sequence to sign. The full contract is in [Updater](/docs/guides/updater).
 
 ## Proof
 

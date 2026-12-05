@@ -1,7 +1,7 @@
 /**
  * The `crust:navigation` contract: what a delegate callback reports, what the webview's state is,
  * and the adapter a platform supplies. Split from `navigation.ts` so the seam a platform
- * implements reads on its own, apart from the six command handlers that use it — the same shape
+ * implements reads on its own, apart from the six command handlers that use it, the same shape
  * `clipboard-contract.ts` gives `crust:clipboard`.
  */
 

@@ -3,7 +3,7 @@
  * Regenerate the command table in `site/public/SKILL.md` from the live registry.
  *
  * Only the region between the `skill:commands` markers is replaced; everything outside them is
- * prose a human owns and survives byte-for-byte — the YAML frontmatter included, which is the first
+ * prose a human owns and survives byte-for-byte, the YAML frontmatter included, which is the first
  * bytes of the file and what the `skills` CLI reads before it will install anything.
  * `--check` regenerates in memory and fails with a diff when the committed file is stale, and also
  * fails when the frontmatter is missing or malformed: a check that passes on a file the skills CLI

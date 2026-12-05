@@ -1,6 +1,6 @@
 /**
  * The accessibility unit's C boundary: `shim/accessibility.c` compiled by `cc()` with
- * ApplicationServices and CoreFoundation linked by name — no artifact, no header.
+ * ApplicationServices and CoreFoundation linked by name, no artifact, no header.
  * An `AXUIElement` never leaves the C unit: the walk happens there and only a count crosses, because
  * an AX element is an opaque object `bun:ffi` must never hold.
  */

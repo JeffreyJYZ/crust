@@ -1,7 +1,7 @@
 // --- the WebView2 surface: environment, controller, attach -----------------
 // The window procedure's size handler finds the controller from the hwnd alone, so this half keeps
 // the hwnd-keyed entry points and resolves them to a handle in `41_surfaces.c`. The calls a probe and
-// the page make — navigate, source, vtbl, the recorded HRESULTs — take that handle and live in
+// the page make, navigate, source, vtbl, the recorded HRESULTs, take that handle and live in
 // `43_webview_calls.c`.
 //
 // The attach is two steps, not one: `get_CoreWebView2` (controller slot 25) and `put_Bounds` (slot 6, a
@@ -21,7 +21,7 @@ int shim_webview_navigate(int handle, const char *url);
 // runtime's own window-all-closed watcher runs.
 int shim_webview_live(void) { return shim_surface_live(); }
 
-// The handle a window's surface sits at — 0 for the app's own window — or -1 once it closed.
+// The handle a window's surface sits at, 0 for the app's own window, or -1 once it closed.
 int shim_webview_index(shim_h hwnd) { return shim_surface_index(hwnd); }
 
 // `put_Bounds` on one surface's controller. The app window's webview covers the client area at 0,0; a
@@ -85,7 +85,7 @@ int shim_webview_bind(shim_h hwnd) {
 	if (hr < 0 || !web) {
 		// The slot was cleared before the store, so dropping this reference is the only thing left to
 		// do: a later close or a reused slot finds nothing and cannot release it a second time. A slot
-		// this attempt reserved is given back — `shim_surface_live()` counts `used`, and eight failed
+		// this attempt reserved is given back, `shim_surface_live()` counts `used`, and eight failed
 		// creates would otherwise leave eight live-looking surfaces holding nothing (H2/H6).
 		shim_surface_set_ctrl(handle, 0);
 		wv2_release(ctrl);
@@ -95,7 +95,7 @@ int shim_webview_bind(shim_h hwnd) {
 	wv2_addref(web);
 	shim_surface_set_web(handle, web);
 	// `get_IsVisible` starts FALSE and a controller that is never made visible renders nothing, so this
-	// is on the *product* path — every sample calls it between creating the controller and `put_Bounds`.
+	// is on the *product* path, every sample calls it between creating the controller and `put_Bounds`.
 	// Its HRESULT is recorded rather than swallowed: a refusal here is a finding, not a silent no-op.
 	shim_surface_set_hr(handle, SHIM_SURFACE_VISIBLE, wv2_put_visible(ctrl, 1));
 	return 1;

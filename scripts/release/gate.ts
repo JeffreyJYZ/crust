@@ -19,7 +19,7 @@ const SUMMARIES = [
 		["bun", "run", "test"],
 		(out: string) => {
 			// bun test paints its totals, and the escape codes sit between the count and
-			// the word often enough that a raw match reports "? passed" — which is how a
+			// the word often enough that a raw match reports "? passed", which is how a
 			// release log claimed nothing at all about the suite it had just run.
 			const plain = out.replaceAll(/\u001b\[[0-9;]*m/g, "");
 			const passed = /(\d+)\s+pass/.exec(plain)?.[1] ?? "?";
@@ -30,7 +30,7 @@ const SUMMARIES = [
 	],
 	[
 		// The installed tarball is the only surface a user receives. `crust --help` imports every
-		// CLI module, so a specifier that resolves only in this checkout fails here — before a
+		// CLI module, so a specifier that resolves only in this checkout fails here, before a
 		// version bump or tag turns the broken package into a release.
 		"verify:package",
 		["bun", "run", "verify:package"],

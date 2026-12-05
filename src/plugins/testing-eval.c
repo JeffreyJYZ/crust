@@ -4,7 +4,7 @@
 // isa `_NSConcreteStackBlock` and no BLOCK_HAS_SIGNATURE bit. WebKit copies the block before it
 // stores the handler, and the copy carries the request id captured at send time.
 //
-// Each evaluation owns its own block, so a late answer can never be rewritten under a newer id —
+// Each evaluation owns its own block, so a late answer can never be rewritten under a newer id  - 
 // the old table wrote the id into a slot by `id % 64` and read it at completion time, which let a
 // timed-out answer settle a newer command after the slot wrapped. There is no table and no slot:
 // the correlation is a value inside the block WebKit keeps, not a shared index. Everything reaches
@@ -25,7 +25,7 @@ static int te_sink_main = -1;
 static int te_off_main;
 
 // The block ABI's descriptor is reserved, size, copy, dispose. `_Block_copy` reads `copy` even when
-// it is null, so the descriptor must have all four fields — a two-field one reads past its end.
+// it is null, so the descriptor must have all four fields, a two-field one reads past its end.
 typedef struct {
 	unsigned long reserved;
 	unsigned long size;
@@ -33,7 +33,7 @@ typedef struct {
 	void *dispose;
 } te_block_descriptor;
 
-// (^)(id result, NSError *error) — the block itself is the hidden first argument. The trailing id
+// (^)(id result, NSError *error), the block itself is the hidden first argument. The trailing id
 // is a block capture: extra fields after `descriptor` are part of the block ABI, not a corruption.
 typedef struct {
 	void *isa;
@@ -56,7 +56,7 @@ static void te_release(te_t object) {
 }
 
 // The copied block is passed as the invoke's first argument, so the id read here is the one
-// captured when the request was sent — never a later request's id in a reused slot.
+// captured when the request was sent, never a later request's id in a reused slot.
 static void te_invoke(void *block, void *result, void *error);
 
 static int te_has(void *obj, const char *name) {

@@ -1,5 +1,5 @@
 /**
- * The `bun:ffi` declarations for the file panels — comdlg32's `GetOpenFileNameW`/`GetSaveFileNameW`
+ * The `bun:ffi` declarations for the file panels, comdlg32's `GetOpenFileNameW`/`GetSaveFileNameW`
  * and shell32's folder picker, over the C parts `48_dialog.c`–`49_dialog.c`.
  *
  * Split out of `ffi.ts` when that file reached the line cap, and because the table reads as its own

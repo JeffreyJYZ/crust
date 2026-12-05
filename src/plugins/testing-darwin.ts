@@ -3,7 +3,7 @@
  *
  * `-evaluateJavaScript:completionHandler:` takes a block, which may not cross `bun:ffi`, so
  * `testing-eval.c` builds one block per call and reports its answer through a `JSCallback`. The
- * answer arrives on the main run loop — the one crust's pump drives — and carries the request id,
+ * answer arrives on the main run loop, the one crust's pump drives, and carries the request id,
  * so a completion that arrives after its own command timed out is dropped instead of settling the
  * next command. Commands are chained per window, so a hung evaluation on A cannot hold up B.
  *
@@ -159,7 +159,7 @@ function queueFor(table: TestingNative): EvalQueue {
 /**
  * Build the adapter over a window resolver. `web` is the same `WebviewFor` navigation and find use,
  * so a label that names no open window is refused by that resolver, raised here as
- * `unknown-window` — the code every command speaks.
+ * `unknown-window`, the code every command speaks.
  */
 export function darwinTestingAdapter(
 	web: WebviewFor,

@@ -3,7 +3,7 @@
  * The two numbers this lane is judged on, taken in one real WebKit window with no focus theft:
  * the overlay's fps against the probe's independent counter, and frame-time p95 with the panel
  * hidden and shown. Occlusion detection is disabled in this dev-only scaffold, before the first
- * page evaluate; a shipped app keeps it on. No OS screenshot — `window.capture` renders the page.
+ * page evaluate; a shipped app keeps it on. No OS screenshot, `window.capture` renders the page.
  */
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

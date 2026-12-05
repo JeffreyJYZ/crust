@@ -1,6 +1,6 @@
 /**
  * The install statuses the deep-link C unit answers, and why each one happened. Split out of
- * `deep-link.ts` when that file crossed the 200-line cap — the statuses are a table with a reason
+ * `deep-link.ts` when that file crossed the 200-line cap, the statuses are a table with a reason
  * per row, and a table is the thing to move rather than a comment to trim.
  */
 

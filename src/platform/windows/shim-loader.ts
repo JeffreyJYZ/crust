@@ -69,7 +69,7 @@ export function shimLibraryName(arch: string = process.arch): string {
 /**
  * MSVC exports nothing without a `.def`; TinyCC's `--export-all-symbols` has no
  * equal, and `-Wl,--export-all-symbols` is a GNU ld flag that Windows clang
- * silently ignores when it drives lld-link — the link then succeeds with zero
+ * silently ignores when it drives lld-link, the link then succeeds with zero
  * exports. The explicit list is the only portable way to name what `dlopen`
  * binds. Matches `scripts/build-native/plan.ts` verbatim.
  */
@@ -149,7 +149,7 @@ export function loadShim(deps: ShimLoadDeps): ShimLoadResult {
 	}
 
 	// No DLL beside the .exe and none in dist/native. TinyCC is bundled inside
-	// Bun, so `cc()` needs no compiler installed on the machine — this is the
+	// Bun, so `cc()` needs no compiler installed on the machine, this is the
 	// path every release takes today, and it keeps working when a DLL is lost.
 	deps.debug?.("crust: no prebuilt shim found; compiling with TinyCC");
 	return { ...deps.compile(), origin: "tcc" };

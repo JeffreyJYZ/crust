@@ -3,7 +3,7 @@
  * bridge-served documents get different `?window=` labels and therefore
  * different tokens; each page's own script posts an invoke that claims window
  * B's label. A's token must not inherit B's grant; B's must. The pre-fix bridge
- * took the label from the body, so A's spoof answered 200 — this proves it does
+ * took the label from the body, so A's spoof answered 200, this proves it does
  * not. Browser focus is captured before the first launch and restored in finally.
  */
 import { guardFocus, restoreFocus, Verdict } from "./e2e-harness.ts";

@@ -1,6 +1,6 @@
 /**
  * The wiring end to end: a real bridge, a real capability gate, a real request. This is the proof
- * the brief asks for — a failing invoke appears with `code: "forbidden"` and `durMs` a number, a
+ * the brief asks for, a failing invoke appears with `code: "forbidden"` and `durMs` a number, a
  * successful one is alongside it, a refused capability names itself, a page error arrives through
  * the page-log route, and no line contains the bridge token.
  */

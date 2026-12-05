@@ -39,7 +39,7 @@ export function checkCreates(verdict: Verdict, byTag: Map<string, PageAnswer>): 
 	// The resolved URL, not the request: the base is the document `main` recorded
 	// (`/spare/idle.html`), so `/spare/` is in the answer and `/` would mean the
 	// request had been resolved against this page instead. The query is crust's own
-	// — the window's identity rides in its URL — so the path must be exact and the
+	//, the window's identity rides in its URL, so the path must be exact and the
 	// label the one the window was created under, answered by its own page.
 	const relativePath = relativeUrl?.pathname === "/spare/child/relative";
 	const relativeIdentity = relativeUrl?.searchParams.get("window") === "relative";

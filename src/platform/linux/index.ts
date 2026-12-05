@@ -3,7 +3,7 @@
  * when one is bundled or built; otherwise the C shim is compiled at launch and reaches both libraries
  * through `dlopen`, so a machine without them gets the preflight text instead of a crash.
  * `site/app/docs/design/page.mdx` explains the shim and the pump.
- * UNPROVEN ON REAL GTK — written on macOS, where the libraries do not exist. What the tests prove is the shape: the five methods, the pump interval, the preflight text and the guarded load.
+ * UNPROVEN ON REAL GTK, written on macOS, where the libraries do not exist. What the tests prove is the shape: the five methods, the pump interval, the preflight text and the guarded load.
  */
 export { createGtkBackend, type LinuxBackend, type NativeWindow } from "./backend.ts";
 export { linuxClipboardAdapter } from "./clipboard.ts";

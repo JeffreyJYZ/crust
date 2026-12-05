@@ -1,8 +1,8 @@
 /**
  * `crust:navigation`'s window reading: which window a command names, and what a refusal
  * answers. Split from `navigation.ts` so the six command handlers stay readable and the one
- * rule they all share — a label is validated before any native call, and a label that names
- * no open window keeps the resolver's `bad-request` instead of being flattened — lives in a
+ * rule they all share, a label is validated before any native call, and a label that names
+ * no open window keeps the resolver's `bad-request` instead of being flattened, lives in a
  * single place.
  */
 
@@ -34,7 +34,7 @@ export function badLabel(seen: unknown): NavigationFailure {
 
 /**
  * The window a command names. An absent argument or an absent `label` is `{}`, which the
- * adapter reads as the app's first open window — the single-window meaning, unchanged.
+ * adapter reads as the app's first open window, the single-window meaning, unchanged.
  */
 export function target(args: unknown): { label?: string } | NavigationFailure {
 	if (args === undefined || args === null) return {};

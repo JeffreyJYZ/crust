@@ -7,7 +7,7 @@
  * the owner here: the credential-bound `ctx.owner`, never the page's `ctx.window` hint.
  *
  * An entry with no recorded owner is a direct host call (no credential, no owner), and stays
- * allowed — the host is the app talking to itself. A page's own surface always carries one.
+ * allowed, the host is the app talking to itself. A page's own surface always carries one.
  */
 export interface SurfaceOwnership {
 	/** Remember which window opened `label`. An absent owner records nothing (host call). */
@@ -15,7 +15,7 @@ export interface SurfaceOwnership {
 	/**
 	 * Whether this caller may act on `label`. `page` is the presenting credential (`ctx.pageId`):
 	 * a caller with none is the host itself. A caller that presented a credential must match the
-	 * owner recorded at `open`, including when its own label is absent — an unlabelled page is not
+	 * owner recorded at `open`, including when its own label is absent, an unlabelled page is not
 	 * a licence to act on every surface.
 	 */
 	allowed(label: string, owner: string | undefined, page: string | undefined): boolean;

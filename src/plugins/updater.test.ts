@@ -144,7 +144,7 @@ describe("updater.check", () => {
 			allowUnsigned: true,
 		});
 		// The bare default is the state that refuses `check`, and it is distinguishable from
-		// "unsigned, opted in" — the whole point of reporting the flag.
+		// "unsigned, opted in", the whole point of reporting the flag.
 		const gated = createUpdaterPlugin(offlineAdapter(), {}).commands;
 		expect(await gated.config()).toMatchObject({ allowUnsigned: false });
 	});

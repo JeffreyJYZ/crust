@@ -1,5 +1,5 @@
 /**
- * `crust doctor` — report the state of everything the app needs, in the order a failure actually happens: platform, runtime, config (or the single file), shim, the app's own bridge port, the dev server's port and URL, entry, the watcher's `.ts` trap, window layer, the known-fatal traps, what a build would embed, scaffolding, bundle.
+ * `crust doctor`, report the state of everything the app needs, in the order a failure actually happens: platform, runtime, config (or the single file), shim, the app's own bridge port, the dev server's port and URL, entry, the watcher's `.ts` trap, window layer, the known-fatal traps, what a build would embed, scaffolding, bundle.
  * The checks live one file per group (`doctor/environment.ts`, `doctor/bridge.ts`, …); this file keeps the order and the exit code.
  */
 
@@ -69,7 +69,7 @@ export async function doctor(options: CliOptions): Promise<number> {
 	const window = await checkWindow();
 	push(window.name, window.status, window.detail);
 
-	// The known-fatal traps, named only when the project hits one — and only in an
+	// The known-fatal traps, named only when the project hits one, and only in an
 	// app directory. With no config there is no app to scan, and walking the
 	// working directory instead is what reported the framework's own shim as
 	// broken when doctor ran from the framework repo.
@@ -103,7 +103,7 @@ export async function doctor(options: CliOptions): Promise<number> {
 	// Native extensions: the three compilers, then a verdict per source file.
 	const extensions = await extensionsSection(options.dir);
 
-	console.log(`crust doctor — ${options.dir}`);
+	console.log(`crust doctor, ${options.dir}`);
 	for (const check of checks) {
 		line(check.name, `[${check.status}] ${check.detail}`);
 	}

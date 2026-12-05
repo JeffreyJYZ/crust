@@ -31,8 +31,8 @@ export async function mountPhase(
 		attachment
 			? `${attachment.mountPoint} on ${attachment.mountedDevice} (${attachment.devices.length} device lines parsed)`
 			: attach.code !== 0
-				? `hdiutil attach exited ${attach.code} — ${lastLine(attach.stderr) || lastLine(attach.stdout)}`
-				: `hdiutil attach exited 0 but printed no mount point — ${lastLine(attach.stdout)}`,
+				? `hdiutil attach exited ${attach.code}, ${lastLine(attach.stderr) || lastLine(attach.stdout)}`
+				: `hdiutil attach exited 0 but printed no mount point, ${lastLine(attach.stdout)}`,
 	);
 
 	let detached = { ok: false, detail: "nothing was attached, so nothing needed detaching" };
@@ -41,7 +41,7 @@ export async function mountPhase(
 			skip(
 				verdict,
 				["image app", "image link", "volume"],
-				"not checked — the image never mounted",
+				"not checked, the image never mounted",
 			);
 		} else {
 			const inside = join(attachment.mountPoint, `${appName}.app`);
@@ -67,7 +67,7 @@ export async function mountPhase(
 				linkTarget === "/Applications",
 				linkTarget === "/Applications"
 					? "Applications points at /Applications, so one drag installs"
-					: `Applications ${linkStat ? `points at ${linkTarget || "?"}` : "is missing"} — the image is a copy of the app, not an installer`,
+					: `Applications ${linkStat ? `points at ${linkTarget || "?"}` : "is missing"}, the image is a copy of the app, not an installer`,
 			);
 
 			const mountedName = basename(attachment.mountPoint);

@@ -14,7 +14,7 @@ export const NETWORK_LOG_LIMIT = 100;
 /**
  * The most bytes the native handler can hold for a URL, and the bound a rule is matched under.
  * `net_copy` (`src/platform/darwin/shim/network.c`, `NET_TEXT` 2048) keeps at most 2047 bytes
- * and the NUL, so a longer URL reaches the matcher as a prefix — and a prefix match lets a
+ * and the NUL, so a longer URL reaches the matcher as a prefix, and a prefix match lets a
  * tail-anchored `block` rule be dodged with a long query string.
  * A URL at or beyond this bound is answered `block` instead of matched. That is fail-closed by one
  * byte: a URL of exactly 2047 bytes does fit, and is still refused, because the handler cannot tell
@@ -106,9 +106,9 @@ export interface NetworkState {
 }
 
 /**
- * The two connectivity commands, beside the interception four. They answer a different question —
+ * The two connectivity commands, beside the interception four. They answer a different question  - 
  * "does this machine have a path to the network" rather than "what happened to a `crust-net`
- * request" — so they read the adapter in `network-status.ts` and touch no rule or log state.
+ * request", so they read the adapter in `network-status.ts` and touch no rule or log state.
  */
 export type NetworkStatusCommands = {
 	status: (

@@ -62,8 +62,8 @@ export function createNativeWindow(
 	const style = 15n | (material ? 32768n : 0n);
 	const win = Number(shim().symbols.shim_window_new(120, 120, width, height, style, 2n, 0));
 	if (!win) throw new Error("shim_window_new returned null");
-	// The platform tracks this window only after the function returns. Every step below — including
-	// the raise — runs inside the boundary, so a throw cannot leave a visible untracked NSWindow.
+	// The platform tracks this window only after the function returns. Every step below, including
+	// the raise, runs inside the boundary, so a throw cannot leave a visible untracked NSWindow.
 	return withWindowCleanup(win, () => {
 		// Both minimums were validated and carried but were read by nobody until this landed. Zero
 		// means "no constraint", so setting it for an unset dimension leaves the old behaviour intact.
@@ -103,7 +103,7 @@ export function createNativeWindow(
 		if (!content) throw new Error("-[NSWindow contentView] returned null");
 		S.v1(content, "addSubview:", web);
 		// Layer-backed content. Without this a window's backing can be torn down when the app
-		// resigns active, and the page keeps running while its pixels disappear — measured with
+		// resigns active, and the page keeps running while its pixels disappear, measured with
 		// a heartbeat page: six invokes arrived while the window was empty.
 		S.vb1(content, "setWantsLayer:", 1);
 		// The content view keeps its autoresizing behaviour on purpose: the window sizes it, and it has
@@ -113,7 +113,7 @@ export function createNativeWindow(
 
 		// Four edge pins and nothing else: the webview has no width or height of its own, so its size is
 		// the content view's size, and the content view's size is the window's. A fixed width/height pair
-		// here instead pins the webview to the size the window opened at — the window then grows while
+		// here instead pins the webview to the size the window opened at, the window then grows while
 		// the page stays frozen (measured 2026-11-18: window 1400x840, content and webview 1100x760), which
 		// is what "apps can't be resized" looks like from the page. Attributes: 3 top, 4 bottom, 5
 		// leading, 6 trailing; relatedBy 0 is equal.
@@ -172,15 +172,15 @@ export function createNativeWindow(
 		// The bridge token lives in a `WKContentWorld` the page cannot read or patch, and the page's
 		// world only gets `window.crustInvoke`. WebKit copies the controller's script list when the
 		// webview is created and the load below is the last step, so both scripts are registered before
-		// any page script can run. A `crust dev` page carries no token in its URL — it gets
-		// `window.__CRUST__` from Vite — so the install refuses there and the fetch path stays in use.
+		// any page script can run. A `crust dev` page carries no token in its URL, it gets
+		// `window.__CRUST__` from Vite, so the install refuses there and the fetch path stays in use.
 		installContentWorldBridge(web, url);
 		const loaded = Number(shim().symbols.shim_webview_load(web, cstr(url)) ?? 0);
 		if (!loaded) throw new Error(`shim_webview_load failed for ${url}`);
 
 		// A blank window makes these worth printing: its number for `screencapture -l`, whether AppKit
 		// thinks it visible, and the collection behaviour and fullscreen bit read from the live window
-		// rather than the constant — a page that renders and disappears is otherwise one that never loaded.
+		// rather than the constant, a page that renders and disappears is otherwise one that never loaded.
 		try {
 			const number = Number(shim().symbols.shim_window_number(win) ?? 0);
 			const visible = Number(shim().symbols.shim_window_is_visible(win) ?? 0);

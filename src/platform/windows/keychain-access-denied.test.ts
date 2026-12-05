@@ -16,7 +16,7 @@ const source = ["48_keychain.c", "49_keychain_target.c"]
 	.map((name) => readFileSync(join(import.meta.dir, "shim", name), "utf8"))
 	.join("\n");
 
-/** kernel32 resolvers that answer nothing — the mapping helper needs no real DLL. */
+/** kernel32 resolvers that answer nothing, the mapping helper needs no real DLL. */
 const HARNESS = `
 #include <stddef.h>
 void *LoadLibraryA(const char *name) { (void)name; return (void *)1; }

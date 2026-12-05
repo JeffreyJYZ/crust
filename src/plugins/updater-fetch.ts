@@ -7,7 +7,7 @@
  * Ed25519 `updater.pubkey` over the artifact bytes, not the host those bytes arrive from. That is
  * what makes `https://github.com/<owner>/<repo>/releases/latest/download/<asset>` usable at all: it
  * answers 302 on every request, so refusing every 3xx refused the most obvious place to host a feed.
- * What stays refused is a hop that leaves https — a plaintext body is not the artifact anyone signed.
+ * What stays refused is a hop that leaves https, a plaintext body is not the artifact anyone signed.
  */
 
 import { UpdaterAdapterError } from "./updater-args";

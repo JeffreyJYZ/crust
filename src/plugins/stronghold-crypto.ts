@@ -2,7 +2,7 @@
  * `stronghold`'s crypto half. PBKDF2-SHA256 (600 000 iterations over a 16-byte random salt) turns the password into one
  * 32-byte secret, used twice: as the AES-256-GCM key that seals every name and value, and as the HMAC-SHA256 key that
  * indexes an entry, so the file reveals neither a key name nor its equality pattern. The salt lives in the header so a
- * reopen derives the same key, and the header also holds one sealed marker — that marker is how a wrong password is told
+ * reopen derives the same key, and the header also holds one sealed marker, that marker is how a wrong password is told
  * from an empty store, because GCM authentication fails on the wrong key instead of decrypting to noise.
  */
 

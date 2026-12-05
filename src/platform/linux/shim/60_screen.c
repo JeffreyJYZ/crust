@@ -3,7 +3,7 @@
 // `shim_gtk_resolve`: a display list is not needed before a window exists, and a GTK too old to
 // carry one of these must fail this surface by name instead of refusing to launch every app.
 //
-// GTK3, not GTK4: the shim loads libgtk-3.so.0, whose GDK has no `gdk_display_get_monitors` — the
+// GTK3, not GTK4: the shim loads libgtk-3.so.0, whose GDK has no `gdk_display_get_monitors`, the
 // index-based pair below is the whole API there. `shim_screen_ready` is what tells "GDK cannot
 // enumerate" apart from "no display is connected", which are different answers to a page.
 

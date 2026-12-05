@@ -1,6 +1,6 @@
 /**
  * The defect: `shell.output()` awaited both drains after the child exited. A background descendant
- * inherits the pipes, EOF never arrives, and the page's call never settles — even though the direct
+ * inherits the pipes, EOF never arrives, and the page's call never settles, even though the direct
  * child's output is already in the line ring.
  */
 

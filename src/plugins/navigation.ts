@@ -1,7 +1,7 @@
 /**
- * `crust:navigation` — what a page can ask about its own webview, and what that webview reports back. `WKNavigationDelegate` is WebKit's, so this module owns no framework: macOS supplies `darwinNavigationAdapter()` and a platform with no WKWebView keeps answering a typed `NotImplemented`.
- * Two things stay separate. A command answers the state at the moment it ran, and every delegate callback is an event — `navigation:did-start`, `:did-commit`, `:did-finish`, `:did-fail` — because a load that began is not a load that finished, and a page that only polled `state()` would miss both.
- * Every command takes an optional `{ label }`, read before the adapter runs and passed to it last, so a page can aim one window and a caller that passes nothing keeps meaning the app's first open window. A label naming no open window is `bad-request` naming it — the resolver's refusal is passed through, never flattened into `handler-error`, because it is the one failure the caller can fix.
+ * `crust:navigation`, what a page can ask about its own webview, and what that webview reports back. `WKNavigationDelegate` is WebKit's, so this module owns no framework: macOS supplies `darwinNavigationAdapter()` and a platform with no WKWebView keeps answering a typed `NotImplemented`.
+ * Two things stay separate. A command answers the state at the moment it ran, and every delegate callback is an event, `navigation:did-start`, `:did-commit`, `:did-finish`, `:did-fail`, because a load that began is not a load that finished, and a page that only polled `state()` would miss both.
+ * Every command takes an optional `{ label }`, read before the adapter runs and passed to it last, so a page can aim one window and a caller that passes nothing keeps meaning the app's first open window. A label naming no open window is `bad-request` naming it, the resolver's refusal is passed through, never flattened into `handler-error`, because it is the one failure the caller can fix.
  * Nothing else here throws: a refused send is a typed failure object, and an adapter that threw becomes `handler-error` rather than a rejected invoke.
  */
 

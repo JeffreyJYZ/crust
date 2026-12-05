@@ -65,7 +65,7 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 	    center, nf_sel("requestAuthorizationWithOptions:completionHandler:"),
 	    (unsigned long long)6, auth_block);
 	// The caller owns this wait: a first post triggers the system permission prompt, and
-	// 1500 ms — what this used to allow — is shorter than a person takes to read a dialog.
+	// 1500 ms, what this used to allow, is shorter than a person takes to read a dialog.
 	// Clamped, because a negative or absurd value would stall an invoke for no reason.
 	nf_wait(&auth->done, auth_wait_ms < 0 ? 0 : auth_wait_ms > 120000 ? 120000 : auth_wait_ms);
 	if (!auth->done) {
@@ -81,7 +81,7 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 		if (auth->error_code != 0 || auth->error_text[0]) {
 			// The OS's own words, not ours: `UNErrorDomain` says the system refused the app,
 			// `com.apple.usernotifications` says the user did, and the two need opposite
-			// responses — register or sign, versus ask again later.
+			// responses, register or sign, versus ask again later.
 			char detail[NF_REASON_BYTES];
 			detail[0] = 0;
 			nf_cat(detail, sizeof detail, " (code ");
@@ -111,7 +111,7 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 			}
 			nf_cat(detail, sizeof detail, ")");
 			nf_cat(line, NF_REASON_BYTES, detail);
-			// Measured on 2026-11-14, and the signature is not a cause. Two things refuse this, each isolated with a fresh identifier and ad-hoc signing: a bundle run from the system temp directory (the identical bundle in `/var/folders/…T` answered code 1 while the `~/dev` copy delivered, twice each way), and an identifier macOS already recorded as denied, which is never re-asked whatever signs it — the probe id answered code 1 ad-hoc, under an Apple Development certificate, via LaunchServices and from ~/Applications.
+			// Measured on 2026-11-14, and the signature is not a cause. Two things refuse this, each isolated with a fresh identifier and ad-hoc signing: a bundle run from the system temp directory (the identical bundle in `/var/folders/…T` answered code 1 while the `~/dev` copy delivered, twice each way), and an identifier macOS already recorded as denied, which is never re-asked whatever signs it, the probe id answered code 1 ad-hoc, under an Apple Development certificate, via LaunchServices and from ~/Applications.
 			// A recorded denial is *not* permanent: re-enabling that app in System Settings → Notifications made the same probe id deliver with no rebuild.
 			if (auth->error_code == 1 && nf_same(auth->error_domain, "UNErrorDomain")) {
 				nf_cat(line, NF_REASON_BYTES,

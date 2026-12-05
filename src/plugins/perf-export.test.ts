@@ -1,6 +1,6 @@
 /**
  * `crust/plugin` is the only entry an app has for mounting a plugin, so a plugin that exists but is not
- * re-exported by a barrel is unreachable — and unreachable reads as "the framework does not have it".
+ * re-exported by a barrel is unreachable, and unreachable reads as "the framework does not have it".
  * `perf` shipped in 0.2.14 with a working plugin, a working overlay and no export, which is the same
  * failure as a `src/` import that escapes the package: the tree is green and the product is missing a
  * surface.

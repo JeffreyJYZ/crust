@@ -19,7 +19,7 @@ import { readShimPart } from "./shim-source.ts";
 const PRELUDE = `${readShimPart("10_prelude.c")}\n${readShimPart("11_pointer_core.c")}\n${readShimPart("11_win32_style.c")}\n${readShimPart("11_preview_decls.c")}`;
 const BINDING = readFileSync(join(import.meta.dir, "ffi.ts"), "utf8");
 
-/** `static <ret> (*Name)(` — the return type with its line breaks collapsed to single spaces. */
+/** `static <ret> (*Name)(`, the return type with its line breaks collapsed to single spaces. */
 function declaredReturns(): Map<string, string> {
 	const returns = new Map<string, string>();
 	for (const match of PRELUDE.matchAll(/^static ([^;]*?)\(\*([A-Za-z_]\w*)\)\(/gm)) {
@@ -33,7 +33,7 @@ function declaredReturns(): Map<string, string> {
  * x64, which is why `HRESULT` lands here and `LRESULT` does not.
  */
 const THIRTY_TWO: Record<string, string> = {
-	CoInitializeEx: "int", // HRESULT — the defect this file exists for
+	CoInitializeEx: "int", // HRESULT, the defect this file exists for
 	CoGetApartmentType: "int", // HRESULT
 	DestroyWindow: "int", // BOOL
 	IsWindow: "int", // BOOL
@@ -47,26 +47,26 @@ const THIRTY_TWO: Record<string, string> = {
 	SetForegroundWindow: "int", // BOOL
 	SetWindowTextW: "int", // BOOL
 	PeekMessageW: "int", // BOOL
-	PostMessageW: "int", // BOOL — PostMessageW returns BOOL, not the LRESULT PostQuitMessage lacks
+	PostMessageW: "int", // BOOL, PostMessageW returns BOOL, not the LRESULT PostQuitMessage lacks
 	TranslateMessage: "int", // BOOL
 	MultiByteToWideChar: "int", // int
 	GetLastError: "unsigned int", // DWORD
 	GetCurrentThreadId: "unsigned int", // DWORD
 	GetWindowThreadProcessId: "unsigned int", // DWORD
-	// The style and pointer calls: BOOL returns. `GetWindowLongPtrW` is NOT here — it is
+	// The style and pointer calls: BOOL returns. `GetWindowLongPtrW` is NOT here, it is
 	// pointer-sized, which is the whole reason the `…Ptr` call exists.
 	SetLayeredWindowAttributes: "int", // BOOL
 	GetLayeredWindowAttributes: "int", // BOOL
 	GetWindowPlacement: "int", // BOOL
-	ShowCursor: "int", // int — the count, not a boolean
+	ShowCursor: "int", // int, the count, not a boolean
 	// `11_pointer_core.c`: the clipboard, the locale and the version call.
 	OpenClipboard: "int", // BOOL
 	CloseClipboard: "int", // BOOL
 	EmptyClipboard: "int", // BOOL
 	GlobalUnlock: "int", // BOOL
-	WideCharToMultiByte: "int", // int — the UTF-8 length, or 0
-	RtlGetVersion: "int", // LONG/NTSTATUS — 0 is success, and it is 32-bit even at x64
-	GetUserDefaultLocaleName: "int", // int — characters written, 0 on failure
+	WideCharToMultiByte: "int", // int, the UTF-8 length, or 0
+	RtlGetVersion: "int", // LONG/NTSTATUS, 0 is success, and it is 32-bit even at x64
+	GetUserDefaultLocaleName: "int", // int, characters written, 0 on failure
 	// `11_preview_decls.c`: five HRESULTs, none of them a handle. `SHCreateStreamOnFileEx` and
 	// `SHCreateItemFromParsingName` hand their object back through the last parameter, so declaring
 	// either as `shim_h` would compare an HRESULT against a pointer.
@@ -86,7 +86,7 @@ const SIXTEEN: Record<string, string> = {
 const SIXTY_FOUR: Record<string, string> = {
 	GetTickCount64: "unsigned long long", // ULONGLONG
 	VirtualQuery: "unsigned long long", // SIZE_T
-	EnumDisplayMonitors: "int", // BOOL — the screen plugin enumerates monitors
+	EnumDisplayMonitors: "int", // BOOL, the screen plugin enumerates monitors
 	GetMonitorInfoW: "int", // BOOL
 	DispatchMessageW: "shim_i64", // LRESULT
 	DefWindowProcW: "shim_i64", // LRESULT
@@ -100,12 +100,12 @@ const SIXTY_FOUR: Record<string, string> = {
 	GlobalAlloc: "shim_h", // HGLOBAL
 	GlobalLock: "shim_h", // LPVOID
 	GlobalFree: "shim_h", // HGLOBAL
-	ShellExecuteW: "shim_h", // HINSTANCE — compared against 32, never read as an HRESULT
+	ShellExecuteW: "shim_h", // HINSTANCE, compared against 32, never read as an HRESULT
 	// `11_win32_style.c`: the pointer-sized `…Ptr` call and the three handle returns. Declaring
 	// `GetWindowLongPtrW` as `int` truncates a LONG_PTR; declaring it wide is the whole point.
 	GetWindowLongPtrW: "shim_i64", // LONG_PTR
-	SetWindowLongPtrW: "shim_i64", // LONG_PTR — the previous value
-	SetCursor: "shim_h", // HCURSOR — the previous cursor
+	SetWindowLongPtrW: "shim_i64", // LONG_PTR, the previous value
+	SetCursor: "shim_h", // HCURSOR, the previous cursor
 	MonitorFromWindow: "shim_h", // HMONITOR
 };
 

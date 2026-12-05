@@ -1,6 +1,6 @@
 /**
  * The dialog, opener and OS proofs. A picker sheet needs a person, so the dialog proof takes the
- * two answers the plugin gives without one — the typed refusal and the real adapter's idle cancel —
+ * two answers the plugin gives without one, the typed refusal and the real adapter's idle cancel  - 
  * and never puts a panel on screen.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -61,7 +61,7 @@ export async function proveOpener(): Promise<boolean> {
 			console.log(`opener    reveal refused: ${JSON.stringify(answer)}`);
 			return mark("opener", false);
 		}
-		console.log(`opener    revealed ${file} — Finder selected it, nothing was opened`);
+		console.log(`opener    revealed ${file}, Finder selected it, nothing was opened`);
 		return mark("opener", true);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

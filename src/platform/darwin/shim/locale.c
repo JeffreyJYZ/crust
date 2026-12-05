@@ -1,6 +1,6 @@
 // --- locale: the app's preferred language, its own unit ----------------------
 // Compiled by platform/darwin/locale.ts and deliberately absent from SHIM_PARTS: NSLocale needs no
-// window, and nothing here belongs in the window shim's unit. The shim's four rules hold — one fixed
+// window, and nothing here belongs in the window shim's unit. The shim's four rules hold, one fixed
 // prototype per objc_msgSend, no framework header, no object and no struct across bun:ffi, and every
 // string built from bytes on this side, because a short ASCII NSString is a tagged pointer that
 // cannot cross the boundary.
@@ -14,7 +14,7 @@ extern int CFStringGetCString(void *s, char *buf, long size, unsigned int encodi
 
 #define LC_UTF8 0x08000100 /* kCFStringEncodingUTF8 */
 
-// +[NSLocale preferredLanguages] firstObject — the identifier macOS resolved for this user, e.g.
+// +[NSLocale preferredLanguages] firstObject, the identifier macOS resolved for this user, e.g.
 // "en-GB", which is the same list System Settings > Language & Region orders. "" when the locale is
 // unreadable, which the adapter refuses rather than reporting an empty language.
 // Static storage: valid until the next call.

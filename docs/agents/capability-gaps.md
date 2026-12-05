@@ -4,7 +4,7 @@ Read 2026-11-18 against `git rev-parse --short HEAD`. Field: absent surfaces, no
 
 - `COMMANDS` is init/dev/build/sign/dmg/package/notarize/doctor (`src/cli/commands.ts:16-25`); no test, publish, release, version, update or icon command.
 - Updater is a consumer only. Key generation lives in `src/plugins/updater-fake.ts:115` (test fixture); no CLI writes a manifest or signature. Zip extraction already exists (`src/plugins/updater-artifact.ts:36`), so that is not a gap.
-- `crust build` is host-only — `process.platform` at `src/cli/build.ts:135,143`. `--target` exists only for the crust CLI's own standalone build (`scripts/build-standalone.ts:58,164`).
+- `crust build` is host-only, `process.platform` at `src/cli/build.ts:135,143`. `--target` exists only for the crust CLI's own standalone build (`scripts/build-standalone.ts:58,164`).
 - Icons need macOS `sips`/`iconutil` (`src/packaging/icon.ts:2`), so a cross-build off macOS cannot make an icns.
 - `crust init` copies templates verbatim (`src/cli/init.ts:62-63`); no template or example carries a `.github` workflow (`fd -H . templates examples | rg '\.github|workflow'` empty).
 - `scripts/release.ts` releases crust itself and hardcodes the homebrew tap; it is not an app release tool.

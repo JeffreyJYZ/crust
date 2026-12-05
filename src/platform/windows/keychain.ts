@@ -1,7 +1,7 @@
 /**
  * The native half of `crust:keychain` on Windows: `advapi32`'s credential store over `bun:ffi`, built
  * on the unit and shim in `keychain-ffi.ts`. The adapter only, so the C seam and the plugin seam stay
- * separable — the same split `platform/darwin/keychain.ts` has.
+ * separable, the same split `platform/darwin/keychain.ts` has.
  *
  * `list` uses `CredEnumerateW` from the same advapi32 unit: the shim returns one account name at a
  * time and `null` ends the enumeration, so an empty store is a real empty answer rather than a

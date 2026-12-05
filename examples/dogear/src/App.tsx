@@ -2,10 +2,10 @@
  * Composition only: four hooks own the behaviour, five components own the
  * markup, and this file is the wiring between them.
  *
- * The split follows what changes together — `api` for the calls, `store` for
+ * The split follows what changes together, `api` for the calls, `store` for
  * shared state, `files` for the open note, `editing` for create/rename/delete,
  * `dialogs` for the native panels, `chrome` for the window, the tray and the
- * boot sequence — because the self-check and the UI must keep calling the same
+ * boot sequence, because the self-check and the UI must keep calling the same
  * things in the same order, and a 200-line file is the most that can be read at
  * once.
  */

@@ -43,7 +43,7 @@ test("a check does not answer before its report line is delivered", async () => 
 	expect(answered).toBe(false);
 	release?.();
 	await pending;
-	expect(delivered).toEqual(["PASS gated — detail"]);
+	expect(delivered).toEqual(["PASS gated, detail"]);
 	expect(answered).toBe(true);
 });
 

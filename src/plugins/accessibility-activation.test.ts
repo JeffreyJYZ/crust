@@ -1,7 +1,7 @@
 /**
  * `testing.activation` against the accessibility read it governs: `none` refuses by name instead of
  * answering the empty tree activation would explain, and `on-demand` raises the app exactly once no
- * matter how many reads follow. The adapter and the raise are doubles, so no AppKit is involved —
+ * matter how many reads follow. The adapter and the raise are doubles, so no AppKit is involved  - 
  * the plugin's decision is the thing under test.
  */
 import { beforeEach, describe, expect, test } from "bun:test";

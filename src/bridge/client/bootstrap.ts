@@ -44,7 +44,7 @@ const PAGE_TOKEN =
  * Serialise a config for a `<script>` body.
  *
  * `JSON.stringify` leaves `<`, `>` and `/` alone, so a `window` label containing `</script>`
- * closes the element and the rest of the label parses as HTML — then any `<script>` it carries
+ * closes the element and the rest of the label parses as HTML, then any `<script>` it carries
  * runs. Every `<` and `>` becomes its JSON escape, and U+2028/U+2029 are escaped because they are
  * line terminators inside a script. The result still parses as the same JSON value.
  */
@@ -62,9 +62,9 @@ function jsonForScript(value: unknown): string {
  * `installCrust.toString()` is not pretty, but it is the same function the
  * server's tests exercise, so the page cannot drift from the tested client.
  *
- * The config is the bridge's own `{ baseUrl, token, port, window }` — `window`
+ * The config is the bridge's own `{ baseUrl, token, port, window }`, `window`
  * read from the document request, so it is the bridge's observation rather than
- * the page's claim — with the page's own URL as the fallback for a document
+ * the page's claim, with the page's own URL as the fallback for a document
  * served without one. `Object.assign` puts the bridge first so a config that
  * names a window wins over the URL.
  */

@@ -79,7 +79,7 @@ function viewport() {
 // Ask for a size, then wait until the page's own viewport follows the frame the window actually
 // took. The frame is read back rather than assumed, because a runner's display can clamp setSize:
 // the claim is that the page follows its window, not that a number was granted. The poll is the
-// bound on that claim, not a delay — it returns the moment the page matches, and gives up with what
+// bound on that claim, not a delay, it returns the moment the page matches, and gives up with what
 // the page last saw so the check prints an observation instead of hanging.
 function follows(view, frame) {
 	return (

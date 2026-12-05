@@ -3,7 +3,7 @@
  * `scripts/release/assets.ts` checks them, and two copies of this table drift the first
  * time one of them gains a platform. `magic` is a binary's first bytes, which is the only
  * way to prove the OS of an asset this machine cannot execute. Windows arm64 is a PE image
- * like its x64 sibling — `4d5a` (MZ) — measured from a real `bun build --compile
+ * like its x64 sibling, `4d5a` (MZ), measured from a real `bun build --compile
  * --target=bun-windows-arm64` on 2026-11-18, which printed `bun-windows-aarch64-v1.4.4`.
  */
 import packageJson from "../../package.json";

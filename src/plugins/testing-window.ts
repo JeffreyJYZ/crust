@@ -4,7 +4,7 @@
  *
  * The point is in window coordinates, so the caller converts from the page's CSS pixels. A point
  * outside the surface is refused before any event is built, and a label that names no open window
- * is `unknown-window` — the same code the page commands speak.
+ * is `unknown-window`, the same code the page commands speak.
  */
 
 import { CrustError } from "../bridge/errors";

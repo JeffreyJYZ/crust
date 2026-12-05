@@ -1,7 +1,7 @@
 /**
  * The uninstrumented baseline source for `src/perf/off.test.ts`, kept out of the test so the rewrite
- * table stays one entry per line. The baseline is derived from the live `invoke.ts` — removing the
- * `// perf-hook` lines — so "without instrumentation" always means the same route from the same
+ * table stays one entry per line. The baseline is derived from the live `invoke.ts`, removing the
+ * `// perf-hook` lines, so "without instrumentation" always means the same route from the same
  * source, not a remembered copy. The derived file is written at the repo root, outside
  * `src/bridge/server/`, so every relative import in `invoke.ts` must be rewritten to a path alias
  * before that file can load. Each pair is `<specifier in invoke.ts> → <alias from the baseline>`: the

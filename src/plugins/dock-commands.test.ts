@@ -1,6 +1,6 @@
 /**
  * `crust:dock` command proofs, all against a fake adapter: what each command answers, how a
- * `NSCriticalRequest` is chosen, and that every refusal is a typed answer rather than a throw — an
+ * `NSCriticalRequest` is chosen, and that every refusal is a typed answer rather than a throw, an
  * adapter that throws is the one thing that must not reach a page as a rejected invoke.
  */
 

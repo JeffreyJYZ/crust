@@ -94,7 +94,7 @@ async function readConfig(path: string): Promise<CrustConfig> {
 		const value = module.default ?? module.config;
 		if (value === undefined) {
 			throw new Error(
-				`${path} has no default export — expected "export default { app, windows, … }"`,
+				`${path} has no default export, expected "export default { app, windows, … }"`,
 			);
 		}
 		return validateConfig(value, path);

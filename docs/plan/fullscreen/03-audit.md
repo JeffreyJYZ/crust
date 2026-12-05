@@ -1,10 +1,10 @@
-# Lane C — parity audit (read-only)
+# Lane C, parity audit (read-only)
 
 Read `docs/plan/fullscreen/BRIEF.md` first.
 
 ## Own
 
-- `docs/plan/fullscreen/audit.md` (new). Nothing else — this lane writes no source.
+- `docs/plan/fullscreen/audit.md` (new). Nothing else, this lane writes no source.
 
 ## The user's words
 
@@ -14,7 +14,7 @@ screen but in crust apps its a plus icon that expands to fill screen but not ful
 Two claims to audit, because the fix in lane A only touches one code path:
 
 1. **Dev and built really are the same window.** Find every path that creates a native window on
-   darwin — `src/platform/darwin/window-create.ts` is the obvious one, but check the dev server, the
+   darwin, `src/platform/darwin/window-create.ts` is the obvious one, but check the dev server, the
    `crust dev` launcher, any separate window plugin path, sheets/dialogs, and anything that builds a
    window without going through `createNativeWindow`. If dev differs, name the file and line where.
 2. **Nothing else takes the fullscreen entitlement away.** Search the whole tree for
@@ -32,7 +32,7 @@ difference, do not change it.
 - Read-only. Do not edit `src/**`, `scripts/**`, `site/**`.
 - Cite `file:line` for every claim, and quote the line. A claim with no line is not a finding.
 - Distinguish measured from read: if you did not run it, say "read, not run".
-- If you find nothing, say "nothing found" for that question — do not pad.
+- If you find nothing, say "nothing found" for that question, do not pad.
 
 ## Final message
 

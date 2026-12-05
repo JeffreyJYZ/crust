@@ -41,7 +41,7 @@ export async function watchPhase(verdict: Verdict, scratch: string, paths: Paths
 					"reload stop",
 					"reload clean",
 				],
-				`not checked — the second crust dev never answered: ${lastLine(watch.text("out")) || "no output"}`,
+				`not checked, the second crust dev never answered: ${lastLine(watch.text("out")) || "no output"}`,
 			);
 			return;
 		}
@@ -77,7 +77,7 @@ export async function watchPhase(verdict: Verdict, scratch: string, paths: Paths
 			rebuilt !== null && second !== null
 				? "the rebuilt page ran again in the same window and answered its invoke"
 				: rebuilt === null
-					? `no rebuild line within ${STEP_TIMEOUT_MS / 1000} s — ${lastLine(watch.text("out"))}`
+					? `no rebuild line within ${STEP_TIMEOUT_MS / 1000} s, ${lastLine(watch.text("out"))}`
 					: "the window never reloaded: no second info answer after the save",
 		);
 
@@ -90,10 +90,10 @@ export async function watchPhase(verdict: Verdict, scratch: string, paths: Paths
 			"no restart",
 			bridges === 1 && !restarted,
 			bridges === 1 && !restarted
-				? "one bridge line across the save — the runtime was never restarted"
+				? "one bridge line across the save, the runtime was never restarted"
 				: restarted
 					? "the runtime restarted for a page edit"
-					: `${bridges} bridge lines — the runtime started more than once`,
+					: `${bridges} bridge lines, the runtime started more than once`,
 		);
 
 		// A half-typed file is the failure a user meets by accident. It must be
@@ -109,7 +109,7 @@ export async function watchPhase(verdict: Verdict, scratch: string, paths: Paths
 			"error reports",
 			failed !== null,
 			failed ??
-				`no build-failure line within ${STEP_TIMEOUT_MS / 1000} s — ` +
+				`no build-failure line within ${STEP_TIMEOUT_MS / 1000} s, ` +
 					(lastLine(watch.text("err")) || "nothing on stderr"),
 		);
 		verdict.check(

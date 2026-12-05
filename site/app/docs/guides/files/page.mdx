@@ -77,7 +77,7 @@ a handle on that target, and a dangling link still deletes as an entry.
 fs: { scope: ["/Users/you/Documents/my-app"] },
 ```
 
-With no `fs.scope`, there is **no boundary at all** — that default is deliberate, and `fs.scopeList` says so out loud instead of implying one:
+With no `fs.scope`, there is **no boundary at all**, that default is deliberate, and `fs.scopeList` says so out loud instead of implying one:
 
 ```json
 {
@@ -91,10 +91,10 @@ With no `fs.scope`, there is **no boundary at all** — that default is delibera
 A page may not widen that boundary. `fs.scopeAllow` is refused by default, because leaving it reachable made the boundary writable by the thing it bounds:
 
 ```
-fs.scopeAllow: refused — a page may not widen its own scope (grants is "runtime"); the host grants a path through fs.scope in the app config, or by building the plugin with grants: "page"
+fs.scopeAllow: refused, a page may not widen its own scope (grants is "runtime"); the host grants a path through fs.scope in the app config, or by building the plugin with grants: "page"
 ```
 
-The grant belongs to the host: `fs.scope` in the config, or `createFsScope().allow`. `createFsPlugin({ grants: "page" })` is an explicit opt-in for an app that wants a page to add a prefix. `fs.scopeRevoke` stays reachable either way — it can only take a grant away.
+The grant belongs to the host: `fs.scope` in the config, or `createFsScope().allow`. `createFsPlugin({ grants: "page" })` is an explicit opt-in for an app that wants a page to add a prefix. `fs.scopeRevoke` stays reachable either way, it can only take a grant away.
 
 ## Errors
 

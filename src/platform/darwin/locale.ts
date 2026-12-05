@@ -1,5 +1,5 @@
 /**
- * macOS locale: `+[NSLocale preferredLanguages]` first object, through the unit in `shim/locale.c`. It is its own translation unit because none of it needs a window, and it imports no plugin — the adapter is a plain object, so `crust:i18n` takes it structurally.
+ * macOS locale: `+[NSLocale preferredLanguages]` first object, through the unit in `shim/locale.c`. It is its own translation unit because none of it needs a window, and it imports no plugin, the adapter is a plain object, so `crust:i18n` takes it structurally.
  * The shim's four rules apply unchanged: one fixed prototype per `objc_msgSend`, no framework header, no object and no struct across `bun:ffi`, and the answer comes back as a C string, never as an `NSString`.
  */
 
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
-// text and is materialised before `cc()` sees it — the device `opener.ts` uses.
+// text and is materialised before `cc()` sees it, the device `opener.ts` uses.
 import localePart from "./shim/locale.c" with { type: "text" };
 
 /** The unit as C source, byte-exact as one file. */

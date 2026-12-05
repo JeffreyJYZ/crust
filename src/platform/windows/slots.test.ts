@@ -1,7 +1,7 @@
 /**
  * The COM slot seam: every vtable index this layer calls, re-derived from the published declaration
  * order rather than restated. `Navigate` was called at slot 37 once, which is
- * get_BrowserProcessId(UINT *) — navigation silently did nothing. The method lists live in
+ * get_BrowserProcessId(UINT *), navigation silently did nothing. The method lists live in
  * `slot-tables.ts` with their interface names so this test and the pin-every-constant test cannot
  * drift apart.
  */
@@ -23,7 +23,7 @@ function slots(): Map<string, number> {
 /**
  * Every exported SHIM_SLOT_* constant, pinned to its interface's method list. The list is transcribed
  * in `slot-tables.ts` next to the interface name, so a reviewer can check any index without a COM
- * reference. The NavigationStarting pair is the loaded example: get_Uri 3, put_Cancel 8 — calling
+ * reference. The NavigationStarting pair is the loaded example: get_Uri 3, put_Cancel 8, calling
  * slot 4 or 6 looks fine in source and crashes only on a real WebView2.
  */
 const PINNED = [

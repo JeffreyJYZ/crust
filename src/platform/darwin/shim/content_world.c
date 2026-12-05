@@ -1,6 +1,6 @@
 // --- the content world the credential lives in -----------------------------
 // `+[WKContentWorld worldWithName:]` (macOS 11+) returns a JavaScript world whose globals the page
-// cannot read, enumerate or patch, while the *document* it runs against is the page's own — DOM
+// cannot read, enumerate or patch, while the *document* it runs against is the page's own, DOM
 // nodes and DOM events are shared, JS expanse is not. That asymmetry is the whole mechanism here:
 // a script in this world reads the bridge token, keeps it in a closure, and answers the page over
 // DOM events, so page script can call every granted command and still cannot read the token or
@@ -43,7 +43,7 @@ obj_t shim_content_world(void) {
 
 // `world` must never be nil: `-initWithSource:…inContentWorld:` dereferences it and faults with no
 // Objective-C exception, so this resolves a named world from a small integer instead of taking a
-// pointer — 0 is `+[WKContentWorld pageWorld]`, 1 is the process's isolated world. Measured
+// pointer, 0 is `+[WKContentWorld pageWorld]`, 1 is the process's isolated world. Measured
 // 2026-11-17: a nil world segfaults at 0x10 from a plain `cc()` call.
 obj_t shim_content_world_named(int which) {
 	if (which == 0) {
@@ -56,7 +56,7 @@ obj_t shim_content_world_named(int which) {
 
 // Add one `WKUserScript` to a webview's user content controller, running at document start in
 // `world` (a `shim_content_world_named` result). WebKit copies the controller's script list when the
-// webview is created, so this must run before the URL is loaded — `window-create.ts` does exactly
+// webview is created, so this must run before the URL is loaded, `window-create.ts` does exactly
 // that, and the load is the last step there.
 // Returns 1 when the script was added, 0 when any step refused.
 int shim_webview_add_user_script(obj_t web, obj_t world, const char *source, int main_frame_only) {

@@ -32,7 +32,7 @@ const BACKEND_SOURCE = /\.(?:ts|c|rs|zig)$/;
 /**
  * The one watch decision, pure so it is testable with no fs watcher and no child.
  * A restart rotates the bridge token and breaks the page already in front of the
- * author, so anything the frontend owns — or `dev.ignore` names — is never a reason.
+ * author, so anything the frontend owns, or `dev.ignore` names, is never a reason.
  */
 export function shouldRestartRuntime(
 	filename: string | null | undefined,
@@ -84,7 +84,7 @@ export async function watchRuntime(options: RuntimeOptions): Promise<number> {
 		// bridge's to serve fresh, `dist/` is a build result, `.next/` and `out/`
 		// are a framework's own output, and `.crust/` is crust's scratch. A change
 		// in any of them would otherwise restart the backend for a change the
-		// frontend should own — and a restart rotates the bridge token, so the
+		// frontend should own, and a restart rotates the bridge token, so the
 		// loaded page then fails with a missing bearer token.
 		if (isIgnoredWatchPath(filename)) return;
 		if (!shouldRestartRuntime(filename, { ignore: options.ignore })) return;
@@ -93,7 +93,7 @@ export async function watchRuntime(options: RuntimeOptions): Promise<number> {
 
 	// An extension is backend code the generated entry imports, and it usually sits outside the
 	// entry's directory, so it needs its own watch: a fix that silently never reaches the runtime
-	// is the dev/prod divergence this whole path exists to close. `native/` is in the same set —
+	// is the dev/prod divergence this whole path exists to close. `native/` is in the same set  - 
 	// editing clock.c and rebuilding the dylib must restart as surely as editing a .ts module.
 	// The watch is plain (non-recursive) on purpose: compiler output lives in child dirs such as
 	// target/ and zig-out/, and a recursive watch would fire on each generated object and spin

@@ -1,5 +1,5 @@
 /**
- * `window.label` — the label the calling request carried, and the named refusal when it carried
+ * `window.label`, the label the calling request carried, and the named refusal when it carried
  * none. The proof is that it never guesses: no adapter is consulted, so a request with no identity
  * is refused rather than answered with the first window, the focused one, or the only one.
  */

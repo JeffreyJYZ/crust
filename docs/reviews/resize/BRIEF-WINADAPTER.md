@@ -12,7 +12,7 @@ src/runtime-plugins.ts:171-177  createWindowPlugin(windowAdapter)
 ```
 
 On Windows `darwinPlatform` is `undefined`, so every window command is wired to the **darwin**
-adapter, which reads `platform.nativeWindow(label)` / `platform.nativeWebview(label)` — members only
+adapter, which reads `platform.nativeWindow(label)` / `platform.nativeWebview(label)`, members only
 `DarwinPlatform` has.
 
 What still works: `app.run()` opens the configured windows through `Platform.createWindow`, which the
@@ -31,27 +31,27 @@ error before you change anything.
 
 A Windows window adapter, selected by OS in `nativePlugins`, so the same plugin commands work there.
 
-1. **`src/platform/windows/window-adapter.ts`** — implement the members `WindowNative` requires, on
+1. **`src/platform/windows/window-adapter.ts`**, implement the members `WindowNative` requires, on
    top of the Windows backend you already have (`frames.ts`, the user32 shim, `window-open.ts`).
    Read `src/plugins/window-state-types.ts` and `src/platform/darwin/window-adapter.ts` for the exact
    shape; implement what the platform can honestly do and **answer `unknown-adapter` by name** for
    anything it cannot, rather than faking it.
-2. **Select it by platform** in `nativePlugins` — no `process.platform` branching inside the adapter
+2. **Select it by platform** in `nativePlugins`, no `process.platform` branching inside the adapter
    itself; the registry picks the adapter, as it already picks the platform.
 3. **Do not change the darwin path.** Its behaviour is pinned by tests and by `e2e:window`.
-4. **Tests** — the failure you measured becomes a regression test: the Windows registry answers a
+4. **Tests**, the failure you measured becomes a regression test: the Windows registry answers a
    real result (or a named refusal) where it used to throw, and `window.setSize` on a label that does
    not exist answers `unknown-window` rather than a TypeError.
 
 ## Own
 
 `src/platform/windows/**`, `src/runtime-plugins.ts`, and a test for the registry selection. Do not
-touch `src/platform/darwin/**`, `scripts/window/**` or `.github/workflows/**` — those are settled.
+touch `src/platform/darwin/**`, `scripts/window/**` or `.github/workflows/**`, those are settled.
 
 ## Rules
 
 - One tree, no worktree. `rg`/`fd`, never `grep`/`find`; `sd`, never `sed`. Never `bun fmt` without a
-  path list. 200-line cap — split, never trim.
+  path list. 200-line cap, split, never trim.
 - **You cannot run Windows here.** Say which claims are read-from-code or test-only; never claim a
   runtime Windows observation. The `windows-arm-runtime` workflow is `workflow_dispatch` + `v*` tags
   on `windows-11-arm`, so its verdict comes with a tag, not with you.

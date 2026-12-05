@@ -2,7 +2,7 @@
 
 ## Symptom, first run (job 141630636425)
 
-`crust: shim compiler probe failed — cl: exit 2 ... D9002 : ignoring unknown option '--version' ...
+`crust: shim compiler probe failed, cl: exit 2 ... D9002 : ignoring unknown option '--version' ...
 D8003 : missing source filename`, then `error: clang could not start:` and the PE test timed out.
 
 `probeDriver()` invoked `cl --version`, which does not exist. `cl` treats the flag as a filename,

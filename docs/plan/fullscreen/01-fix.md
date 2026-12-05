@@ -1,4 +1,4 @@
-# Lane A — the fix
+# Lane A, the fix
 
 Read `docs/plan/fullscreen/BRIEF.md` first.
 
@@ -8,8 +8,7 @@ Read `docs/plan/fullscreen/BRIEF.md` first.
 - `src/platform/darwin/window-create.test.ts` (new, if a pure helper is worth extracting)
 - `src/platform/darwin/shim/window.c` **only if** you need a read-back symbol
 - `src/platform/darwin/shim-symbols.ts` and `src/platform/darwin/index.ts` for that symbol's
-  declaration and its `bun:ffi` arity (arity must match the C prototype exactly —
-  `src/platform/darwin/arity.test.ts` fails the suite otherwise)
+  declaration and its `bun:ffi` arity (arity must match the C prototype exactly, `src/platform/darwin/arity.test.ts` fails the suite otherwise)
 
 Nothing else. `scripts/**`, `site/**` and `docs/**` belong to other lanes.
 
@@ -36,9 +35,9 @@ Nothing else. `scripts/**`, `site/**` and `docs/**` belong to other lanes.
 
 ## Prove
 
-- `bun run test` — full suite, paste the pass/fail counts.
-- `bun check` — paste the file count and "no type errors".
-- `bun run check:lines` — paste the verdict.
+- `bun run test`, full suite, paste the pass/fail counts.
+- `bun check`, paste the file count and "no type errors".
+- `bun run check:lines`, paste the verdict.
 - The read-back values you measured, quoted from real output, and how you obtained them (which app,
   which command). If you need a window, use `examples/hello` built with `crust build --dir`, launch
   its binary directly under a `guardFocus()`/`restoreFocus()` harness, and hand focus back.

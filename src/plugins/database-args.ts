@@ -15,12 +15,12 @@ export function sqlFailure(error: unknown): SqlFailure {
 	return { ok: false, code: "sql-error", message: text(error) };
 }
 
-/** A handle that was closed or never opened — not a SQL error, and never a throw. */
+/** A handle that was closed or never opened, not a SQL error, and never a throw. */
 export function unknownHandle(handle: string): SqlFailure {
 	return {
 		ok: false,
 		code: "unknown-handle",
-		message: `database: no open handle "${handle}" — it was closed, or never opened`,
+		message: `database: no open handle "${handle}", it was closed, or never opened`,
 	};
 }
 

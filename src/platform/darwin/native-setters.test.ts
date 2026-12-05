@@ -4,7 +4,7 @@
  *
  * Each proof runs in a **child process**, and that is deliberate rather than tidy: starting AppKit
  * installs the main menu, and `menu.test.ts` asserts that a fresh process has none. Doing this
- * in-process would make that test fail depending on file order — a leak between suites, which is
+ * in-process would make that test fail depending on file order, a leak between suites, which is
  * the same defect as a module-level token nobody clears.
  *
  * The assertion is the child's own readback, not its exit code: `-URL` is read back from the

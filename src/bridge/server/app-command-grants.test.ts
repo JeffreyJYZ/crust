@@ -65,7 +65,7 @@ describe("app command grants", () => {
 
 	test("a missing name still checks the flat app:invoke action", async () => {
 		// A payload with no `name` cannot be refined, so it falls back to the wire key. A narrow
-		// grant does not cover it, and a legacy flat grant does — but the handler refuses the shape.
+		// grant does not cover it, and a legacy flat grant does, but the handler refuses the shape.
 		const narrow = start(secured(["app:notes.save"]));
 		const missing = await invoke(
 			narrow,

@@ -31,7 +31,7 @@ export function writeStyle(native: WindowsNativeWindow, label: string, style: nu
 	);
 }
 
-/** The window rect as four numbers, or a failure — never a 0×0 frame for a closed handle. */
+/** The window rect as four numbers, or a failure, never a 0×0 frame for a closed handle. */
 export function frameOf(
 	native: WindowsNativeWindow,
 	label: string,

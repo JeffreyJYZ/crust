@@ -1,4 +1,4 @@
-# Brief — verify a security review against the tree, wave 4
+# Brief, verify a security review against the tree, wave 4
 
 Read this whole file once. Then read the numbered findings assigned to you in
 `docs/reviews/security-wave4/00-findings.md`. That document is an unverified paste: it contains its own
@@ -7,17 +7,17 @@ claim, including its self-corrections, as unproven until you read the code.
 
 Working tree: `/Users/jyz/dev/worktrees/crust/merge-main`, on `main` at `eef278f`. Do not switch branches,
 do not commit, do not push, no GUI, no e2e, no process spawns beyond the test runner. You write exactly one
-file — the report named in your prompt.
+file, the report named in your prompt.
 
 ## What a verdict means
 
 Every finding gets exactly one:
 
-- **confirmed** — the code does what the finding says, and the stated precondition is reachable.
-- **confirmed but overstated** — the mechanism is real, the consequence or severity is not.
-- **wrong** — the code does not do what is claimed, or the claim depends on a state the code cannot reach.
-- **already fixed** — it was true and is no longer.
-- **unprovable here** — needs a platform or a runtime this machine cannot exercise; say exactly what would
+- **confirmed**, the code does what the finding says, and the stated precondition is reachable.
+- **confirmed but overstated**, the mechanism is real, the consequence or severity is not.
+- **wrong**, the code does not do what is claimed, or the claim depends on a state the code cannot reach.
+- **already fixed**, it was true and is no longer.
+- **unprovable here**, needs a platform or a runtime this machine cannot exercise; say exactly what would
   settle it.
 
 A finding that names a severity must also get your severity, so a downgrade is visible rather than
@@ -42,7 +42,7 @@ inherited. Never restate the author's severity as your own without deciding it.
 Your report file:
 
 ```
-# Verify — <cluster>
+# Verify, <cluster>
 Verdict table: finding | verdict | severity (yours) | decisive file:line | one-line reason
 Per finding, a short section: what the code does, what that means, smallest correct fix,
 and whether it needs a test that does not exist today.

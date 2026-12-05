@@ -1,4 +1,4 @@
-# Lane M companion — the AppKit-only floor
+# Lane M companion, the AppKit-only floor
 
 This is the detail behind `10-startup.md`. All 84 samples were contaminated (one-minute load
 3.84–5.87, 26–38 `bun` processes); arms were interleaved six rounds. Every probe was ≤ 20 s, ran
@@ -36,9 +36,9 @@ Corrected for its own harness rows, the floor is 536 ms p50.
 
 | Arm (cumulative flags) | n | p50 | p95 | Δ vs floor |
 |---|---:|---:|---:|---:|
-| `bare-inline` — floor | 6 | 568 | 596 | — |
+| `bare-inline`, floor | 6 | 568 | 596 |, |
 | `bare-activation` (16) | 6 | 536 | 617 | −32 |
-| `bare-config` (16, same flags — control) | 6 | 557 | 593 | −11 |
+| `bare-config` (16, same flags, control) | 6 | 557 | 593 | −11 |
 | `bare-scripts` (18, 7,230 script bytes) | 6 | 644 | 1392 | +76 |
 | `bare-scheme` (26) | 6 | 555 | 596 | −13 |
 | `bare-pool` (27) | 6 | 575 | 709 | +7 |

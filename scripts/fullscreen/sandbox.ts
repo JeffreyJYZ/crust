@@ -13,7 +13,7 @@ export const CLI = join(REPO_ROOT, "src/cli/index.ts");
 
 /**
  * The page imports `crust`, which resolves through this package's exports map inside the checkout. A
- * scratch copy has no install, so one symlink stands in — and it is what `projectCrustRoot` realpaths,
+ * scratch copy has no install, so one symlink stands in, and it is what `projectCrustRoot` realpaths,
  * so the compiled binary carries one copy of the framework.
  */
 const FALLBACK_DEPENDENCY = REPO_ROOT;

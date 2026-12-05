@@ -1,6 +1,6 @@
 /**
  * Turning a catalogue into text: which locale a lookup answers from, which plural form a count
- * selects, and how `{name}` is filled. No plugin, no adapter and no native half — the rules here are
+ * selects, and how `{name}` is filled. No plugin, no adapter and no native half, the rules here are
  * pure, so the command surface stays a thin translation of arguments into calls.
  * Two refusals are deliberate: a key in no form, and a placeholder `vars` does not supply. Both reach a
  * user as a visible `{name}`, so they are raised as `bad-request` instead of being shipped.

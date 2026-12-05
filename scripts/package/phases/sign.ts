@@ -1,5 +1,5 @@
 /**
- * Phase 4: `crust build --sign` refuses without a certificate — and the refusal
+ * Phase 4: `crust build --sign` refuses without a certificate, and the refusal
  * is the feature, so its wording is asserted as well as its exit code.
  */
 import { runCommand, type Verdict } from "../../e2e-harness.ts";
@@ -30,7 +30,7 @@ export async function signPhase(verdict: Verdict, scratch: string, built: Built)
 		signRun.code !== 0,
 		signRun.code !== 0
 			? `crust build --sign exited ${signRun.code} instead of signing something it cannot verify`
-			: "crust build --sign exited 0 with no certificate — a signature nobody can notarize was claimed as success",
+			: "crust build --sign exited 0 with no certificate, a signature nobody can notarize was claimed as success",
 	);
 
 	// The message is the feature: a user without a certificate needs to be told
@@ -56,7 +56,7 @@ export async function signPhase(verdict: Verdict, scratch: string, built: Built)
 						namesIdentityToSet ? "" : "the Developer ID Application identity format to set",
 					]
 						.filter((part) => part.length > 0)
-						.join(", ")} — a user cannot act on it`,
+						.join(", ")}, a user cannot act on it`,
 	);
 
 	// A command that fails must not also claim it signed. Only `signed` is the
@@ -101,7 +101,7 @@ export async function signPhase(verdict: Verdict, scratch: string, built: Built)
 		seal.code === 0 && stillAdhoc
 			? "codesign --verify --strict still passes and the signature is still adhoc"
 			: seal.code !== 0
-				? `codesign --verify --strict exited ${seal.code} — ${lastLine(seal.stderr) || lastLine(seal.stdout)}`
-				: `the signature is no longer adhoc — ${lastLine(sealText)}`,
+				? `codesign --verify --strict exited ${seal.code}, ${lastLine(seal.stderr) || lastLine(seal.stdout)}`
+				: `the signature is no longer adhoc, ${lastLine(sealText)}`,
 	);
 }

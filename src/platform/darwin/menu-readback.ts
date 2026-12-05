@@ -1,5 +1,5 @@
 /**
- * Readback for `crust:menu`: `-[NSApp mainMenu]` walked in C, handed over as flat rows and rebuilt into a tree here. Every field is what AppKit holds right now, so a caller sees what a rebuild actually installed rather than the spec that asked for it — and no menu is opened, so a test can assert it.
+ * Readback for `crust:menu`: `-[NSApp mainMenu]` walked in C, handed over as flat rows and rebuilt into a tree here. Every field is what AppKit holds right now, so a caller sees what a rebuild actually installed rather than the spec that asked for it, and no menu is opened, so a test can assert it.
  */
 
 import { menuTree, type MenuReadItem, type MenuReadRow } from "@/plugins/menu";

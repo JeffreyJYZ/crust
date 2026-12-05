@@ -6,7 +6,7 @@
  * declarations are sliced out of the shipped part and compiled as they are, so this test moves when
  * the C moves.
  *
- * The measurement is the host ABI (arm64/x86-64 macOS or Linux here), not Windows — both are LP64
+ * The measurement is the host ABI (arm64/x86-64 macOS or Linux here), not Windows, both are LP64
  * with 8-byte pointers and 4-byte `int`, which is exactly the alignment `NOTIFYICONDATAW` depends
  * on. It is the closest thing to a Windows check that can run on this machine, and it is labelled as
  * such rather than presented as a Windows measurement.

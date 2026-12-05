@@ -1,5 +1,5 @@
-// The page half: two extension commands, one per dylib. `window.crust.invoke` is the plugin form —
-// namespace, command, args — so each answer comes from native code the bridge called, not from
+// The page half: two extension commands, one per dylib. `window.crust.invoke` is the plugin form  - 
+// namespace, command, args, so each answer comes from native code the bridge called, not from
 // anything this file can compute. The calls are chained rather than fired together, so the Zig
 // answer is always logged before the Rust one and a single probe line proves both arrived.
 const zigLine = document.getElementById("zig");

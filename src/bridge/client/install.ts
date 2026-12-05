@@ -1,8 +1,8 @@
 /**
  * The client body: `installCrust`. Everything it needs is inside the function, because the served bootstrap is `installCrust.toString()` and a module-scope reference would arrive undefined in the page; only types live outside, as `T.`, plus the invoke half which `bootstrap.ts` passes in the same way. Called with a config it uses that; called with none (`crust/vite`) it installs from the pre-set `window.__CRUST__`.
  *
- * The transport — the POST, the event stream and which of the two carries the credential — lives in
- * the invoke half beside this one. The page's own DOM view — `pageTree` and `focusElement` — lives in
+ * The transport, the POST, the event stream and which of the two carries the credential, lives in
+ * the invoke half beside this one. The page's own DOM view, `pageTree` and `focusElement`, lives in
  * the a11y half; both are passed in and serialised with this function, so neither may reach module
  * scope. This half owns the page's API surface and nothing else, so a page whose token sits in a
  * JavaScript world it cannot read installs the same client unchanged.
@@ -37,12 +37,12 @@ export function installCrust<Schema extends T.CommandSchema = T.CommandSchema>(
 	const realm = scope.crustInvoke;
 	const hasRealm = typeof realm === "function";
 	if (!resolved || (!hasRealm && typeof resolved.token !== "string")) {
-		throw new Error("crust: no bridge config — window.__CRUST__ was never injected");
+		throw new Error("crust: no bridge config, window.__CRUST__ was never injected");
 	}
 	// The other half of the client is composed beside this one, because neither may reach module
 	// scope: without it there is no way to call the bridge at all, so say so at install.
 	if (typeof invokeFactory !== "function") {
-		throw new Error("crust: no invoke half — install the client from the bridge or crust/vite");
+		throw new Error("crust: no invoke half, install the client from the bridge or crust/vite");
 	}
 	const base = (resolved.url ?? resolved.baseUrl ?? "").replace(/\/+$/, "");
 	const token = resolved.token;
@@ -191,7 +191,7 @@ export function installCrust<Schema extends T.CommandSchema = T.CommandSchema>(
 		once,
 	};
 	scope.crust = api;
-	// The token is not handed back to this world on the content-world path — not on the client,
+	// The token is not handed back to this world on the content-world path, not on the client,
 	// and not on `window.__CRUST__` either, which is the other place a scrape would look.
 	scope.__CRUST__ = hasRealm ? { ...resolved, token: undefined } : resolved;
 	call.connect();

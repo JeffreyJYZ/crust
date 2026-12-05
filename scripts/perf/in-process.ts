@@ -1,7 +1,7 @@
 /**
  * In-process scaffold for the baseline: a real crust bridge and window, no
  * focus theft, no OS screenshot. The private WebKit occlusion selector is
- * DEV-ONLY SCAFFOLDING — never a shipped default. Occluding a background window
+ * DEV-ONLY SCAFFOLDING, never a shipped default. Occluding a background window
  * is correct battery behaviour; this exists only so rAF runs headlessly.
  */
 import { readFile, rm, writeFile } from "node:fs/promises";

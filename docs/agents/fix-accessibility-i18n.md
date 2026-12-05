@@ -1,10 +1,10 @@
-# Lane F7 — fix-accessibility-i18n
+# Lane F7, fix-accessibility-i18n
 
 ## Measured facts
 
 - `Intl.PluralRules("ar").select` returns all six categories: `0→zero, 1→one, 2→two, 3→few, 11→many, 100→other`. The old `pluralCategory` collapsed every non-`one` to `other`, so a catalogue keyed on `items_zero/two/few/many` never matched.
-- `createI18nPlugin({locale:"de", adapter:{preferredLocale:()=>"en"}})` reported `locale() = en` while `translate() = de` — the two resolution orders disagreed. The guide's stated order is page choice → configured → system → first key; `preferred()` already implements it, `locale()` did not.
-- `bun check` at 2026-11-18 failed on `src/platform/windows/keychain-ffi.ts:127` and `keychain.test.ts:24` — another lane's in-flight `list` binding, not this lane. Scoped `bun check` on the i18n files is clean.
+- `createI18nPlugin({locale:"de", adapter:{preferredLocale:()=>"en"}})` reported `locale() = en` while `translate() = de`, the two resolution orders disagreed. The guide's stated order is page choice → configured → system → first key; `preferred()` already implements it, `locale()` did not.
+- `bun check` at 2026-11-18 failed on `src/platform/windows/keychain-ffi.ts:127` and `keychain.test.ts:24`, another lane's in-flight `list` binding, not this lane. Scoped `bun check` on the i18n files is clean.
 
 ## Changes
 

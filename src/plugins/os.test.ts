@@ -1,5 +1,5 @@
 /**
- * `crust:os` proofs. The plugin tests inject a fake adapter and never touch AppKit; the darwin section reads the real system, which is safe — `uname`, `hostname`, `NSProcessInfo`, `NSLocale` and `NSBundle` answer without a window, without a permission prompt and without taking focus.
+ * `crust:os` proofs. The plugin tests inject a fake adapter and never touch AppKit; the darwin section reads the real system, which is safe, `uname`, `hostname`, `NSProcessInfo`, `NSLocale` and `NSBundle` answer without a window, without a permission prompt and without taking focus.
  * The oracle for the version is `sw_vers -productVersion`: if the C parse drifted, that comparison is what says so.
  */
 

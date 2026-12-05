@@ -1,5 +1,5 @@
 /**
- * The compiled QuickLook unit, driven against the real `cc()` build and the real AppKit classes —
+ * The compiled QuickLook unit, driven against the real `cc()` build and the real AppKit classes  - 
  * no fake can prove the runtime-built data source, the item objects, or that a file URL comes back
  * out of them, because that is what QuickLook itself asks.
  * Nothing here shows a panel: `+sharedPreviewPanel` is not touched, so no window appears, nothing
@@ -35,8 +35,8 @@ let held: Uint8Array | undefined;
 
 /**
  * Bytes and length for the `const char *` pair. Returned as an object, never a tuple: on Bun 1.4.5 a
- * value destructured out of a returned array arrives at a `bun:ffi` call as the wrong number —
- * measured as `set_paths` answering 0 for a path list it had just been given — while the same value
+ * value destructured out of a returned array arrives at a `bun:ffi` call as the wrong number  - 
+ * measured as `set_paths` answering 0 for a path list it had just been given, while the same value
  * read off an object is passed correctly.
  */
 function encoded(text: string): { address: number; length: number } {

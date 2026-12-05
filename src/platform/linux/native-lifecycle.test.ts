@@ -1,7 +1,7 @@
 /**
  * Native ownership and async-result guards on the Linux C shim. Split from `shim-source.test.ts` at
- * the 200-line cap: these assertions all guard resources that outlive one command — a snapshot
- * generation, a surface wrapper, a view-state slot — rather than the shim's assembly shape.
+ * the 200-line cap: these assertions all guard resources that outlive one command, a snapshot
+ * generation, a surface wrapper, a view-state slot, rather than the shim's assembly shape.
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";

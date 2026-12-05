@@ -4,7 +4,7 @@
  * Root-layout failures land here. Next renders this instead of `layout.tsx`, so
  * it carries its own `<html>`/`<body>`, gets no global stylesheet (hence the
  * inline rules below, reading the same token names), and cannot export
- * `metadata` — the title is a `<title>` element for that reason.
+ * `metadata`, the title is a `<title>` element for that reason.
  */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
 	const message = error instanceof Error ? error.message : undefined;

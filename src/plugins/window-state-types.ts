@@ -68,7 +68,7 @@ export interface WindowMaximizedResult {
  * The state half of the native contract, every member optional: an adapter
  * written before these commands existed still satisfies `WindowNative`, and a
  * missing member answers `unknown-adapter` rather than failing to compile. Same
- * rule `create` set. The platform owns what the type cannot say — macOS resizes
+ * rule `create` set. The platform owns what the type cannot say, macOS resizes
  * the window frame, so the title bar is inside `setSize`'s number.
  */
 export interface WindowStateNative {

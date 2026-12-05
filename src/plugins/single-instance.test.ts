@@ -16,7 +16,7 @@ import {
 
 /** A pid no process can have: macOS caps pids at 99998. */
 const DEAD_PID = 999_999;
-/** launchd, which is always alive and never ours — `kill(1, 0)` answers EPERM. */
+/** launchd, which is always alive and never ours, `kill(1, 0)` answers EPERM. */
 const LIVE_FOREIGN_PID = 1;
 
 const dirs: string[] = [];

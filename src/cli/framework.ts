@@ -11,7 +11,7 @@ import { crustRoot, exists, VERSION } from "./util.ts";
 let cached: string | undefined;
 
 /**
- * True when this code runs inside a compiled executable rather than a checkout. The embedded tree is mounted at `/$bunfs` and this process can read it, but a child `bun build` cannot — so `exists()` is not the test: it says yes inside a binary and the child then fails with `Could not resolve: "/$bunfs/root/src/runtime.ts"`.
+ * True when this code runs inside a compiled executable rather than a checkout. The embedded tree is mounted at `/$bunfs` and this process can read it, but a child `bun build` cannot, so `exists()` is not the test: it says yes inside a binary and the child then fails with `Could not resolve: "/$bunfs/root/src/runtime.ts"`.
  */
 function inExecutable(): boolean {
 	return import.meta.dir.includes("/$bunfs");
@@ -21,7 +21,7 @@ function inExecutable(): boolean {
 export { inExecutable };
 
 /**
- * The crust package the project itself depends on, when it has one. Everything the project runs must come from the same module instance its `import "crust"` resolves to, or two copies exist — the CLI's and the project's — each with its own `app` singleton: `app.run()` in a built entry never sees the wrapper's config, and under `crust dev` a command registered by `main.ts` is invisible to the runtime, which answers `crust: unknown command "greet"`.
+ * The crust package the project itself depends on, when it has one. Everything the project runs must come from the same module instance its `import "crust"` resolves to, or two copies exist, the CLI's and the project's, each with its own `app` singleton: `app.run()` in a built entry never sees the wrapper's config, and under `crust dev` a command registered by `main.ts` is invisible to the runtime, which answers `crust: unknown command "greet"`.
  * A checkout hides this because `link:` makes both specifiers one realpath; an installed crust exposes it, which is why this resolves by realpath rather than by string.
  */
 export async function projectCrustRoot(dir: string): Promise<string> {
@@ -78,7 +78,7 @@ async function frameworkEntries(): Promise<FrameworkEntry[]> {
 	const sources = await listAssets("src");
 	if (sources.length === 0)
 		throw new Error(
-			"this crust build carries no framework sources — it was compiled without --asset=src, " +
+			"this crust build carries no framework sources, it was compiled without --asset=src, " +
 				"so dev and build cannot generate an entry",
 		);
 	// `listAssets("src")` reports paths relative to `src`; the generated tree keeps that prefix.

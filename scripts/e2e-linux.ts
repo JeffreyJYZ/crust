@@ -6,7 +6,7 @@
  *
  * The verdict is the exit code. A machine that cannot host GTK at all is reported as
  * `linux-gtk: UNAVAILABLE <reason>` with a non-zero exit, because a proof that cannot run is a
- * finding, never a pass — and a step that fails with the runtime present stays a plain FAIL, so a
+ * finding, never a pass, and a step that fails with the runtime present stays a plain FAIL, so a
  * defect in the layer is never excused as an unavailable machine.
  */
 import { Verdict } from "./e2e-harness.ts";
@@ -32,7 +32,7 @@ const UNIT = "bun test src/platform/linux";
 /** A green suite is seconds; the deadline is a hang guard, not the normal path. */
 const UNIT_TIMEOUT_S = 180;
 
-/** Shim compile, GTK init, the steps — generous because the first WebKit process is slow. */
+/** Shim compile, GTK init, the steps, generous because the first WebKit process is slow. */
 const SMOKE_TIMEOUT_S = 120;
 
 /** Its own smoke: a `quit()` that does not exit is caught by this deadline. */
@@ -52,7 +52,7 @@ const MACHINE_REASON =
 	/no display server|DISPLAY|not loadable|cannot load|missing symbol|needs Linux/i;
 
 const UNIT_PASS = /(\d+) pass/;
-const QUIT_MARKER = /^linux-gtk: quit — /m;
+const QUIT_MARKER = /^linux-gtk: quit, /m;
 const QUIT_NOT_TAKEN = "NOT TAKEN";
 
 function yes(flag: boolean): string {
@@ -90,7 +90,7 @@ async function main(): Promise<number> {
 		complete
 			? "libgtk-3.so.0 and libwebkit2gtk-4.1.so.0 are loadable on the machine"
 			: `libgtk-3.so.0=${yes(after.gtk)} libwebkit2gtk-4.1.so.0=${yes(after.webkit)}` +
-					(installError ? ` — ${installError}` : ""),
+					(installError ? `, ${installError}` : ""),
 	);
 	verdict.check(
 		"xvfb",
@@ -174,7 +174,7 @@ async function main(): Promise<number> {
 	const quitText = quit.stdout + quit.stderr;
 	const quitRan = QUIT_MARKER.test(quitText) && !quitText.includes(QUIT_NOT_TAKEN);
 	// Its own failure line, because stderr's last line is a dbus warning, not the reason.
-	const quitReason = quitText.match(/^linux-gtk: quit: (?:FAIL — )?(.+)$/m)?.[1]?.trim();
+	const quitReason = quitText.match(/^linux-gtk: quit: (?:FAIL, )?(.+)$/m)?.[1]?.trim();
 	verdict.check(
 		"quit",
 		quit.code === 0 && quitRan,

@@ -1,7 +1,7 @@
 /**
  * Finding A: `sidecar.envPassthrough` was typed, validated, given a factory and never passed by
  * `runtime.ts`, so the key was silently inert. The one test that covered it built `nativePlugins` by
- * hand, which is exactly the call site that was wrong — so it proved nothing about an app.
+ * hand, which is exactly the call site that was wrong, so it proved nothing about an app.
  *
  * These tests go through the production hand-off, `nativePluginOptions`, and then spawn a real child
  * with what it produced.

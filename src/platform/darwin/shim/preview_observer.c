@@ -4,7 +4,7 @@
 // frame after the owner's `-close` lands, measured twice on macOS 27, `-orderOut:` leaves
 // `-isVisible` 1 and the panel still on screen (`screencapture -l` returned the same 66 118 bytes
 // before and after). So the teardown is a `NSWindowWillCloseNotification` observer for the one
-// window the panel was shown over — not the poll, which stays only as a last resort for a window
+// window the panel was shown over, not the poll, which stays only as a last resort for a window
 // that closed before this observer existed.
 //
 // The observer is a runtime-built class with one IMP, the same device the data source uses: a block

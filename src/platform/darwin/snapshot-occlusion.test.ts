@@ -1,6 +1,6 @@
 /**
  * The opt-in's seam, proven without WebKit: a shim records every private-SPI send so the order and
- * the restore are assertions, not claims. An ordinary capture must not touch the flag at all —
+ * the restore are assertions, not claims. An ordinary capture must not touch the flag at all  - 
  * that is the product default staying exactly as it was. The real off-screen picture is proved in
  * `snapshot-occlusion-live.test.ts`.
  */

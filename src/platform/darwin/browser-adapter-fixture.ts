@@ -1,6 +1,6 @@
 /**
  * The platform calls faked for the darwin browser adapter tests: a native object that records every
- * call, plus the ports that drive it. No C, no WebKit, no window — the adapter's wiring is what is
+ * call, plus the ports that drive it. No C, no WebKit, no window, the adapter's wiring is what is
  * measured, while the real unit and surface belong to `browser-unit.test.ts` and e2e-browser.
  */
 import type { BrowserBounds, BrowserState } from "@/plugins/browser";

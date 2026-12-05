@@ -20,7 +20,7 @@ export function notScanned(): Check {
 	return {
 		name: "source",
 		status: "note",
-		detail: "not scanned — no crust.config.ts here, so this is not an app directory",
+		detail: "not scanned, no crust.config.ts here, so this is not an app directory",
 	};
 }
 
@@ -57,7 +57,7 @@ export async function scanTraps(dir: string): Promise<Check[]> {
 				name: "trap",
 				status: "fail",
 				detail:
-					`${relative}:${allocInit + 1} sends init to an allocated NSWindow — ` +
+					`${relative}:${allocInit + 1} sends init to an allocated NSWindow, ` +
 					"[[NSWindow alloc] init] aborts the process from AppKit's own thread; " +
 					"build the rect in C and call initWithContentRect: instead",
 			});
@@ -77,13 +77,13 @@ export async function scanTraps(dir: string): Promise<Check[]> {
 				name: "trap",
 				status: "note",
 				detail:
-					`${relative}:${looseAlloc + 1} registers or sends both alloc and init — ` +
+					`${relative}:${looseAlloc + 1} registers or sends both alloc and init, ` +
 					"correct only when the send uses a fixed prototype and the object stays in C; " +
 					"a static scan cannot see that, so check it by hand",
 			});
 		}
 
-		// Building an NSString in C is what the shim must do — the trap is one
+		// Building an NSString in C is what the shim must do, the trap is one
 		// leaving C, which a static scan cannot see. In JavaScript there is no
 		// boundary to cross, so a JS string reaching it is the fatal case.
 		const stringSend = lines.findIndex(
@@ -96,11 +96,11 @@ export async function scanTraps(dir: string): Promise<Check[]> {
 				name: "trap",
 				status: inC ? "note" : "fail",
 				detail: inC
-					? `${relative}:${stringSend + 1} builds an NSString in C — a short ASCII one is a ` +
+					? `${relative}:${stringSend + 1} builds an NSString in C, a short ASCII one is a ` +
 						"tagged pointer that cannot cross bun:ffi, so it must never leave C; a static " +
 						"scan cannot see that boundary, so this is a hint, not a failure"
 					: `${relative}:${stringSend + 1} builds or passes a short ASCII NSString from ` +
-						"JavaScript — it is a tagged pointer and cannot cross bun:ffi; keep the " +
+						"JavaScript, it is a tagged pointer and cannot cross bun:ffi; keep the " +
 						"string in C behind a handle",
 			});
 		}
@@ -117,7 +117,7 @@ export async function scanTraps(dir: string): Promise<Check[]> {
 					status: "note",
 					detail:
 						`${relative}:${literalCall + 1} may pass a JavaScript string where the ` +
-						"shim expects const char * — a JS string cannot cross into compiled C; " +
+						"shim expects const char *, a JS string cannot cross into compiled C; " +
 						"pass ptr(new TextEncoder().encode(value))",
 				});
 			}

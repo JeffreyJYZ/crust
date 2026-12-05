@@ -2,7 +2,7 @@
  * Published WebView2 vtable method order, transcribed from WebView2.h (docs.rs/webview2-sys).
  * Every index this layer calls is position-in-list + 3, past IUnknown's QueryInterface/AddRef/Release.
  * Kept as data, not inside a test, so both the slot assertions and the pin-every-constant test read the
- * same list — a second copy would drift the way the NavigationStarting slots did.
+ * same list, a second copy would drift the way the NavigationStarting slots did.
  */
 
 /** ICoreWebView2Environment. */

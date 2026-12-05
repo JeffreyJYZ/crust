@@ -1,5 +1,5 @@
 /**
- * `window-state`'s disk half: one JSON file of `{ label: { x, y, width, height } }` under the app's data directory. Kept apart from the command wiring so the atomic write and the "corrupt is empty" rule can be read — and changed — without the plugin's typed answers in the way.
+ * `window-state`'s disk half: one JSON file of `{ label: { x, y, width, height } }` under the app's data directory. Kept apart from the command wiring so the atomic write and the "corrupt is empty" rule can be read, and changed, without the plugin's typed answers in the way.
  */
 
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -35,7 +35,7 @@ export function defaultStateRoot(app: string): string {
  * this directory, every restarted child reads and writes the frame there, and the runner deletes it
  * when it stops. So a new `crust dev` starts empty and opens at the configured size, with no cleanup
  * code in the app. A `crust build` output has no runner and therefore no such variable, so it keeps
- * the pre-existing behaviour — configured size, no remembered frame. That is a decision, not a bug:
+ * the pre-existing behaviour, configured size, no remembered frame. That is a decision, not a bug:
  * window state does not persist in a production build, and it never writes into the app's own data
  * directory behind the human's back.
  */
@@ -61,7 +61,7 @@ export function readFrame(value: unknown): WindowFrame | undefined {
  * `"__proto__"` is legal; on a plain `{}` that assignment invokes the inherited
  * setter instead of storing a frame, and a later read answers `Object.prototype`.
  * A null prototype makes every label an ordinary own property, in `save` as well
- * as here — every writer starts from `readState`.
+ * as here, every writer starts from `readState`.
  */
 function emptyState(): Record<string, WindowFrame> {
 	return Object.create(null) as Record<string, WindowFrame>;

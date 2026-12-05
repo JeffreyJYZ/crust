@@ -1,4 +1,4 @@
-# Hunt 22 — `src/bridge/server`
+# Hunt 22, `src/bridge/server`
 
 Read-only hunt. Scope: every file under `src/bridge/server/` (24 source and test files).
 Discovery used `rg`/`fd`; two small `bun -e` probes called the real functions directly. No source
@@ -11,9 +11,9 @@ origin gate, SSE teardown, byte tagging and CSP nonce all hold.
 
 ---
 
-## F1 (low, new) — inherited property names as failure codes turn a typed refusal into HTTP 200
+## F1 (low, new), inherited property names as failure codes turn a typed refusal into HTTP 200
 
-- `src/bridge/server/failure-status.ts:13-41` — `CONDITION` is a plain object literal, and
+- `src/bridge/server/failure-status.ts:13-41`, `CONDITION` is a plain object literal, and
   `resultStatus` reads `CONDITION[answer.code]` with an untrusted string key. For any inherited
   name (`__proto__`, `constructor`, `toString`, `valueOf`, `hasOwnProperty`, …) the lookup returns
   a truthy object or function instead of `undefined`, so the `=== undefined ? 400 : …` branch is
@@ -26,7 +26,7 @@ origin gate, SSE teardown, byte tagging and CSP nonce all hold.
   **Measured** against the real function: `resultStatus({ok:false,code:"__proto__"})` and
   `resultStatus({ok:false,code:"constructor"})` both returned `undefined`, while an unmapped
   ordinary code returned `400`. The body keeps `ok:false`, so a page that checks the result still
-  sees the failure — but the transport-level status promised by `hunt-20/17-docs` and
+  sees the failure, but the transport-level status promised by `hunt-20/17-docs` and
   `docs/reference/api` is wrong, and a caller that keys only on HTTP status reads a refusal as
   success.
 - Smallest fix: use a null-prototype lookup table (`Object.assign(Object.create(null), CONDITION)`)
@@ -35,9 +35,9 @@ origin gate, SSE teardown, byte tagging and CSP nonce all hold.
 
 ---
 
-## F2 (low, conditional) — the dev reload watcher throws on a missing parent directory
+## F2 (low, conditional), the dev reload watcher throws on a missing parent directory
 
-- `src/bridge/server/events.ts:61-64,71-74` — the `Events` constructor calls
+- `src/bridge/server/events.ts:61-64,71-74`, the `Events` constructor calls
   `watch(dirname(file))` with no guard when `CRUST_DEV_RELOAD_FILE` is set. `node:fs.watch`
   throws `ENOENT` for a missing directory; there is no `try` and no fallback.
 - `src/cli/dev.ts:177-184` sets that env var and calls `publishReload` fire-and-forget with
@@ -54,9 +54,9 @@ origin gate, SSE teardown, byte tagging and CSP nonce all hold.
 
 ---
 
-## F3 (low, prior finding still open) — malformed percent escape in an asset path answers 500
+## F3 (low, prior finding still open), malformed percent escape in an asset path answers 500
 
-- `src/bridge/server/assets.ts:35` — `decodeURIComponent(pathname)` is unwrapped. A bad escape
+- `src/bridge/server/assets.ts:35`, `decodeURIComponent(pathname)` is unwrapped. A bad escape
   (`%zz`, truncated UTF-8) throws `URIError`; `handler.ts:143-145` sends it through `errorResponse`,
   and `errors.ts:78-82` maps any non-`CrustError` to `handler-error` (500).
 - Re-confirmed against the real function: `assetBody("/%zz.js", { handlers: [] })` throws
@@ -70,37 +70,37 @@ origin gate, SSE teardown, byte tagging and CSP nonce all hold.
 
 ## Checked and clean (not counted)
 
-- **Invoke authority binding** — `handler.ts:160-192`: `issued()` requires a token present in
+- **Invoke authority binding**, `handler.ts:160-192`: `issued()` requires a token present in
   `labels`; `queryToken` is read only for `EVENTS_PATH`, so invoke cannot authenticate through
   `?token=`; `authority` comes from `labels.get(headerToken ?? …)`. The `?? token` tail is
   unreachable for invoke. `invoke.ts:53-88` checks the gate before the handler runs.
-- **Origin and CORS** — `cors.ts:29-66`, `handler.ts:111-158`: absent `Origin` allowed, a present
+- **Origin and CORS**, `cors.ts:29-66`, `handler.ts:111-158`: absent `Origin` allowed, a present
   foreign one 403 on both the document and the general gate; only configured dev origins get
   preflight and `access-control-allow-origin`; `Origin: null` is treated as foreign.
-- **Body cap and shapes** — `body.ts:14-41`, `invoke-request.ts:26-79`: streamed byte counting
+- **Body cap and shapes**, `body.ts:14-41`, `invoke-request.ts:26-79`: streamed byte counting
   covers chunked and multibyte bodies; declared `content-length` is only an early reject; JSON
   requires string `plugin`/`command`, binary requires `?plugin=`/`?command=`.
-- **SSE** — `events.ts:45-54,90-157`: `sseFrame` JSON-encodes data and strips CR/LF from event
+- **SSE**, `events.ts:45-54,90-157`: `sseFrame` JSON-encodes data and strips CR/LF from event
   names; `emit` honours `desiredSize` to bound a stalled subscriber's queue; `detached()` removes
   itself from both sets and `stop()` closes every stream. No per-window event filter is expected
   (`PluginContext.emit` is app-wide by design).
-- **Byte tagging / prototype safety** — `bytes.ts:30-69`: every key is written with
+- **Byte tagging / prototype safety**, `bytes.ts:30-69`: every key is written with
   `Object.defineProperty`; `__crustBytes`/`__crustLiteral` escape and the depth cap are unchanged.
-- **Capability resolution** — `capabilities.ts:77-108`, `actions.ts:30-43`: no config → `OPEN`;
+- **Capability resolution**, `capabilities.ts:77-108`, `actions.ts:30-43`: no config → `OPEN`;
   non-empty → deny by default with a compiled per-label table; `app:<name>` and the legacy
   `app:invoke` candidates are both checked. The duplicate-name, grants-without-capabilities and
   coarse-`app:invoke` issues are already reported in hunt-50/15 and not re-counted here.
-- **Document token ledger** — `document-tokens.ts:18-50`: FIFO cap of 256 bounds the issued-token
+- **Document token ledger**, `document-tokens.ts:18-50`: FIFO cap of 256 bounds the issued-token
   map and revokes the oldest when exceeded. Revocation-at-close and eviction of live tokens are
   hunt-50/34 findings, unchanged.
-- **Document serving and nonce** — `assets.ts:19-60,75-141`, `csp.ts:32-71`: path traversal is
+- **Document serving and nonce**, `assets.ts:19-60,75-141`, `csp.ts:32-71`: path traversal is
   blocked by separator splitting plus a `resolve`/`root`/`sep` containment check; a fresh nonce
   per response is shared by the policy and the bootstrap; `jsonForScript` escapes `<`, `>`,
   U+2028/9. The seed-token mint edge (seed can mint for a request-named label) and the
   protocol-relative `Location` leak are hunt-50/33, /34 and /36 findings, unchanged. The
   non-seed-token `?window=` re-serve is explicitly blessed by hunt-50/36 and
   `capability-binding.test.ts`, so it is not called a defect here.
-- **Page log route** — `page-log.ts:20-61`: closed `kind` set, length caps, and `window` taken from
+- **Page log route**, `page-log.ts:20-61`: closed `kind` set, length caps, and `window` taken from
   the token's label. The `?? token` fallback is examined and dismissed in hunt-21/18.
 
 ## Not done

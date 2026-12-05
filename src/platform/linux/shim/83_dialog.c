@@ -1,7 +1,7 @@
 // --- the file panels -------------------------------------------------------
 // GtkFileChooserNative, shown with `gtk_native_dialog_show` and answered through its "response"
 // signal. NOT `gtk_dialog_run` / `gtk_native_dialog_run`: those run a nested GMainLoop on the calling
-// thread, which here is Bun's main thread — the same thread every pump slice runs on — so JavaScript
+// thread, which here is Bun's main thread, the same thread every pump slice runs on, so JavaScript
 // would be frozen for as long as the panel was up and `dialog.cancel` could never answer. `show`
 // returns at once and the signal arrives inside a normal `g_main_context_iteration` slice, which is
 // the shape the darwin sheet already has and the reason this layer keeps the pump alive.
@@ -12,7 +12,7 @@
 //
 // Every entry point is resolved optionally with `shim_sym_or_null` and named by
 // `shim_dialog_missing`, because GtkFileChooserNative arrived in GTK 3.20: a machine with an older
-// GTK must still launch an app, and this namespace alone answers by name — the rule
+// GTK must still launch an app, and this namespace alone answers by name, the rule
 // `45_window_api.c` follows, and why these are not PREFLIGHT entries that would fail a launch.
 
 #define SHIM_DIALOG_MAX 16
@@ -154,7 +154,7 @@ static int shim_dlg_copy(const char *src, char *dst) {
 }
 
 // One picked path per node of the GSList, in the order GTK answered them. Every string and the list
-// itself are GLib allocations, so they go back through g_free / g_slist_free — never `free`.
+// itself are GLib allocations, so they go back through g_free / g_slist_free, never `free`.
 static void shim_dlg_collect(void *dialog) {
 	void *head;
 	void *node;

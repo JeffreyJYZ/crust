@@ -9,9 +9,9 @@ Read `docs/reviews/fix-wave-2/BRIEF.md` for the shared rules. One tree, `rg`/`fd
 A1–A3 and B1–B8 own their areas. These lanes take what every previous wave named in passing and never
 looked at directly.
 
-## C1 — `windows-arm-runtime`
+## C1, `windows-arm-runtime`
 
-Windows arm64 now ships. It has never run crust *doing anything* on arm64 Windows — only
+Windows arm64 now ships. It has never run crust *doing anything* on arm64 Windows, only
 `--version`, because that is what the release workflow proves.
 
 Read `.github/workflows/release.yml` and `.github/workflows/ci.yml` (the `windows` job) and then, in a
@@ -27,20 +27,20 @@ temp dir you delete:
    `RECT` by value, `36_probe.c`, `42_webview.c`, `48_keychain.c`.
 
 Own: `.github/workflows/**`, and `docs/agents/windows-arm-runtime.md`. Do not touch `src/` unless you
-find a concrete arm64 defect — then fix it and say which.
+find a concrete arm64 defect, then fix it and say which.
 
 Prove: the workflow YAML parses, and if you can dispatch it, paste the run id and result. If you
 cannot dispatch, say exactly that: an unrun job is unproven, and this lane's job is to make the proof
 possible rather than to claim it.
 
-## C2 — `extensions-example`
+## C2, `extensions-example`
 
 `examples/extensions/` exists and the docs describe the extension API. Nobody has run it in this
 wave.
 
 Read it, run it, and check it against `src/extensions/`, `src/packaging/extension-*.ts` and
 `site/app/docs/guides/extensions/page.mdx`. Then check the other examples the same way, quickly:
-`hello`, `multi-window`, `native`, `vite`, `dogear`, `notes`, `parity-probe` — does each still build
+`hello`, `multi-window`, `native`, `vite`, `dogear`, `notes`, `parity-probe`, does each still build
 and run with the current API?
 
 Own: `examples/**`, tests beside them, and `docs/agents/examples-audit.md`.
@@ -48,7 +48,7 @@ Own: `examples/**`, tests beside them, and `docs/agents/examples-audit.md`.
 Prove: for each example, the command you ran and its result. An example that does not build is a
 defect a new user hits first.
 
-## C3 — `error-messages`
+## C3, `error-messages`
 
 Every error a user can reach should tell them what to do next. This wave fixed the CLI's, and there
 are others.
@@ -59,12 +59,12 @@ missing frontend dependency, a `crust dev` with no `main.ts`. For each: does the
 key, the file, and the fix?
 
 Own: the error sites you improve (likely `src/config/`, `src/cli/`, `src/bridge/server/`,
-`src/packaging/`) and tests beside them. Do not change an error *code* — only its message and any
+`src/packaging/`) and tests beside them. Do not change an error *code*, only its message and any
 missing context.
 
 Prove: a test per improved message asserting it names the thing.
 
-## C4 — `updater-end-to-end`
+## C4, `updater-end-to-end`
 
 The updater is now macOS-only and refuses elsewhere. Nobody has run a real update.
 
@@ -74,7 +74,7 @@ publisher recipe. Then:
 1. Write a probe under `docs/reviews/next-wave/probes/` that publishes a fake update (a second
    version with the documented manifest + signature), points the updater at it, and asserts the whole
    chain: check finds it, download verifies the hash and signature, install stages it, relaunch would
-   exec it. Stop before actually replacing a running bundle — say where you stopped and why.
+   exec it. Stop before actually replacing a running bundle, say where you stopped and why.
 2. If a step cannot be driven headlessly, that is a finding: name the step and what it needs.
 
 Own: the probe, plus `src/plugins/updater*.ts` only if the probe finds a defect, and
@@ -82,7 +82,7 @@ Own: the probe, plus `src/plugins/updater*.ts` only if the probe finds a defect,
 
 Prove: the probe's output, and a red case (a manifest with a bad signature must be refused).
 
-## C5 — `measure-refusals`
+## C5, `measure-refusals`
 
 Every `not-implemented` in the tree is a promise that something genuinely cannot be done. Audit them.
 
@@ -90,7 +90,7 @@ Every `not-implemented` in the tree is a promise that something genuinely cannot
 reason still true? A refusal written before this wave may now be false (Linux keychain was one). List
 each with the file:line, the concept it names, and whether it still holds.
 
-Fix the ones that are now false. For the ones that hold, keep them — and where the message is vague
+Fix the ones that are now false. For the ones that hold, keep them, and where the message is vague
 ("not supported"), make it name what would have to exist.
 
 Own: whichever `src/` files hold a false refusal, plus `docs/agents/refusals-audit.md`.

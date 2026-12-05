@@ -3,7 +3,7 @@
  * builds (`network-ffi.ts` compiles it, `shim/network.c` + `shim/network_serve.c` hold it).
  * **The seam.** The handler's two IMPs are C and are installed by `network-registration.ts` on the
  * one `WKWebViewConfiguration` the app builds every window from. Because that module registers the
- * scheme at configuration creation — before any webview copies it — this adapter's lazy `install`
+ * scheme at configuration creation, before any webview copies it, this adapter's lazy `install`
  * only hands over the real decision callback; it never tries to register a second handler, which
  * WebKit answers by raising a SIGABRT with no JavaScript error.
  */

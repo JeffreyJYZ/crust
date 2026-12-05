@@ -1,10 +1,10 @@
 /**
- * The `bun:ffi` declaration map for the Linux shim — every entry point `shim()` hands back, as JS
+ * The `bun:ffi` declaration map for the Linux shim, every entry point `shim()` hands back, as JS
  * sees it. Split out of `shim-ffi.ts` when that file reached the line cap, and because the map and
  * the compile step are two responsibilities: the map is a table, and `shim-ffi.ts` is the one
  * compile per process plus the error translation.
  *
- * Every `cstring` argument is a NUL-terminated byte buffer, never a JavaScript string — bun:ffi
+ * Every `cstring` argument is a NUL-terminated byte buffer, never a JavaScript string, bun:ffi
  * throws on one, measured against real GTK. Every pointer is opaque: no struct and no object crosses
  * this boundary in either direction.
  */

@@ -1,5 +1,5 @@
 /**
- * `crust dev` — the backend owns the app process, the frontend stays with its own dev server. A backend edit restarts the runtime; a frontend edit never touches it, so UI state survives. The backend runs in a child process (`dev/runtime.ts`) because the platform's `quit()` calls `process.exit` and a closing window must not take the watcher down.
+ * `crust dev`, the backend owns the app process, the frontend stays with its own dev server. A backend edit restarts the runtime; a frontend edit never touches it, so UI state survives. The backend runs in a child process (`dev/runtime.ts`) because the platform's `quit()` calls `process.exit` and a closing window must not take the watcher down.
  */
 
 import { join, resolve } from "node:path";
@@ -17,7 +17,7 @@ import { exists, fail, line, missingInstall, type CliOptions } from "./util.ts";
 
 /**
  * The module script the page loads, as a project-relative path. A Vite scaffold names its
- * *frontend* entry here — `src/main.ts` on Svelte and Vue — which collides with crust's own
+ * *frontend* entry here, `src/main.ts` on Svelte and Vue, which collides with crust's own
  * `src/main.ts` backend convention. Importing that browser entry in the runtime child throws
  * `document is not defined` before a window opens (measured on both scaffolds).
  */
@@ -71,7 +71,7 @@ export async function dev(options: CliOptions): Promise<number> {
 	if (detected.kind === "app") return devSingle(detected.app);
 
 	const loaded = await loadConfig({ dir: options.dir, configPath: options.config });
-	console.log(`crust dev — ${loaded.path}`);
+	console.log(`crust dev, ${loaded.path}`);
 	const config = loaded.config;
 
 	const backend = await devBackendEntry(options.dir, options.entry);
@@ -80,7 +80,7 @@ export async function dev(options: CliOptions): Promise<number> {
 			"dev",
 			options.entry
 				? `backend entry ${options.entry} does not exist under ${options.dir}`
-				: `no backend entry in ${options.dir} — expected src/main.ts or main.ts`,
+				: `no backend entry in ${options.dir}, expected src/main.ts or main.ts`,
 		);
 	}
 	const entry = backend.path;
@@ -88,7 +88,7 @@ export async function dev(options: CliOptions): Promise<number> {
 	const devUrl = config.dev?.url;
 	if (devUrl) line("frontend", `${devUrl} (HMR stays with the dev server)`);
 	else line("frontend", "served by the bridge (public/index.html, no dev server)");
-	// A dev-server page carries no crust policy — that server sets the headers — so this is the only
+	// A dev-server page carries no crust policy, that server sets the headers, so this is the only
 	// moment a page author can learn that the built app will enforce `DEFAULT_CSP`, not the dev run.
 	if (devUrl) line("security", devCspNotice(devUrl, config.security?.csp));
 
@@ -104,8 +104,8 @@ export async function dev(options: CliOptions): Promise<number> {
 	const projectDir = resolve(options.dir);
 	const configPath = resolve(projectDir, loaded.path);
 
-	// The same resolution `crust build` runs — the config's `extensions`, else `<project>/extensions`
-	// — so an extension cannot load under `crust dev` and vanish from a build. A broken file is
+	// The same resolution `crust build` runs, the config's `extensions`, else `<project>/extensions`
+	//, so an extension cannot load under `crust dev` and vanish from a build. A broken file is
 	// printed and dev keeps running: one typo must not cost the window that is already open.
 	const extensions = await loadProjectExtensions({ projectDir, names: config.extensions });
 	if (extensions.files.length > 0) {
@@ -155,7 +155,7 @@ export async function dev(options: CliOptions): Promise<number> {
 
 	// The window loads `dev.url` once, when it is created, with no retry. On a cold
 	// start Vite needs 0.7–1.1 s to listen, while the window appears at 0.2–0.4 s, so the
-	// page request was issued into a closed port and nothing ever loaded it — measured at
+	// page request was issued into a closed port and nothing ever loaded it, measured at
 	// 4 of 8 runs, and 4 of 4 from a scratch directory with no pre-bundled dependencies.
 	if (devUrl !== undefined) {
 		const ready = await waitForDevServer(devUrl, 30_000);
@@ -169,7 +169,7 @@ export async function dev(options: CliOptions): Promise<number> {
 	// No dev server means nothing reloads the page: watch public/ and advance a token
 	// the bridge turns into one `dev:reload` event. The scratch file sits under .crust/,
 	// which the backend watcher ignores, so a reload never rotates the bridge token.
-	// Under dev.url there is no watcher at all — Vite already owns reload.
+	// Under dev.url there is no watcher at all, Vite already owns reload.
 	let reloadWatcher: ReturnType<typeof watchPublic>;
 	if (devUrl === undefined) {
 		const file = join(projectDir, RELOAD_FILE);

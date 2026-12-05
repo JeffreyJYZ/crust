@@ -34,7 +34,7 @@ export interface DarwinDockAdapter {
 const message = (error: unknown): string =>
 	error instanceof Error ? error.message : String(error);
 
-/** The unit, or the reason it could not be compiled — a compile failure is a refusal, not a throw. */
+/** The unit, or the reason it could not be compiled, a compile failure is a refusal, not a throw. */
 function compiled(): DockUnit | string {
 	try {
 		return dockUnit();

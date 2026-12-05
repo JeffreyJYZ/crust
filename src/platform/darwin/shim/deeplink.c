@@ -24,7 +24,7 @@ static char crust_deeplink_buffer[CRUST_DEEPLINK_CAP];
 static long long crust_deeplink_length = -1; // -1 is "no URL recorded"
 static void *crust_deeplink_delegate = 0;
 
-// [obj respondsToSelector:sel] — the only existence test that is safe on an
+// [obj respondsToSelector:sel], the only existence test that is safe on an
 // instance, and every send below is guarded, because an uncaught ObjC exception
 // terminates the process with no JavaScript error.
 static int dl_has(void *obj, const char *name) {
@@ -51,7 +51,7 @@ static void dl_store_string(void *text) {
 	dl_store(bytes, length);
 }
 
-// -application:openURLs: — the last URL of the batch wins, because the plugin's
+// -application:openURLs:, the last URL of the batch wins, because the plugin's
 // own `open` replaces the held URL and a page only ever renders one.
 static void dl_open_urls(void *self, void *cmd, void *urls) {
 	(void)self;
@@ -89,7 +89,7 @@ static void *dl_class(int *status) {
 	}
 	if (!crust_lifecycle_add_methods(cls)) {
 		// applicationDidBecomeActive:, applicationShouldTerminate:, applicationWillTerminate: or
-		// applicationShouldHandleReopen:hasVisibleWindows: — the helper stops at the first refusal.
+		// applicationShouldHandleReopen:hasVisibleWindows:, the helper stops at the first refusal.
 		objc_disposeClassPair(cls);
 		*status = 6;
 		return 0;
@@ -101,7 +101,7 @@ static void *dl_class(int *status) {
 // 0 installed, 1 AppKit is missing a class or selector, 2 there is no shared
 // NSApplication yet, 3 the delegate class could not be built, 4 already
 // installed, 5 another delegate is already set, 6 a lifecycle method could
-// not be added — refusing beats clobbering it, since a replaced delegate
+// not be added, refusing beats clobbering it, since a replaced delegate
 // silently loses whatever else it handled.
 int crust_deeplink_install(void) {
 	if (crust_deeplink_delegate) return 4;

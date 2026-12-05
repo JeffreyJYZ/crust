@@ -1,5 +1,5 @@
 /**
- * Deep linking, packaging half: the `CFBundleURLTypes` entry that makes macOS hand a custom-scheme URL to the bundle, and the scheme validation that keeps a typo out of `Info.plist`. A scheme macOS never routes produces no error at all — the app launches and simply never hears the URL — so the refusal belongs at build time.
+ * Deep linking, packaging half: the `CFBundleURLTypes` entry that makes macOS hand a custom-scheme URL to the bundle, and the scheme validation that keeps a typo out of `Info.plist`. A scheme macOS never routes produces no error at all, the app launches and simply never hears the URL, so the refusal belongs at build time.
  * `mergeDeepLinkPlist` is the whole merge: the plist body stays in `plist.ts`, and this only inserts one top-level key before its closing dict.
  */
 

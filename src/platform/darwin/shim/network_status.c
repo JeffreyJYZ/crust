@@ -4,7 +4,7 @@
 // Two facts decide the shape. Reachability answers a path, not a byte: a captive portal still reads
 // online, and that is the honest answer to "is there a network" rather than to "did a request work".
 // And the observer must be scheduled on a dispatch queue, so the sink runs on the main thread the
-// pump already drives — the same thread NSWorkspace notifications arrive on.
+// pump already drives, the same thread NSWorkspace notifications arrive on.
 
 extern void *SCNetworkReachabilityCreateWithName(void *alloc, const char *name);
 extern int SCNetworkReachabilityGetFlags(void *target, unsigned int *flags);
@@ -52,7 +52,7 @@ int ns_flags(void) {
 
 void ns_set_sink(void *sink) { ns_sink = (int (*)(int))sink; }
 
-// Install the observer on the main run loop — the one the pump already drives, so the sink lands on
+// Install the observer on the main run loop, the one the pump already drives, so the sink lands on
 // the thread AppKit uses and no dispatch queue has to be linked. `SCNetworkReachabilitySetDispatchQueue`
 // is the other option and costs libdispatch, which TinyCC does not resolve here (measured 2026-11-17:
 // `unresolved reference to '_dispatch_get_main_queue'`). 0 names the step that refused.

@@ -107,7 +107,7 @@ describe("devEntrySource", () => {
 
 	/**
 	 * The whole dev wiring, executed: the generated entry imports a real extension through the real
-	 * registry and hands `startApp` a registry that already holds it. Only `startApp` is a stub — it
+	 * registry and hands `startApp` a registry that already holds it. Only `startApp` is a stub, it
 	 * records what it was given instead of building AppKit.
 	 */
 	test("the generated entry really fills the registry startApp receives", async () => {

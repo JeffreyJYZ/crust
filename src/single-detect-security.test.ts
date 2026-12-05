@@ -1,6 +1,6 @@
 /**
  * A single-file app has no `crust.config.ts`, so before this line existed it was locked to
- * `DEFAULT_CSP` — no `connect-src` for a provider and no microphone. The declaration is the file's
+ * `DEFAULT_CSP`, no `connect-src` for a provider and no microphone. The declaration is the file's
  * own comment, and a bad one is refused by the same validator a project config goes through.
  */
 

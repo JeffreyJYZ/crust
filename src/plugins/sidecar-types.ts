@@ -75,7 +75,7 @@ export interface SidecarListEntry {
 export interface SidecarListed {
 	ok: true;
 	children: SidecarListEntry[];
-	/** Declared binary names — Butter's `sidecar:list` answer, kept for parity. */
+	/** Declared binary names, Butter's `sidecar:list` answer, kept for parity. */
 	names: string[];
 }
 

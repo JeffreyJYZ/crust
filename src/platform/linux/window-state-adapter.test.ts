@@ -6,7 +6,7 @@ import { type FakeOptions, openFake } from "./window-fake.ts";
 /**
  * The state half: geometry, the three window-manager flags and always-on-top. The flags are read
  * from GDK's state word rather than from what was asked, so each pair below proves the read follows
- * the write — and the Wayland case proves the placement refusal instead of a fabricated origin.
+ * the write, and the Wayland case proves the placement refusal instead of a fabricated origin.
  */
 const URL = "http://127.0.0.1:4123/";
 

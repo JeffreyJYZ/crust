@@ -1,7 +1,7 @@
 /**
  * The last hunt-22 darwin finding: four runtime delegate classes were left half-built when a
  * selector could not be added. Each driver fails one class_addMethod at a time, then retries the
- * same registration. The retry can only succeed if the failed attempt disposed the class pair —
+ * same registration. The retry can only succeed if the failed attempt disposed the class pair  - 
  * the stub refuses a second allocation while the first pair is still live. No AppKit, no window,
  * no focus, no screenshot: the evidence is a compiled C driver against a fake ObjC runtime.
  */

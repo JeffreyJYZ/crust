@@ -4,7 +4,7 @@
  * `Sleep(1)`.
  *
  * `Sleep(1)` rounds up to the ~15.6 ms timer tick on Windows, so `maxMs = 5000` read as an iteration
- * count was ~48 s — which is why one probe run took 95.5 s. And a probe that jumps to
+ * count was ~48 s, which is why one probe run took 95.5 s. And a probe that jumps to
  * `0xffffffffffffffff` reports exactly one defect, which is how seven of them each needed their own run.
  */
 import { describe, expect, test } from "bun:test";
@@ -52,7 +52,7 @@ describe("the vtable guard", () => {
 
 	test("every vtable call site checks its own slot first", () => {
 		// One per call: AddRef 1, environment 3, put_IsVisible 4, get_Source 4, NavigateToString 6,
-		// put_Bounds 6, Close 24, get_CoreWebView2 25, Navigate 5 — plus the preview host's ten:
+		// put_Bounds 6, Close 24, get_CoreWebView2 25, Navigate 5, plus the preview host's ten:
 		// QueryInterface 0 and Release 2 on every object, Initialize 3, SetWindow 3, SetRect 4,
 		// DoPreview 5 and Unload 6 on a handler, and the browser surface's five: get_Source and
 		// get_DocumentTitle, the can-go-back/forward read, and the new-window argument's get_Uri and
@@ -149,7 +149,7 @@ describe("the store is compared with the readback", () => {
 	/**
 	 * `handler_invoke` writes `h->result = created`. Recording `created` separately, and keeping it across
 	 * `handler_init`, separates "WebView2 handed us a non-object" from "the field was overwritten after
-	 * the store" — two defects with different fixes.
+	 * the store", two defects with different fixes.
 	 */
 	test("the callback keeps what it was handed, across handler_init", () => {
 		expect(com).toContain("void *created;");
@@ -168,8 +168,8 @@ describe("the store is compared with the readback", () => {
 
 describe("the apartment call passes two real out-params", () => {
 	/**
-	 * `CoGetApartmentType(&type, 0)` answered `E_INVALIDARG` (0x80070057) — the qualifier is not optional
-	 * — and the probe read that as "not initialised" for two runs.
+	 * `CoGetApartmentType(&type, 0)` answered `E_INVALIDARG` (0x80070057), the qualifier is not optional
+	 *, and the probe read that as "not initialised" for two runs.
 	 */
 	test("the qualifier is a variable, not a null", () => {
 		expect(source).toContain("CoGetApartmentType(&type, &qualifier)");

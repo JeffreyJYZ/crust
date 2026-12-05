@@ -1,7 +1,7 @@
 /**
  * The loader half of the Windows proof: finding `WebView2Loader.dll` and staging one where the shim
- * can load it. Kept out of `src/platform/windows/` because the platform never does this — it probes
- * for the loader and reports the remedy — and out of `windows-smoke.ts` because that file is the
+ * can load it. Kept out of `src/platform/windows/` because the platform never does this, it probes
+ * for the loader and reports the remedy, and out of `windows-smoke.ts` because that file is the
  * proof, not the machine wrangling. The CI image is the case this exists for: the Evergreen runtime
  * is preinstalled and the SDK's loader is not, so the loader has to be copied out of an Edge install.
  */

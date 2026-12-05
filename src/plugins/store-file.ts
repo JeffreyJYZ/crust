@@ -18,7 +18,7 @@ export type StoreEntries = Record<string, unknown>;
 
 /**
  * Serialise read-modify-write per absolute file path. The queue is module-scoped, so two plugin
- * instances pointed at the same file share one chain — a command must re-read *inside* `run`
+ * instances pointed at the same file share one chain, a command must re-read *inside* `run`
  * to see the previous command's commit rather than a stale in-memory snapshot.
  */
 const fileQueues = new Map<string, Promise<unknown>>();
@@ -52,7 +52,7 @@ export function defaultStoreRoot(app: string, home = homedir()): string {
 }
 
 /**
- * Every entry the file holds. A missing file is the empty store. Anything else — a truncated write, a hand-edited file, an empty file — is moved aside once so the next launch starts clean instead of re-reporting it forever; a failed rename still answers an empty store rather than throwing on a read.
+ * Every entry the file holds. A missing file is the empty store. Anything else, a truncated write, a hand-edited file, an empty file, is moved aside once so the next launch starts clean instead of re-reporting it forever; a failed rename still answers an empty store rather than throwing on a read.
  */
 export async function readStore(file: string): Promise<StoreRead> {
 	const text = await readFile(file, "utf8").catch(() => undefined);
@@ -68,7 +68,7 @@ export async function readStore(file: string): Promise<StoreRead> {
 	}
 	const corrupt = `${file}${CORRUPT_SUFFIX}`;
 	// Only claim recovery when the rename actually succeeded. A failed rename left the corrupt
-	// bytes in place, so reporting `corrupt` here would lie about preserving them — and the next
+	// bytes in place, so reporting `corrupt` here would lie about preserving them, and the next
 	// persist would overwrite them anyway.
 	const moved = await rename(file, corrupt).then(
 		() => true,

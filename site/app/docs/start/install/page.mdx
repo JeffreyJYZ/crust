@@ -1,13 +1,13 @@
 # Install
 
 Six ways in: a release binary, Homebrew, Scoop, a Bun global install, a checkout, or a tagged `bunx`. Every one needs a working
-`bun --version`. Installing crust needs nothing else — no SDK, and no native artifact is built at
+`bun --version`. Installing crust needs nothing else, no SDK, and no native artifact is built at
 install time. Building a macOS app is the step that wants the Xcode command line tools, for
 `codesign`.
 
 ## Download a binary
 
-Six files — x64 and arm64 on each of macOS, Linux and Windows — built by the release workflow and attached to the tag that names it:
+Six files, x64 and arm64 on each of macOS, Linux and Windows, built by the release workflow and attached to the tag that names it:
 
 | platform              | file                                  |
 | --------------------- | ------------------------------------- |
@@ -18,7 +18,7 @@ Six files — x64 and arm64 on each of macOS, Linux and Windows — built by the
 | Windows, x86_64       | `crust-<version>-windows-x64.exe`     |
 | Windows, arm64        | `crust-<version>-windows-arm64.exe`   |
 
-**[Get the newest release →](https://github.com/JeffreyJYZ/crust/releases/latest)** — the release page
+**[Get the newest release →](https://github.com/JeffreyJYZ/crust/releases/latest)**, the release page
 lists the version, so no number here can go stale. The file is self-contained: the framework sources
 are embedded, and `init`, `doctor`, `dev`, `build` and `package` all run from it on a machine that has
 Bun and nothing else.
@@ -34,7 +34,7 @@ A binary is not signed with a Developer ID, so macOS quarantines a downloaded on
 reason; there is no certificate to avoid it. Linux needs the GTK3 and WebKitGTK packages listed on
 the [platforms page](/docs/reference/platforms).
 
-**There is no npm package, and there is not going to be one.** `crust` in the root `package.json` is a workspace name, `crust init` pins the dependency as `link:<the checkout that ran init>`, and the `crust` name on npm belongs to an unrelated 2020 package — so `bun add crust`, `npm i -g crust`, and `bunx crust` outside a scaffolded app all fetch that stranger.
+**There is no npm package, and there is not going to be one.** `crust` in the root `package.json` is a workspace name, `crust init` pins the dependency as `link:<the checkout that ran init>`, and the `crust` name on npm belongs to an unrelated 2020 package, so `bun add crust`, `npm i -g crust`, and `bunx crust` outside a scaffolded app all fetch that stranger.
 
 A global install is the one that looks like those and is not. `bun add -g crust` is the stranger above; `bun add -g github:JeffreyJYZ/crust#<tag>` names the repository, so it installs this CLI from that tag and nothing else. The bare name and the `github:` specifier are different packages, and only the second one is crust.
 
@@ -48,7 +48,7 @@ brew install JeffreyJYZ/tap/crust
 crust --version                 # 0.2.40
 ```
 
-macOS and Linux — darwin is still a source install: the tree lands in `/opt/homebrew/Cellar/crust/<version>/libexec/`, and `/opt/homebrew/bin/crust` execs the brewed `bun` on it; Linux installs the matching prebuilt `linux-x64` or `linux-arm64` binary from the same tag. The formula tracks the newest tag, so a brewed `crust` is that release rather than `main`. Caveat: macOS needs Ventura or newer and the Xcode command line tools to build and sign apps, Linux needs GTK3 and WebKitGTK ([platforms](/docs/reference/platforms)), and Windows is not supported by Homebrew — use a [release binary](#download-a-binary).
+macOS and Linux, darwin is still a source install: the tree lands in `/opt/homebrew/Cellar/crust/<version>/libexec/`, and `/opt/homebrew/bin/crust` execs the brewed `bun` on it; Linux installs the matching prebuilt `linux-x64` or `linux-arm64` binary from the same tag. The formula tracks the newest tag, so a brewed `crust` is that release rather than `main`. Caveat: macOS needs Ventura or newer and the Xcode command line tools to build and sign apps, Linux needs GTK3 and WebKitGTK ([platforms](/docs/reference/platforms)), and Windows is not supported by Homebrew, use a [release binary](#download-a-binary).
 
   </TabPanel>
   <TabPanel label="Scoop">
@@ -68,7 +68,7 @@ bun add -g github:JeffreyJYZ/crust#v0.2.40
 crust --version                 # 0.2.40
 ```
 
-The same tag `bunx` resolves, installed once instead of cached per run: `~/.bun/bin/crust` is a symlink into `~/.bun/install/global/node_modules/crust`, so `crust` answers anywhere — inside a scaffolded app or outside one. Upgrade by naming a newer tag (`bun add -g github:JeffreyJYZ/crust#v0.2.40` replaces that symlink); a non-default `BUN_INSTALL` prefix moves both `bin/` and `install/global/` under it.
+The same tag `bunx` resolves, installed once instead of cached per run: `~/.bun/bin/crust` is a symlink into `~/.bun/install/global/node_modules/crust`, so `crust` answers anywhere, inside a scaffolded app or outside one. Upgrade by naming a newer tag (`bun add -g github:JeffreyJYZ/crust#v0.2.40` replaces that symlink); a non-default `BUN_INSTALL` prefix moves both `bin/` and `install/global/` under it.
 
   </TabPanel>
   <TabPanel label="From a checkout">
@@ -95,7 +95,7 @@ bun run build:standalone        # writes dist/crust
 cd my-app && bun install && ./dist/crust dev
 ```
 
-One file with the framework sources embedded — `src/`, `templates/`, `tsconfig.json`, `package.json` — so it needs no checkout at all: `init`, `doctor`, `dev` and `build` all run from it, on a machine with nothing installed but Bun. (On macOS `build` and its `--sign` stage still want the Xcode command line tools for `codesign`; Linux and Windows builds sign nothing.) This is the same file the [release page](https://github.com/JeffreyJYZ/crust/releases/latest) attaches per platform; building it yourself is how you get one for a target the workflow does not ship.
+One file with the framework sources embedded, `src/`, `templates/`, `tsconfig.json`, `package.json`, so it needs no checkout at all: `init`, `doctor`, `dev` and `build` all run from it, on a machine with nothing installed but Bun. (On macOS `build` and its `--sign` stage still want the Xcode command line tools for `codesign`; Linux and Windows builds sign nothing.) This is the same file the [release page](https://github.com/JeffreyJYZ/crust/releases/latest) attaches per platform; building it yourself is how you get one for a target the workflow does not ship.
 
   </TabPanel>
 </Tabs>
@@ -108,11 +108,11 @@ cd my-app && bun install
 bun run dev
 ```
 
-`bunx` resolves the specifier, caches it, and runs the binary out of the cache — no `PATH` entry, no global install. Inside the scaffolded app, `bun run dev` runs the copy the app pinned.
+`bunx` resolves the specifier, caches it, and runs the binary out of the cache, no `PATH` entry, no global install. Inside the scaffolded app, `bun run dev` runs the copy the app pinned.
 
 ### The cache trap
 
-`bunx` keys its cache on the specifier string, so a bare `github:JeffreyJYZ/crust` keeps serving whatever commit it first resolved. A stale entry answers an old version — and sometimes refuses a flag you know exists:
+`bunx` keys its cache on the specifier string, so a bare `github:JeffreyJYZ/crust` keeps serving whatever commit it first resolved. A stale entry answers an old version, and sometimes refuses a flag you know exists:
 
 ```
 $ bunx github:JeffreyJYZ/crust init my-app --next
@@ -131,9 +131,9 @@ rm -rf ~/.bun/install/cache/@GH@JeffreyJYZ-crust-*
 
 ## Which crust runs
 
-`crust init` writes `crust` into the app's `package.json` and `bun install` links that copy as `node_modules/.bin/crust`. The specifier depends on where `init` ran: from a checkout it is `link:<the CLI's own tree>` (an edit under `src/` reaches the app without republishing); from a release it is the pinned tag `github:JeffreyJYZ/crust#v<version>`, so `bun install` fetches the exact version you asked for rather than whatever `main` is that week. Inside the project bun prefers the local binary, so **the app runs the copy it pinned** — the same files the CLI ran from, not a second download. Ask it directly with `./node_modules/.bin/crust --version`.
+`crust init` writes `crust` into the app's `package.json` and `bun install` links that copy as `node_modules/.bin/crust`. The specifier depends on where `init` ran: from a checkout it is `link:<the CLI's own tree>` (an edit under `src/` reaches the app without republishing); from a release it is the pinned tag `github:JeffreyJYZ/crust#v<version>`, so `bun install` fetches the exact version you asked for rather than whatever `main` is that week. Inside the project bun prefers the local binary, so **the app runs the copy it pinned**, the same files the CLI ran from, not a second download. Ask it directly with `./node_modules/.bin/crust --version`.
 
-That `link:` is the other reason there is no npm package: it makes `import "crust"` in the app and the CLI one realpath, so both share a single `app` singleton. An installed crust would give a project two copies — the CLI's and its own — each with its own singleton, and a command registered by `main.ts` would be invisible under `crust dev`, which answers `crust: unknown command "greet"`.
+That `link:` is the other reason there is no npm package: it makes `import "crust"` in the app and the CLI one realpath, so both share a single `app` singleton. An installed crust would give a project two copies, the CLI's and its own, each with its own singleton, and a command registered by `main.ts` would be invisible under `crust dev`, which answers `crust: unknown command "greet"`.
 
 Outside a project the question is `PATH` order. A Bun global install lives in `~/.bun/bin`, which sits earlier than `/opt/homebrew/bin`, so on a machine with both the bun copy answers `crust` and the brewed binary is shadowed. Homebrew reports that in its own caveats rather than failing:
 
@@ -144,7 +144,7 @@ Running these by name will not invoke the version provided by Homebrew
 because the shadowing commands come earlier in your PATH.
 ```
 
-`which -a crust` prints every copy in the order they would be found, and `crust --version` — or `readlink "$(command -v crust)"` — says which one answered. Upgrading one does not upgrade the other: `bun add -g github:JeffreyJYZ/crust#<newer tag>` moves only the bun copy, `brew upgrade crust` only the brewed one, and neither touches a project's pinned `node_modules/.bin/crust`.
+`which -a crust` prints every copy in the order they would be found, and `crust --version`, or `readlink "$(command -v crust)"`, says which one answered. Upgrading one does not upgrade the other: `bun add -g github:JeffreyJYZ/crust#<newer tag>` moves only the bun copy, `brew upgrade crust` only the brewed one, and neither touches a project's pinned `node_modules/.bin/crust`.
 
 ## When it does not work
 
@@ -152,6 +152,6 @@ because the shadowing commands come earlier in your PATH.
 crust doctor
 ```
 
-It prints one line per check — platform, Bun, config, shim compiling, bridge binding and answering, dev port, dev URL, backend entry, window module, assets, templates, bundle — and exits 1 if any failed. A built app that opens here and is "damaged" elsewhere is the ad-hoc signature plus quarantine: `xattr -dr com.apple.quarantine "my-app.app"`.
+It prints one line per check, platform, Bun, config, shim compiling, bridge binding and answering, dev port, dev URL, backend entry, window module, assets, templates, bundle, and exits 1 if any failed. A built app that opens here and is "damaged" elsewhere is the ad-hoc signature plus quarantine: `xattr -dr com.apple.quarantine "my-app.app"`.
 
 The limits that decide what you can ship are on [Limits](/docs/limits). Next: [First app](/docs/start/first-app).

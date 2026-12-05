@@ -1,7 +1,7 @@
 /**
  * Build one Win32 window and its WebView2 controller. Kept out of `platform.ts` so the class stays
  * the lifecycle: this module owns the creation order, the URL resolution and every failure text a
- * caller reads. Both `cstring` arguments are NUL-terminated buffers — bun:ffi throws on a
+ * caller reads. Both `cstring` arguments are NUL-terminated buffers, bun:ffi throws on a
  * JavaScript string at that argument before C runs.
  */
 import { release } from "node:os";
@@ -140,7 +140,7 @@ export function openWindow(
 				`CreateCoreWebView2Controller ${hex(begin)}, ` +
 				`controller callback ${hex(callback)}, ` +
 				`environment callback ${hex(environment)}, ` +
-				`object ${objectStateName(state)}, ctrl_from ${Number(shim.shim_ctrl_from())}) — ${reason}`,
+				`object ${objectStateName(state)}, ctrl_from ${Number(shim.shim_ctrl_from())}), ${reason}`,
 		);
 	}
 	return { hwnd, url };

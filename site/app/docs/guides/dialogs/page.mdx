@@ -33,7 +33,7 @@ A save panel picks exactly one file, so `paths` holds one entry or none. `sugges
 const { cancelled, paths } = await window.crust.invoke("dialog", "cancel", {});
 ```
 
-`cancelled: true` means a sheet was up and is now ended — `paths` is empty. `cancelled: false` means nothing was pending, which is an ordinary race with the user's own click, deliberately not an error.
+`cancelled: true` means a sheet was up and is now ended, `paths` is empty. `cancelled: false` means nothing was pending, which is an ordinary race with the user's own click, deliberately not an error.
 
 ## Options
 
@@ -53,12 +53,12 @@ The native side holds one panel, one done flag and one path list. A second `open
 
 ## Why it does not block
 
-The panel is started with `beginSheetModalForWindow:completionHandler:`. The completion handler records the answer, and the adapter awaits it by reading a done flag on a 16 ms timer — so the pump and every in-flight invoke keep running while the picker is up.
+The panel is started with `beginSheetModalForWindow:completionHandler:`. The completion handler records the answer, and the adapter awaits it by reading a done flag on a 16 ms timer, so the pump and every in-flight invoke keep running while the picker is up.
 
 ## With no visible window
 
-The same panel is presented through `beginWithCompletionHandler:` instead of `-runModal`. It returns at once, reports through the same completion block, and the same poll awaits it — so `dialog.cancel` works there too. The blocking `-runModal` path is gone; a windowless app no longer has a thread stuck with no way out.
+The same panel is presented through `beginWithCompletionHandler:` instead of `-runModal`. It returns at once, reports through the same completion block, and the same poll awaits it, so `dialog.cancel` works there too. The blocking `-runModal` path is gone; a windowless app no longer has a thread stuck with no way out.
 
 ## Headless
 
-With no platform attached, each command answers `not-implemented` (HTTP 501) with `requires` naming the AppKit selector it needs — `NSOpenPanel`, `NSSavePanel`, `cancel:`. An adapter written before the save panel existed answers `not-implemented` for `savePanel` alone.
+With no platform attached, each command answers `not-implemented` (HTTP 501) with `requires` naming the AppKit selector it needs, `NSOpenPanel`, `NSSavePanel`, `cancel:`. An adapter written before the save panel existed answers `not-implemented` for `savePanel` alone.

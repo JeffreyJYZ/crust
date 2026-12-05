@@ -1,8 +1,8 @@
 /**
  * The ownership audit's whole point: a leak is a red test, not a read-only finding.
- * Five real C units compile with the audit define and drive the paths hunt-22 named —
+ * Five real C units compile with the audit define and drive the paths hunt-22 named  - 
  * a rebuilt native menu, a tray title and tooltip, a window and its content world,
- * a find search, and a page announcement — through a stub Objective-C runtime. No
+ * a find search, and a page announcement, through a stub Objective-C runtime. No
  * AppKit window, no focus change, no screenshot; the wrappers are the product's own.
  */
 

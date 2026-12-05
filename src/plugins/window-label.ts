@@ -1,11 +1,11 @@
 /**
- * `window.label` — which window the calling page is in.
+ * `window.label`, which window the calling page is in.
  *
  * The identity is carried by the URL the window was opened with: `windowUrl` appends
  * `?window=<label>` when the configured URL names no window, the bridge reads it off the document
  * request and injects it into the page client, and the page sends it on every invoke. The bridge
  * hands it to this handler as `ctx.window`, so the answer is the label the *calling* request
- * carried — never the first open window, the focused one, or the only one.
+ * carried, never the first open window, the focused one, or the only one.
  *
  * A client-supplied label is a routing hint, never the authority. The bridge binds a label to each
  * document token when it serves the page and gates capabilities on that bound label, so a page that
@@ -14,7 +14,7 @@
  *
  * Why the page sends it rather than the bridge reading `Referer`: the served document carries
  * `referrer-policy: no-referrer`, and in dev the page's origin is the Vite server, so a
- * cross-origin fetch would send at most the origin — no path, no query. There is no request header
+ * cross-origin fetch would send at most the origin, no path, no query. There is no request header
  * that names the window, which is why the page's own search string is the honest route.
  */
 
@@ -34,7 +34,7 @@ export type WindowLabelAnswer = WindowLabelResult | NotImplemented;
 
 /**
  * Answer the label this request carried. No adapter is consulted: the platform knows which windows
- * exist, not which one asked, so asking it would turn a clear answer into a guess — and a guess
+ * exist, not which one asked, so asking it would turn a clear answer into a guess, and a guess
  * that looks like a fact is the bug class the label-aware resolvers exist to end.
  */
 export function labelCommand(window?: string): WindowLabelAnswer {

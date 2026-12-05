@@ -1,4 +1,4 @@
-# Brief — fix the verified wave-4 findings
+# Brief, fix the verified wave-4 findings
 
 Read this once. Your prompt names your cluster and the findings you own; each finding's verified mechanism,
 decisive `file:line` and suggested smallest fix is in the matching `verify-*.md` beside this file. Where that
@@ -11,7 +11,7 @@ Tree: `/Users/jyz/dev/worktrees/crust/merge-main`, `main` at `eef278f`. One tree
 - **Do not commit, push, tag, open a PR, run a GUI, run e2e, or spawn a long-lived process.** A lane reports;
   the coordinator gates and lands.
 - **Stay inside your file list.** Six lanes share this tree. If a correct fix needs a file another lane owns,
-  write the requirement in your report and stop — do not reach across.
+  write the requirement in your report and stop, do not reach across.
 - `rg`/`fd` scoped to a path; no `sed`, no ad-hoc `python3`; `sd` or `edit` for text changes.
 - **Every behavioural fix needs a test that fails today.** Name the test and say what it asserts. A fix with
   no failing-first test is a claim, not a fix.

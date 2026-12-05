@@ -4,7 +4,7 @@
  * readable in one sitting; the readers import these types, so this file owns the shape.
  *
  * Two halves write here and they must not drift: the guard, which names a fault it watched die, and
- * the page, which names an error it caught itself. Same layout, same `0600`, same rotation — only
+ * the page, which names an error it caught itself. Same layout, same `0600`, same rotation, only
  * `type` and the guard-only fields differ.
  */
 
@@ -22,7 +22,7 @@ import {
 
 /**
  * Which half wrote a record. The guard names a fault it watched die (`"signal"`); a page names an
- * error it caught itself (`"webview"`), which is the ordinary case — an `onerror` in a render loop
+ * error it caught itself (`"webview"`), which is the ordinary case, an `onerror` in a render loop
  * never faults the process, so nothing but the page can report it.
  */
 export type CrashRecordType = "signal" | "webview";
@@ -41,7 +41,7 @@ export const MAX_CRASH_CHARS = 8192;
 
 /**
  * A page's text, cut to the cap rather than rejected. Losing a crash because its stack was long is
- * the worst behaviour available, so an over-long field keeps its head and says it was cut — and the
+ * the worst behaviour available, so an over-long field keeps its head and says it was cut, and the
  * whole value, suffix included, still fits the cap, so a report cannot grow the record it lands in.
  */
 export function truncateField(text: string, cap: number = MAX_CRASH_CHARS): string {
@@ -122,7 +122,7 @@ export function recordCrash(
 }
 
 /**
- * One record a **page** caught — the `onerror` in a render loop that never faults the process, so
+ * One record a **page** caught, the `onerror` in a render loop that never faults the process, so
  * the guard can never see it. Same store, same layout and mode as a guard record, so `last` and
  * `list` answer it identically and `type: "webview"` is what tells the two halves apart.
  *

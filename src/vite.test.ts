@@ -1,7 +1,7 @@
 /**
  * `crust dev` injects the page client through Vite, and the runtime mints the credential once
- * where the bridge is bound. The plugin must inject that document token verbatim — with no fetch,
- * no round trip and no race — and the token it injects must be able to invoke but never to seed.
+ * where the bridge is bound. The plugin must inject that document token verbatim, with no fetch,
+ * no round trip and no race, and the token it injects must be able to invoke but never to seed.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";

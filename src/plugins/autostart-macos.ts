@@ -1,10 +1,10 @@
 /**
  * macOS's login item: a LaunchAgent at `~/Library/LaunchAgents/<id>.plist` with `RunAtLoad`, which
- * launchd reads at the next login — nothing here calls `launchctl`. The document is written by
+ * launchd reads at the next login, nothing here calls `launchctl`. The document is written by
  * `autostart-mechanism.ts`'s atomic rename, so launchd never reads a half plist.
  *
  * launchd passes `ProgramArguments[0]` straight to `execve`. A `.app` is a *directory*, so pointing
- * at the bundle makes the job fail at login while the plist still exists — which is why `enable`
+ * at the bundle makes the job fail at login while the plist still exists, which is why `enable`
  * answered `enabled: true` for an entry nothing could run. A bundle is launched through
  * `/usr/bin/open <bundle>`; a bare executable is named directly. `enabled` reads the plist back
  * and answers from what launchd would actually exec, not from a bare `stat` of the plist.

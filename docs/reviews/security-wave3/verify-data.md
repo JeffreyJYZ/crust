@@ -1,14 +1,13 @@
-# Verification — finding 7, finding 9, and the "already fixed" claims
+# Verification, finding 7, finding 9, and the "already fixed" claims
 
 Scope: read-only re-check of `docs/reviews/security-wave3/00-findings.md` against the current tree.
 No tests were run; every verdict below comes from reading source and test files.
 
-## 7 — download history grows without a limit
+## 7, download history grows without a limit
 
 **Verdict: confirmed but overstated.** `src/plugins/downloads.ts:37` creates
 `const entries = new Map<string, DownloadEntry>();`. The only insert is `src/plugins/downloads.ts:111`:
-`entries.set(id, entry);`. Every terminal transition mutates the same record in place —
-`entry.status = "finished"` / `"failed"` at `src/plugins/downloads.ts:58,64`, and
+`entries.set(id, entry);`. Every terminal transition mutates the same record in place, `entry.status = "finished"` / `"failed"` at `src/plugins/downloads.ts:58,64`, and
 `entry.status = "cancelled"` at `src/plugins/downloads.ts:135`. There is no `entries.delete`, no
 `entries.clear`, and no `dispose` on the plugin: `src/plugins/downloads.ts:156` returns
 `definePlugin({ name: "downloads", commands })` only. The whole map is handed back at
@@ -19,8 +18,7 @@ so the page receives a snapshot. `list()` also mutates live entries' progress be
 (`src/plugins/downloads.ts:76-82`), but does not drop any.
 
 Real growth bound: an unbounded map of small metadata rows. `src/plugins/downloads-types.ts:11-21`
-defines the entry as `{ id: string; url: string; path: string; status; progress: number; error?: string }`
-— ids, two short strings, a path string, a status and a number. A finished entry holds the destination
+defines the entry as `{ id: string; url: string; path: string; status; progress: number; error?: string }`, ids, two short strings, a path string, a status and a number. A finished entry holds the destination
 path, not bytes, not a buffer, and not a WebKit handle. So 10 000 entries means 10 000 small records and
 a 10 000-row JSON response, not 10 000 retained file handles. No window-close, app-quit or plugin-dispose
 path clears the map; the process lifetime is the bound.
@@ -40,30 +38,30 @@ Neighbouring surfaces:
   `src/plugins/shell.test.ts:141-154` documents the 500-line output ring. No other unbounded native
   array was found in the inspected surfaces.
 
-## 9 — the four claimed test gaps
+## 9, the four claimed test gaps
 
-1. **Shell test for a child ignoring SIGTERM — wrong as worded; narrower gap confirmed.**
+1. **Shell test for a child ignoring SIGTERM, wrong as worded; narrower gap confirmed.**
    `src/plugins/shell-reap.test.ts:22-24` builds a child with `trap '' TERM; exec sleep 60`, and
    `:122` / `:132` test `app.quit()` and SIGTERM-on-app against it. So "not a child that ignores
    SIGTERM" is false across the shell suite. What is *not* tested is `shell.kill()` escalation: the only
    kill test is `src/plugins/shell.test.ts:100-112`, whose child is `sleep 0.1` and which asserts
    `signal: "SIGTERM"`. The review likely meant that narrower gap; state it that way.
-2. **Descendant keeping the pipes open — confirmed.** Test names in `src/plugins/shell.test.ts`
+2. **Descendant keeping the pipes open, confirmed.** Test names in `src/plugins/shell.test.ts`
    (`:22-159`), `src/plugins/shell-stream.test.ts` (`:17-163`), `src/plugins/shell-reap.test.ts`
    (`:122,132`), `src/plugins/shell-attacks.test.ts` (`:31-144`) and `src/plugins/shell-env.test.ts`
    (`:21-76`) cover spawn, kill, list, stdin, streaming, reap, path attacks and env attacks. None
    spawns a descendant that inherits stdout/stderr after the direct child exits.
-3. **Sidecar descendants and unbounded output — confirmed.** `src/plugins/sidecar.test.ts:41-99` has
+3. **Sidecar descendants and unbounded output, confirmed.** `src/plugins/sidecar.test.ts:41-99` has
    nine tests (declaration, path escape, spawn output, exit, signal); `src/plugins/sidecar-control.test.ts`
    covers stdin, list, kill and SIGKILL escalation at `:46,54,62,70,86,97,111,125`;
    `src/plugins/sidecar-reap.test.ts:142,152` covers quit/restart. No descendant-holds-pipes or
    flood/output-cap test exists. The untested code is real: `src/plugins/sidecar-process.ts:22-37`
    `streamText` reads until `done` with no size cap or backpressure.
-4. **Downloads pruning test — confirmed absent.** `src/plugins/downloads.test.ts:29-190` tests
+4. **Downloads pruning test, confirmed absent.** `src/plugins/downloads.test.ts:29-190` tests
    not-implemented, start, url refusal, finish/fail events, progress, cancel, setDirectory and sibling
    containment; `src/plugins/downloads-scope.test.ts:31,44,59,79` covers destination scope;
    `src/plugins/updater-download.test.ts:13-117` covers updater signatures. None names pruning, a cap,
-   or eviction of old entries — consistent with finding 7 having no prune to test.
+   or eviction of old entries, consistent with finding 7 having no prune to test.
 
 ## The five "already fixed" claims, re-read
 
@@ -75,7 +73,7 @@ Neighbouring surfaces:
 | Shell executable and working-directory checks use real paths | **already fixed** | `src/plugins/shell-resolve.ts:8` imports `realpathSync`; `:35-41` `real()`; `:75-76` canonicalises `cwdRoot`; `:84-101` `resolveCwd` compares the `real()` answer inside the root; `:151-160,163-174` `resolveProgram` checks allow-list membership against real paths. `src/plugins/shell-attacks.test.ts:40-58,128-139` exercises symlink and symlinked-cwd escapes. |
 | Child processes are tracked and reaped on shutdown | **already fixed** | `src/child-reap.ts:20-31` `live` set and `trackChild`; `:45-60` `reapChildren`; `:67-77` `process.on("exit", () => void reapChildren("SIGKILL"))` plus SIGTERM/SIGINT handlers. Call sites: `src/plugins/shell.ts:7,74`, `src/plugins/sidecar.ts:8,30`, `src/plugins/sidecar-control.ts:8,83`, `src/plugins/pty.ts:12,77`. `src/plugins/shell-reap.test.ts:122,132` and `src/plugins/sidecar-reap.test.ts:142,152` prove a SIGTERM-ignoring child dies. |
 
-## Bridge events — broadcast, and the "intentional" note
+## Bridge events, broadcast, and the "intentional" note
 
 The decision is in `src/bridge/server/events.ts:56-57`: one `private readonly subscribers = new Set<Subscriber>();`
 and no label on a subscriber. `emit()` at `:99-115` builds one frame and loops `for (const subscriber of
@@ -97,7 +95,7 @@ All five "already fixed" claims are genuinely implemented in the current tree, w
 tests behind them, so this part of the review did re-read code rather than recycle stale reports, and its
 other findings deserve consideration. Its one clear error in this lane is the wording of test gap 1:
 the shell suite does contain a SIGTERM-ignoring child, though not through `shell.kill()`. Finding 7 is
-real but low-impact — an ever-growing map of metadata strings, not retained buffers or handles — and the
+real but low-impact, an ever-growing map of metadata strings, not retained buffers or handles, and the
 review's "ever-growing map and response payload" phrasing is accurate while its priority ordering gives
 no hint that the rows are small. The broadcast note is correctly described as intentional, but the
 review should say that no per-window emit option exists; calling it a design note without naming the

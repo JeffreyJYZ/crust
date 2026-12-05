@@ -2,7 +2,7 @@
  * The native half of `crust:window` on Linux, built on the `LinuxPlatform` the runtime already
  * holds: its own label map is the answer to "which `GtkWindow *` is this label", so this file never
  * keeps a second one. `close` goes through `Platform.destroy`, the same seam `quit()` uses, and the
- * label is gone afterwards — GTK frees a destroyed widget, so unlike AppKit there is no "closed but
+ * label is gone afterwards, GTK frees a destroyed widget, so unlike AppKit there is no "closed but
  * still addressable" window, which is why `isOpen` answers `unknown-window` for a closed label
  * rather than `false`.
  * `create` is `Platform.createWindow` plus the two facts that method cannot know: a label a live
@@ -94,7 +94,7 @@ export function linuxWindowAdapter(
 			releaseBrowserOwner(win);
 			platform.destroy(label);
 		},
-		/** The page as WebKitGTK rendered it — a view snapshot, never a display grab. */
+		/** The page as WebKitGTK rendered it, a view snapshot, never a display grab. */
 		capture: async (label: string) =>
 			takeLinuxSnapshot(requireWeb(label), linuxSnapshotShim(native)),
 		focus(label: string): void {
@@ -117,7 +117,7 @@ export function linuxWindowAdapter(
 		/**
 		 * GTK frees a destroyed window, so `Platform.window()` prunes its label and no closed state
 		 * survives to report: a label the platform still holds is open, and one it does not is
-		 * `unknown-window` — which is why this is `true` after `require` rather than a comparison.
+		 * `unknown-window`, which is why this is `true` after `require` rather than a comparison.
 		 */
 		isOpen(label: string): boolean {
 			require(label);

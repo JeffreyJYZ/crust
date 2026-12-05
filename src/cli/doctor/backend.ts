@@ -28,7 +28,7 @@ export async function checkBackend(
 			check: {
 				name: "backend",
 				status: "ok",
-				detail: `${relative(resolve(options.dir), single.file)} (the page is the entry — no backend module)`,
+				detail: `${relative(resolve(options.dir), single.file)} (the page is the entry, no backend module)`,
 			},
 		};
 	}
@@ -43,7 +43,7 @@ export async function checkBackend(
 			status: "fail",
 			detail:
 				resolve(options.dir, options.entry ?? "src/main.ts") +
-				" does not exist — expected src/main.ts or main.ts",
+				" does not exist, expected src/main.ts or main.ts",
 		},
 	};
 }
@@ -66,7 +66,7 @@ export async function checkSingle(dir: string, single: SingleApp): Promise<Check
 			name: "single",
 			status: "fail",
 			detail:
-				`${relative(resolve(dir), single.file)} does not bundle — ${inline(text)}; ` +
+				`${relative(resolve(dir), single.file)} does not bundle, ${inline(text)}; ` +
 				"crust dev would stop here with the same error",
 		};
 	}

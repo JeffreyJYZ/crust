@@ -1,10 +1,10 @@
-//! clock — the Zig half of the `zigclock` extension.
+//! clock, the Zig half of the `zigclock` extension.
 //!
 //! The three exports are the whole C ABI. `f64` and `u32` cross `bun:ffi` directly, so no struct
 //! and no string is handed over: the TypeScript half owns state and formatting, this file owns the
 //! clock arithmetic. `clock.rs` exports the same three names with the same signatures, so one
 //! generated bindings module describes both dylibs.
-// Zig 0.17's `std.time` carries only unit constants and the epoch calendar — it has no wall-clock
+// Zig 0.17's `std.time` carries only unit constants and the epoch calendar, it has no wall-clock
 // reading (`std.time.milliTimestamp` is gone), so the epoch time comes from libc, which every macOS
 // dylib links anyway. `gettimeofday` rather than `clock_gettime`: one struct of two integers, and no
 // feature-test macro to argue with.

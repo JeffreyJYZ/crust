@@ -3,7 +3,7 @@
  * for a page past the bundle's own page cap.
  *
  * Kept apart from `wrap-offline.test.ts` so neither file passes the 200-line cap. The full offline
- * proof — a bundle that loads with the source server stopped — lives there.
+ * proof, a bundle that loads with the source server stopped, lives there.
  */
 
 import { mkdtemp, rm } from "node:fs/promises";

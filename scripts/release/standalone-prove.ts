@@ -16,8 +16,8 @@ const BARE_ENV = {
 /**
  * The doctor lines this platform's binary must satisfy. `doctor` is a macOS command today:
  * `platform`, `shim` and `window` refuse every other OS by design (`doctor/environment.ts`
- * prints `macOS only — this is linux`), so elsewhere `templates` is the only claim a binary
- * can meet — and the one that proves the templates are inside the executable.
+ * prints `macOS only, this is linux`), so elsewhere `templates` is the only claim a binary
+ * can meet, and the one that proves the templates are inside the executable.
  */
 const DOCTOR_CHECKS: readonly string[] =
 	process.platform === "darwin" ? ["shim", "templates", "window", "platform"] : ["templates"];
@@ -57,7 +57,7 @@ export async function proveStandalone(
 			const target = join(workspace, name);
 			const args = [outfile, "init", target, ...(flag === "" ? [] : [flag])];
 			const init = Bun.spawnSync(args, { cwd: workspace, env: BARE_ENV });
-			// The glob misses dotfiles, so .gitignore is checked separately — the file a scaffold most often loses.
+			// The glob misses dotfiles, so .gitignore is checked separately, the file a scaffold most often loses.
 			const listed = [...new Bun.Glob("**/*").scanSync({ cwd: target, onlyFiles: true })];
 			const ignore = Bun.file(join(target, ".gitignore")).size > 0;
 			if (init.exitCode === 0 && listed.length === count && ignore)
@@ -72,7 +72,7 @@ export async function proveStandalone(
 		}
 
 		// 3. Doctor reaches the shim, the platform and the templates from inside the
-		// binary. It is allowed to fail on the frontend checks — nothing is built yet.
+		// binary. It is allowed to fail on the frontend checks, nothing is built yet.
 		const scaffold = join(workspace, "app-next");
 		const doctor = Bun.spawnSync([outfile, "doctor", "--dir", scaffold], {
 			cwd: workspace,

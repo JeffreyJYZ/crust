@@ -1,7 +1,7 @@
 /**
  * The download queue: the rows, the settled-row cap, and which window each row reports to (B3).
  *
- * Those three belong together because they share one lifetime — a row's emitter must be forgotten
+ * Those three belong together because they share one lifetime, a row's emitter must be forgotten
  * exactly when the row is. A native finish arrives on one process-wide delegate sink with no request
  * behind it, so the plugin cannot look up "whose download is this" at emit time; the binding made
  * when the download started is the only correct answer.

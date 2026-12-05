@@ -3,7 +3,7 @@
  * actionable rather than "not supported here".
  *
  * `announce` is the one that is genuinely absent twice over: Linux's only real announcement is
- * `gtk_widget_announce`, which GTK 4 carries and GTK 3 — the toolkit this shim loads — does not, and
+ * `gtk_widget_announce`, which GTK 4 carries and GTK 3, the toolkit this shim loads, does not, and
  * Windows has no announcement event at all. `NotifyWinEvent` with `EVENT_OBJECT_LIVEREGIONCHANGED` is a
  * live-region *change* notification a screen reader may read on its own schedule; it is not a request to
  * speak a string, so it is refused by name instead of being wired up and called an announcement.
@@ -18,7 +18,7 @@ export type AccessibilityCommand =
 export type AccessibilityPlatform = "darwin" | "linux" | "win32" | (string & {});
 
 export interface AccessibilityNeed {
-	/** The call or framework the command waits on — the value `requires` carries. */
+	/** The call or framework the command waits on, the value `requires` carries. */
 	requires: string;
 	/** Why this platform cannot answer, in one clause a person can act on. */
 	reason: string;
@@ -40,7 +40,7 @@ const NEEDS: Record<string, Record<AccessibilityCommand, AccessibilityNeed>> = {
 		},
 		announce: {
 			requires: "gtk_widget_announce",
-			reason: "GTK 4 carries gtk_widget_announce and GTK 3 — which this shim loads — has no announcement call",
+			reason: "GTK 4 carries gtk_widget_announce and GTK 3, which this shim loads, has no announcement call",
 		},
 		title: {
 			requires: "gtk_accessible_update_property",
@@ -118,7 +118,7 @@ export function accessibilityNeed(
 	};
 }
 
-/** The bare symbol a refusal carries — the shape every `not-implemented` answer reports. */
+/** The bare symbol a refusal carries, the shape every `not-implemented` answer reports. */
 export function accessibilityRequires(
 	command: AccessibilityCommand,
 	platform: AccessibilityPlatform,

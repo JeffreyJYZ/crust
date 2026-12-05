@@ -16,7 +16,7 @@ type Idle = { ok?: boolean; seconds?: number };
 type Trusted = { ok?: boolean; trusted?: boolean };
 type Counted = { ok?: boolean; count?: number; code?: string; message?: string };
 
-/** The badge is set, read back, cleared and read back empty — AppKit is the only witness. */
+/** The badge is set, read back, cleared and read back empty, AppKit is the only witness. */
 export async function proveDock(): Promise<boolean> {
 	const dock = createDockPlugin(darwinDockAdapter());
 	const label = String(process.pid);
@@ -61,7 +61,7 @@ export async function provePower(): Promise<boolean> {
 }
 
 /**
- * `trusted()`, the app's own `elementCount()`, and — the measurement that means anything — an
+ * `trusted()`, the app's own `elementCount()`, and, the measurement that means anything, an
  * external read. A process reading its own pid is answered by AppKit locally, so its empty window
  * list says nothing about what the app exposes; a separate trusted process reading this pid does.
  * `prompt()` is never sent, because a person has to answer it.
@@ -99,7 +99,7 @@ export async function proveAccessibility(): Promise<boolean> {
 	// A separate process seeing at least one window is what "the app exposes an AX tree" means.
 	const exposed = external.windows >= 1;
 	const detail = `windows:${external.windows},children:${external.children},status:${external.status}`;
-	const tail = exposed ? "" : " — the app does not expose its window to other processes";
+	const tail = exposed ? "" : ", the app does not expose its window to other processes";
 	console.log(`accessibility ax self=${self} external=${detail}${tail}`);
 	if (!exposed) {
 		console.log(`accessibility self refused: ${counted.message ?? (why || "no reason")}`);

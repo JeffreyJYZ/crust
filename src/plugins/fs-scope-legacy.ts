@@ -3,7 +3,7 @@
  * store into the per-app one.
  *
  * Before per-app roots, every crust app read and wrote `~/Library/Application Support/crust/scope.json`.
- * That file has no app attribution — a grant list is just absolute paths — so it cannot be split per
+ * That file has no app attribution, a grant list is just absolute paths, so it cannot be split per
  * app. Copying it into each app's new store would hand every app the grants every *other* app ever
  * accepted, which is exactly the cross-app boundary violation the per-app root exists to fix.
  *
@@ -34,7 +34,7 @@ export function legacyStorePath(): string {
  *
  * A missing per-app store is the first read after the per-app root landed. If the shared store still
  * holds grants, say once that they were not carried over and why. Nothing is copied and the shared
- * file is not deleted — a migration that invented attribution for an unattributable list would leak
+ * file is not deleted, a migration that invented attribution for an unattributable list would leak
  * one app's grants into every other app.
  */
 export async function loadScopeGrants(file: string): Promise<string[]> {
@@ -63,7 +63,7 @@ export async function loadScopeGrants(file: string): Promise<string[]> {
 		event: "fs.scope-legacy-abandoned",
 		msg:
 			`fs did not carry over the ${abandoned} persisted scope grant(s) in the shared store ${legacy}: ` +
-			`that file has no app attribution, so copying it would give this app another app's grants — ` +
+			`that file has no app attribution, so copying it would give this app another app's grants, ` +
 			`re-grant any path this app still needs through fs.scope in the app config`,
 		fields: { path: file, legacy, count: abandoned },
 	});

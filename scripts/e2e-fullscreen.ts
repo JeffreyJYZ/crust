@@ -1,6 +1,6 @@
 /**
  * E2E for macOS fullscreen: scratch project, `crust build`, ad-hoc sign, then the bundle's binary
- * launched directly from `/` — never `open`, which routes through LaunchServices and hides which
+ * launched directly from `/`, never `open`, which routes through LaunchServices and hides which
  * process ran. The page asks the real `crust:window` path for a transition and reports what it sees,
  * and the app's own backend reads the live `NSWindow`'s collection behaviour and style mask, so
  * "the window is fullscreen-primary" is a measurement rather than the plugin's `ok`. Files in
@@ -32,7 +32,7 @@ async function main(): Promise<number> {
 		binary = await proof(verdict, scratch);
 	} finally {
 		// A leaked bundle carries the scratch path in its argv, so it is clearable, and the tree goes
-		// either way — a throw is not a reason to leave both.
+		// either way, a throw is not a reason to leave both.
 		if (binary !== undefined) await clearSurvivors(binary).catch(() => undefined);
 		await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
 		// Last, so a red run does not leave the human looking at the window it opened.

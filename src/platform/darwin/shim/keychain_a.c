@@ -1,6 +1,6 @@
 // --- keychain (Security.framework) -----------------------------------------
 // Its own compilation unit, compiled by `platform/darwin/keychain.ts` with
-// `-framework Security -framework CoreFoundation` — the same shape 90_clipboard.c
+// `-framework Security -framework CoreFoundation`, the same shape 90_clipboard.c
 // uses, and for the same reason: none of this needs a window, so it does not
 // belong in the window shim. The four measured rules apply unchanged: one fixed
 // prototype per call, no framework header, no object or struct across the
@@ -56,7 +56,7 @@ static void *kc_cfstring(const char *bytes, long long length) {
 }
 
 // The type callbacks are the framework's own, so every value is retained for the
-// life of the dictionary — which is what lets `set` hand over caller bytes without
+// life of the dictionary, which is what lets `set` hand over caller bytes without
 // keeping the buffer alive itself.
 static void *kc_dict(const void **keys, const void **values, long count) {
 	return CFDictionaryCreate(0, keys, values, count,

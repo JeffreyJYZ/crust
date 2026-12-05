@@ -1,8 +1,8 @@
 /**
  * The page's transport half: one POST, one error shape, and how a result's bytes come back. Split out
  * of `install.ts` because `installCrust` is serialised whole with `Function.prototype.toString()`
- * and had reached the file cap; both halves are composed at inject time by `bootstrap.ts`, so —
- * exactly like `installCrust` — this function may reference nothing from module scope.
+ * and had reached the file cap; both halves are composed at inject time by `bootstrap.ts`, so  - 
+ * exactly like `installCrust`, this function may reference nothing from module scope.
  */
 
 import type { DocumentLike, InvokeHalf } from "./invoke-half.ts";
@@ -14,12 +14,12 @@ export type { DocumentLike, InvokeHalf } from "./invoke-half.ts";
 /**
  * Build the page's `call(plugin, command, args)`. `label` is the window identity the page was
  * opened with; it rides on every request as a hint the bridge hands to `window.label`, never as
- * authority — the bearer token is the only credential, so a wrong label can only mislabel the
+ * authority, the bearer token is the only credential, so a wrong label can only mislabel the
  * caller.
  *
  * When `scope.crustInvoke` exists, a darwin window installed a content-world bridge: the token lives
  * in a JavaScript world this one cannot read or patch, so this half never touches a credential and
- * only awaits that function. Everywhere else — a Vite dev page, Linux, Windows — it is absent and
+ * only awaits that function. Everywhere else, a Vite dev page, Linux, Windows, it is absent and
  * the fetch path below runs unchanged.
  */
 export function installInvoke(

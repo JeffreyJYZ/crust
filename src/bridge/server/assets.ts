@@ -3,7 +3,7 @@
  *
  * Assets are served without a token because they carry no credential and the page requests them with
  * bare `<script src>` URLs. The document is not in that class: `handler.ts` demands `?token=` before
- * it is served, and this module therefore never writes the token into the HTML — the page reads it
+ * it is served, and this module therefore never writes the token into the HTML, the page reads it
  * back out of its own `location.search`.
  */
 
@@ -163,7 +163,7 @@ export async function documentResponse(handle: {
 	//
 	// The token is deliberately *not* here: the handler only serves this document to a request
 	// that already presented it, and the page reads it back out of `location.search`. Serialising
-	// it into the HTML is what made it decorative — any local process could fetch `/` and read it.
+	// it into the HTML is what made it decorative, any local process could fetch `/` and read it.
 	const config: CrustConfig = {
 		baseUrl: "",
 		port,
@@ -172,7 +172,7 @@ export async function documentResponse(handle: {
 	// One nonce per response, never cached: the value the CSP admits and the value the bootstrap
 	// carries are the same string, so two documents never share an inline script's permission.
 	const nonce = nonceSource();
-	// The document's own inline scripts — the runtime's `invoke` shim chief among them — are
+	// The document's own inline scripts, the runtime's `invoke` shim chief among them, are
 	// authored markup, so they are stamped here. A tag a *later* injection adds carries no nonce
 	// and `script-src 'self' 'nonce-…'` refuses it; that is the door this closes.
 	// The snippet is the bootstrap's *source*, not a `<script>` element: `injectBootstrap` builds
@@ -185,7 +185,7 @@ export async function documentResponse(handle: {
 		nonce,
 	);
 	// An app's `security.csp` wins whole. The nonce is still computed for the bootstrap above, and a
-	// caller who replaces `script-src` owns the consequence — rewriting their string would silently
+	// caller who replaces `script-src` owns the consequence, rewriting their string would silently
 	// change a policy they wrote deliberately.
 	return new Response(injected, { headers: headersFor(csp ?? defaultCsp(nonce)) });
 }

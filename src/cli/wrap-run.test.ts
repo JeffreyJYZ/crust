@@ -9,7 +9,7 @@
  * counts survivors before and after.
  *
  * The scratch app carries `testing: { activation: "none" }`, so the launch sends no activation
- * selector and never takes the screen — the offscreen path, not a restore step. The test asserts the
+ * selector and never takes the screen, the offscreen path, not a restore step. The test asserts the
  * frontmost app is the same before and after, so a regression that activates is caught by name.
  */
 

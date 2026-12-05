@@ -7,7 +7,7 @@ import { htmlModuleEntry } from "./dev.ts";
 import type { PackageFormat } from "./package/format.ts";
 
 /**
- * The crust package root, whatever directory the CLI is invoked from. Six ancestors, because the root is the directory holding `templates/` and that is not always two steps up: in a checkout this is `src/cli/util.ts`, in a compiled executable `import.meta.dir` is `/$bunfs/root/src/cli` when the bundler keeps the tree and `/$bunfs/root` when it flattens — where `..` twice would be `/`. Marker discovery answers all three, falling back to the checkout assumption.
+ * The crust package root, whatever directory the CLI is invoked from. Six ancestors, because the root is the directory holding `templates/` and that is not always two steps up: in a checkout this is `src/cli/util.ts`, in a compiled executable `import.meta.dir` is `/$bunfs/root/src/cli` when the bundler keeps the tree and `/$bunfs/root` when it flattens, where `..` twice would be `/`. Marker discovery answers all three, falling back to the checkout assumption.
  */
 function findRoot(start: string): string {
 	let dir = start;
@@ -121,7 +121,7 @@ export interface BundleLookup {
 /**
  * The `.app` this build wrote: `<outDir>/<appName>.app`.
  *
- * When `appName` is set the lookup asserts identity — a stale bundle left in the
+ * When `appName` is set the lookup asserts identity, a stale bundle left in the
  * same directory under a different name is never returned, and a missing expected
  * bundle never falls back to one that happens to be there. Without a name the scan
  * is a best-effort fallback and can pick a stale bundle, so callers that know the

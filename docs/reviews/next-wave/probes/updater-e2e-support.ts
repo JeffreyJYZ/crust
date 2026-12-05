@@ -49,7 +49,7 @@ export function reporter(): Reporter {
 }
 
 /**
- * Verification stays real — sha256, readBytes, extractZip, isAppBundle, makeTempDir — so the chain
+ * Verification stays real, sha256, readBytes, extractZip, isAppBundle, makeTempDir, so the chain
  * runs on real bytes. Only `replaceBundle` and `relaunch` are recorded, never executed: those are
  * the destructive, irreversible halves the probe must stop before.
  */

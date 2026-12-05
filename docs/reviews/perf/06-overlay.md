@@ -1,4 +1,4 @@
-# Lane G — profiler overlay (the half a developer looks at)
+# Lane G, profiler overlay (the half a developer looks at)
 
 Verdict: the overlay reports the frame rate the page actually drew, and it does not cost frames.
 Both deciding numbers were measured in a real WKWebView with `testing.activation: none`; neither
@@ -42,7 +42,7 @@ only the probe's independent counter measures that arm. The shown arms are the o
 - One real `DarwinPlatform`, `activate: "never"`, `setTestingActivation("none")`, one local bridge.
   Occlusion detection was disabled through the private WebKit selector **in harness scaffolding
   only**, before the first page evaluate and re-asserted before every arm. No shipped default was
-  changed. Without it the page reported `visibilityState=hidden` and drew zero frames — an
+  changed. Without it the page reported `visibilityState=hidden` and drew zero frames, an
   occluded window, not a slow app. The panel itself would have said "no frames" in that state;
   the earlier all-zero run is preserved here precisely because it is the failure mode this lane
   must not misread as 0 fps.
@@ -92,13 +92,12 @@ invoke   store 1 · perf 24
 ```
 
 `longtask` reads `n/a` in this WKWebView because `PerformanceObserver.supportedEntryTypes` has no
-`longtask` — the contract's explicit absence case, never a fabricated zero.
+`longtask`, the contract's explicit absence case, never a fabricated zero.
 
 ## Seam with the runtime half
 
 The merged framework exposes `window.crust.invoke`, not a `window.crust.perf` object. The overlay
-therefore supplies a thin adapter in `resolvePerf()` that calls the real plugin commands —
-`invoke("perf", "frameReport", frame)` and `invoke("perf", "sample")` — and uses an existing
+therefore supplies a thin adapter in `resolvePerf()` that calls the real plugin commands, `invoke("perf", "frameReport", frame)` and `invoke("perf", "sample")`, and uses an existing
 `window.crust.perf` object instead when one is present. No command names or shapes disagreed with
 `PROFILER.md`: F's `FrameStats` has `framesDrawn`, `longTasks` and the same five numeric fields,
 and `sample().frame` really is `null` until a page reports. No runtime files were edited.
@@ -117,9 +116,9 @@ and `sample().frame` really is `null` until a page reports. No runtime files wer
 
 ## Files added
 
-- `src/perf/overlay/sampler.ts` + test — rAF deltas, drawn-frame count, longtask `n/a`.
-- `src/perf/overlay/panel.ts`, `sparkline.ts` + panel test — fixed layer, drag, 10 s canvas band.
-- `src/perf/overlay/overlay.ts` + test — one sample and one frameReport per second, degraded mode,
+- `src/perf/overlay/sampler.ts` + test, rAF deltas, drawn-frame count, longtask `n/a`.
+- `src/perf/overlay/panel.ts`, `sparkline.ts` + panel test, fixed layer, drag, 10 s canvas band.
+- `src/perf/overlay/overlay.ts` + test, one sample and one frameReport per second, degraded mode,
   toggle and dev chord, production marker.
-- `examples/perf-overlay/**` — config and app entry, probe page, independent counter, two build
+- `examples/perf-overlay/**`, config and app entry, probe page, independent counter, two build
   paths, production-absence test, capture helper and the measurement harness.

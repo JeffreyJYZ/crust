@@ -1,6 +1,6 @@
-# Lane 6 — first run
+# Lane 6, first run
 
-Field: the experience of a person who has never seen crust — scaffold, install, run, build, hit an error.
+Field: the experience of a person who has never seen crust, scaffold, install, run, build, hit an error.
 
 Method: real probes in a temp dir, one scaffold per template, no network-free shortcuts. Commands:
 `bun run src/cli/index.ts init <tmp>/<tpl> [--tpl]`;
@@ -33,7 +33,7 @@ Only the two owned files were written; no source or template touched.
 
 - Command `cd <svelte|vue-app> && timeout 8 bunx crust dev` → after `frontend http://localhost:5173 answered` and a blank line, prints `crust: document is not defined` and stops; exit 124 is the timeout, but no `bridge`, `window` or `greet` line ever appears. Reproduced on both templates in two runs (12 s and 8 s): svelte dev log line 13, vue dev log line 11.
 - The identical command on vanilla and react reaches `window main created`, `window open`, `greet hello … (page call answered)` (vanilla dev log lines 7-10, react dev log lines 14-17).
-- `crust build` succeeds for svelte and vue, so the break is dev-only — a newcomer can build a bundle that they could never run in development.
+- `crust build` succeeds for svelte and vue, so the break is dev-only, a newcomer can build a bundle that they could never run in development.
 - The `crust: ` prefix matches the runtime child's top-level handler `src/runtime.ts:195` (`console.error(\`crust: ${text}\`)`). The message carries no file, no cause and no next step; a first-timer cannot act on it.
 
 ### 2. Next template: first `crust dev` rewrites the scaffold and restarts the app
@@ -59,7 +59,7 @@ Only the two owned files were written; no source or template touched.
 - React dev log lines 17-18 print `greet hello react (page call answered)` twice in one startup. Cosmetic, but confusing as a readiness signal.
 - `crust --help:15` says single-file mode needs `no config`; `crust dev <tmp>/solo.ts` with `import { app } from "crust"` and no `node_modules` → `Could not resolve: "crust". Maybe you need to "bun install"?` (exit 1). Honest error, but "no config" reads as "no setup".
 
-## Already good — do not re-report
+## Already good, do not re-report
 
 - Every error probed (unknown command, `--angular`, two template flags, `--bogus`, `--dir` without a value, `--format` outside `package`, `--react` outside `init`, non-empty dir, file as dir, both dir forms) is specific, names the bad token and exits 1.
 - `crust doctor` on an empty directory is the model first-run diagnostic: each check names what it expected and how to fix it.
@@ -68,6 +68,6 @@ Only the two owned files were written; no source or template touched.
 
 ## Top three
 
-- Svelte and Vue scaffolds cannot run under `crust dev` — they crash with `crust: document is not defined` while React and vanilla open a window.
+- Svelte and Vue scaffolds cannot run under `crust dev`, they crash with `crust: document is not defined` while React and vanilla open a window.
 - Next's first dev run rewrites the scaffold and self-restarts, so a newcomer sees an unexplained window reload and new files.
 - Errors outside a project say what is missing but never point to `crust init`; `--help` is one global wall that exits 0 for a mistyped command.

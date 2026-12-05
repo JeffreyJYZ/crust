@@ -1,5 +1,5 @@
 /**
- * `crust:dialog` on its own, with no AppKit nearby: the plugin owns no native code, forwards to a `DialogNative`, and turns a missing adapter into a typed `NotImplemented` — the contract a non-macOS platform and a headless process both rely on. `savePanel` has its own file (`dialog-save.test.ts`).
+ * `crust:dialog` on its own, with no AppKit nearby: the plugin owns no native code, forwards to a `DialogNative`, and turns a missing adapter into a typed `NotImplemented`, the contract a non-macOS platform and a headless process both rely on. `savePanel` has its own file (`dialog-save.test.ts`).
  */
 
 import { describe, expect, test } from "bun:test";

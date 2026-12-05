@@ -12,7 +12,7 @@ The macOS runtime registers this plugin with `darwinThemeAdapter()`, so `window.
 | `set`     | `{ appearance: "light" \| "dark" \| "system" }` | `{ ok: true, appearance, source }` |
 | `reset`   | none                                            | `{ ok: true, appearance, source }` |
 
-`appearance` is `"light"` or `"dark"` — what the app is drawing in now. `source` is `"system"` when macOS decided and `"override"` when a page did.
+`appearance` is `"light"` or `"dark"`, what the app is drawing in now. `source` is `"system"` when macOS decided and `"override"` when a page did.
 
 ```ts
 const state = await window.crust.invoke("theme", "current");
@@ -38,11 +38,11 @@ window.crust.listen("theme:changed", ({ appearance, source }) => {
 });
 ```
 
-The event carries the same two fields the command answers with, and fires after `set` and `reset` — not when the user flips the system appearance on their own, because nothing in this plugin observes that.
+The event carries the same two fields the command answers with, and fires after `set` and `reset`, not when the user flips the system appearance on their own, because nothing in this plugin observes that.
 
 ## Failure shape
 
-Without an adapter — every platform but macOS — each command answers `not-implemented` and names what it waits on:
+Without an adapter, every platform but macOS, each command answers `not-implemented` and names what it waits on:
 
 ```json
 {

@@ -1,9 +1,9 @@
 // --- WebKitGTK webview -----------------------------------------------------
 // The view alone. It is created against the default context and navigates to the
-// URL the window was created with — the same absolute bridge URL darwin hands to
-// -loadRequest: — so no URI scheme is registered anywhere in this layer.
+// URL the window was created with, the same absolute bridge URL darwin hands to
+// -loadRequest:, so no URI scheme is registered anywhere in this layer.
 //
-// The document half — the title, the load state and one script's answer — is
+// The document half, the title, the load state and one script's answer, is
 // what a proof reads back. All of it is resolved through `shim_sym_or_null`, so
 // none of it gates `shim_lib_open`: `evaluate_javascript` arrived in WebKitGTK
 // 2.40, and an older library must fail the proof's own line rather than refuse
@@ -143,7 +143,7 @@ const char *shim_webview_title(void *web) {
 }
 
 // The address WebKit holds for this view: empty before the first commit, and empty when the
-// library carries no `get_uri` — the same "not there yet" a caller already reads.
+// library carries no `get_uri`, the same "not there yet" a caller already reads.
 const char *shim_webview_uri(void *web) {
 	if (!web || !shim_view_uri) return 0;
 	return shim_view_uri((WebKitWebView *)web);
@@ -167,7 +167,7 @@ int shim_webview_can_forward(void *web) {
 }
 
 // Take one surface out of its container and destroy it. `gtk_widget_destroy` removes the webview
-// from its parent, but the GtkFixed wrapper is the overlay's child and was not destroyed — each
+// from its parent, but the GtkFixed wrapper is the overlay's child and was not destroyed, each
 // close left an empty positioned rectangle behind. Destroy the wrapper too, then forget both slots.
 int shim_webview_close(void *web) {
 	void *host;

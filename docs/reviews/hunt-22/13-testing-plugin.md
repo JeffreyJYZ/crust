@@ -1,4 +1,4 @@
-# Hunt 22 — lane 13: the `testing` plugin and its adapters
+# Hunt 22, lane 13: the `testing` plugin and its adapters
 
 Read-only review at HEAD `2174a6d`. No app launched, no focus taken, no source file changed, no e2e run.
 Scope: `src/plugins/testing*.ts`, `src/plugins/testing-eval.c`, `src/runtime-testing.ts`,
@@ -7,7 +7,7 @@ the docs that describe them. Claims are `read` unless marked `measured`. Three t
 the approved temp dir drove the fake page and the adapter's injected table; nothing was written in the
 repo. Finding line numbers are from the files as they stand at this HEAD.
 
-## MEDIUM — the C completion-block table reuses slots by `id % 64`, so a late answer can settle a newer command
+## MEDIUM, the C completion-block table reuses slots by `id % 64`, so a late answer can settle a newer command
 
 - where: `src/plugins/testing-eval.c:20-21,39-40,109-118,133-145` (slot choice at `:140-144`),
   `src/plugins/testing-eval-queue.ts:43-51` (the drop-by-id guard)
@@ -30,17 +30,17 @@ repo. Finding line numbers are from the files as they stand at this HEAD.
 - smallest fix: give each in-flight request its own block (or a generation field echoed with the id)
   and keep the slot occupied until its completion arrives, so a late block can never be rewritten
   under a fresh id.
-- confidence: `read` — the C/JS state sequence is direct from source; no live `WKWebView` run here.
+- confidence: `read`, the C/JS state sequence is direct from source; no live `WKWebView` run here.
 
-## MEDIUM — four answer paths drop the `fake` mark, so a fake-page answer reads as real-page proof
+## MEDIUM, four answer paths drop the `fake` mark, so a fake-page answer reads as real-page proof
 
 - where: `src/plugins/testing-observe.ts:55,59-64,67-71,86-92`;
   `src/plugins/testing-args.ts:64-69`; contract at `src/plugins/testing-types.ts:36-37,84-87,148-157`
   and `src/plugins/testing-honesty.test.ts:83-95`
 - mechanism: `fakeAdapter` marks every JSON answer `fake: true` (`testing-fake.ts:99-111`), and
   `answered()` keeps that mark on page refusals (`testing-args.ts:114-119`). But `waitFor` rebuilds
-  its own objects on all three exits — success (`:55`), wrapped page failure (`:59-64`) and timeout
-  (`:67-71`) — none carrying `fake`. `console` with `hooked === false` calls `notImplemented()`,
+  its own objects on all three exits, success (`:55`), wrapped page failure (`:59-64`) and timeout
+  (`:67-71`), none carrying `fake`. `console` with `hooked === false` calls `notImplemented()`,
   which creates a fresh `{ ok, code, message, requires }` with no mark (`:86-92`). `refused()` maps
   every adapter throw to a fresh failure with only `code`/`message` (`testing-args.ts:64-69`), so even
   the fake adapter's deliberate `unknown-window` refusal arrives unmarked. The honesty suite only
@@ -59,7 +59,7 @@ repo. Finding line numbers are from the files as they stand at this HEAD.
   adapter-thrown errors from the fake.
 - confidence: `measured`.
 
-## LOW — a second `darwinTestingAdapter` ignores the native table it was given
+## LOW, a second `darwinTestingAdapter` ignores the native table it was given
 
 - where: `src/plugins/testing-darwin.ts:33-38,40-43,60-62,71-99,106-110`
 - mechanism: `library`, `sink`, `evaluations` and `labeled` are module globals. `queueFor(table)` only
@@ -68,9 +68,9 @@ repo. Finding line numbers are from the files as they stand at this HEAD.
   therefore uses the injected `table` exactly once per process; later adapters silently send through
   the first table and the second table's `crust_testing_set_sink` is never called. A second compiled
   library would receive no completions at all. `setTestingAdapter(undefined)`
-  (`testing.ts:36-38`) clears only the plugin's `installed` field, not these globals — the teardown gap
+  (`testing.ts:36-38`) clears only the plugin's `installed` field, not these globals, the teardown gap
   already reported at `docs/reviews/hunt-50/03-testing.md:115-129`.
-- reachable by: `measured` — constructing two adapters with distinct fake tables and evaluating once
+- reachable by: `measured`, constructing two adapters with distinct fake tables and evaluating once
   through the second produced `{"firstTableEvals":1,"secondTableEvals":0}`. All production call sites
   use the default table, so this is a dead injection seam today rather than a live failure; it also
   makes the adapter impossible to isolate in one process.
@@ -78,7 +78,7 @@ repo. Finding line numbers are from the files as they stand at this HEAD.
   re-install the sink when a different table is supplied and key the queue by table.
 - confidence: `measured` (injected-table routing), `read` (sink consequence).
 
-## LOW — `click` verification misses a real click when a page listener calls `stopImmediatePropagation`
+## LOW, `click` verification misses a real click when a page listener calls `stopImmediatePropagation`
 
 - where: `src/plugins/testing-script.ts:79-87` (`click`) and `:92-100` (`clickAt`)
 - mechanism: the watcher that sets `observed` is registered with `addEventListener("click", watcher)`
@@ -95,7 +95,7 @@ repo. Finding line numbers are from the files as they stand at this HEAD.
   and matching `removeEventListener`), which runs it before target-phase bubble listeners.
 - confidence: `read`.
 
-## LOW — the fake's `elementFromPoint` returns the first sibling, not the topmost one
+## LOW, the fake's `elementFromPoint` returns the first sibling, not the topmost one
 
 - where: `src/plugins/testing-fake-document.ts:34-49`; append order at
   `src/plugins/testing-fake-dom.ts:93-100`
@@ -103,13 +103,13 @@ repo. Finding line numbers are from the files as they stand at this HEAD.
   contains the point. In a real DOM a later sibling paints on top, so `document.elementFromPoint`
   returns the *last* matching sibling. A `clickAt` suite against overlapping elements therefore
   clicks a different element than a real page would.
-- reachable by: `measured` — two 100x100 siblings at `(0,0)`, `under` appended first and `over`
+- reachable by: `measured`, two 100x100 siblings at `(0,0)`, `under` appended first and `over`
   second, made the fake answer `elementFromPoint: under`; a browser answers `over`.
 - smallest fix: iterate children in reverse, and keep the existing `BODY` fallback divergence
   documented (`docs/reviews/hunt-21/05-testing-namespace.md:87-106`).
 - confidence: `measured`.
 
-## LOW — one `NSString` per evaluation is never released in the C unit
+## LOW, one `NSString` per evaluation is never released in the C unit
 
 - where: `src/plugins/testing-eval.c:58-66,133-145`
 - mechanism: `te_nsstring()` returns `[[NSString alloc] initWithBytes:…]` and nothing calls
@@ -118,13 +118,13 @@ repo. Finding line numbers are from the files as they stand at this HEAD.
   retains the script for the evaluation, so one retain per command accumulates for the process
   lifetime. The TS-side buffer leak from earlier hunts is fixed (`testing-eval-queue.ts:27-30`); this
   native-side leak is separate.
-- reachable by: `read` — a probe loop issuing thousands of `query`/`waitFor` polls allocates one
+- reachable by: `read`, a probe loop issuing thousands of `query`/`waitFor` polls allocates one
   script string each; a long or unbounded probe grows without limit.
 - smallest fix: send `release` to `text` after `evaluateJavaScript:completionHandler:` returns (or
   use an autoreleased constructor under a pool that is drained each tick).
 - confidence: `read`.
 
-## Still open from earlier hunts — confirmed present at this HEAD
+## Still open from earlier hunts, confirmed present at this HEAD
 
 Not re-argued here; each was reported before and the named code is unchanged:
 

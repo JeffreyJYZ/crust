@@ -1,4 +1,4 @@
-/** Shared seams for the overlay tests — no DOM, no timers, no bridge. */
+/** Shared seams for the overlay tests, no DOM, no timers, no bridge. */
 import type { PerfSampleLike } from "./overlay.ts";
 import type { Panel } from "./panel.ts";
 import type { FrameStats, Sampler } from "./sampler.ts";

@@ -1,6 +1,6 @@
 // --- OS information --------------------------------------------------------
 // The one `os.info` fact GLib owns: the user's language list. The product version is not a call at
-// all — it is `/etc/os-release`, a file the distribution writes — so that half is read in TypeScript,
+// all, it is `/etc/os-release`, a file the distribution writes, so that half is read in TypeScript,
 // where a missing or unreadable file is an ordinary error rather than a C crash.
 //
 // `g_get_language_names` answers the names the user's locale resolves to, most specific first

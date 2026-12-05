@@ -2,7 +2,7 @@
  * Does a real key press reach a registered global hot key?
  *
  * The adapter's `dispatch` proves the process side. This posts an actual
- * Cmd+Shift+K to the HID tap — no cursor, no click — and waits for the plugin's
+ * Cmd+Shift+K to the HID tap, no cursor, no click, and waits for the plugin's
  * emit. It only means anything inside a running app, because a Carbon hot-key
  * handler is dispatched by the run loop; a bare script has none and hears
  * nothing, which is what the first attempt measured.

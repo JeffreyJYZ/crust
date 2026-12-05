@@ -4,7 +4,7 @@
  * `allow-jit` is the documented JIT entitlement and is required, but it is **not sufficient**: it
  * permits `MAP_JIT` pages while the TinyCC inside Bun writes machine code into ordinary unsigned
  * executable memory. Sealed with `allow-jit` alone, a signed app starts, creates no page, prints
- * nothing and exits 0 — measured on a notify probe, where only the silence showed it.
+ * nothing and exits 0, measured on a notify probe, where only the silence showed it.
  * `allow-unsigned-executable-memory` is what makes the same bundle run. Both measured 2026-11-14.
  * An app that ships a prebuilt library never compiles at launch, so it must not carry that
  * exception; `signApp` drops it when it finds a shim in `Contents/Frameworks`.

@@ -55,7 +55,7 @@ int g_ctrl_from;
  * 1 = create the controller from the deferral (the default, and the shape that produced a valid
  * controller), 2 = create it from `shim_controller_begin`, i.e. a fresh FFI call after `env_wait`
  * returned. 2 is the experiment the probe runs in a second child: that shape answered
- * UI_E_WRONG_THREAD once, but that was before AddRef — the error was a dangling environment, not a
+ * UI_E_WRONG_THREAD once, but that was before AddRef, the error was a dangling environment, not a
  * thread. Nothing on the product path changes; the probe selects it.
  */
 int g_ctrl_mode = 1;
@@ -69,7 +69,7 @@ void *shim_environment_handle(void) { return g_env_handler.result; }
 void *shim_controller_handle(void) { return g_ctrl_handler.result; }
 
 // The HRESULT of the last begin call. The composite `shim_webview_new` returns 0/1, so the caller that
-// needs the reason reads it here — a failed controller call and a callback that never came are
+// needs the reason reads it here, a failed controller call and a callback that never came are
 // different defects and only these two numbers tell them apart.
 shim_i64 shim_env_hresult(void) { return g_env_hresult; }
 shim_i64 shim_controller_hresult(void) { return g_ctrl_hresult; }
@@ -91,7 +91,7 @@ void shim_controller_from_callback(void *env) {
 // calls a nested loop or a reentrant call inside a handler unsupported, and the runner proved this is the
 // reentrant case: `env_inline 1` means the environment completion ran inside
 // `CreateCoreWebView2EnvironmentWithOptions`, and the controller built there had `0xffffffff` where its
-// vtable belongs — a half-constructed object. So the callback records the request and this makes the call
+// vtable belongs, a half-constructed object. So the callback records the request and this makes the call
 // from the first moment WebView2's own stack is gone.
 //
 // This is NOT the same as `shim_controller_begin`, which is a *later FFI call* from JavaScript and
@@ -108,7 +108,7 @@ static void shim_controller_deferred(int from) {
 	g_ctrl_inline = g_ctrl_handler.done;
 }
 
-// 1 when the environment callback fired *inside* `create_env` — the completion ran on the environment
+// 1 when the environment callback fired *inside* `create_env`, the completion ran on the environment
 // call's own stack rather than in a later pump iteration. Measured on the runner: `env_begin` took
 // 643 ms and `env_wait` returned in 0.098 ms, so `done` was already set on entry. WebView2's threading
 // page calls a nested loop inside a handler unsupported, so this is printed before anything is built
@@ -165,7 +165,7 @@ int shim_env_wait(void) {
 shim_i64 shim_env_callback(void) { return (shim_i64)g_env_handler.failed; }
 
 // The fallback, for an environment that was already complete before a window was known: the callback
-// that created it has returned, so the controller is built from here instead. Never twice — the
+// that created it has returned, so the controller is built from here instead. Never twice, the
 // environment callback already asked for this window, and repeating it would answer the same thing.
 shim_i64 shim_controller_begin(shim_h hwnd) {
 	if (!g_env_handler.result) return -2147467259LL; /* E_FAIL */

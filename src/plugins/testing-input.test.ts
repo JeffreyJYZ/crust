@@ -1,6 +1,6 @@
 /**
  * `type`, `key` and `hover` against the fake page: the three commands that send input into a page.
- * `type` carries the one rule worth a dedicated control below — a plain `element.value = …` is
+ * `type` carries the one rule worth a dedicated control below, a plain `element.value = …` is
  * invisible to a framework's value tracker, and the prototype setter is what makes it visible.
  */
 

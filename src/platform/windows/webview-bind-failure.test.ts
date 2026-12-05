@@ -3,7 +3,7 @@
  *
  * `42_webview.c` stores the new controller in the surface and then releases it when
  * `get_CoreWebView2` refuses. Left as shipped, the slot kept pointing at that object after its owned
- * reference was dropped, so a later `shim_webview_close` or a reused slot released it a second time —
+ * reference was dropped, so a later `shim_webview_close` or a reused slot released it a second time  - 
  * a use-after-free that shows up as a rare crash on a slow machine.
  *
  * The real `41_surfaces.c` and the real `shim_webview_bind` body (sliced from `42_webview.c`, never

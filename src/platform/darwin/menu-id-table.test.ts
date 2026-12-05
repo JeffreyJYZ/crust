@@ -1,7 +1,7 @@
 /**
  * A click carries a numeric tag, not an id. The regression this file pins is the one a popup used to
  * cause: building a context menu reassigned the single id table, so a click on the still-installed
- * app bar resolved against the popup's rows and ran the wrong command. No AppKit menu is opened — the
+ * app bar resolved against the popup's rows and ran the wrong command. No AppKit menu is opened, the
  * adapter's native unit is faked and only the table the trampoline reads is asserted.
  */
 import { describe, expect, test } from "bun:test";

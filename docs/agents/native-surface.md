@@ -32,8 +32,7 @@
 - **Download tokens are assigned FIFO, not by identity.**
   `20_delegate.c:57-60` gives the first completion `dl_pending[0]`; WebKit
   promises no ordering. Concurrent starts can report finish/progress under
-  the wrong id. Already recorded as a decision in `downloads-network.md:24`
-  — treat it as a latent race, not a fixed behaviour.
+  the wrong id. Already recorded as a decision in `downloads-network.md:24`, treat it as a latent race, not a fixed behaviour.
 - **`objc_allocateClassPair` failure is permanent.**
   `dl_install` / `net_install` cache the class but leave the instance null
   when `class_addMethod` fails; the next call reuses the cached name, gets 0,
@@ -46,4 +45,4 @@
 
 `bun check` && `bun run test` && `bun run check:lines`; arity alone is
 `bun test src/platform/darwin/arity.test.ts`. No GUI launch needed for a C-only
-probe — compiling a unit and calling its `*_abi()` is safe headlessly.
+probe, compiling a unit and calling its `*_abi()` is safe headlessly.

@@ -36,7 +36,7 @@ int crust_os_version(int component) {
 	return -1;
 }
 
-// +[NSLocale preferredLanguages] first object — the identifier macOS resolved for this user, e.g.
+// +[NSLocale preferredLanguages] first object, the identifier macOS resolved for this user, e.g.
 // "en-GB". "" when the locale is unreadable, which the plugin reports as unknown.
 const char *crust_os_locale(void) {
 	static char buf[64];
@@ -52,7 +52,7 @@ const char *crust_os_locale(void) {
 	return buf;
 }
 
-// -[NSProcessInfo systemUptime] — seconds since boot, as a double because that is what the selector
+// -[NSProcessInfo systemUptime], seconds since boot, as a double because that is what the selector
 // returns. 0.0 when unreadable, which the plugin refuses rather than reporting a zero-length uptime.
 double crust_os_uptime(void) {
 	op_t cls = objc_getClass("NSProcessInfo");
@@ -62,7 +62,7 @@ double crust_os_uptime(void) {
 	return ((double (*)(void *, void *))objc_msgSend)(info, sel_registerName("systemUptime"));
 }
 
-// -[NSBundle infoDictionary] CFBundleShortVersionString — the app's own version, "" when the
+// -[NSBundle infoDictionary] CFBundleShortVersionString, the app's own version, "" when the
 // process is unbundled and therefore carries none.
 const char *crust_os_app_version(void) {
 	static char buf[64];

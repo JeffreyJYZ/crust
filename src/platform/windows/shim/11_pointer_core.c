@@ -1,6 +1,6 @@
 // --- the pointer table for the three namespaces every app reaches first -----
 // clipboard, opener and `os.info`: the calls a normal app makes in its first hour. Split out of
-// `10_prelude.c` when that file reached the line cap, and resolved exactly like everything there —
+// `10_prelude.c` when that file reached the line cap, and resolved exactly like everything there  - 
 // `12_win32.c` binds each pointer, so nothing is linked and no import thunk exists to get wrong.
 //
 // Four modules, each named in the preflight table: user32 owns the clipboard, kernel32 owns the
@@ -9,7 +9,7 @@
 // answering the truth without an application manifest.
 
 // The clipboard. Every one of these returns BOOL except the two handle-returning calls, and a wrong
-// width here reads an undefined top half of RAX rather than failing — `abi-width.test.ts` pins each.
+// width here reads an undefined top half of RAX rather than failing, `abi-width.test.ts` pins each.
 static int (*OpenClipboard)(shim_h owner);
 static int (*CloseClipboard)(void);
 static int (*EmptyClipboard)(void);
@@ -29,7 +29,7 @@ static int (*WideCharToMultiByte)(unsigned int cp, unsigned int flags, const shi
                                   int srclen, char *dst, int dstlen, const char *fallback,
                                   int *used);
 
-// The shell's own association lookup — what a double-click does. `int` is not the return type here:
+// The shell's own association lookup, what a double-click does. `int` is not the return type here:
 // ShellExecuteW answers an HINSTANCE, and a value at or below 32 is a SE_ERR_* code, not an HRESULT.
 static shim_h (*ShellExecuteW)(shim_h window, const shim_wchar *verb, const shim_wchar *file,
                                const shim_wchar *params, const shim_wchar *dir, int show);

@@ -3,9 +3,9 @@
 The debug overlay has to answer "why is this app slow" without a profiler attach, on a machine where
 the developer has crust dev running. That means three surfaces over one collector:
 
-1. **In-app overlay** — a page-side widget a developer toggles at runtime.
-2. **Headless recorder** — the same numbers, written to JSON by a CLI, so a lane can diff before/after.
-3. **Runtime counters** — the backend half: invokes, events, timers, log cost, event-loop delay.
+1. **In-app overlay**, a page-side widget a developer toggles at runtime.
+2. **Headless recorder**, the same numbers, written to JSON by a CLI, so a lane can diff before/after.
+3. **Runtime counters**, the backend half: invokes, events, timers, log cost, event-loop delay.
 
 Everything below is measured against the design rule: **off costs nothing measurable.**
 
@@ -35,7 +35,7 @@ type PerfSample = {
 ```
 
 Sinks are opt-in and independent: `overlay`, `file`, `stdout`. Turning all three off must leave the
-instrumented code paths on a `if (!enabled) return` with no allocation — that is the test, not a claim.
+instrumented code paths on a `if (!enabled) return` with no allocation, that is the test, not a claim.
 
 ## Where each number comes from
 
@@ -59,7 +59,7 @@ the backend and the overlay cannot become the reason the app is slow. Push only 
 
 - Toggled by a keyboard shortcut in dev and by `window.crust.perf.overlay(true)` anywhere the
   `perf` capability is granted; refused with `not-implemented` when the plugin is not mounted.
-- A single `<canvas>` or a fixed DOM panel — it must not repaint the whole page. Position: top-right,
+- A single `<canvas>` or a fixed DOM panel, it must not repaint the whole page. Position: top-right,
   draggable, remembers its corner in app storage.
 - Shows the numbers above, plus a rolling 10 s sparkline of frame time. A red band when p95 > 32 ms.
 - **Never** included in a production build unless the app asks: the runtime half ships, the overlay
@@ -74,12 +74,12 @@ crust perf diff before.json after.json
 
 `record` runs the built app with the perf sink on, writes one `PerfSample` per second, and exits with
 the p95 frame time on stdout so a shell test can assert on it. `diff` prints per-field deltas and
-fails when a metric regressed past a tolerance — that is what makes a perf claim checkable in CI.
+fails when a metric regressed past a tolerance, that is what makes a perf claim checkable in CI.
 
 ### Runtime counters
 
 Cheap by construction: a fixed array of counters, a latency histogram per plugin name allocated once
-on first use. No `Date.now()` in a hot path unless the sink is enabled — the enabled check wraps the
+on first use. No `Date.now()` in a hot path unless the sink is enabled, the enabled check wraps the
 timing call itself.
 
 ## Tests that must exist
@@ -98,7 +98,7 @@ timing call itself.
 
 ## The seam between the two halves
 
-`frame` cannot be measured by the runtime — only the page sees its own `requestAnimationFrame` deltas — so
+`frame` cannot be measured by the runtime, only the page sees its own `requestAnimationFrame` deltas, so
 the page hands them over and the runtime never invents them:
 
 ```ts
@@ -111,7 +111,7 @@ window.crust.perf.sample(): PerfSample // frame is null until a page has reporte
 
 Rules:
 
-- `sample().frame` is `null` — never a zero-filled block — until a page half reports. A consumer must be
+- `sample().frame` is `null`, never a zero-filled block, until a page half reports. A consumer must be
   able to tell "no frame data" from "0 frames", because an occluded window genuinely draws nothing and that
   is not a slow app.
 - `framesDrawn` travels with the frame block, because the recorder's failure rule is "zero frames drawn",
@@ -122,7 +122,7 @@ Rules:
 ## Two traps the recorder must handle
 
 - **An occluded window renders nothing.** macOS/WebKit suspends rendering for a window that is not
-  frontmost and is considered occluded, so an app launched headlessly measures 0 fps — measured: 0 fps →
+  frontmost and is considered occluded, so an app launched headlessly measures 0 fps, measured: 0 fps →
   ~56 fps on the same page with occlusion detection disabled (lane C). The recorder therefore disables
   window occlusion detection **in its own launch path only**, states that in the sample metadata, and
   fails the run when the page drew zero frames instead of writing a `PerfSample` that reads as slow.

@@ -1,7 +1,7 @@
 // --- snapshot: WebKitGTK's own render of the page ---------------------------
 // `webkit_web_view_get_snapshot` is asynchronous: the callback runs on the main context the pump
 // iterates, and the picture arrives as a cairo surface we encode to PNG in memory. Nothing here
-// reads the display, so no screen grab, no focus and no Screen Recording grant is involved — the
+// reads the display, so no screen grab, no focus and no Screen Recording grant is involved, the
 // same reason the macOS half snapshots the WKWebView itself. Every entry point is resolved lazily
 // through the handles the prelude opened, so a WebKitGTK without the snapshot API fails one named
 // `ready` check instead of refusing to launch the app.
@@ -67,7 +67,7 @@ void shim_snapshot_reset(void) {
 
 // Resolved once **per successful attempt**. The flag is set only after every symbol resolved, so a
 // transient dlopen failure (a missing libcairo on the first call, installed a minute later) is retried
-// on the next capture instead of pinning `missing` for the life of the process — which is what every
+// on the next capture instead of pinning `missing` for the life of the process, which is what every
 // other resolver in this tree already does.
 static int shim_snapshot_resolve(void) {
 	void *w;
@@ -109,14 +109,14 @@ static int shim_snapshot_resolve(void) {
 		shim_snapshot_missing = 1;
 	}
 	// Only a complete resolve is remembered. A failure leaves the flag clear so the next capture
-	// retries — a library installed after the first attempt must not need a new process.
+	// retries, a library installed after the first attempt must not need a new process.
 	if (!shim_snapshot_missing) shim_snapshot_resolved = 1;
 	return !shim_snapshot_missing;
 }
 
 int shim_snapshot_ready(void) { return shim_snapshot_resolve() ? 1 : 0; }
 
-// cairo's write callback: append into a buffer we own, growing by doubling. `free` here is safe —
+// cairo's write callback: append into a buffer we own, growing by doubling. `free` here is safe  - 
 // these bytes came from our malloc, never from a GLib allocation.
 static int shim_snapshot_write(void *closure, const unsigned char *data, unsigned int length) {
 	long i;

@@ -1,6 +1,6 @@
 /**
  * Extension discovery: every `*.ts` under the project's extension directory becomes a plugin.
- * A broken file is collected, never thrown — one typo must not take a running app down — and two
+ * A broken file is collected, never thrown, one typo must not take a running app down, and two
  * extensions claiming one name are refused together, because a name is a namespace and serving one of
  * two colliding files is the silent shadowing this loader exists to prevent.
  */
@@ -33,7 +33,7 @@ export interface LoadExtensionsOptions {
 export const NO_SUCH_FILE = "no such file";
 
 export interface LoadedExtensions {
-	/** Every file the loader tried, in order — the list `crust build` embeds. */
+	/** Every file the loader tried, in order, the list `crust build` embeds. */
 	files: string[];
 	/** The subset that produced a plugin, which is what a dev runtime can import. */
 	loaded: string[];
@@ -74,7 +74,7 @@ export async function loadExtensions(
 			errors.push({
 				file,
 				reason:
-					`duplicate extension name "${extension.name}" — ` +
+					`duplicate extension name "${extension.name}", ` +
 					`${others.join(", ")} declares it too`,
 			});
 			continue;
@@ -136,11 +136,11 @@ async function loadFile(file: string): Promise<PluginDefinition | { reason: stri
 		const value = module.default;
 		if (value === undefined) {
 			return {
-				reason: "no default export — write `export default defineExtension({ ... })`",
+				reason: "no default export, write `export default defineExtension({ ... })`",
 			};
 		}
 		if (!isExtension(value)) {
-			return { reason: "default export is not an extension — build it with defineExtension" };
+			return { reason: "default export is not an extension, build it with defineExtension" };
 		}
 		return value;
 	} catch (error) {

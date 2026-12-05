@@ -1,6 +1,6 @@
 # Focus: every call site that can skip its restore
 
-Audited in `docs/reviews/focus/FOCUS.md`. This brief is **the call sites**, not the guard — another lane
+Audited in `docs/reviews/focus/FOCUS.md`. This brief is **the call sites**, not the guard, another lane
 is adding `guardFocus()` to `scripts/harness/focus.ts` right now. Keep `captureFrontmost()` and
 `restoreFocus(saved)` exactly as they are; you are the only lane that changes how they are called.
 
@@ -23,7 +23,7 @@ scripts/first-run.ts:78
 ```
 scripts/demo.ts            never captures
 scripts/probe-tray.ts      never captures
-scripts/probe-notif.sh     restores on its last line only — `exit 1` at :17 skips it
+scripts/probe-notif.sh     restores on its last line only, `exit 1` at :17 skips it
 scripts/probe-vite.sh      no trap
 ```
 
@@ -33,20 +33,20 @@ scripts/probe-vite.sh      no trap
    statement between the capture and the `try` may throw: move `mkdtemp`/`mkdir`/`clearSurvivors` inside
    the `try`, or move the capture to the first line of the function and put everything else after it.
    Prefer the smallest diff that makes the restore reachable on every path.
-2. **Add `guardFocus()` where it belongs** once it exists — but check first whether the guard lane has
+2. **Add `guardFocus()` where it belongs** once it exists, but check first whether the guard lane has
    landed it. If `scripts/harness/focus.ts` does not export `guardFocus` yet, do the `try` work now and
    leave a `// TODO(guard)` line naming what to add; do not implement the guard yourself.
 3. **The two scripts that never capture** should capture and restore like the suites do.
 4. **The two shell scripts need a `trap`**: `trap '<restore command>' EXIT INT TERM`. Read what they
    already do on their last line and move that into the trap so it runs once, on every path.
-5. **Do not touch `scripts/e2e-window.ts`** — another lane owns it this hour, and it is the one file
+5. **Do not touch `scripts/e2e-window.ts`**, another lane owns it this hour, and it is the one file
    where two writers would collide.
 
 ## Rules
 
 - One tree, no worktree. `rg`/`fd`, never `grep`/`find`; `sd`, never `sed`. Never `bun fmt` without a
-  path list. 200-line cap — split, never trim.
-- **Never run an e2e suite** — each launches a GUI app and takes the screen, which is the bug being
+  path list. 200-line cap, split, never trim.
+- **Never run an e2e suite**, each launches a GUI app and takes the screen, which is the bug being
   fixed. Verify by reading, and by `bun check` / `bun run check:lines`.
 - Never `agent-desktop`, never move the cursor.
 - Run every build and test in the foreground and wait for it inside the same call.

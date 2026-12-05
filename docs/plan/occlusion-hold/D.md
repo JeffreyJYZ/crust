@@ -1,4 +1,4 @@
-# D — e2e for a driven inactive run with `testing.hold`
+# D, e2e for a driven inactive run with `testing.hold`
 
 Status: **PASS** (2026-11-30), two consecutive green runs at 41/41 assertions, ~24.1 s each.
 No src or site file was touched. No commit, push or CI watch.
@@ -31,8 +31,7 @@ bundle's binary directly four times (never `open`) with `CRUST_TEST=1` and
 `OCCLUSION_ARM=A|B|C|D`. Config is `testing: { activation: "none" }` plus `app.activate: "never"`;
 without the second line, window creation raised the app and the control became nondeterministic.
 Every launch samples the frontmost app three times while the app runs and reads the pointer through
-Core Graphics before and after. Pointer drift belongs to the human — the harness only reads it —
-so it is reported beside each arm but never asserted as a defect. A timeout still prints
+Core Graphics before and after. Pointer drift belongs to the human, the harness only reads it, so it is reported beside each arm but never asserted as a defect. A timeout still prints
 INCONCLUSIVE and exits 2, never a false PASS or FAIL; a run with zero drawn frames fails.
 
 Files: `scripts/e2e-occlusion.ts`, `scripts/occlusion/**`, one `package.json` script line
@@ -44,10 +43,10 @@ Reproduce: `probe-run -c 'bun run e2e:occlusion'`. Two runs, both 41/41, 24.1 s.
 
 | arm | frames | beats | launch wall / budget | result |
 | --- | --- | --- | --- | --- |
-| A — no hold | 0 in 1201 ms | 4 | 3356–3369 / 15000 ms | PASS: frames flat, page alive, `hasFocus() === false` |
-| B — `testing.hold` | 70 in 1200 ms | 11 | 2101–2105 / 15000 ms | PASS: hold ok, progress well past the stall |
-| C — explicit release | 52–53 in 901 ms, then 0 in 901 ms | 8, then 0–1 | 7993–8059 / 10400 ms | PASS: release restores rAF and the composited bit |
-| D — TTL expiry | 51–53 in 900 ms, then 0 in 900 ms | 8, then 1 | 9397–9436 / 11800 ms | PASS: expiry restores rAF and the composited bit |
+| A, no hold | 0 in 1201 ms | 4 | 3356–3369 / 15000 ms | PASS: frames flat, page alive, `hasFocus() === false` |
+| B, `testing.hold` | 70 in 1200 ms | 11 | 2101–2105 / 15000 ms | PASS: hold ok, progress well past the stall |
+| C, explicit release | 52–53 in 901 ms, then 0 in 901 ms | 8, then 0–1 | 7993–8059 / 10400 ms | PASS: release restores rAF and the composited bit |
+| D, TTL expiry | 51–53 in 900 ms, then 0 in 900 ms | 8, then 1 | 9397–9436 / 11800 ms | PASS: expiry restores rAF and the composited bit |
 
 Frontmost was `ghostty` for all twelve samples across both runs; `document.hasFocus()` was false in
 every arm. Named errors were driven in C: `duplicate-label`, `bad-request` (ttlMs 0, rejected by

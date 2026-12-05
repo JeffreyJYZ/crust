@@ -3,7 +3,7 @@
  * change is that "idle" and "dead" must be told apart, and this file is where that distinction is
  * proved rather than described.
  *
- * `ticks` climbs in all three cases — a Bun timer runs whether or not Win32 is there — so the only
+ * `ticks` climbs in all three cases, a Bun timer runs whether or not Win32 is there, so the only
  * number that can answer the question is a dispatch of a message this process queued.
  */
 import { expect, test } from "bun:test";

@@ -1,6 +1,6 @@
 /**
  * Fixed-size latency histogram. `record` walks a constant bound list and increments one integer:
- * no clock read, no allocation, no growth with traffic. Bounds are milliseconds and conservative —
+ * no clock read, no allocation, no growth with traffic. Bounds are milliseconds and conservative  - 
  * a percentile reports the upper bound of the bucket holding it, so p95 never understates a sample.
  */
 

@@ -18,16 +18,16 @@ setSize getSize setPosition getPosition setAlwaysOnTop isAlwaysOnTop setFullscre
 minimize unminimize isMinimized maximize isMaximized setDecorations isDecorated setOpacity opacity
 setCursor setCursorVisible`.
 
-## Lane G1 — `skill-generator`
+## Lane G1, `skill-generator`
 
 Build the generator, and a check that fails when the committed file is stale.
 
-1. **`scripts/skill/registry.ts`** — enumerate the namespaces and commands exactly as above. Return
+1. **`scripts/skill/registry.ts`**, enumerate the namespaces and commands exactly as above. Return
    `{ name, commands: string[] }[]`, sorted by name, with commands in their declared order. Handle
    the platform-dependent plugins by passing `undefined` (measured to work) and say so in a comment.
-2. **`scripts/skill/render.ts`** — render the command table as markdown: one line per namespace,
+2. **`scripts/skill/render.ts`**, render the command table as markdown: one line per namespace,
    `namespace` then its commands, wrapped to a sane width. Nothing else. Keep it under 200 lines.
-3. **`scripts/skill.ts`** — read the hand-written prose from `site/public/SKILL.md` and replace only
+3. **`scripts/skill.ts`**, read the hand-written prose from `site/public/SKILL.md` and replace only
    the region between two markers, then write the file back:
    ```
    <!-- skill:commands:begin -->
@@ -37,16 +37,16 @@ Build the generator, and a check that fails when the committed file is stale.
    Everything outside the markers is prose a human owns and must survive byte-for-byte. Support
    `--check`: regenerate into memory, compare with the file, exit 1 and print a diff when they
    differ.
-4. **`package.json`** — `"skill": "bun run scripts/skill.ts"` and
+4. **`package.json`**, `"skill": "bun run scripts/skill.ts"` and
    `"skill:check": "bun run scripts/skill.ts --check"`. Do not name either script `check` or `fmt`.
-5. **A test** — `scripts/skill/render.test.ts`: the rendered table contains `store` with `save`, and
+5. **A test**, `scripts/skill/render.test.ts`: the rendered table contains `store` with `save`, and
    `window` with `setCursorVisible`; the namespace count equals the registry's. Read the real
    registry, not a fixture.
 6. **Put the markers into `site/public/SKILL.md`** around the existing `## Plugin namespaces (31)`
    section, replace that section's body with the generated table, and fix the heading to the real
    count. That heading is the only prose you may change; leave the rest alone.
 
-Do not hand-edit the generated region — that is the whole point, and `skill:check` catches it.
+Do not hand-edit the generated region, that is the whole point, and `skill:check` catches it.
 
 ## Prove
 
@@ -59,7 +59,7 @@ Do not hand-edit the generated region — that is the whole point, and `skill:ch
 ## Own
 
 `scripts/skill.ts`, `scripts/skill/**`, `package.json` (the two scripts), and
-`site/public/SKILL.md` — **only** the markers and that one heading. Another lane is editing other
+`site/public/SKILL.md`, **only** the markers and that one heading. Another lane is editing other
 parts of SKILL.md right now: re-read the file immediately before writing, and if you see prose you
 did not write, leave it exactly as it is.
 

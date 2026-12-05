@@ -15,7 +15,7 @@ export const MAX_BODY_BYTES = 2 * 1024 * 1024;
  * How long a body may go without delivering a byte before the read is abandoned (B4).
  *
  * The admission permit is taken before the first byte and released when the response leaves, so a
- * client that sends headers and then stalls used to hold that slot until Bun's `idleTimeout: 0` —
+ * client that sends headers and then stalls used to hold that slot until Bun's `idleTimeout: 0`  - 
  * which is forever. 32 such requests deny service to one window's token and 48 deny the bridge. A
  * chunked upload that is genuinely slow still arrives well inside this window; a body that has
  * stopped arriving is not a body.
@@ -29,7 +29,7 @@ export function bodyTimeoutError(): CrustError {
 
 /**
  * Read one body chunk, or give up after `idleMs`. `Cancel` is what makes the wait finite: a JSON
- * body in flight has nothing to cancel, so the abort signal is the only lever — and a body that is
+ * body in flight has nothing to cancel, so the abort signal is the only lever, and a body that is
  * genuinely gone never resolves on its own.
  */
 /**

@@ -1,7 +1,7 @@
 /**
  * A recording fake for `crust:power`, shared by the suites so the notification callbacks have one
  * home. It registers the listeners the subscribe commands hand it, so a test can fire the way the OS
- * would — no notification center, observer object or JSCallback is ever built.
+ * would, no notification center, observer object or JSCallback is ever built.
  */
 
 import type { PluginContext } from "./define";

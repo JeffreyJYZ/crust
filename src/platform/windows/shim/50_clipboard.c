@@ -1,6 +1,6 @@
 // --- clipboard -------------------------------------------------------------
 // The Win32 pasteboard: OpenClipboard, GetClipboardData(CF_UNICODETEXT), SetClipboardData. Text is
-// the whole of what this shim carries — PNG needs CF_DIBV5 plus a GDI+ encode, which is a second
+// the whole of what this shim carries, PNG needs CF_DIBV5 plus a GDI+ encode, which is a second
 // library and a second format, so `clipboard.readImage`/`writeImage` refuse by name in the adapter
 // rather than answering empty bytes that read as "the clipboard holds no image".
 //
@@ -61,13 +61,13 @@ int shim_clipboard_read(char *dst, int cap) {
 
 // 1 written, 0 refused, -1 the clipboard could not be opened. The block comes from
 // GlobalAlloc(GMEM_MOVEABLE) because SetClipboardData takes ownership of a movable block and frees
-// it itself — a GlobalFree after a successful set would be a double free, so the free only runs when
+// it itself, a GlobalFree after a successful set would be a double free, so the free only runs when
 // the set did not happen.
 int shim_clipboard_write(const char *bytes, int length) {
 	if (!bytes || length < 0) return 0;
 	if (!shim_win32_load()) return -1;
 	// UTF-8 is never shorter than UTF-16 in code units, so `length + 1` wchars always fits the
-	// conversion and the terminator — no second pass and no fixed stack buffer to overrun.
+	// conversion and the terminator, no second pass and no fixed stack buffer to overrun.
 	shim_h block = GlobalAlloc(SHIM_GMEM_MOVEABLE, (unsigned long long)(length + 1) * 2);
 	if (!block) return 0;
 	shim_wchar *wide = (shim_wchar *)GlobalLock(block);

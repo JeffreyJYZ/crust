@@ -2,7 +2,7 @@
  * `crust:tray` on Linux, through the real plugin and a fake symbol table.
  *
  * No status icon and no menu are created: that needs a desktop session and a human. What is proven is
- * the mapping — the labels C receives, the refusal `setTitle` answers, every C 0 turned into a typed
+ * the mapping, the labels C receives, the refusal `setTitle` answers, every C 0 turned into a typed
  * failure carrying the library or reason, and the click a poll hands back to the plugin's wiring.
  */
 import { describe, expect, test } from "bun:test";
@@ -26,7 +26,7 @@ describe("tray.setTitle on Linux", () => {
 			ok: false,
 			code: "handler-error",
 			message:
-				'crust: tray.setTitle cannot apply "crust" — a GtkStatusIcon has no text label; ' +
+				'crust: tray.setTitle cannot apply "crust", a GtkStatusIcon has no text label; ' +
 				"call tray.setTooltip for the text it can show",
 		});
 		expect(calls).toEqual([]);
@@ -48,7 +48,7 @@ describe("tray.setTooltip on Linux", () => {
 		expect(plugin.commands.setTooltip({ text: "x" })).toEqual({
 			ok: false,
 			code: "handler-error",
-			message: "crust: tray.setTooltip was not applied — gtk_status_icon_set_tooltip_text",
+			message: "crust: tray.setTooltip was not applied, gtk_status_icon_set_tooltip_text",
 		});
 	});
 });
@@ -103,7 +103,7 @@ describe("tray.setMenu on Linux", () => {
 			ok: false,
 			code: "handler-error",
 			message:
-				"crust: tray.setMenu was not applied — gtk_menu_popup_at_pointer did not resolve",
+				"crust: tray.setMenu was not applied, gtk_menu_popup_at_pointer did not resolve",
 		});
 	});
 });
@@ -122,7 +122,7 @@ describe("tray.show, hide and destroy on Linux", () => {
 		expect(plugin.commands.show()).toEqual({
 			ok: false,
 			code: "handler-error",
-			message: "crust: tray.show was not applied — libgtk-3.so.0 did not resolve",
+			message: "crust: tray.show was not applied, libgtk-3.so.0 did not resolve",
 		});
 	});
 

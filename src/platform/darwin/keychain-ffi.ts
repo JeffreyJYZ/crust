@@ -3,7 +3,7 @@
  * from `keychain.ts` when that file passed the 200-line cap; the adapter imports both.
  *
  * `SecItemUpdate` then `SecItemAdd` rather than Butter's delete-then-add: a delete that lands before
- * a failing add loses the credential outright. Nothing here shells out — `security
+ * a failing add loses the credential outright. Nothing here shells out, `security
  * add-generic-password -w …` puts the secret in the process list, which is the shape Butter has.
  */
 
@@ -116,7 +116,7 @@ export interface KeychainShim {
 }
 
 // A strong reference for the duration of one call: `bun:ffi` reads the bytes during the call and a
-// local `Uint8Array` may be collected before it returns — the device `opener.ts` uses.
+// local `Uint8Array` may be collected before it returns, the device `opener.ts` uses.
 let pinned: Uint8Array[] = [];
 
 /** Encode a name and pin it. Its bytes go as address plus length, never as a terminator. */

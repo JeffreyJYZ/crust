@@ -44,13 +44,13 @@ artefact must be loud (this is the `0.2.14` lesson: the tree was green and the a
 A build has no bundle to inspect yet, so it starts at the runtime order's second candidate and
 extends it downward. One decision, in `src/packaging/native-resolve.ts`, feeds every platform:
 
-1. `dist/native/<name>` — a developer-built override, including a `link:` checkout.
-2. `~/.cache/crust/native/<release-tag>/<name>` — a private 0700 cache keyed by release tag; a
+1. `dist/native/<name>`, a developer-built override, including a `link:` checkout.
+2. `~/.cache/crust/native/<release-tag>/<name>`, a private 0700 cache keyed by release tag; a
    sidecar records the size and the release digest so a hit needs no network.
 3. The release asset for the tag the app pins (`github:JeffreyJYZ/crust#vX.Y.Z` in its
    `package.json`), else the running CLI's version. Downloaded bytes are checked against the
    asset's size and its `sha256` digest when GitHub supplies one.
-4. No library — the app compiles at launch with TinyCC, exactly as before prebuilt shims.
+4. No library, the app compiles at launch with TinyCC, exactly as before prebuilt shims.
 
 A `link:` pin stops after step 1: a checkout has no release to fetch, and another build's cache must
 not silently become this app's shim. Any fetch failure (including HTTP 404) prints one line naming

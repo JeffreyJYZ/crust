@@ -2,7 +2,7 @@
  * The folder and the note in the editor: listing, opening and saving.
  *
  * A draft differs from the text last read from or written to disk, and that
- * difference is what "unsaved" means everywhere else — the list row, the editor
+ * difference is what "unsaved" means everywhere else, the list row, the editor
  * head, the window title. Every path here is absolute: a built app runs with `/`
  * as its working directory, so a relative path would resolve to `/welcome.md`.
  */
@@ -77,7 +77,7 @@ export function useFiles(store: Store) {
 
 	const save = useCallback(async () => {
 		if (activePath === null) {
-			setStatus({ kind: "bad", text: "nothing to save — open a note first" });
+			setStatus({ kind: "bad", text: "nothing to save, open a note first" });
 			return;
 		}
 		try {

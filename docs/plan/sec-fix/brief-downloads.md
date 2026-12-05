@@ -1,4 +1,4 @@
-# Brief — bound the download history
+# Brief, bound the download history
 
 Repo `/Users/jyz/dev/crust`, branch `main`, one tree, no worktree. Do not commit, do not push, do not open a
 PR, do not launch any GUI or e2e. Edit source and tests only, and write `docs/plan/sec-fix/report-downloads.md`.
@@ -16,8 +16,8 @@ Separately, and not mentioned by the incoming review: a finished download's file
 
 1. **Bound the entries map.** Keep at most a fixed number of finished rows (completed, failed, cancelled) and
    drop the oldest first; in-flight rows must never be evicted, because a caller is waiting on them. Put the
-   cap in a named constant, not a literal at the call site. `list()` may keep returning everything — the map
-   is now bounded — but if a summary form is cheaper for the page, say so rather than inventing a second API.
+   cap in a named constant, not a literal at the call site. `list()` may keep returning everything, the map
+   is now bounded, but if a summary form is cheaper for the page, say so rather than inventing a second API.
 2. **Do not delete a file the user asked for.** A completed download's file is the product; removing it
    silently is worse than the leak. Delete the partial file when a download is cancelled or fails, and
    nothing else.
@@ -35,7 +35,7 @@ Add tests that fail today:
 2. A download still in flight is not evicted when the cap is exceeded by finished ones.
 3. A cancelled download's partial file is gone from disk; a completed download's file is still there.
 
-`src/plugins/downloads.test.ts` covers completion and cancellation — extend it, do not rewrite it. Name the
+`src/plugins/downloads.test.ts` covers completion and cancellation, extend it, do not rewrite it. Name the
 test that would have caught each defect.
 
 ## Gate

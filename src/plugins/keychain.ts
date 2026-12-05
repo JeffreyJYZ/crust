@@ -1,5 +1,5 @@
 /**
- * `crust:keychain` — a secret the operating system protects, not a file the app protects.
+ * `crust:keychain`, a secret the operating system protects, not a file the app protects.
  * `stronghold` is the other half: an AES-256-GCM file under a password the app supplies, so a lost
  * password loses the data and a leaked password leaks it. A keychain entry is unlocked by the login
  * session, has no app-held password to lose, and appears in Keychain Access or Credential Manager
@@ -84,7 +84,7 @@ export function createKeychainPlugin(
 				if (adapter === undefined) return missing("set");
 				const names = keys("set", args);
 				if ("ok" in names) return names;
-				// Empty is a real secret; a NUL is not — libsecret's C string would store only its
+				// Empty is a real secret; a NUL is not, libsecret's C string would store only its
 				// prefix on Linux, so every platform refuses it rather than returning a different secret.
 				if (typeof args?.secret !== "string")
 					return badRequest('keychain.set: "secret" must be a string');

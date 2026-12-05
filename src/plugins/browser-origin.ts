@@ -1,9 +1,9 @@
 /**
  * The two gates every load passes before it reaches any native call: `http(s)` only, and only an
- * origin the app named in `browser.origins` — or the origin the calling document was served from,
+ * origin the app named in `browser.origins`, or the origin the calling document was served from,
  * when the list names the literal `"self"`.
  *
- * An origin is scheme, host and port — never a path. Comparing `url.origin` is what keeps
+ * An origin is scheme, host and port, never a path. Comparing `url.origin` is what keeps
  * `https://example.com.evil.test` and `https://example.com:8443` out of a list that named
  * `https://example.com`; a prefix check answers both wrongly. Config validation refuses a path in
  * an entry, and this module re-normalises anyway because a config can arrive from an extension.
@@ -111,7 +111,7 @@ export function originPolicy(config?: BrowserConfig): OriginPolicy {
 /**
  * An absolute http(s) URL, or the relative URL resolved against the validated origin.
  *
- * A value that already carries a scheme is returned unchanged for the origin check to judge — a
+ * A value that already carries a scheme is returned unchanged for the origin check to judge, a
  * non-http scheme (`file:`, `data:`, `javascript:`) has no origin here and is refused there. A
  * network-path reference (`//host`, `\\host`) is refused outright: it names another host. A
  * relative URL with no validated origin cannot be resolved and is undefined.

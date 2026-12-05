@@ -1,5 +1,5 @@
 /**
- * K2/C21 — two concurrent downloads must not share one message buffer.
+ * K2/C21, two concurrent downloads must not share one message buffer.
  *
  * `dl_text`/`dl_destination` were one set of statics for all 32 slots, so download B's
  * `decideDestination` overwrote A's suggested filename before the page had answered A, and A's answer

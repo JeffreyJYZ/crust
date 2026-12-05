@@ -86,7 +86,7 @@ export function proveShortcut(): boolean {
 		const seam = seamOf(adapter, plugin.commands);
 		if (seam === undefined) {
 			// Registration alone never emitted a shortcut; an unfirable seam is a fail.
-			console.log("shortcut  seam unavailable — registered, but nothing can fire it here");
+			console.log("shortcut  seam unavailable, registered, but nothing can fire it here");
 			return mark("shortcut", false);
 		}
 		seam(registered.accelerator);

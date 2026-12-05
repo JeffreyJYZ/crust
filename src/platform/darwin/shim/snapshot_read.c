@@ -1,7 +1,7 @@
 // --- snapshot reads --------------------------------------------------------
 // The second half of the snapshot unit, joined with `123_snapshot.c` by snapshot-unit.ts: these read
 // the pictures that part's completion handlers filled, and they live here only so neither file
-// passes the line cap. Nothing here is a second marshalling path — the bytes cross exactly as
+// passes the line cap. Nothing here is a second marshalling path, the bytes cross exactly as
 // 101_clipboard_image.c's do, a length first and then an exact-size copy.
 //
 // **Every read names its capture generation.** One `shot_png` meant a read could return another

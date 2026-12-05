@@ -1,5 +1,5 @@
 /**
- * `crust wrap <url>` — scaffold an app that shows one web page.
+ * `crust wrap <url>`, scaffold an app that shows one web page.
  *
  * The whole command is one page read plus one template copy. It writes a directory that
  * `crust build` turns into an app with no further edits, which is the promise the command
@@ -8,7 +8,7 @@
  * written when it is large enough for `pngToIcns` to accept.
  *
  * A failed page read is not a failed scaffold. The host becomes the name, no icon is
- * written, and the reason is printed — a user who is offline still gets an app.
+ * written, and the reason is printed, a user who is offline still gets an app.
  */
 
 import { readFile } from "node:fs/promises";
@@ -42,7 +42,7 @@ export interface WrapOptions extends CliOptions {
 const ICON_FILE = "icon.png";
 
 /**
- * `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]` — write an app
+ * `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]`, write an app
  * that loads one page.
  *
  * A bare host is accepted as `https://`; every other scheme must be `http:` or `https:`,
@@ -64,7 +64,7 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	const found = await templateAssets("wrap");
 	if (found.error !== undefined) return fail("wrap", found.error);
 
-	console.log(`crust wrap — ${url}`);
+	console.log(`crust wrap, ${url}`);
 	line("target", target);
 
 	// The page read is best-effort: every failure is a note, never a refusal. Offline it reads at
@@ -111,7 +111,7 @@ export async function wrap(options: WrapOptions): Promise<number> {
 		} else {
 			const size = dimensions ? `${dimensions.width}x${dimensions.height}` : "not a PNG";
 			notes.push(
-				`icon skipped — ${size}, and crust build needs at least 1024x1024 for app.icon; ` +
+				`icon skipped, ${size}, and crust build needs at least 1024x1024 for app.icon; ` +
 					"pass --icon with a larger PNG",
 			);
 		}
@@ -153,6 +153,6 @@ async function resolveIcon(
 		return { bytes: new Uint8Array(bytes) };
 	}
 	if (pageIcon === undefined)
-		return { bytes: undefined, note: "icon skipped — the page names none" };
+		return { bytes: undefined, note: "icon skipped, the page names none" };
 	return await readIcon(pageIcon);
 }

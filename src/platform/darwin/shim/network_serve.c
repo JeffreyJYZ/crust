@@ -36,7 +36,7 @@ static obj_t net_number(long long value) {
 // sends. 0 means the answer could not be built; the caller fails the task with a real NSError.
 // The response is an NSHTTPURLResponse, not an NSURLResponse: only the HTTP one carries headers, and
 // without `Access-Control-Allow-Origin` a page on the bridge's `http://127.0.0.1:<port>` origin can
-// never read a `crust-net:` body — its `fetch` is cross-origin. The MIME type has to arrive the same
+// never read a `crust-net:` body, its `fetch` is cross-origin. The MIME type has to arrive the same
 // way, because WebKit refuses to execute a `<script src>` whose Content-Type is not JavaScript.
 static int net_serve(obj_t task, obj_t url) {
 	obj_t data = 0, response = 0, mime = 0, headers, version = 0, temp, value;
@@ -51,7 +51,7 @@ static int net_serve(obj_t task, obj_t url) {
 	net_mime[NET_MIME - 1] = 0;
 	// `alloc`/`initWithBytes:` and not `+dataWithBytes:`: the convenience constructor autoreleases,
 	// so a body handed to WebKit could be freed by the next pool drain before the content process
-	// consumed it — which reads as a served request that renders nothing (measured 2026-11-16).
+	// consumed it, which reads as a served request that renders nothing (measured 2026-11-16).
 	// That choice makes every object here +1: WebKit retains what it needs, so we release our own
 	// reference after the sends and on every early return (measured leak, 2026-11-18).
 	data = ((obj_t (*)(void *, void *, char *, unsigned long))objc_msgSend)(

@@ -1,12 +1,12 @@
 /**
  * `crust:os.info` on Linux: the product version from `/etc/os-release`, the locale from GLib's
- * `g_get_language_names`, and the time since boot from `node:os`. Nothing is invented — the file is
+ * `g_get_language_names`, and the time since boot from `node:os`. Nothing is invented, the file is
  * what the distribution writes, the language list is what GLib resolved for this user, and the
  * kernel's own release is the fallback when the file is unreadable.
  *
  * **Not a macOS-shaped answer.** `os-release` has no single "version" field every distribution fills
  * the same way, so `VERSION_ID` wins (it is the machine-comparable one), `PRETTY_NAME` is the
- * fallback a human can read, and the kernel release is the last resort — each named in the code
+ * fallback a human can read, and the kernel release is the last resort, each named in the code
  * rather than guessed.
  *
  * UNPROVEN ON REAL GTK: the locale half was written on macOS, where libgtk-3.so.0 does not exist. The

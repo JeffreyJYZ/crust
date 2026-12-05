@@ -1,15 +1,15 @@
-# Next wave — Lane 2: defects
+# Next wave, Lane 2: defects
 
 Correctness and security defects in the code as it stands. No features, no fixes.
 Everything below is either a code path traced end to end or a red probe under
 `docs/reviews/next-wave/probes/` (not collected by `bun test` or `bun check`).
 
-Method: `bun test docs/reviews/next-wave/probes/` — 1 pass (control), 4 fail
+Method: `bun test docs/reviews/next-wave/probes/`, 1 pass (control), 4 fail
 (three defects, each asserted to the secure behaviour). Tree left unchanged
 outside this lane's paths. Line numbers from the current checkout at
 `0e8d2c2`.
 
-## 1. HIGH — capability grants are bypassable by claiming another window label
+## 1. HIGH, capability grants are bypassable by claiming another window label
 
 **Where.** `src/bridge/server/invoke.ts:48-51` checks
 `capabilities.allows(window, action)` using the `window` argument, and
@@ -22,7 +22,7 @@ authorisation key.
 
 **Wrong.** The label is a page-supplied string, not an authenticated identity.
 `src/bridge/window-identity.ts:15-18` even states "a label is a routing hint,
-never authority … nothing about a label is a security boundary" — the direct
+never authority … nothing about a label is a security boundary", the direct
 opposite of what the capability gate does. Any holder of the shared token can
 choose any label.
 
@@ -49,7 +49,7 @@ that bound label for `capabilities.allows`, ignoring the body field for
 authorisation. If that binding is out of scope, stop describing capabilities as
 authorisation and drop the gate rather than ship a decorative one.
 
-## 2. HIGH — `updater.check` fetches arbitrary page-supplied URLs
+## 2. HIGH, `updater.check` fetches arbitrary page-supplied URLs
 
 **Where.** `src/plugins/updater.ts:69,76` reads `endpoint` from the args and
 calls `adapter.fetchJson(endpoint)` with no URL check. The default adapter is a
@@ -80,7 +80,7 @@ the probe expects a refusal. Red:
 before `fetchJson` (rename it to `fetchUrlFailure` and use it in both places).
 Keep the `allowFileUrl` opt-in shared.
 
-## 3. MEDIUM — shell env injection blocklist is case-sensitive on Windows
+## 3. MEDIUM, shell env injection blocklist is case-sensitive on Windows
 
 **Where.** `src/plugins/shell-env.ts:9-25` compares exact uppercase names and an
 exact `DYLD_` prefix. `src/plugins/shell.ts:93` merges the accepted object into
@@ -107,7 +107,7 @@ red:
 lowercased `INJECTION` set and a lowercased `dyld_` prefix. Names in refusal
 messages stay as the caller wrote them.
 
-## 4. MEDIUM — keychain.list silently drops account names over 255 bytes
+## 4. MEDIUM, keychain.list silently drops account names over 255 bytes
 
 **Where.** `src/platform/darwin/shim/keychain_b.c:104-105` copies each
 account into a fixed stack `char small[256]` with
@@ -127,14 +127,14 @@ limit.
 **Reached.** `keychain.set({ service:"s", account:"<300 bytes>", secret:"x" })`
 then `keychain.list({ service:"s" })` on macOS.
 
-**Evidence.** Code trace only — no probe, because reproducing it writes a real
+**Evidence.** Code trace only, no probe, because reproducing it writes a real
 entry to the user's login Keychain, which a probe must not do.
 
 **Smallest fix.** Query `CFStringGetLength`, use a heap buffer sized from the
 caller's remaining `cap`, and signal truncation so the adapter can re-read with
 an exact buffer, as `shim_keychain_get` already does.
 
-## 5. LOW — `MAX_BODY_BYTES` is not enforced for chunked invoke bodies
+## 5. LOW, `MAX_BODY_BYTES` is not enforced for chunked invoke bodies
 
 **Where.** `src/bridge/server/invoke.ts:75-78` trusts `content-length`; `:92-95`
 (binary) and `:105-110` (JSON) call `request.arrayBuffer()` / `request.text()`

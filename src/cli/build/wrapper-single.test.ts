@@ -1,7 +1,7 @@
 /**
  * The single-file entry's one ordering rule: the crash guard is checked before the app is imported.
  * A guard launch is the same executable re-run with a marker, so anything at module top runs a
- * second time in a process that opens no window — the emitted order is the only thing that stops it,
+ * second time in a process that opens no window, the emitted order is the only thing that stops it,
  * which is why both a source assertion and a real marked launch are here.
  */
 

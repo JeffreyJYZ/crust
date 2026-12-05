@@ -34,7 +34,7 @@ const PAGE_DRIVER = `async function main() {
 	// ---- a created window is a real second NSWindow ----------------------
 	// Every create below runs while the pump is ticking: an invoke is delivered
 	// by that pump, so an answer here has already crossed it. "child/relative"
-	// has no leading slash on purpose — a relative url resolves against
+	// has no leading slash on purpose, a relative url resolves against
 	// /spare/idle.html, so it must land on /spare/child/relative; handed to
 	// NSURL unchanged it becomes about:blank and runs no page at all.
 	await report(
@@ -77,7 +77,7 @@ const PAGE_DRIVER = `async function main() {
 	await report("tidied", await ask("window", "list"));
 
 	// A closed window, then the same label again: the release the adapter's
-	// create depends on. Only the spare may be closed here — the driver's own
+	// create depends on. Only the spare may be closed here, the driver's own
 	// window is closed last, because after that this page is gone.
 	await report("closemain", await ask("window", "close", { label: "main" }));
 	await report("mainafter", await ask("window", "isOpen", { label: "main" }));
@@ -150,7 +150,7 @@ const PAGE_DRIVER = `async function main() {
 
 // The driver is served at "/" and runs the whole sequence. A window created with
 // a /child/<label> document runs this same script in *its own* page context and
-// takes the probe branch instead — that is what makes "the child's own invoke
+// takes the probe branch instead, that is what makes "the child's own invoke
 // answers" an observation rather than an assumption.
 var CHILD = location.pathname.indexOf("/child/") !== -1;
 

@@ -1,7 +1,7 @@
 /**
  * The keychain plugin's test double: an in-memory credential store, imported only by tests. `keychain.ts`
  * has no knowledge of it, and it lives apart so the values a test asserts are visible in one place
- * instead of rebuilt in each case — the shape `screen-fake.ts` uses.
+ * instead of rebuilt in each case, the shape `screen-fake.ts` uses.
  */
 
 import type { KeychainAdapter } from "./keychain-types.ts";

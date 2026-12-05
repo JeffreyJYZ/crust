@@ -5,7 +5,7 @@
  * dispatcher: its `name` argument selects an `app.command` registered by main.ts, so the action the
  * gate must check is `app:<name>`, not the wire key `app:invoke`. Without this, a grant aimed at one
  * app command either covers nothing (`notes:*`) or covers every app command present and future
- * (`app:invoke`) — the defect `docs/reviews/next-wave/api-design.md` §1 names.
+ * (`app:invoke`), the defect `docs/reviews/next-wave/api-design.md` §1 names.
  *
  * The wire action stays a second candidate, so a capability that deliberately grants `app:invoke`
  * still reaches every app command. Apps scaffolded before the narrow grant landed hold exactly

@@ -13,7 +13,7 @@ export function tokenOf(file: string): string {
 /**
  * One SSE frame. `data` is JSON, so it can never carry a line break; `event` is a name the
  * emitter chose, and a raw `\n` in it would end the frame and let the rest forge `data:`/`event:`
- * lines for every other subscriber — so a name is forced onto one line here rather than trusted.
+ * lines for every other subscriber, so a name is forced onto one line here rather than trusted.
  */
 export function sseFrame(event: string, data: unknown): string {
 	let payload: string;

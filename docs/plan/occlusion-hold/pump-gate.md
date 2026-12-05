@@ -1,6 +1,6 @@
-# E — the `-1` pump branch serviced no AppKit events
+# E, the `-1` pump branch serviced no AppKit events
 
-## Step 1 — confirmation
+## Step 1, confirmation
 
 Read `src/platform/darwin/shim/app.c` and `src/platform/darwin/pump.ts` before any edit.
 The report is correct: option 1, the `-1` branch genuinely never serviced events.
@@ -24,8 +24,7 @@ Quoted from `app.c` before the change:
 
 The `else if` at `:151` returns through the single drain at `:167` without reaching the dequeue at
 `:157`. The only paths to `nextEventMatchingMask:` were the painting fast path (`:154`) and, with a
-nil date, the non-blocking dequeue there. So a window that is ordered front but never activated —
-visible bit set, composited bit clear, `8192` in this repo's own record — read as occluded, and that
+nil date, the non-blocking dequeue there. So a window that is ordered front but never activated, visible bit set, composited bit clear, `8192` in this repo's own record, read as occluded, and that
 tick dequeued nothing, including the Dock's responsiveness ping. JS kept answering on the same
 thread because the pump timer never stopped; only AppKit starved.
 
@@ -49,7 +48,7 @@ window and a tps print needs a real app launch, and a launch that could take foc
 here. The corroboration already held (100 ms cadence off the active Space, 16 ms otherwise, and a
 healthy ticking pump sitting 98% in `kevent64`) stays consistent rather than fresh evidence.
 
-## Step 2 — fix and the reference
+## Step 2, fix and the reference
 
 Reference: **BunKit**, `native/src/runloop.m`, `br_pump()` (read upstream at
 `https://raw.githubusercontent.com/scarletindustries/bunkit/master/native/src/runloop.m`; this repo's
@@ -83,7 +82,7 @@ was the scope of the gate, not the signal. `window.capture`, `prime` and `testin
 touched. `pump-pool.test.ts`'s old "occluded windows stop the tick" expectation was renamed to
 "slow the cadence but still report -1"; it now asserts the backoff's output, not a skipped tick.
 
-## Step 3 — proof
+## Step 3, proof
 
 `src/platform/darwin/pump-event-service.test.ts` is the red-then-green proof. It reads the C source,
 finds `result = -1;`, the dequeue selector and `sendEvent:` inside `int shim_pump(`, and asserts the
@@ -162,7 +161,7 @@ on one platform and lies on the other. The stable claim kept is that the prime o
 an eval settle promptly on the never-composited view, bounded at 1500 ms; locally it settles in 88 ms.
 
 The first capture arm stays untouched: real pixels restored with every native fact identical. The
-second arm keeps only its real property — the primed capture is one-shot, so
+second arm keeps only its real property, the primed capture is one-shot, so
 `row.secondCaptureComposited` is still `0`. Its `row.second` expectation was deleted: that string
 encoded "an unprimed capture on a never-composited view stalls", which was the missing event service.
 With every pump tick dequeuing, the unprimed capture answers on CI, so asserting `"answered"` would

@@ -41,7 +41,7 @@ export async function proof(verdict: Verdict, scratch: string): Promise<string |
 		build.ended === "timeout"
 			? lastLine(build.stderr) ||
 				`crust build was killed at its ${BUILD_TIMEOUT_MS / 1000} s deadline`
-			: `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`;
+			: `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`;
 	const buildOk = verdict.check(
 		"build",
 		built && namedBundle,
@@ -52,7 +52,7 @@ export async function proof(verdict: Verdict, scratch: string): Promise<string |
 			: buildWhy,
 	);
 	if (!buildOk) {
-		const why = "not checked — crust build failed";
+		const why = "not checked, crust build failed";
 		for (const name of ["bundle", "binary", "codesign", "page lines", ...WINDOW_CHECKS]) {
 			verdict.check(name, false, why);
 		}
@@ -115,8 +115,8 @@ export async function proof(verdict: Verdict, scratch: string): Promise<string |
 	// ---- 5. the page reported every step -----------------------------------
 	// This is the guard the whole proof rests on: a window that closed early, or a
 	// page that never loaded, leaves fewer lines and cannot pass on an exit alone.
-	// The count is exact in both directions, so a document that loaded twice — a
-	// child page reporting its create a second time — fails here too.
+	// The count is exact in both directions, so a document that loaded twice, a
+	// child page reporting its create a second time, fails here too.
 	const missing = EXPECTED_TAGS.filter((tag) => !byTag.has(tag));
 	const extra = answers.filter(
 		(entry) => !(EXPECTED_TAGS as readonly string[]).includes(entry.tag),
@@ -128,14 +128,14 @@ export async function proof(verdict: Verdict, scratch: string): Promise<string |
 		complete,
 		complete
 			? `${answers.length} answers, one per step, from ${EXPECTED_TAGS.length} steps`
-			: `${answers.length} page answers — ` +
+			: `${answers.length} page answers, ` +
 					`${missing.length > 0 ? `missing ${missing.join(", ")}` : "none missing"}` +
 					`${extra.length > 0 ? `, unexpected ${extra.map((entry) => entry.tag).join(", ")}` : ""}` +
 					`${repeated > 0 ? `, ${repeated} reported twice` : ""}` +
-					` — ${exitLine}`,
+					`, ${exitLine}`,
 	);
 	if (!countOk) {
-		const why = `not checked — the page did not report every step (${exitLine})`;
+		const why = `not checked, the page did not report every step (${exitLine})`;
 		for (const name of WINDOW_CHECKS) {
 			verdict.check(name, false, why);
 		}

@@ -6,7 +6,7 @@
  *
  * Screen is the one namespace with a working half on both platforms: the GDK and EnumDisplayMonitors
  * adapters are compiled but were never selected. The adapters are injectable here so the selection
- * is testable on a machine that has neither GTK nor Win32 — the test proves which adapter is chosen,
+ * is testable on a machine that has neither GTK nor Win32, the test proves which adapter is chosen,
  * not that the OS answers.
  */
 

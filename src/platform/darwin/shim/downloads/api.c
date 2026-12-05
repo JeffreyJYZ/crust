@@ -11,7 +11,7 @@ const char *dl_text_copy(void) { return dl_text; }
 long long dl_last_token_get(void) { return dl_last_token; }
 
 // The destination JavaScript chose, read by the delegate right after the sink returns. It lands in the
-// storage of the download whose sink call is running, which `dl_decide` selected before the call —
+// storage of the download whose sink call is running, which `dl_decide` selected before the call  - 
 // a second download's answer can never overwrite this one.
 void dl_answer(const char *bytes, long len) {
 	long i = 0;
@@ -68,7 +68,7 @@ int dl_install(void *sink) {
 // A token > 0 for the caller to hold, 0 when any step refused; the request never leaves C.
 // The slot is marked reserved here with a sentinel, before any step that can refuse: `dl_free_slot`
 // only finds an index, so without the mark two concurrent starts would take the same slot. Every
-// early return below clears it again — a reservation left behind shrinks the 32-slot table per
+// early return below clears it again, a reservation left behind shrinks the 32-slot table per
 // failed start until no download can begin at all.
 #define DL_RESERVED (-1LL)
 

@@ -10,14 +10,14 @@
 //
 // The message pump is NOT here. The hidden window is created on the same thread Bun owns, and the
 // app's existing `shim_pump` dispatches its messages, because `DispatchMessageW` is thread-wide, not
-// per-module — a second `PeekMessageW` loop would fight the first one for every message.
+// per-module, a second `PeekMessageW` loop would fight the first one for every message.
 
 typedef void *shim_h;
 typedef unsigned short shim_wchar;
 typedef unsigned long long shim_u64;
 typedef long long shim_i64;
 
-// The only two imports in the unit, and both are kernel32 — the two that do the resolving.
+// The only two imports in the unit, and both are kernel32, the two that do the resolving.
 extern shim_h LoadLibraryA(const char *name);
 extern void *GetProcAddress(shim_h module, const char *name);
 

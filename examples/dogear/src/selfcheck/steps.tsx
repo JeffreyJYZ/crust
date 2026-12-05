@@ -39,7 +39,7 @@ interface TrayAnswer {
 
 /**
  * Run the file steps and answer with the note they read, or `undefined` when the
- * folder held none — the caller stops there instead of reporting a run that
+ * folder held none, the caller stops there instead of reporting a run that
  * never had anything to read.
  */
 export async function runFileSteps(checks: Checks, dir: string): Promise<ListEntry | undefined> {
@@ -65,7 +65,7 @@ export async function runFileSteps(checks: Checks, dir: string): Promise<ListEnt
 	);
 
 	if (first === undefined) {
-		await report("FAIL nothing to read — the folder held no markdown file");
+		await report("FAIL nothing to read, the folder held no markdown file");
 		return undefined;
 	}
 	const note = first;
@@ -103,7 +103,7 @@ export async function runFileSteps(checks: Checks, dir: string): Promise<ListEnt
 				: false,
 	);
 
-	// 5. A menu-bar item with a menu — the state the tray adapter holds. The title, tooltip,
+	// 5. A menu-bar item with a menu, the state the tray adapter holds. The title, tooltip,
 	//    tray menu and app menu are each rebuilt twice, and a find-in-page search runs, so a
 	//    native unit that balances only its first build still fails here.
 	const native: boolean[] = [];

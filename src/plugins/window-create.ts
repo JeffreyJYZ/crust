@@ -21,7 +21,7 @@ import type {
 } from "./window-types.ts";
 
 /**
- * The missing-window case this exists for: with five commands a page could close its only window and never open another, forcing an app that wanted a reopen to keep a hidden one alive. Creation is a command like any other — typed args, typed failure, and the platform tracks the label afterwards, so `list`, `isOpen`, `close` and `setTitle` all find it next call.
+ * The missing-window case this exists for: with five commands a page could close its only window and never open another, forcing an app that wanted a reopen to keep a hidden one alive. Creation is a command like any other, typed args, typed failure, and the platform tracks the label afterwards, so `list`, `isOpen`, `close` and `setTitle` all find it next call.
  */
 /** The refusal a page gets instead of a child window whose grants exceed its own. */
 function authorityFailure(label: string, reason: WindowCreateRefusal): WindowFailure {
@@ -78,7 +78,7 @@ export function createWindowCommand(
 	const parsed = parseCreate(args);
 	if (!parsed.ok) return parsed.failure;
 	// A window's identity is its URL, so a runtime-created window gets the same treatment as a
-	// configured one — but only for the app's own document. An absolute URL is the app's to define
+	// configured one, but only for the app's own document. An absolute URL is the app's to define
 	// in full (it may carry a signature), so a genuinely foreign one is handed through untouched.
 	// Check the normalised string: the webview trims before resolving too. A scheme OR two leading
 	// slash/backslash characters make a URL authority-absolute: the adapter's

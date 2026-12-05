@@ -22,10 +22,10 @@ export const page = `<!doctype html>
 		try {
 			const stream = await media.getUserMedia({ audio: true });
 			const tracks = stream.getAudioTracks();
-			text = \`getUserMedia granted — \${tracks.length} audio track (\${tracks[0] ? tracks[0].label : "unlabelled"})\`;
+			text = \`getUserMedia granted, \${tracks.length} audio track (\${tracks[0] ? tracks[0].label : "unlabelled"})\`;
 			for (const track of tracks) track.stop();
 		} catch (error) {
-			text = \`getUserMedia refused — \${error && error.name ? error.name : "error"}: \${error && error.message ? error.message : String(error)}\`;
+			text = \`getUserMedia refused, \${error && error.name ? error.name : "error"}: \${error && error.message ? error.message : String(error)}\`;
 		}
 		await window.crust.invoke("report", { text, quit: true });
 	}, 100);

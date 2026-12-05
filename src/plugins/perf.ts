@@ -1,5 +1,5 @@
 /**
- * `perf` — the page-facing commands over the one runtime collector. The plugin is opt-in: a
+ * `perf`, the page-facing commands over the one runtime collector. The plugin is opt-in: a
  * collector starts unmounted, and every answer is a typed `not-implemented` naming the requirement
  * until `createPerfPlugin` mounts it. Nothing here imports the overlay, so a production bundle that
  * never mounts `perf` never pulls overlay code in.
@@ -8,7 +8,7 @@
  * `requestAnimationFrame` deltas and hands them over with `frameReport({ framesDrawn, fps, p50, p95,
  * worst, longTasks })`; both the overlay and `crust perf record` call `sample()` afterwards and get
  * that last reported block. Until a page reports, `sample().frame` is `null`, never a zero-filled
- * object — an occluded window draws zero frames and that is a different fact from "no page half".
+ * object, an occluded window draws zero frames and that is a different fact from "no page half".
  * Recorder failure is `framesDrawn === 0`, not a low fps value.
  */
 

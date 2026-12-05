@@ -1,4 +1,4 @@
-# Defect hunt, wave 3 — shared brief
+# Defect hunt, wave 3, shared brief
 
 You are one of 20 parallel hunters in `/Users/jyz/dev/crust`: a Bun-native desktop app
 framework in TypeScript, no Rust, system WebView, platforms darwin / linux / windows.
@@ -19,7 +19,7 @@ Shape:
 
 ## Findings
 
-### 1. <short title> — HIGH
+### 1. <short title>, HIGH
 `path/file.ts:123`
 What is wrong, in one or two sentences.
 **Breaks:** what a user sees.
@@ -29,7 +29,7 @@ What is wrong, in one or two sentences.
 What you read, what you did not, and what you would look at next.
 ```
 
-Order by severity. No file:line, no finding — drop it.
+Order by severity. No file:line, no finding, drop it.
 
 ## House rules, non-negotiable
 
@@ -37,7 +37,7 @@ Order by severity. No file:line, no finding — drop it.
   `ls` is eza and prints nothing without one).
 - **READ ONLY on source.** The single file you may write is your report. Do not edit, create or
   delete anything under `src/`, `scripts/`, `templates/`, `examples/`, `site/`, or any package file.
-- Never run `bun fmt`. Never run the full test suite, `bun check`, or a build — another agent is
+- Never run `bun fmt`. Never run the full test suite, `bun check`, or a build, another agent is
   working in this tree. `bun test <one test file>` is fine when a single test is decisive.
 - Never use `agent-desktop`. Never move the mouse or synthesize input.
 - Do not read another hunter's report. Nineteen others cover other areas; stay in yours.
@@ -54,7 +54,7 @@ Order by severity. No file:line, no finding — drop it.
 5. A gate hole: a test that cannot fail, an assertion that is always true, a path the suite never
    exercises.
 
-## Not defects — do not report
+## Not defects, do not report
 
 - Style, naming, formatting, "consider adding a comment".
 - A hypothetical state the code cannot reach. Say how it is reached, or drop it.
@@ -70,6 +70,6 @@ Order by severity. No file:line, no finding — drop it.
   `crust init` writes; `site/` the Next.js docs site; `examples/` the samples.
 - Platform code is one barrel per OS: `src/platform/{darwin,linux,windows}/`.
 - Plugins are `src/plugins/<name>.ts` behind `src/plugins/index.ts` and a barrel.
-- Known and already fixed — do not re-report as new: the Windows `__chkstk` frame trap (any local
+- Known and already fixed, do not re-report as new: the Windows `__chkstk` frame trap (any local
   array of 4096 bytes or more), the `CoInitializeEx` i64/i32 width, and the `win32` vs `windows`
   target-key mapping in `scripts/release/targets.ts`.

@@ -1,5 +1,5 @@
 /**
- * Spawn a child, wait for its proving line, then stop it and report both facts. The child is bounded by hand because macOS ships no `timeout(1)`, and a plain `await child.exited` on a hung app hangs the harness with it — worse than a failure, because it looks like a slow run forever.
+ * Spawn a child, wait for its proving line, then stop it and report both facts. The child is bounded by hand because macOS ships no `timeout(1)`, and a plain `await child.exited` on a hung app hangs the harness with it, worse than a failure, because it looks like a slow run forever.
  * Every child gets a hard deadline, a `SIGTERM` to its process group, then `SIGKILL` after a grace period; the deadline is what the failure line reports.
  */
 export interface ProbeOptions {
@@ -58,7 +58,7 @@ function delay(ms: number): Promise<"delay"> {
 }
 
 /**
- * Spawn, wait for the proving line, stop, report. The child is its own process group (`detached`) because both proofs spawn a process that starts another — a built app launches WebKit helpers and `crust dev` owns a runtime child — so signalling the group is what makes "no survivors" an assertion instead of a hope.
+ * Spawn, wait for the proving line, stop, report. The child is its own process group (`detached`) because both proofs spawn a process that starts another, a built app launches WebKit helpers and `crust dev` owns a runtime child, so signalling the group is what makes "no survivors" an assertion instead of a hope.
  */
 export async function probe(options: ProbeOptions): Promise<Probe> {
 	const started = performance.now();
@@ -150,11 +150,11 @@ export async function probe(options: ProbeOptions): Promise<Probe> {
 	// SIGKILL is a kernel problem, and waiting on it would hang the harness.
 	await Promise.race([exited, delay(2000)]);
 	// Buffered output may still be on its way through the pipes; give the readers
-	// a moment, then stop waiting — a WebKit helper can hold the far end open.
+	// a moment, then stop waiting, a WebKit helper can hold the far end open.
 	await Promise.race([pumping, delay(500)]);
 
-	// The deadline ended the child, so any exit code — including the 0 a SIGTERM handler
-	// returns — is a fact about the kill, not the app. `null` is the only code a caller
+	// The deadline ended the child, so any exit code, including the 0 a SIGTERM handler
+	// returns, is a fact about the kill, not the app. `null` is the only code a caller
 	// cannot read as a normal exit; this mirrors runCommand's timeout branch.
 	if (timedOut) code = null;
 

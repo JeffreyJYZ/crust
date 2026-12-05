@@ -22,7 +22,7 @@ export interface FrameStats {
 
 export interface PerfSample {
 	at: number;
-	/** `null` means no page half reported frames — never a zero-filled block. */
+	/** `null` means no page half reported frames, never a zero-filled block. */
 	frame: FrameStats | null;
 	runtime: {
 		eventLoopDelayP95: number;

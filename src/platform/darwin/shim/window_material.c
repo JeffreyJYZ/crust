@@ -3,7 +3,7 @@
 // (darwin.m:108-124): blendingMode BehindWindow (0), state Active (1), material Sidebar (7),
 // inserted with addSubview:positioned:NSWindowBelow (-1), plus setOpaque:NO and a clear background.
 // The caller is responsible for the full-size content view, transparent titlebar and a webview
-// with drawsBackground=NO — without those the effect view exists but nothing shows through.
+// with drawsBackground=NO, without those the effect view exists but nothing shows through.
 
 // Returns 1 when the view was inserted, 0 when AppKit does not provide the class (older macOS).
 int shim_window_set_material(obj_t win) {

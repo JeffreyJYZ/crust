@@ -13,7 +13,7 @@
 /**
  * Runs in the isolated world at document start.
  *
- * It reads the token out of `location.search` — the only place the bridge put it — keeps it in a
+ * It reads the token out of `location.search`, the only place the bridge put it, keeps it in a
  * closure, and scrubs it from the shared URL before any page script runs, so page script that reads
  * `location.search` afterwards sees no credential. `history.replaceState` from this world rewrites
  * the one document both worlds navigate, which is why the page's own copy is clean too.
@@ -51,7 +51,7 @@ export const CONTENT_WORLD_SOURCE = `(function () {
 		}
 	};
 	// The event stream needs the token too, and EventSource cannot set a header, so it is opened
-	// here and its frames are relayed to the page as DOM events — the page never holds the bearer.
+	// here and its frames are relayed to the page as DOM events, the page never holds the bearer.
 	var stream = null;
 	var relaying = Object.create(null);
 	var relay = function (name) {

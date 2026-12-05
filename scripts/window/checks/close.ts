@@ -16,7 +16,7 @@ export function checkCloseOfMain(verdict: Verdict, byTag: Map<string, PageAnswer
 	);
 
 	// The platform reports only windows AppKit still holds, so a closed label is
-	// already out of `list` — and the plugin answers from `list` first. The page's
+	// already out of `list`, and the plugin answers from `list` first. The page's
 	// observable is therefore the typed failure, not `open: false`.
 	const mainAfter = byTag.get("mainafter");
 	const notOpen = goneAnswer(mainAfter);

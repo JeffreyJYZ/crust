@@ -4,7 +4,7 @@
  *
  * Plain script on purpose: the bridge serves the page with no bundler, so this is loaded with
  * `<script src="/strip.js">` after `tabs.js` (the model) and before `chrome.js` (the view).
- * It owns no model state — it is handed the rows and the active label on every render.
+ * It owns no model state, it is handed the rows and the active label on every render.
  */
 (function (global) {
 	"use strict";

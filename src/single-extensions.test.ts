@@ -1,6 +1,6 @@
 /**
  * A single file carries no extension registry, so an `extensions/` directory beside it must be a
- * named refusal rather than a silent drop — on both halves, because `crust dev app.tsx` and
+ * named refusal rather than a silent drop, on both halves, because `crust dev app.tsx` and
  * `crust build app.tsx` call the same `buildPage`.
  */
 

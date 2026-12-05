@@ -1,5 +1,5 @@
 /**
- * rustclock — `clock.rs` compiled to a cdylib, called through `bun:ffi`.
+ * rustclock, `clock.rs` compiled to a cdylib, called through `bun:ffi`.
  *
  * The twin of `zigclock.ts`, and deliberately identical above the bindings: `rustc` prefixes a
  * cdylib with `lib`, so `generated/rustclock.ts` opens `libclock.dylib` instead of `clock.dylib`.

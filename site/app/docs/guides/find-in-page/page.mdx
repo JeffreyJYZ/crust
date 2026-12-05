@@ -38,7 +38,7 @@ Both re-run the last search in that direction; calling either before a `search` 
 
 ## Why `clear` refuses
 
-WebKit has no public way to drop the find indicator. The private `-[WKWebView _clearFindIndicator]` exists, and sending it from a public command would be a private API call made silently — so `clear` answers:
+WebKit has no public way to drop the find indicator. The private `-[WKWebView _clearFindIndicator]` exists, and sending it from a public command would be a private API call made silently, so `clear` answers:
 
 ```json
 {

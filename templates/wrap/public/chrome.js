@@ -1,5 +1,5 @@
 /*
- * The chrome's view: every DOM node the page owns, and nothing else — a click turns into a
+ * The chrome's view: every DOM node the page owns, and nothing else, a click turns into a
  * callback the controller runs.
  *
  * Plain script on purpose: the bridge serves the page with no bundler, so this is loaded with

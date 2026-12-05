@@ -1,6 +1,6 @@
 /**
- * The namespaces a normal app hits in its first hour — `clipboard`, `opener`, `os.info`, and the
- * `notification` + `tray` pair — registered with the platform's own adapter instead of the bare
+ * The namespaces a normal app hits in its first hour, `clipboard`, `opener`, `os.info`, and the
+ * `notification` + `tray` pair, registered with the platform's own adapter instead of the bare
  * refusal.
  *
  * Kept apart from `runtime-plugins-other.ts` because that file carries every lane's registration and

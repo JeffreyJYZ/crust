@@ -20,7 +20,7 @@ export async function finishPhase(
 		run.matched !== null,
 		run.matched !== null
 			? `the page printed ${JSON.stringify(run.matched)}`
-			: `no done line — ${lastLine(run.stdout) || lastLine(run.stderr) || "the app printed nothing"}`,
+			: `no done line, ${lastLine(run.stdout) || lastLine(run.stderr) || "the app printed nothing"}`,
 	);
 
 	// The app is stopped by the harness once `done` appears (nothing in the page
@@ -60,7 +60,7 @@ export async function finishPhase(
 		seed?.isFile() === true,
 		seed?.isFile() === true
 			? `${join(notes, "welcome.md")} (${seed.size} bytes) was created by boot`
-			: `${notes} holds no welcome.md — boot did not seed the folder`,
+			: `${notes} holds no welcome.md, boot did not seed the folder`,
 	);
 
 	const leftovers = (await readdir(notes).catch(() => [] as string[])).filter((name) =>

@@ -20,8 +20,8 @@ export const PIXEL = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" h
 
 /**
  * The page, served over `http://127.0.0.1:<port>` on purpose: that is the origin a crust app's page
- * really has, so its `crust-net:` fetch is genuinely cross-origin. `inline` is the control — the
- * same SVG from a `data:` URL — because an image that fails to decode has two very different causes.
+ * really has, so its `crust-net:` fetch is genuinely cross-origin. `inline` is the control, the
+ * same SVG from a `data:` URL, because an image that fails to decode has two very different causes.
  */
 export const PAGE = `<!doctype html><meta charset="utf-8"><title>pending</title>
 <script src="${PREFIX}/data"></script>

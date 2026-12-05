@@ -1,4 +1,4 @@
-# Lane B — app-facing occlusion hold (work log)
+# Lane B, app-facing occlusion hold (work log)
 
 Tree: `/Users/jyz/dev/worktrees/crust/merge-main`, branch `fix/occlusion-hold`. One tree, no worktree.
 Owned files: `testing.ts`, `testing-types.ts`, `testing-args.ts`, `testing-darwin.ts`,
@@ -8,9 +8,9 @@ CI watch or PR. A owns `src/platform/darwin/*` + `app-quit.ts`; C owns docs + CH
 
 ## Gate quoted from existing code (reused, not reinvented)
 
-`src/plugins/core.ts:50-52` — `testingEnabled(env)` is `env.CRUST_TEST === "1"`.
-`src/plugins/core.ts:59-61` — `corePluginsFor()` adds `testingPlugin` only when that is true.
-`src/runtime-testing.ts:24-29` — `installTestingAdapter()` returns unless `testingEnabled()`.
+`src/plugins/core.ts:50-52`, `testingEnabled(env)` is `env.CRUST_TEST === "1"`.
+`src/plugins/core.ts:59-61`, `corePluginsFor()` adds `testingPlugin` only when that is true.
+`src/runtime-testing.ts:24-29`, `installTestingAdapter()` returns unless `testingEnabled()`.
 The new commands inherit that namespace gate; no second gate was added.
 
 ## Surface
@@ -34,7 +34,7 @@ in `hold-registry.ts`. B now consumes that exact signature from `A.md:57-71`:
 - `release` returns `support.registry.release(label)` verbatim, including the distinct expired
   message. TTL, duplicate detection, both holders, rollback and `expiresAt` are A's, not B's.
 - `defaultHoldSupport()` reads `holdRegistry`, `primeAvailable()` and the shim lazily. Tests inject
-  a real `createHoldRegistry` with isolated owners and a controlled timer — no GUI, no focus, no SPI.
+  a real `createHoldRegistry` with isolated owners and a controlled timer, no GUI, no focus, no SPI.
 - TTL constants and `holdBadTtl` are imported from `occlusion.ts`; no second copy of any message.
 - `refused()` keeps adapter codes in its `CODES` set, so the hold codes survive that conversion.
 
@@ -56,8 +56,8 @@ label and `not-implemented` without the pair. 15 tests pass, 49 assertions.
 
 ## Commands run / verdict
 
-- `bun fmt <7 owned paths>` — 7 files formatted/check-clean.
-- `bun check <7 owned paths>` — no type errors in 71 files.
-- `bun test src/plugins/testing-hold.test.ts src/plugins/testing-gate.test.ts` — 15 pass / 0 fail.
-- `bun run check:lines` — PASS, no file exceeds 200 lines (was failing on `testing-types.ts:201`).
-- Full gate, commit, push, CI watch, PR — not run, per brief.
+- `bun fmt <7 owned paths>`, 7 files formatted/check-clean.
+- `bun check <7 owned paths>`, no type errors in 71 files.
+- `bun test src/plugins/testing-hold.test.ts src/plugins/testing-gate.test.ts`, 15 pass / 0 fail.
+- `bun run check:lines`, PASS, no file exceeds 200 lines (was failing on `testing-types.ts:201`).
+- Full gate, commit, push, CI watch, PR, not run, per brief.

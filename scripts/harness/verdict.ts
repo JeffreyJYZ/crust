@@ -1,5 +1,5 @@
 /**
- * One PASS/FAIL line per assertion, and the one exit code a run reports — kept apart from the process plumbing (`run.ts`, `probe.ts`) so a script that only prints verdicts does not drag a spawn in.
+ * One PASS/FAIL line per assertion, and the one exit code a run reports, kept apart from the process plumbing (`run.ts`, `probe.ts`) so a script that only prints verdicts does not drag a spawn in.
  */
 
 const LABEL_WIDTH = 14;

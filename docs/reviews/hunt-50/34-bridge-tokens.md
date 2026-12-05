@@ -1,4 +1,4 @@
-# Token and seed handling — `src/bridge/` hunt 34 (secrets with a lifetime)
+# Token and seed handling, `src/bridge/` hunt 34 (secrets with a lifetime)
 
 Read-only hunt. `rg`/`fd` only; no files under `src/` touched.
 
@@ -6,33 +6,33 @@ Read-only hunt. `rg`/`fd` only; no files under `src/` touched.
 
 ---
 
-## F1 (HIGH, worst) — the process seed is appended to `window.create` URLs, so a page can mint a document token for any label
+## F1 (HIGH, worst), the process seed is appended to `window.create` URLs, so a page can mint a document token for any label
 
 The seed is the one long-lived mint credential. The bridge issues a fresh document token per
-navigation, then hands that token to the page — except `window.create`, which reads the **process
+navigation, then hands that token to the page, except `window.create`, which reads the **process
 seed** from a module global and writes it straight into the child window's document URL. The
 document route treats that seed as a seed: it mints a token bound to the `?window=` label on the
 URL. The label on a relative create URL is the `label` argument the page supplied. Nothing checks
 that the caller's own bound label holds that label's grants.
 
-- `src/bridge/window-identity.ts:48`, `:52-55`, `:58-60` — one process-wide `bridgeToken`, readable
+- `src/bridge/window-identity.ts:48`, `:52-55`, `:58-60`, one process-wide `bridgeToken`, readable
   by any module via `currentBridgeToken()`; set from `bridge.token` for every built/plain-HTML app
   (`src/runtime.ts:134`).
-- `src/plugins/window-create.ts:60` — `const token = currentBridgeToken()` (the seed, not the
+- `src/plugins/window-create.ts:60`, `const token = currentBridgeToken()` (the seed, not the
   caller's document token).
-- `src/plugins/window-create.ts:66-70` — for a relative URL (the default) `withForcedWindowLabel`
+- `src/plugins/window-create.ts:66-70`, for a relative URL (the default) `withForcedWindowLabel`
   writes the page-chosen `label` into `?window=`, then `withToken(labelled, token)` appends the seed.
-- `src/bridge/server/handler.ts:57`, `:80`, `:87-95` — `seeds` defaults to just the process token;
+- `src/bridge/server/handler.ts:57`, `:80`, `:87-95`, `seeds` defaults to just the process token;
   `label = windowLabelFromSearch(url.search)`; a seed + no `Origin` mints a document token bound to
   that label and 302s. The comment at `:84` claims `window.create` replaces a page-chosen `?window=`,
   but it replaces it with the page-chosen create argument.
-- `src/bridge/server/invoke.ts:60-65`, `src/bridge/server/handler.ts:177` — authority is read from
+- `src/bridge/server/invoke.ts:60-65`, `src/bridge/server/handler.ts:177`, authority is read from
   the token's bound label, so the new child genuinely carries the higher label's grants.
 
 How reached (plain-HTML / built app, capabilities configured so the boundary is observable):
 
 1. Configure `grants: { main: ["window:create"], admin: ["secret:*"] }` (or omit `capabilities`
-   entirely — `compileCapabilities` returns `OPEN`, `src/bridge/server/capabilities.ts:80-81`).
+   entirely, `compileCapabilities` returns `OPEN`, `src/bridge/server/capabilities.ts:80-81`).
 2. A page in `main` (main-bound document token) calls
    `window.crust.invoke("window", "create", { label: "admin" })`. The call passes the capability gate
    because `main` holds `window:create`.
@@ -40,7 +40,7 @@ How reached (plain-HTML / built app, capabilities configured so the boundary is 
    to the bridge.
 4. The bridge sees a seed, no `Origin`, mints a document token bound to `admin`, and redirects.
 5. The child invokes `secret:*` successfully. `capability-binding.test.ts:79-85` proves `main`'s own
-   token cannot do this — the seed is the only reason the boundary falls.
+   token cannot do this, the seed is the only reason the boundary falls.
 
 The process token never expires and is never rotated (`src/bridge/server.ts:40`); the same flow
 works for the whole bridge lifetime. Dev-server mode is exempt (`window-identity.ts` records
@@ -48,7 +48,7 @@ works for the whole bridge lifetime. Dev-server mode is exempt (`window-identity
 
 ---
 
-## F2 (MEDIUM) — the ledger has no revoke; a closed window's credential stays live until 256 *further* mints
+## F2 (MEDIUM), the ledger has no revoke; a closed window's credential stays live until 256 *further* mints
 
 `document-tokens.ts` documents the cap as the fix for "a credential copied from a closed window's
 history kept its authority for the bridge's whole life" (`document-tokens.ts:2-5`). It only bounds
@@ -64,7 +64,7 @@ mint via FIFO eviction (`document-tokens.ts:27-30`), unrelated to the window's l
 
 ---
 
-## F3 (MEDIUM) — FIFO eviction removes still-live tokens; a long-running window goes 401 after 256 mints
+## F3 (MEDIUM), FIFO eviction removes still-live tokens; a long-running window goes 401 after 256 mints
 
 `remember` records a token's position only at mint (`document-tokens.ts:24-31`). Re-serving a
 document with an existing document token goes straight to `documentResponse` without touching the
@@ -76,12 +76,12 @@ relative `window.create` navigation mints once through F1), or otherwise drive 2
 T0 is evicted while main is still open. Main's next reload presents T0 → `handler.ts:74` false →
 401 instead of the page. The EventSource reconnect carries the same token
 (`src/bridge/client/invoke.ts:183-186`), is refused at `handler.ts:163`, and `ready` stays pending
-forever (`client/invoke.ts:190-192`). The app is dead until the bridge restarts — a lifetime bug in
+forever (`client/invoke.ts:190-192`). The app is dead until the bridge restarts, a lifetime bug in
 the opposite direction from F2.
 
 ---
 
-## F4 (LOW) — a second bridge starting and stopping clears the first bridge's recorded token
+## F4 (LOW), a second bridge starting and stopping clears the first bridge's recorded token
 
 `setBridgeToken` is process-wide with no owner check (`window-identity.ts:52-55`). The clear wrapper
 compares the current token to the one captured when the handle was wrapped

@@ -1,4 +1,4 @@
-// crust windows shim — compiled at launch by bun:ffi's cc().
+// crust windows shim, compiled at launch by bun:ffi's cc().
 // No headers: TinyCC has no Windows SDK here, so every user32/kernel32/ole32 entry point is a
 // hand-written prototype, the same rule the darwin shim follows. Nothing but ints, doubles and
 // opaque pointers crosses bun:ffi; every string is converted to UTF-16 here and consumed here.
@@ -15,7 +15,7 @@ typedef long long shim_i64;
 
 // The only two imports in the unit, and they are the two that do the resolving. Both are kernel32,
 // which TinyCC's PE runtime links for its own CRT whether or not `cc()` asks for a library, so they
-// need no `library` entry — and they cannot be resolved the way everything else is.
+// need no `library` entry, and they cannot be resolved the way everything else is.
 extern shim_h LoadLibraryA(const char *name);
 extern void *GetProcAddress(shim_h module, const char *name);
 
@@ -31,7 +31,7 @@ static unsigned long long (*GetTickCount64)(void);
 static unsigned long long (*VirtualQuery)(const void *address, void *buffer,
                                           unsigned long long length);
 // `int`, not `shim_i64`: CoGetApartmentType returns a 32-bit HRESULT, and a wider declaration reads an
-// undefined top half of RAX — the same trap as the vtable calls.
+// undefined top half of RAX, the same trap as the vtable calls.
 static int (*CoGetApartmentType)(int *aptType, int *aptQualifier);
 static void (*Sleep)(unsigned int ms);
 static shim_h (*LoadLibraryW)(const shim_wchar *name);
@@ -48,7 +48,7 @@ static int (*ShowWindow)(shim_h hwnd, int cmd);
 static int (*UpdateWindow)(shim_h hwnd);
 static int (*GetClientRect)(shim_h hwnd, void *rect);
 // The frame, for the window adapter's geometry commands. A `RECT` is four LONGs, so it crosses as a
-// pointer to `int rect[4]` on both ABIs — never by value, which is the arm64 trap `34_slots.c` names.
+// pointer to `int rect[4]` on both ABIs, never by value, which is the arm64 trap `34_slots.c` names.
 static int (*GetWindowRect)(shim_h hwnd, void *rect);
 static int (*SetWindowPos)(shim_h hwnd, shim_h after, int x, int y, int w, int h, unsigned int flags);
 static int (*IsIconic)(shim_h hwnd);
@@ -67,7 +67,7 @@ static int (*PostMessageW)(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 
 static int (*EnumDisplayMonitors)(shim_h dc, const void *rect, void *callback, shim_i64 data);
 static int (*GetMonitorInfoW)(shim_h monitor, void *info);
 // `int`, not `shim_i64`: CoInitializeEx returns a 32-bit HRESULT, and a wider declaration reads an
-// undefined top half of RAX — the same trap as CoGetApartmentType above. `shim_com_init` widens it.
+// undefined top half of RAX, the same trap as CoGetApartmentType above. `shim_com_init` widens it.
 static int (*CoInitializeEx)(void *reserved, unsigned int coinit);
 
 // Defined in `12_win32.c`: one LoadLibraryA per module, one GetProcAddress per pointer above.
@@ -95,12 +95,12 @@ int shim_win32_ready(void);
 // --- COM vtable slots ------------------------------------------------------
 // Zero-based, counted after IUnknown's QueryInterface/AddRef/Release. Checked against the
 // declaration order in WebView2.h as published (docs.rs/webview2-sys ICoreWebView2VTable and
-// ICoreWebView2ControllerVTable, read 2026-11-16) — `Navigate` is the fifth method of
+// ICoreWebView2ControllerVTable, read 2026-11-16), `Navigate` is the fifth method of
 // ICoreWebView2, and this layer called slot 37 for a year of one run, which is
 // GetBrowserProcessId(UINT*) and silently did nothing.
 #define SHIM_SLOT_ENV_CREATE_CONTROLLER 3  // ICoreWebView2Environment::CreateCoreWebView2Controller
-#define SHIM_SLOT_IUNKNOWN_ADDREF 1        // IUnknown::AddRef — the refcount a borrowed object needs
-#define SHIM_IUNKNOWN_RELEASE_SLOT 2       // IUnknown::Release — slot 2, not a WebView2 method index
+#define SHIM_SLOT_IUNKNOWN_ADDREF 1        // IUnknown::AddRef, the refcount a borrowed object needs
+#define SHIM_IUNKNOWN_RELEASE_SLOT 2       // IUnknown::Release, slot 2, not a WebView2 method index
 #define SHIM_SLOT_CONTROLLER_PUT_BOUNDS 6  // ICoreWebView2Controller::put_Bounds
 #define SHIM_SLOT_CONTROLLER_PUT_VISIBLE 4 // ICoreWebView2Controller::put_IsVisible
 #define SHIM_SLOT_CONTROLLER_CLOSE 24      // ICoreWebView2Controller::Close
@@ -182,7 +182,7 @@ typedef struct {
 } shim_msg;
 
 // One slice: drain what is queued, then return, so Bun's timer keeps the cadence the darwin
-// pump has. PM_REMOVE is 1 — without it the same message dispatches forever.
+// pump has. PM_REMOVE is 1, without it the same message dispatches forever.
 int shim_pump(void) {
 	shim_msg msg;
 	int handled = 0;

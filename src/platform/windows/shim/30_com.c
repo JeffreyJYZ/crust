@@ -4,7 +4,7 @@
 // no other shape, which is why TypeScript never sees one.
 //
 // The handler is the first hand-built object this layer hands to Windows, and the one place a wrong
-// layout is a jump to 0xFFFFFFFFFFFFFFFF rather than a bad return value — so it carries its own
+// layout is a jump to 0xFFFFFFFFFFFFFFFF rather than a bad return value, so it carries its own
 // readback (`shim_handler_*` below) instead of being taken on trust.
 
 typedef struct shim_handler {
@@ -68,7 +68,7 @@ static shim_u64 handler_release(void *self) {
 }
 
 /**
- * AddRef through the guarded accessor — slot 1 of the object's own vtable, the same `shim_object_vtbl`
+ * AddRef through the guarded accessor, slot 1 of the object's own vtable, the same `shim_object_vtbl`
  * path the other call sites use. Returns the refcount, 0 when the object refused, -1 when it could not be
  * read or the slot is not code.
  *
@@ -76,7 +76,7 @@ static shim_u64 handler_release(void *self) {
  * WebView2 drops its reference when our `Invoke` returns, so an object we keep must be AddRef'd first.
  * Without it the environment was freed under us: `CreateCoreWebView2Controller` still answered S_OK inside
  * the callback (the object was alive for that instant), the controller it returned was borrowed too, and
- * by the time we read either one the memory had been recycled — `0xffffffff` where a vtable belongs, a
+ * by the time we read either one the memory had been recycled, `0xffffffff` where a vtable belongs, a
  * null first field, `UI_E_WRONG_THREAD` from a dead environment, `E_FAIL` from `get_CoreWebView2`.
  *
  * The owning surface calls `Release` once on close or slot reuse, and a timed-out attempt releases
@@ -136,7 +136,7 @@ static shim_i64 handler_unsupported(void *self) {
 
 // The vtable is filled in at run time, never as a static initialiser. A static initialiser holding
 // code addresses is a *relocated* pointer inside the image, and that one table was the only such
-// pointer in the unit — which is what the crash looked like: the window class took a function
+// pointer in the unit, which is what the crash looked like: the window class took a function
 // pointer handed over as an argument and worked, while the first COM callback through this table
 // jumped to 0xFFFFFFFFFFFFFFFF (2026-11-16). An assignment is not a relocation.
 static void *g_handler_vtbl[SHIM_HANDLER_SLOTS];

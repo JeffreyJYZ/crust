@@ -2,7 +2,7 @@
  * The chrome page's two no-DOM decisions, exercised without a browser: the tab model (labels,
  * activation, close) and what a refused `browser:popup` shows.
  *
- * The subject is `templates/wrap/public/tabs.js` — the file the scaffold copies verbatim — so
+ * The subject is `templates/wrap/public/tabs.js`, the file the scaffold copies verbatim, so
  * this also proves the template loads as a plain script and publishes `globalThis.crustTabs`.
  */
 import { describe, expect, test } from "bun:test";

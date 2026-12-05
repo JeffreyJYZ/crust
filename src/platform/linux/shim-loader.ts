@@ -1,7 +1,7 @@
 /**
  * Three-step lookup for the Linux shim: a library beside the flat executable, a built artefact in
  * the checkout's `dist/native/`, then TinyCC through `cc()`. A candidate that exists but fails to
- * load is a hard error naming its path — a broken shipped artefact must not silently turn into a
+ * load is a hard error naming its path, a broken shipped artefact must not silently turn into a
  * compile, because the tree can be green while the artefact is broken (the `0.2.14` lesson).
  *
  * Everything here is injectable so the order and the loud failure are provable on macOS, where

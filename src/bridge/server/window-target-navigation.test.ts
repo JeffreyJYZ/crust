@@ -1,6 +1,6 @@
 /**
- * B1: the target policy used to read `plugin === "window"` only, so `navigation.*` — the one group
- * that reattaches the target window's document credential on a native load — never saw it. A page
+ * B1: the target policy used to read `plugin === "window"` only, so `navigation.*`, the one group
+ * that reattaches the target window's document credential on a native load, never saw it. A page
  * in one window could point another window at a bridge path (which gets that window's token) and
  * then read the address back. Every plugin command that names a window is covered now.
  */

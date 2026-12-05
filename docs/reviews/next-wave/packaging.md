@@ -1,4 +1,4 @@
-# Lane 8 — packaging
+# Lane 8, packaging
 
 Field: the path from `crust build` to a person running and updating the app. Read `src/packaging/`,
 `scripts/build-standalone.ts`, `scripts/release/**`, `.github/workflows/`, and the CLI commands that
@@ -10,16 +10,16 @@ was changed. Ranked by what blocks shipping a real app.
 The config key exists (`src/config/validate-build.ts:10,22-25`) and the docs promise the behaviour
 verbatim:
 
-> "`crust build` copies each binary beside the app's executable — `Contents/MacOS/` on macOS, next
-> to the exe on Linux and Windows — preserving its relative path … and setting mode `0755`. It also
+> "`crust build` copies each binary beside the app's executable, `Contents/MacOS/` on macOS, next
+> to the exe on Linux and Windows, preserving its relative path … and setting mode `0755`. It also
 > writes a `crust-sidecars.json` manifest in that directory listing the declared names."
-> — `site/app/docs/guides/sidecar/page.mdx:14`
+>, `site/app/docs/guides/sidecar/page.mdx:14`
 
 `buildApp` implements exactly that (`src/packaging/build.ts:23,112-123`, manifest written at
 `:185`). But both callers omit the option:
 
-- `src/cli/build.ts:125-139` — `entry`, `binaryName`, `outDir`, `app`; no `sidecars`, no `projectDir`.
-- `src/cli/build/single-app.ts:51-61` — same omission.
+- `src/cli/build.ts:125-139`, `entry`, `binaryName`, `outDir`, `app`; no `sidecars`, no `projectDir`.
+- `src/cli/build/single-app.ts:51-61`, same omission.
 
 Proof command: `rg -n 'sidecars|copySidecars' src/cli/build.ts src/cli/build/single-app.ts` exits 1
 with no output. `copySidecars({ names: options.sidecars ?? [], … })` (`build.ts:113`) therefore runs
@@ -84,7 +84,7 @@ Consequences:
 `signingReality()` tells the user:
 
 > "`com.apple.security.cs.allow-jit` is sealed. Its necessity is unproven for Bun's runtime …
-> WKWebView's WebContent process is the unmeasured case." — `src/packaging/reality.ts:23-28`
+> WKWebView's WebContent process is the unmeasured case.", `src/packaging/reality.ts:23-28`
 
 `crust sign` prints this verbatim through `signVerdict()` (`src/cli/sign.ts:16-21`). But the measured
 fact in the repo is the opposite shape: `allow-jit` alone is **not sufficient**; without

@@ -1,10 +1,10 @@
 /**
- * `crust/native/linux` — the Linux adapter factories, as literal static imports.
+ * `crust/native/linux`, the Linux adapter factories, as literal static imports.
  *
  * Every export comes from `../platform/linux/*`; nothing here touches AppKit or Win32. A Linux
  * build that imports this subpath embeds only the GTK/WebKitGTK half, so a compiled bundle carries
  * no other platform's FFI. A Linux app that mounts its own native set imports from here, never
- * from a relative path into `node_modules/crust/src/platform/...` — that path cannot survive
+ * from a relative path into `node_modules/crust/src/platform/...`, that path cannot survive
  * `bun build --compile`, where the package root is `/$bunfs/root`.
  */
 export { linuxBrowserAdapter } from "../platform/linux/browser.ts";

@@ -28,10 +28,10 @@ Source fields, and they are the whole point:
 bridge.invoke     window, ns, cmd, durMs, ok, code (on failure), bytesIn, bytesOut
 bridge.refuse     reason (origin, token, capability), window, ns, cmd
 window.*          label, width, height, visible, event (create/close/focus/resize)
-app.*             version, config summary (window count, capabilities count — never secrets)
+app.*             version, config summary (window count, capabilities count, never secrets)
 page.console      level, args (serialised, truncated), url
 page.error        message, stack (first frames), url, line, col
-platform.*        api, code, detail — everything a `not-implemented` refusal already carries
+platform.*        api, code, detail, everything a `not-implemented` refusal already carries
 ```
 
 Never logged: bearer tokens, seed tokens, keychain/stronghold values, file contents. A redaction pass

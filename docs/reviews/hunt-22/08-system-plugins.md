@@ -1,16 +1,16 @@
-# Hunt 22 — system plugins: keychain, autostart, power, dock, i18n
+# Hunt 22, system plugins: keychain, autostart, power, dock, i18n
 
 Read-only hunt. No `src/**`, `site/**` or test file was changed. Searches used `rg`, never `grep`.
 Two throwaway probes under the approved opencode temp dir exercised pure plugin functions only;
 neither touched a real keychain, dock, notification center or LaunchAgent.
 
-**Verdict: eight findings. One is high — macOS `autostart.enable` writes a LaunchAgent that launchd
+**Verdict: eight findings. One is high, macOS `autostart.enable` writes a LaunchAgent that launchd
 cannot execute, yet answers `enabled: true` and `isEnabled` agrees. Four are medium or
 medium-low, three are low.**
 
 ## Findings, worst first
 
-### F1 — High — macOS autostart points launchd at a `.app` directory, so nothing starts at login
+### F1, High, macOS autostart points launchd at a `.app` directory, so nothing starts at login
 
 `src/plugins/autostart-macos.ts:20-34` writes `ProgramArguments` with a single element, the raw
 `appPath`. `src/plugins/autostart.ts:130-139` accepts that path after only a `stat` existence check,
@@ -19,8 +19,7 @@ and the guide's own example passes `/Applications/Notes.app`
 
 launchd's first `ProgramArguments` element is the executable passed to `execve`. A `.app` bundle is
 a directory, so the job fails at login; launchd never reads `Contents/MacOS/<CFBundleExecutable>`
-from it. The two working forms are the executable path or `/usr/bin/open` plus the bundle path —
-the latter is what third-party launchd examples use for GUI apps. Neither appears in the plist.
+from it. The two working forms are the executable path or `/usr/bin/open` plus the bundle path, the latter is what third-party launchd examples use for GUI apps. Neither appears in the plist.
 
 The false success is the worse half: `enable` returns `{ ok: true, enabled: true, path }` after
 checking only that the file exists, and `isEnabled` on macOS is literally `exists(path)`
@@ -31,7 +30,7 @@ Evidence: `plistDocument` lines 26-30; `enable` read-back at `autostart.ts:138`;
 Proof status: static plus external launchd convention; not reboot-tested (would require taking over
 the login session). Reachability: every macOS `enable` call with the documented `.app` argument.
 
-### F2 — Medium — i18n narrows a locale on `-` only, so underscore tags get the wrong language and direction
+### F2, Medium, i18n narrows a locale on `-` only, so underscore tags get the wrong language and direction
 
 `src/plugins/i18n-messages.ts:74` computes the language fallback as `wanted.split("-")[0]`.
 `src/plugins/i18n-locale.ts:27` deliberately splits on `/[-_]/`. The two disagree.
@@ -50,7 +49,7 @@ Arabic-preferring users get LTR English whenever the catalogue has no `ar_SA` en
 the first key. Reachable through `setLocale({ locale: "ar_SA" })`, through a loader file named
 `ar_SA.json`, and through any native locale that uses underscores.
 
-### F3 — Medium-low — `i18n.load` replaces a whole locale table, silently dropping keys supplied in code
+### F3, Medium-low, `i18n.load` replaces a whole locale table, silently dropping keys supplied in code
 
 `src/plugins/i18n.ts:121` uses `Object.assign(catalogue, await loader(...))`. That is a merge at
 locale granularity, not key granularity: a loaded locale with the same name replaces the table
@@ -67,7 +66,7 @@ plus a loader returning `{ en: { greeting: "New hello" } }` leaves:
 survive, so this passes the gate. A page that ships default strings in code and loads a directory
 loses the defaults for every locale the directory also names.
 
-### F4 — Medium-low — native power failures are flattened into plausible readings; `available` is dead on the real path
+### F4, Medium-low, native power failures are flattened into plausible readings; `available` is dead on the real path
 
 Two layers both fabricate success:
 
@@ -85,13 +84,13 @@ against a fake adapter that chooses to return `{ available: false }`. The shippe
 no path to that answer for a runtime failure. An app that locks the screen after N idle seconds
 never locks when the clock read fails.
 
-### F5 — Low-medium — `dock.badgeLabel()` re-applies a 255-byte-truncated label, so a read mutates a long badge
+### F5, Low-medium, `dock.badgeLabel()` re-applies a 255-byte-truncated label, so a read mutates a long badge
 
 `src/plugins/dock.ts:120-127` probes tile liveness by re-applying whatever `badgeLabel()` returned.
 `src/platform/darwin/shim/dock.c:88-101` copies the badge into a 256-byte static buffer and stops
 at 255 bytes, with no error signal. `crust_dock_set_badge` accepts any length (`dock.c:60-77`).
 
-Consequence: set a badge longer than 255 UTF-8 bytes (allowed — the contract only says "short
+Consequence: set a badge longer than 255 UTF-8 bytes (allowed, the contract only says "short
 text"), then call `dock.badgeLabel()`. The read returns a truncated string, the plugin's idempotent
 set writes that truncation back, and the badge is now permanently shorter. The command is
 documented as a read.
@@ -100,7 +99,7 @@ Proof status: static from C and TypeScript source. Not runtime-executed: setting
 would touch the human's dock, which the brief forbids. The liveness probe itself is intentional;
 the truncation is the defect.
 
-### F6 — Low — a `__proto__.json` locale file pollutes the loader's catalogue prototype
+### F6, Low, a `__proto__.json` locale file pollutes the loader's catalogue prototype
 
 `src/plugins/i18n-load.ts:45` assigns `catalogue[file.slice(0, -5)] = parsed`. A file named
 `__proto__.json` hits the inherited setter and replaces the object's prototype instead of adding a
@@ -117,7 +116,7 @@ prototype: { pwned: "yes" }
 `catalogue[candidate]` can now resolve a locale that has no file. Requires control of a locale
 directory's filenames; low severity, but the failure is silent.
 
-### F7 — Low (documentation) — i18n guide understates plural support by two categories
+### F7, Low (documentation), i18n guide understates plural support by two categories
 
 `site/app/docs/guides/i18n/page.mdx:53` says "A catalogue carries two forms, so every other category
 (`few`, `many`, `zero`) lands on `_other`." The code defines all six `Intl.PluralRules` categories
@@ -125,10 +124,10 @@ directory's filenames; low severity, but the failure is silent.
 to be distinct. A reader following the guide will ship only two forms and get wrong Arabic strings.
 The command table at the top of the same page also omits the `dir` field every answer carries.
 
-### F8 — Informational — `KeychainAdapter.platform` is declared and populated but never read
+### F8, Informational, `KeychainAdapter.platform` is declared and populated but never read
 
 `src/plugins/keychain-types.ts:57` requires every adapter to carry `platform`; all three platform
-halves set it. `rg '\.platform'` over the plugin and adapters finds no read — refusal wording comes
+halves set it. `rg '\.platform'` over the plugin and adapters finds no read, refusal wording comes
 from the separate `platform` argument to `createKeychainPlugin` (`keychain.ts:83`). An adapter whose
 `platform` disagrees with that argument produces a refusal naming the wrong OS API, and the field
 gives no protection. Dead contract, not a live bug.

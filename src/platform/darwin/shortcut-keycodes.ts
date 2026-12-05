@@ -23,7 +23,7 @@ export const KEYCODES: ReadonlyMap<string, number> = new Map(
 	}),
 );
 
-/** Carbon's modifier mask — `cmdKey` 1<<8 and friends, not NSEvent's flags. */
+/** Carbon's modifier mask, `cmdKey` 1<<8 and friends, not NSEvent's flags. */
 export const MODIFIER_BITS: Record<ShortcutModifier, number> = {
 	command: 1 << 8,
 	shift: 1 << 9,

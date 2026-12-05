@@ -1,6 +1,6 @@
 // --- network: a WKURLSchemeHandler built at runtime, part one --------------
 // Compiled alone by platform/darwin/network.ts (with `113_network_serve.c` as ONE translation
-// unit), never joined into the window shim. The shim's four rules hold — one fixed prototype per
+// unit), never joined into the window shim. The shim's four rules hold, one fixed prototype per
 // objc_msgSend, no framework header, no object and no struct across bun:ffi, and every string
 // built from bytes on this side.
 // This part is the handler class, the decision and the registration; the byte serving is in
@@ -88,7 +88,7 @@ static void net_fail(obj_t task, long long code) {
 	                                                error);
 }
 
-// webView:startURLSchemeTask: — the whole interception surface.
+// webView:startURLSchemeTask:, the whole interception surface.
 static void net_start(void *self, void *cmd, obj_t web, obj_t task) {
 	obj_t request, url, text;
 	int allow;

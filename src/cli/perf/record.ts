@@ -1,6 +1,6 @@
 /**
  * `crust perf record`: one WebKit window, one frame sampler, one sample per second. A run that drew
- * no frames is a failure with a reason — never a JSON file that reads as a fast or slow app.
+ * no frames is a failure with a reason, never a JSON file that reads as a fast or slow app.
  */
 
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -45,12 +45,12 @@ async function pageSamplerSource(): Promise<string> {
 }
 
 const STALLED =
-	"renderer never drew a frame (occluded or suspended WebView); no sample written — " +
+	"renderer never drew a frame (occluded or suspended WebView); no sample written, " +
 	"a stalled run must not read as fast or slow";
 
 /**
  * The one failure this recorder owns: the renderer never painted in the whole run. A page that
- * painted and then went idle is a valid measurement — `frame.idleWindows` in the file says so,
+ * painted and then went idle is a valid measurement, `frame.idleWindows` in the file says so,
  * and `fps === 0` after a paint must not be read as fast or as stalled.
  */
 export type RecordVerdict = { ok: true } | { ok: false; reason: string };
@@ -87,7 +87,7 @@ export async function failRecord(out: string, message: string, code = 2): Promis
 export async function record(args: RecordArgs): Promise<number> {
 	const root = await appRoot(args.app);
 	if (root === undefined)
-		return fail(`not an app: ${args.app} — no index.html or public/index.html`);
+		return fail(`not an app: ${args.app}, no index.html or public/index.html`);
 	if (!Number.isFinite(args.seconds) || args.seconds < 1)
 		return fail("--seconds needs a positive number");
 	const seconds = Math.min(Math.floor(args.seconds), 10);
@@ -151,7 +151,7 @@ export async function record(args: RecordArgs): Promise<number> {
 	if (!gate.ok) {
 		return await failRecord(
 			out,
-			"fail — an app process outlived the run; no sample written",
+			"fail, an app process outlived the run; no sample written",
 			1,
 		);
 	}

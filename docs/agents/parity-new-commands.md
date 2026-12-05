@@ -1,14 +1,14 @@
-# Lane B5 — parity-new-commands
+# Lane B5, parity-new-commands
 
 One tree, no worktree. Owned file: `site/app/docs/reference/parity/page.mdx` only.
 
 ## What changed
 
-- **Secure storage row** — was `partial — darwin same, linux not-implemented`. Corrected to `same`: Linux
+- **Secure storage row**, was `partial, darwin same, linux not-implemented`. Corrected to `same`: Linux
   `set/get/delete` run through libsecret's synchronous API (`libsecret-1.so.0` + Secret Service provider);
   only `list` refuses by name on Linux (`secret_service_search_sync`) and Windows (`CredEnumerateW`).
   Proof cells name `src/platform/linux/keychain.test.ts` and `src/plugins/keychain-list.test.ts`.
-- **Updater row** — added that `install`/`relaunch` answer `unsupported-platform` naming the platform on
+- **Updater row**, added that `install`/`relaunch` answer `unsupported-platform` naming the platform on
   `win32`/`linux`. Proof adds `src/plugins/updater-platform.test.ts`.
 - **Three new framework-guarantee rows** (each a capability Butter/Tauri has no command-shaped equivalent
   for): `App command grants`, `Typed failure status`, `Release assets`. Proof cells name
@@ -36,18 +36,18 @@ One tree, no worktree. Owned file: `site/app/docs/reference/parity/page.mdx` onl
 ## Trap found
 
 `src/plugins/keychain-registry.test.ts:41` still asserts the parity row contains both `not-implemented`
-and `libsecret` — written when Linux keychain was absent. I do not own that test. The corrected row keeps
+and `libsecret`, written when Linux keychain was absent. I do not own that test. The corrected row keeps
 both strings honestly (Linux `list` **is** not-implemented and names a libsecret symbol), so the test
 passes 5/5. Its test *name* is now stale; the keychain owner should retitle it to "list is
 not-implemented on Linux and Windows" before claiming the row itself says Linux is absent.
 
 ## Gates measured
 
-- `bun run check:parity` — PASS, `parity rows: 59 … check:parity PASS`; unlisted 21 matches the prose.
-- `bun run site:build` — PASS, `/docs/reference/parity` prerendered.
-- `bun run check:links` — PASS, 59 routes, every internal link resolves.
+- `bun run check:parity`, PASS, `parity rows: 59 … check:parity PASS`; unlisted 21 matches the prose.
+- `bun run site:build`, PASS, `/docs/reference/parity` prerendered.
+- `bun run check:links`, PASS, 59 routes, every internal link resolves.
 - Evidence bundle: `bun test` on 8 evidence files = 39 pass / 0 fail / 111 expects.
 - `src/plugins/keychain-registry.test.ts` = 5 pass / 0 fail after the row rewrite.
 - `wc -l site/app/docs/reference/parity/page.mdx` = 191 (under the 200 cap).
 - `bun run check:lines` FAIL on two files outside this lane: `src/bridge/client/a11y-page.ts` (219) and
-  `src/platform/windows/frames.ts` (215). Not mine — reported, not fixed.
+  `src/platform/windows/frames.ts` (215). Not mine, reported, not fixed.

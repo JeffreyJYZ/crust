@@ -37,14 +37,14 @@ Rules for the fix:
 - It must not change app-visible behaviour. Same window appears, same page loads, same first frame.
 - A lazy load is the likely win: anything crust does at startup that could happen on first use instead. Name
   what you moved and what now pays for it.
-- If the bundle prelude is dominant, say so with the byte count — that is a build-time fix, not a runtime one.
+- If the bundle prelude is dominant, say so with the byte count, that is a build-time fix, not a runtime one.
 - Anything that shortens startup by making the first paint wrong is refused: no blank frame, no deferred
   window creation that the app can observe.
 
 ## Method
 
 - Record `sysctl -n vm.loadavg` and the process count before and after every launch, label runs over 2.0
-  `contaminated`, and interleave before/after launches rather than batching them — startup is the most
+  `contaminated`, and interleave before/after launches rather than batching them, startup is the most
   load-sensitive number measured so far and the outlier above proves it.
 - Probes ≤ 15 s each, killed by recorded PID in a trap covering success, error, timeout and SIGINT, no leaked
   app processes, no OS screenshot, no focus theft.

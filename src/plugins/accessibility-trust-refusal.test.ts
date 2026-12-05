@@ -1,7 +1,7 @@
 /**
  * `crust:accessibility` must answer a typed refusal when an app-supplied adapter throws on the two
  * trust reads. `prompt` already does; `trusted` and `elementCount` used to let the throw escape the
- * invoke. No real AX call is made here — the adapter is a stand-in that throws on demand.
+ * invoke. No real AX call is made here, the adapter is a stand-in that throws on demand.
  */
 
 import { describe, expect, test } from "bun:test";

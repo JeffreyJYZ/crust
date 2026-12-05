@@ -18,7 +18,7 @@ const PROJECT_DIR = join(REPO_ROOT, "examples/hello");
 const CLI = join(REPO_ROOT, "src/cli/index.ts");
 const CONFIG = join(PROJECT_DIR, "crust.config.ts");
 
-/** The page's answer over the bridge — the same line `e2e.ts` asserts on. */
+/** The page's answer over the bridge, the same line `e2e.ts` asserts on. */
 const GREET = /greet\s+hello jyz \(page call answered\)/;
 /** `app.on("ready")` in examples/hello/main.ts, printed when the window is up. */
 const WINDOW = /window\s+Hello crust is open/;
@@ -68,7 +68,7 @@ async function main(): Promise<number> {
 		"greet",
 		run.matched !== null,
 		run.matched ??
-			`no greet answer within ${DEV_TIMEOUT_MS / 1000} s — ` +
+			`no greet answer within ${DEV_TIMEOUT_MS / 1000} s, ` +
 				(lastLine(run.stdout) || lastLine(run.stderr) || "crust dev printed nothing"),
 	);
 	verdict.check(
@@ -76,7 +76,7 @@ async function main(): Promise<number> {
 		WINDOW.test(run.stdout),
 		WINDOW.test(run.stdout)
 			? "the runtime reported its window open"
-			: "no window line — the platform did not reach ready",
+			: "no window line, the platform did not reach ready",
 	);
 
 	// SIGTERM on the process group is what the probe already sent; dev handles it

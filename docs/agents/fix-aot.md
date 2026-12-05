@@ -3,7 +3,7 @@
 ## Measured on stable 1.4.4+38afee6c8
 
 - `bun build --compile --aot` exit 0, binary runs; `bun build --help` does NOT list `--aot`.
-- `bun compile --help` exit 1 ("Script not found compile") — old probe tested a subcommand that does not exist, so AOT was dead code.
+- `bun compile --help` exit 1 ("Script not found compile"), old probe tested a subcommand that does not exist, so AOT was dead code.
 - examples/hello: 89,820,386 B with and without `--aot`. Stable gets zero size win; canary's 85.27 -> 53.10 MiB is not reproducible on stable. Kept flag: free, future toolchains benefit.
 - Cross-compile `bun build --compile --aot --target=bun-linux-x64` works on stable; `--aot-allow-code-from-disk` also accepted.
 

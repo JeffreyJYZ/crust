@@ -75,13 +75,13 @@ export interface BrowserOpenInput {
 	owner?: string;
 	onPopup?: (url: string) => void;
 	/**
-	 * The surface's navigation decision — the origin gate AFTER `open`. Entry checks in the plugin
+	 * The surface's navigation decision, the origin gate AFTER `open`. Entry checks in the plugin
 	 * cannot see a load the page starts by itself, so this callback is the only place the allowlist
 	 * can hold once the surface exists.
 	 *
 	 * EVERY adapter MUST consult it before committing EVERY navigation of this surface: the first
 	 * load, clicks, scripted `location =`, every hop of a redirect chain, and the `target=_blank`
-	 * handoff to the system opener. When it answers false the adapter MUST refuse the navigation —
+	 * handoff to the system opener. When it answers false the adapter MUST refuse the navigation  - 
 	 * cancel it, never load the target, never hand the URL on. An adapter that merely stores this
 	 * callback and ignores it leaves `browser.origins` gating entry only, which is the HIGH finding
 	 * this contract exists to close; a real platform that skips it is broken in every built app.
@@ -119,7 +119,7 @@ export interface BrowserAdapter {
 	setBounds(label: string, bounds: BrowserBounds): { ok: true } | BrowserFailure;
 	/**
 	 * Change one surface without rebuilding it: either geometry form, and whether it is drawn.
-	 * `visible: false` is not a close — the surface stays alive, keeps its state, and is shown
+	 * `visible: false` is not a close, the surface stays alive, keeps its state, and is shown
 	 * again at the last geometry. A hidden surface is not drawn and not hit-tested.
 	 */
 	update(label: string, patch: BrowserUpdate): { ok: true } | BrowserFailure;

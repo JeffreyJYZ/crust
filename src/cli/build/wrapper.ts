@@ -79,13 +79,13 @@ export function wrapperSource(options: WrapperOptions): string {
 /**
  * Never a directory, on any machine. A single-file build has no project tree on
  * the recipient's disk, so the bridge must answer every request from the
- * embedded table rather than from `cwd/public` — which is what `startApp`
+ * embedded table rather than from `cwd/public`, which is what `startApp`
  * would fall back to with no `root`.
  */
 const NO_PROJECT_ROOT = "/crust-single/no-project";
 
 /**
- * The generated entry a single-file `.app` runs. The config is a literal, not an import — no `crust.config.ts` exists and a build must not need one — and the page is already bundled JavaScript inside `crust-assets.ts`, so this carries only the backend and the framework's two commands.
+ * The generated entry a single-file `.app` runs. The config is a literal, not an import, no `crust.config.ts` exists and a build must not need one, and the page is already bundled JavaScript inside `crust-assets.ts`, so this carries only the backend and the framework's two commands.
  * The crash guard is the only static import, and the marker check runs before anything else is imported: a guard launch is this same executable re-run with `CRUST_CRASH_GUARD` set, so a static `import { app } from "src/index.ts"` would create the app singleton, register both commands and add the quit listener a second time, in a process whose whole job is to wait for a pid and write a record. `startApp` reads the marker too, but by then the module-level work has already happened, which is why the check belongs here. The app side is therefore four literal `await import(...)`s, which `bun build --compile` bundles like any other (measured, `--trim` included), so the binary still carries every one of them.
  */
 export function singleWrapperSource(app: SingleApp, assetsPath: string, root: string): string {

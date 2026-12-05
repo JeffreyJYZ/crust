@@ -1,6 +1,6 @@
 /**
  * The launch half of crash reporting: start the guard, arm the handlers, and name any failure.
- * Split out of `runtime-plugins.ts` because both rules cost a bug — a swallowed spawn failure left
+ * Split out of `runtime-plugins.ts` because both rules cost a bug, a swallowed spawn failure left
  * an empty crash feature with no clue why, and the handlers were only ever armed by a page's
  * `crash-reporter.install`, so an app that never called it recorded nothing when it crashed.
  *

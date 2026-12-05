@@ -1,5 +1,5 @@
 /**
- * C3 — a failed build must tell the author what broke, where, and what to change.
+ * C3, a failed build must tell the author what broke, where, and what to change.
  * The packaging layer sits under the CLI, so its messages are the last ones a
  * library caller sees: they name the file, the config key and the fix.
  */

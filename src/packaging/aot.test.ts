@@ -1,5 +1,5 @@
 /**
- * The detection used to ask `bun compile --help` — a subcommand stable Bun does not have,
+ * The detection used to ask `bun compile --help`, a subcommand stable Bun does not have,
  * so it always answered "no" and the AOT branch was dead code. These pin the corrected
  * capability check to what the toolchain actually accepts.
  */

@@ -2,8 +2,8 @@
  * The human mirror: one record becomes one readable line, on the stream its severity belongs to.
  *
  * Split from `logger.ts` because the routing is a decision of its own and the file cap is real. The
- * stream follows severity — `debug` and `info` to stdout, `warn` through `console.warn`, `error` to
- * stderr — so a person redirecting `2>` gets what went wrong rather than the whole conversation, and
+ * stream follows severity, `debug` and `info` to stdout, `warn` through `console.warn`, `error` to
+ * stderr, so a person redirecting `2>` gets what went wrong rather than the whole conversation, and
  * a terminal that tints stderr red cannot paint a healthy `info` line as a failure.
  */
 

@@ -1,5 +1,5 @@
 /**
- * `crust:findinpage` — the webview's own find, so a page's search bar can use the same highlight and scroll WebKit gives ⌘F. WebKit's `-findString:withConfiguration:completionHandler:` is the only public entry point, so this module owns no framework: macOS supplies `darwinFindAdapter()` and a platform with no find API keeps answering a typed `NotImplemented`.
+ * `crust:findinpage`, the webview's own find, so a page's search bar can use the same highlight and scroll WebKit gives ⌘F. WebKit's `-findString:withConfiguration:completionHandler:` is the only public entry point, so this module owns no framework: macOS supplies `darwinFindAdapter()` and a platform with no find API keeps answering a typed `NotImplemented`.
  * `matches` is `1` or `0`, never a total: `WKFindResult` carries `-matchFound` and nothing else, and a real count needs a private selector this module does not send.
  * Every command takes an optional `{ label }`, read before the adapter runs and passed to it last, so a page can search a second window; omitted means the app's first open window, and a label naming no open window keeps the resolver's `bad-request` rather than searching the wrong page.
  * `clear()` is the honest case. WebKit has no public way to drop the find indicator, so it answers `notImplemented` naming the private `-_clearFindIndicator` rather than calling it silently.

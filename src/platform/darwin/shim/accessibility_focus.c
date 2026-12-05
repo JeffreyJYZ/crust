@@ -41,7 +41,7 @@ int crust_ax_focus(const char *label) {
 	}
 
 	// AXError 0 is kAXErrorSuccess. A refused set is a normal answer, not an exception, so check
-	// every result and post only the changes AppKit accepted — a post cannot make a refusal stick.
+	// every result and post only the changes AppKit accepted, a post cannot make a refusal stick.
 	int set_app = AXUIElementSetAttributeValue(app, __CFStringMakeConstantString("AXFocusedWindow"),
 	                                           target);
 	int set_focused = AXUIElementSetAttributeValue(target,

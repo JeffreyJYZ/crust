@@ -36,7 +36,7 @@ export function checkLaunch(verdict: Verdict, byTag: Map<string, PageAnswer>): v
 		primary,
 		before === undefined
 			? readOf(byTag.get("probe0"), "launch")
-			: `${probeDetail(before, "launch")} — ` +
+			: `${probeDetail(before, "launch")}, ` +
 					`${before.collectionBehavior & FULLSCREEN_PRIMARY ? "carries" : "lacks"} 128`,
 	);
 
@@ -47,7 +47,7 @@ export function checkLaunch(verdict: Verdict, byTag: Map<string, PageAnswer>): v
 		auxiliary,
 		before === undefined
 			? readOf(byTag.get("probe0"), "launch")
-			: `${probeDetail(before, "launch")} — ` +
+			: `${probeDetail(before, "launch")}, ` +
 					`${before.collectionBehavior & FULLSCREEN_AUXILIARY ? "still carries" : "clear of"} 256`,
 	);
 

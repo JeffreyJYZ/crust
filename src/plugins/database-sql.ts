@@ -94,7 +94,7 @@ const keyword = (token: Token | undefined, name: string): boolean =>
 const refuse = (what: string): SqlFailure =>
 	sqlFailure(
 		new Error(
-			`database: ${what} is refused — a statement may not open a file outside the app's data directory`,
+			`database: ${what} is refused, a statement may not open a file outside the app's data directory`,
 		),
 	);
 

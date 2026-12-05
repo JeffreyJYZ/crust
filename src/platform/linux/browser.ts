@@ -7,7 +7,7 @@
  *   `GtkOverlay`, whose main child is the app's own page; a surface is an overlay child, so a resize
  *   and a move are the same `place` call and the app's page keeps filling the window.
  * - **The two policies are signals.** `create` refuses a new view and reports its URL, and
- *   `permission-request` denies capture — the same two rules darwin installs in a `WKUIDelegate`.
+ *   `permission-request` denies capture, the same two rules darwin installs in a `WKUIDelegate`.
  * - **Its own view means its own state.** The per-view records in `32_view_state.c` are keyed by the
  *   handle, so `state` answers for this surface while the app's page loads beside it.
  *

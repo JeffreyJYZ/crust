@@ -1,6 +1,6 @@
 /**
- * `crust:deep-link` — the URL the app was opened with, and every later one the runtime feeds in. This module owns no framework: AppKit hands a URL to the app delegate, and the runtime calls {@link DeepLink.open} with it, so the same state works on a platform with no URL routing at all.
- * Two things are deliberately separate: `url()` is what the app is holding now, and `emit` is how a page hears about a change. A second open replaces the first — a page that only reads `url()` at startup would otherwise show the launch URL forever.
+ * `crust:deep-link`, the URL the app was opened with, and every later one the runtime feeds in. This module owns no framework: AppKit hands a URL to the app delegate, and the runtime calls {@link DeepLink.open} with it, so the same state works on a platform with no URL routing at all.
+ * Two things are deliberately separate: `url()` is what the app is holding now, and `emit` is how a page hears about a change. A second open replaces the first, a page that only reads `url()` at startup would otherwise show the launch URL forever.
  * A link only reaches pages when the caller supplies an emit context or registers one with
  * {@link DeepLink.attach}; `open(url)` with neither records the URL and emits nothing. This module
  * cannot read `Info.plist` or the platform's open-URL delegate, so the runtime owns supplying both

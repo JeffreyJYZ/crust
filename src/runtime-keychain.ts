@@ -3,7 +3,7 @@
  * file passed the 200-line cap.
  *
  * macOS answers with `Security.framework`, Windows with `advapi32`, and Linux with libsecret's
- * synchronous API over the dlopen'd C shim — no GLib main loop is needed because libsecret spins its
+ * synchronous API over the dlopen'd C shim, no GLib main loop is needed because libsecret spins its
  * own for `*_sync`. An unrecognised platform gets the plugin with no adapter, so each command refuses
  * by name instead of the name being unknown; a plaintext file called secure is the one lie worse.
  */

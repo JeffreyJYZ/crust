@@ -3,7 +3,7 @@
  * cap. `log:configure` in Butter picks a new file and level in one call; the file is a write the page
  * chose, so it is checked against the app's data root before anything is opened, the same boundary a
  * download destination uses. A sibling whose name merely starts the root is outside it, and a symlink
- * inside the root that resolves outside it is refused too — a lexical check alone misses both.
+ * inside the root that resolves outside it is refused too, a lexical check alone misses both.
  */
 
 import { readlinkSync, realpathSync } from "node:fs";

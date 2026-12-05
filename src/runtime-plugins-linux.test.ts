@@ -1,8 +1,8 @@
 /**
  * The linux arm of the window-adapter registry, proved on macOS through the fake shim.
  *
- * There is no GTK on this machine, so what is measured is the *choice* — that `os = "linux"` now
- * registers an adapted `window` and `window-state` — and the adapter's own answers over recorded
+ * There is no GTK on this machine, so what is measured is the *choice*, that `os = "linux"` now
+ * registers an adapted `window` and `window-state`, and the adapter's own answers over recorded
  * state. No display behaviour is claimed. The shape this fixes, measured before the wiring with
  * `nativePlugins([], undefined, { app }, "linux")`:
  *

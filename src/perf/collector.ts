@@ -2,7 +2,7 @@
  * The runtime half of the profiler: one counter set per plugin name, allocated on first use, and
  * one bounded histogram per name. Sinks only decide who reads the numbers, not whether they exist:
  * increments and bounded pushes run even with every sink off, so `sample()` can report what happened
- * before anyone started watching. The collector itself never reads a clock — `afterInvoke` takes the
+ * before anyone started watching. The collector itself never reads a clock, `afterInvoke` takes the
  * duration the bridge already measured for its own log record. `buildSample` is the only allocator.
  *
  * `monitorEventLoopDelay` is created on the first enable and disabled (never discarded) on the last
@@ -107,7 +107,7 @@ export class Collector {
 		this.stat(plugin).count++;
 	}
 
-	/** `durMs` is the duration the bridge already measured for its own record — no extra clock read. */
+	/** `durMs` is the duration the bridge already measured for its own record, no extra clock read. */
 	afterInvoke(plugin: string, durMs: number): void {
 		this.stat(plugin).latency.record(durMs);
 	}

@@ -2,7 +2,7 @@
 // Third part of the ConPTY unit. The slot table is the handle the page names: an index in, an index
 // out, and no HPCON or HANDLE ever crosses bun:ffi.
 //
-// The two pipe pairs are the console's wire — the console reads `in_read` and writes `out_write`,
+// The two pipe pairs are the console's wire, the console reads `in_read` and writes `out_write`,
 // this side keeps `in_write` and `out_read` and closes the console's ends as soon as it has them.
 // The child is started with `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE`, which is the whole of what makes
 // an ordinary `CreateProcessW` attached to a console it did not allocate.
@@ -90,7 +90,7 @@ int shim_pty_open(const char *shell, const char *args, const char *cwd, const sh
 	}
 	// The value is the HPCON itself, not its address. Microsoft's own pseudoconsole sample passes
 	// `hPC, sizeof(HPCON)`; with `&console` CreateProcessW still answers TRUE, the child runs, the
-	// console host holds both pipes and no client ever attaches — measured as a silent pty on
+	// console host holds both pipes and no client ever attaches, measured as a silent pty on
 	// windows-latest 2026-11-21.
 	if (!UpdateProcThreadAttribute(list, 0, SHIM_PTY_ATTRIBUTE, console, sizeof(console), 0, 0)) {
 		DeleteProcThreadAttributeList(list);

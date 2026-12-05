@@ -1,5 +1,5 @@
 /**
- * `crust:window`'s public vocabulary: what a create asks for, what the native half must supply, and every shape a command answers. Split out of `window.ts`, which re-exports all of it so the contract stays readable beside the commands. The state half — size, position, always-on-top, fullscreen, minimize, maximize — is `window-state-types.ts`, re-exported here.
+ * `crust:window`'s public vocabulary: what a create asks for, what the native half must supply, and every shape a command answers. Split out of `window.ts`, which re-exports all of it so the contract stays readable beside the commands. The state half, size, position, always-on-top, fullscreen, minimize, maximize, is `window-state-types.ts`, re-exported here.
  */
 
 import type { WindowCaptureNative } from "./window-capture-types.ts";
@@ -21,7 +21,7 @@ export interface WindowCreateOptions {
 	/** Content height in points; a positive integer, never clamped. */
 	height?: number;
 	/**
-	 * The document to load. Absent means the app's own document — the bridge
+	 * The document to load. Absent means the app's own document, the bridge
 	 * the caller is already talking to, which the adapter resolves because only
 	 * it knows that origin; a relative path is resolved against the same base.
 	 * An absolute URL is handed through unchanged.
@@ -39,7 +39,7 @@ export interface WindowCreateOptions {
 export interface WindowNative extends WindowStateNative, WindowChromeNative, WindowCaptureNative {
 	/**
 	 * Build a real window with its webview, load `options.url` (or the app's document) and track it under `options.label`. Optional because it postdates the other five commands: an adapter without it still satisfies this interface and the plugin answers `unknown-adapter`.
-	 * On macOS it is `DarwinPlatform.createWindow(options)`, whose own documented limits are the adapter's to close: a relative URL cannot be handed to `NSURL` (the adapter resolves it against the document it knows), and a label a *closed* window still holds must be released first with `platform.window(label)` — measured: without that release, re-creating a closed label throws `createWindow: window "…" already exists`.
+	 * On macOS it is `DarwinPlatform.createWindow(options)`, whose own documented limits are the adapter's to close: a relative URL cannot be handed to `NSURL` (the adapter resolves it against the document it knows), and a label a *closed* window still holds must be released first with `platform.window(label)`, measured: without that release, re-creating a closed label throws `createWindow: window "…" already exists`.
 	 */
 	create?(options: WindowCreateOptions): { label: string };
 	/** Order the window out. Unknown labels throw `WindowAdapterError`. */

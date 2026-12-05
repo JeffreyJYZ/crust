@@ -1,5 +1,5 @@
 /**
- * Phase 0-1: a scratch copy of `examples/hello`, and `crust build` — the build
+ * Phase 0-1: a scratch copy of `examples/hello`, and `crust build`, the build
  * that `--dmg` and `--sign` both add their release stages to.
  */
 import { cp, mkdir, stat, symlink } from "node:fs/promises";
@@ -84,22 +84,22 @@ export async function buildPhase(verdict: Verdict, scratch: string): Promise<Bui
 		"build",
 		built,
 		build.code !== 0
-			? `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`
+			? `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`
 			: namedBundle
 				? "crust build exited 0 and named the bundle"
 				: `crust build exited 0 but never printed ${bundle}`,
 	);
 
 	if (!built) {
-		skip(verdict, AFTER_BUILD, "not checked — crust build failed");
+		skip(verdict, AFTER_BUILD, "not checked, crust build failed");
 		if (build.code !== 0) console.log(build.stdout + build.stderr);
 		return undefined;
 	}
 
-	// `done — open it locally with: open X` is a claim about a file, so the file
+	// `done, open it locally with: open X` is a claim about a file, so the file
 	// it names is what is checked: a "done" line pointing at nothing is the exact
 	// failure this catches.
-	const done = build.stdout.match(/^done — open it locally with: open (.+)$/m);
+	const done = build.stdout.match(/^done, open it locally with: open (.+)$/m);
 	const donePath = done?.[1]?.trim() ?? "";
 	const doneStat = donePath.length > 0 ? await stat(donePath).catch(() => undefined) : undefined;
 	verdict.check(

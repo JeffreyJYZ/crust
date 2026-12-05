@@ -11,7 +11,7 @@ import { realpathSync } from "node:fs";
 import { notImplemented } from "./define";
 import type { PtyOptions } from "./pty-types";
 
-/** A path's real form, or its resolved form when it does not exist — the comparison shell makes too. */
+/** A path's real form, or its resolved form when it does not exist, the comparison shell makes too. */
 function real(path: string): string {
 	try {
 		return realpathSync(path);

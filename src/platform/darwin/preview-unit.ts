@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C parts travel inside the binary as
-// text and are materialised before `cc()` sees them — the device `opener.ts` uses. The order is the
+// text and are materialised before `cc()` sees them, the device `opener.ts` uses. The order is the
 // order the unit reads in: prelude and file list, the data source, the window's own close, the
 // panel, then the proof hooks.
 import listPart from "./shim/preview.c" with { type: "text" };

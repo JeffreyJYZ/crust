@@ -1,4 +1,4 @@
-# Adversarial review — the `window.create` fix
+# Adversarial review, the `window.create` fix
 
 Read-only review against the uncommitted tree on `main`. No source, test, config or doc other than
 this report was changed. No gate, GUI or e2e was run. Every claim below was read in this turn; the
@@ -16,7 +16,7 @@ and `src/plugins/window-create-token.test.ts:42-54` that a foreign origin never 
 The token is bound to a label that passed the subset check, so this is a credential leak to a
 foreign origin, **not** a demonstrated privilege escalation.
 
-## Attack 1 — every entry point into the seed path
+## Attack 1, every entry point into the seed path
 
 Ran `rg -n "currentBridgeToken|withToken|seeds|setBridgeToken" src/`, accounted for every hit.
 
@@ -34,7 +34,7 @@ Ran `rg -n "currentBridgeToken|withToken|seeds|setBridgeToken" src/`, accounted 
   token is not a seed.
 - Result: **failed**. The seed stays host-only.
 
-## Attack 2 — policy placement
+## Attack 2, policy placement
 
 - `src/bridge/server/invoke.ts:106-109` is the only `windowCreate` injection, gated on the exact key
   `window.create` and on `windowPolicy !== undefined`; `src/bridge/server.ts:61,73` always builds and
@@ -48,7 +48,7 @@ Ran `rg -n "currentBridgeToken|withToken|seeds|setBridgeToken" src/`, accounted 
   (`src/bridge/server/handler.ts:49-55`), so it cannot mint authority either.
 - Result: **failed**.
 
-## Attack 3 — the subset test
+## Attack 3, the subset test
 
 Read `src/bridge/server/window-create-policy.ts:40-48`, `src/bridge/server/capabilities.ts:98-107`,
 `src/plugins/network-match.ts:23-45`, `src/bridge/server/actions.ts:31-43`.
@@ -65,18 +65,18 @@ Read `src/bridge/server/window-create-policy.ts:40-48`, `src/bridge/server/capab
   `app:greet` vs target `app:*` is refused because the literal strings differ; caller `*` passes and
   holds everything. Case folding is off (`capabilities.ts:72`). I found no inverting pattern pair.
 - Result: **failed** on the boundary. Worth a second pair of eyes on the vacuous-empty-grants case only
-  if config can gain grants at runtime — it cannot (`src/bridge/server.ts:51`, compiled once).
+  if config can gain grants at runtime, it cannot (`src/bridge/server.ts:51`, compiled once).
 
-## Attack 4 — the mint
+## Attack 4, the mint
 
 - One mint (`src/bridge/server/document-tokens.ts:48-54`) shared by document route, runtime and the
   child create; every result is a non-seeding ledger entry. `src/bridge/server/handler.ts:63` rejects
   it as a seed. No second code path appends a seed (attack 1).
 - `src/bridge/window-create-recursion.test.ts:40-77` really asserts HTTP 400, the typed
-  `unauthorized-label` body, and no `create:admin:` adapter call — not merely that a promise resolved.
+  `unauthorized-label` body, and no `create:admin:` adapter call, not merely that a promise resolved.
 - Result: **failed**.
 
-## Attack 5 — the URL — successful bypass
+## Attack 5, the URL, successful bypass
 
 `parseCreate` stores `url` byte-exact; it does not trim (`src/plugins/window-args.ts:132-137`).
 `src/plugins/window-create.ts:79` detects "own" with `/^[a-zA-Z][a-zA-Z0-9+.-]*:/` and
@@ -105,12 +105,12 @@ and `new URL(" //evil.example/x", base).href === "http://evil.example/x"`. So th
 delivered to the foreign origin in both variants.
 
 Test that should have caught it: `src/plugins/window-create-token.test.ts:42-54`
-("a foreign origin never receives the token") — its fixture URL has no leading whitespace, so it
+("a foreign origin never receives the token"), its fixture URL has no leading whitespace, so it
 passes while the one-character variant fails. Add the same case with a leading space and tab for both
 the foreign-scheme and protocol-relative forms; also assert `parseCreate` rejects or normalises any
 URL whose first non-whitespace byte starts a scheme or `//`.
 
-## Attack 6 — regression / refusal delivery
+## Attack 6, regression / refusal delivery
 
 - The refusal reaches the page as data, not a hang: `authorityFailure` returns a typed `WindowFailure`
   (`src/plugins/window-create.ts:27-43,113-114`), `resultStatus` maps the unmapped code to 400

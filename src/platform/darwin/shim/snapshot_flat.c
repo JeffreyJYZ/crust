@@ -1,7 +1,7 @@
 // --- snapshot flatness: is the finished bitmap one colour? ------------------
 // Joined into the snapshot unit by snapshot-unit.ts, after 123_snapshot.c's helpers: this reads
 // the same NSBitmapImageRep the PNG was encoded from, so it measures the picture WebKit handed
-// back rather than compressed bytes. A platform fact, never a reason on its own — the composited
+// back rather than compressed bytes. A platform fact, never a reason on its own, the composited
 // bit beside it is what separates a never-drawn view from a page that meant to be one flat colour.
 
 // One distinct colour and zero differing pixels. 0 when the layout is not the 8-bit one WebKit

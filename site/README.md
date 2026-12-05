@@ -17,7 +17,7 @@ cap is enforced by `bun run check:lines`.
 
 Layout is two files: `app/docs/layout.tsx` for the rail, `app/(home)/layout.tsx` for the
 landing page. Styling is `app/globals.css` (type, tables, code) plus one small CSS file per
-shell — there is no component library and no Tailwind.
+shell, there is no component library and no Tailwind.
 
 To add a page: create `app/docs/<section>/<slug>/page.mdx` and add one line to
 `lib/nav.ts`. That is the whole contract.

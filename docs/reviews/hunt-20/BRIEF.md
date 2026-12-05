@@ -1,4 +1,4 @@
-# Defect hunt — 20 lanes, one field each
+# Defect hunt, 20 lanes, one field each
 
 A hunt across the whole framework. Your prompt names **your field**; this file is the shared contract.
 
@@ -6,7 +6,7 @@ A hunt across the whole framework. Your prompt names **your field**; this file i
 
 A defect is a path from something that can actually happen to something that goes wrong. State the
 path: what input, what state, what call order. **A hypothetical the code cannot reach is not a
-finding** — a minified input the generator cannot emit, a config combination the validator refuses, a
+finding**, a minified input the generator cannot emit, a config combination the validator refuses, a
 state no code path produces. If you cannot say how it is reached, it is a note, not a finding.
 
 Ranked by what it costs: data loss or a security hole first, then a wrong answer a user would notice,
@@ -24,7 +24,7 @@ between a window closing and a callback, and anything that answers `ok: true` wi
 Write **one file**, the path your prompt names:
 
 ```
-## <severity> — <one-line title>
+## <severity>, <one-line title>
 - where: path:line
 - mechanism: what happens, in one or two sentences
 - reachable by: the concrete path from input or state to the defect
@@ -39,7 +39,7 @@ Order findings worst first. Then a final section:
 ```
 
 That section is not padding: it is the difference between "found nothing" and "looked". If you find
-nothing, say so plainly and name the two or three things you checked hardest — a hunt that invents
+nothing, say so plainly and name the two or three things you checked hardest, a hunt that invents
 problems to seem useful is worse than one that reports none.
 
 ## Rules
@@ -50,7 +50,7 @@ problems to seem useful is worse than one that reports none.
   These take the screen; that is not yours to take.
 - Bound anything that might hang with `timeout N`. Run builds and tests in the foreground.
 - **Label every claim `measured` (you ran it) or `read` (you read the code).** Never present a read as
-  a measurement, and never claim a Windows or Linux runtime observation — nothing here can run either.
+  a measurement, and never claim a Windows or Linux runtime observation, nothing here can run either.
 - A test that passes is not proof a path is safe; say what the test would have to assert.
 - DO NOT WASTE TURNS: batch every independent call, chain dependent steps, never yield between them.
 

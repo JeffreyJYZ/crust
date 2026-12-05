@@ -1,6 +1,6 @@
 /**
- * `crust:dialog` — native file panels. `NSOpenPanel`/`NSSavePanel` are AppKit and this module owns none: the native half arrives as a parameter, so it works unchanged on a platform that has none.
- * Without an adapter the command returns a typed `NotImplemented` naming the selector and the registry makes that a `not-implemented` error. It never resolves an empty list for a missing implementation — an empty list means the user cancelled, and nothing else.
+ * `crust:dialog`, native file panels. `NSOpenPanel`/`NSSavePanel` are AppKit and this module owns none: the native half arrives as a parameter, so it works unchanged on a platform that has none.
+ * Without an adapter the command returns a typed `NotImplemented` naming the selector and the registry makes that a `not-implemented` error. It never resolves an empty list for a missing implementation, an empty list means the user cancelled, and nothing else.
  */
 
 import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
@@ -37,13 +37,13 @@ export interface SavePanelOptions {
 
 /**
  * A save panel picks exactly one file, so `paths` holds one entry on a pick and
- * none on a cancel — the same shape as `OpenPanelResult`, and `[]` still means
+ * none on a cancel, the same shape as `OpenPanelResult`, and `[]` still means
  * the user cancelled rather than "no adapter".
  */
 export type SavePanelResult = OpenPanelResult;
 
 /**
- * What `cancel` answers. `paths` is always empty — a cancel resolves the same empty list a human's Cancel button gives — and `cancelled` says whether a sheet was actually up: `false` means nothing was left to end, an ordinary race with the user, never an error.
+ * What `cancel` answers. `paths` is always empty, a cancel resolves the same empty list a human's Cancel button gives, and `cancelled` says whether a sheet was actually up: `false` means nothing was left to end, an ordinary race with the user, never an error.
  */
 export interface CancelPanelResult {
 	cancelled: boolean;

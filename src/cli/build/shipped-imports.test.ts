@@ -1,6 +1,6 @@
 /**
  * `bun pm pack` ships only `src`, `templates` and `docs`. A specifier that climbs out of `src`
- * resolves in this checkout and dies in the installed package — the 0.2.14 failure where
+ * resolves in this checkout and dies in the installed package, the 0.2.14 failure where
  * `src/cli/perf` imported `scripts/` and `crust --help` could not load. Scan the shipped surface:
  * every TypeScript file under src except `.test.ts`, which the manifest excludes. Tests may use
  * the harness; shipped modules may not.

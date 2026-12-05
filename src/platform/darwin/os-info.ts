@@ -1,5 +1,5 @@
 /**
- * macOS system information: `NSProcessInfo` for the OS product version, `NSLocale` for the preferred language, `NSBundle` for the app's own version. It reads the same C unit as the opener — one compile, two halves — and imports no plugin, so the direction of the dependency is platform → nothing.
+ * macOS system information: `NSProcessInfo` for the OS product version, `NSLocale` for the preferred language, `NSBundle` for the app's own version. It reads the same C unit as the opener, one compile, two halves, and imports no plugin, so the direction of the dependency is platform → nothing.
  * Every value here is what the system reported: the version parses `-operatingSystemVersionString` (measured equal to `sw_vers -productVersion`), and an unreadable one throws so the plugin answers a typed failure instead of a `-1.-1.-1`.
  */
 

@@ -5,7 +5,7 @@
  * are curated rather than merely "contains key": a field called `keys`, `key`, `publicKey` or
  * `keyCount` keeps its value, because a bare `key` is as often a lookup table as a credential and
  * over-redaction destroys a caller's data with nothing to recover it. The message is redacted by
- * *shape*, because a URL can carry the credential in its query string (`?token=…`) — that half stays
+ * *shape*, because a URL can carry the credential in its query string (`?token=…`), that half stays
  * broad. A field value that is a string goes through the text pass too: a URL logged under `url` is
  * the same leak.
  */

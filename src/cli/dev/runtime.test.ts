@@ -1,7 +1,7 @@
 /**
  * The dev watch's directory set. A configured `native/` must be in it: editing native/clock.c and
  * rebuilding the dylib has to restart the runtime just like a backend edit, or the rebuilt
- * extension never reaches the dev runtime — exactly the divergence this watch exists to close.
+ * extension never reaches the dev runtime, exactly the divergence this watch exists to close.
  */
 
 import { describe, expect, test } from "bun:test";

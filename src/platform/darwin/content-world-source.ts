@@ -56,7 +56,7 @@ const PAGE_INVOKE_SOURCE = `(function () {
 
 /**
  * The one page-world script: the console tap first, then the invoke bridge. Two IIFEs rather than
- * one, so the tap installs even when `crustInvoke` is already there — a page that reloaded into a
+ * one, so the tap installs even when `crustInvoke` is already there, a page that reloaded into a
  * second document still gets its first console line recorded.
  */
 export const PAGE_BRIDGE_SOURCE = `${PAGE_CONSOLE_SOURCE}\n${PAGE_INVOKE_SOURCE}`;

@@ -13,22 +13,22 @@ Lane L4 made page-called app commands checkable per command: `app.invoke` now ga
 scaffolds keep working. The finest matching action is the one named in a refusal.
 
 Read `src/bridge/server/actions.ts` (`effectiveAction`, `candidateActions`) and
-`src/bridge/server/app-command-grants.test.ts` before writing a word — the doc must match what those
+`src/bridge/server/app-command-grants.test.ts` before writing a word, the doc must match what those
 two do, including the wildcard caveat L4 recorded: `app:notes.*` matches every `app:notes.*` command,
 so scoping to one command needs an exact action.
 
 ## What to add
 
-1. `site/app/docs/guides/permissions/page.mdx` — a short section after the existing capability
+1. `site/app/docs/guides/permissions/page.mdx`, a short section after the existing capability
    explanation: what `app:invoke` means now, how `app:<name>` narrows it, that `app:invoke` is still
    a broad alias, and the wildcard caveat above with a worked pair of grants showing
    `app:notes.save` allowed and `app:notes.delete` refused.
-2. `site/app/docs/reference/config/page.mdx` — one row or sentence in the capability section stating
+2. `site/app/docs/reference/config/page.mdx`, one row or sentence in the capability section stating
    the two forms and which wins.
 3. If `templates/*/crust.config.ts` grant `app:invoke`, say in the guide that this is deliberate: a
    scaffold grants the broad form so a new app's own commands work without a second config edit.
 
-Do not restate the whole permission model — link to the guide from the config page rather than
+Do not restate the whole permission model, link to the guide from the config page rather than
 copying it. A second copy is a second thing to drift.
 
 ## Own

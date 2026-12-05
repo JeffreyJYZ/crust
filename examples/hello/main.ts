@@ -12,7 +12,7 @@ import { definePlugin } from "crust/plugin";
 /**
  * A plugin the project owns, not the framework. `app.use` mounts it before
  * `run()` creates the bridge, so the page reaches it as
- * `invoke("greeting", "greet", { name })` — the three-argument plugin form.
+ * `invoke("greeting", "greet", { name })`, the three-argument plugin form.
  */
 const greeting = definePlugin({
 	name: "greeting",
@@ -35,7 +35,7 @@ app.command("greet", ({ name }) => {
 });
 
 app.on("ready", () => {
-	console.log("  window    Hello crust is open — 900x640");
+	console.log("  window    Hello crust is open, 900x640");
 });
 
 // Closing the window ends the app instead of leaving the pump running.

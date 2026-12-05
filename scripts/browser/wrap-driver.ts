@@ -1,7 +1,7 @@
 /**
  * The page's driver: it clicks by role and accessible name, never by a class, so a restyle does
- * not break the proof and a broken label does. It acts the way a person would — press the strip's
- * New tab control, switch, close, type an address, press the popup banner — snapshots what the
+ * not break the proof and a broken label does. It acts the way a person would, press the strip's
+ * New tab control, switch, close, type an address, press the popup banner, snapshots what the
  * chrome showed at each step, and posts one report back through the app's own backend.
  *
  * Every path a refusal can be forgotten by is walked: an edit, a successful navigation, a tab

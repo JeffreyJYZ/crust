@@ -4,8 +4,8 @@
  * compiles. Nothing but bytes crosses `bun:ffi`: a read copies UTF-8 into a caller-sized buffer and
  * reports the full length, so a long copy is re-read at its exact size instead of being truncated.
  *
- * **Images are refused by name.** `readImage`/`writeImage` would be a GdkPixbuf round trip — decode a
- * PNG into a pixbuf for the set, encode one back for the read — which this shim does not carry. An
+ * **Images are refused by name.** `readImage`/`writeImage` would be a GdkPixbuf round trip, decode a
+ * PNG into a pixbuf for the set, encode one back for the read, which this shim does not carry. An
  * empty result would read as "the clipboard holds no image", which is a different fact.
  *
  * **A write says `written` when GTK took the request, and the header is honest about why:**
@@ -70,12 +70,12 @@ export function linuxClipboardAdapter(
 		// Refused by name: see the header. An empty result here would be a lie a page cannot detect.
 		readImage: (): Uint8Array | null => {
 			throw new Error(
-				"crust: clipboard.readImage needs a GdkPixbuf encode of the selection, which this shim does not carry — the GTK half copies text only",
+				"crust: clipboard.readImage needs a GdkPixbuf encode of the selection, which this shim does not carry, the GTK half copies text only",
 			);
 		},
 		writeImage: (): ClipboardWriteVerdict => {
 			throw new Error(
-				"crust: clipboard.writeImage needs a GdkPixbuf decode of the PNG and gtk_clipboard_set_image, which this shim does not carry — the GTK half copies text only",
+				"crust: clipboard.writeImage needs a GdkPixbuf decode of the PNG and gtk_clipboard_set_image, which this shim does not carry, the GTK half copies text only",
 			);
 		},
 	};

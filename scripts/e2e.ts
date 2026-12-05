@@ -1,5 +1,5 @@
 /**
- * The end-to-end proof: `crust build` compiles a wrapper with Bun, assembles `Hello crust.app`, ad-hoc signs it, and the binary inside the bundle is what runs — launched directly, never `open`, which routes through LaunchServices and hides which process ran.
+ * The end-to-end proof: `crust build` compiles a wrapper with Bun, assembles `Hello crust.app`, ad-hoc signs it, and the binary inside the bundle is what runs, launched directly, never `open`, which routes through LaunchServices and hides which process ran.
  * The app stays alive and proves itself by printing the page's `greet` answer; the proof stops it with SIGTERM (the runtime exits 0 on that) and asserts nothing survived. macOS has no `timeout(1)`, so the deadline and SIGKILL escalation are in `e2e-harness.ts`.
  */
 
@@ -69,10 +69,10 @@ async function main(): Promise<number> {
 			? namedBundle
 				? "crust build exited 0 and named the bundle"
 				: `crust build exited 0 but never printed ${BUNDLE}`
-			: `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
+			: `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
 	);
 	if (!buildOk) {
-		const why = "not checked — crust build failed";
+		const why = "not checked, crust build failed";
 		for (const name of ["bundle", "binary", "codesign", "greet", "exit 0", "no survivors"]) {
 			verdict.check(name, false, why);
 		}
@@ -124,7 +124,7 @@ async function main(): Promise<number> {
 		"greet",
 		run.matched !== null,
 		run.matched ??
-			`no greet answer within ${APP_TIMEOUT_MS / 1000} s — ` +
+			`no greet answer within ${APP_TIMEOUT_MS / 1000} s, ` +
 				(lastLine(run.stdout) || lastLine(run.stderr) || "the binary printed nothing"),
 	);
 

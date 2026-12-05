@@ -1,7 +1,7 @@
 /**
  * The three native panels: open a folder, save a copy, cancel a sheet.
  *
- * A picker is a *sheet*, so it is modal to its window — which is why the way out
+ * A picker is a *sheet*, so it is modal to its window, which is why the way out
  * of one is a menu-bar row, not a button behind it, and why each of these keeps
  * its own status line while the sheet is up.
  */
@@ -25,7 +25,7 @@ export function useDialogs(store: Store, files: Files) {
 	 */
 	const saveAs = useCallback(async () => {
 		if (activePath === null) {
-			setStatus({ kind: "bad", text: "nothing to save — open a note first" });
+			setStatus({ kind: "bad", text: "nothing to save, open a note first" });
 			return;
 		}
 		setStatus({ kind: "idle", text: "waiting for the save panel…" });
@@ -33,7 +33,7 @@ export function useDialogs(store: Store, files: Files) {
 			const answer = await pickSaveTarget(active?.name);
 			const target = answer?.paths?.[0];
 			if (target === undefined) {
-				setStatus({ kind: "idle", text: "save panel cancelled — nothing was written" });
+				setStatus({ kind: "idle", text: "save panel cancelled, nothing was written" });
 				return;
 			}
 			const written = await writeNote(target, text);
@@ -66,7 +66,7 @@ export function useDialogs(store: Store, files: Files) {
 			// A completed pick is the one thing no script can produce, so it is recorded
 			// where a person can see it: the README's "two checks only a person can do"
 			// tells the reader to look for this line.
-			logCommand(`panel — picked ${picked}`).catch(() => undefined);
+			logCommand(`panel, picked ${picked}`).catch(() => undefined);
 			setStatus({ kind: "ok", text: `${listed.length} note(s) in ${picked}` });
 		} catch (error) {
 			setStatus({ kind: "bad", text: `openPanel: ${describe(error)}` });
@@ -89,7 +89,7 @@ export function useDialogs(store: Store, files: Files) {
 			setStatus({
 				kind: "idle",
 				text: answer?.cancelled
-					? "panel cancelled — nothing was picked"
+					? "panel cancelled, nothing was picked"
 					: "no panel was open",
 			});
 		} catch (error) {

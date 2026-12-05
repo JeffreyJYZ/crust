@@ -4,7 +4,7 @@
  *
  * An absent `Origin` is allowed, because it is not a cross-origin request. A
  * browser always sends `Origin` on one, and WebKitGTK's `EventSource` sends none
- * at all on a same-origin GET (measured 2026-11-16) — refusing it killed every
+ * at all on a same-origin GET (measured 2026-11-16), refusing it killed every
  * plugin event on Linux while POST kept working. The bearer token is the
  * credential; this gate rejects only a *present* and foreign origin.
  */
@@ -53,7 +53,7 @@ export function allowedOrigin(
  * The request's `Origin`, but only when the gate above accepted it and it carried one.
  *
  * This is the value the invoke path forwards to plugins as `ctx.origin`: the bridge's own
- * origin or a configured dev origin, or `undefined`. A page cannot widen it — a foreign
+ * origin or a configured dev origin, or `undefined`. A page cannot widen it, a foreign
  * `Origin` never reaches here, and an absent one stays absent rather than becoming a claim.
  */
 export function validatedOrigin(

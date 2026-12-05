@@ -83,7 +83,7 @@ static obj_t shim_default_mode(void) { return __CFStringMakeConstantString("kCFR
 int shim_on_main_runloop(void) { return CFRunLoopGetMain() == CFRunLoopGetCurrent(); }
 
 // NSWindowOcclusionStateVisible is bit 2. The WindowServer clears it when the window is minimised,
-// covered, on another Space, or its app is hidden — exactly when WebKit has stopped painting. This
+// covered, on another Space, or its app is hidden, exactly when WebKit has stopped painting. This
 // reads the state AppKit already tracks; it never disables occlusion detection (that is a probe trick).
 static int shim_window_occluded(obj_t win) {
 	obj_t mini = sel_registerName("isMiniaturized");

@@ -9,7 +9,7 @@ Every bridge failure carries `code` and `message`, plus `requires` on a `not-imp
 | `unauthorized`    | 401  | missing or wrong bearer token                                                      |
 | `bad-origin`      | 403  | present and foreign `Origin` header                                                |
 | `not-found`       | 404  | unknown asset route, or `fs.readTextFile` on a missing file                        |
-| `unknown-plugin`  | 404  | `PluginRegistry.invoke` only — the bridge flattens names into `unknown-command`    |
+| `unknown-plugin`  | 404  | `PluginRegistry.invoke` only, the bridge flattens names into `unknown-command`    |
 | `unknown-command` | 404  | no handler under `<plugin>.<command>`, including an unknown plugin over the bridge |
 | `bad-json`        | 400  | the invoke body is not JSON                                                        |
 | `bad-request`     | 400  | malformed payload, bad argument, or a `definePlugin` violation                     |
@@ -28,7 +28,7 @@ Every bridge failure carries `code` and `message`, plus `requires` on a `not-imp
 | `unauthorized`    | `missing or bad document token`                                                | the document route's `?token=` is absent or was never issued   |
 | `bad-json`        | `body is not json`                                                             | `JSON.parse` failed on the body                                |
 | `too-large`       | `payload too large`                                                            | the declared or actual body exceeded 2 MiB                     |
-| `too-many-requests` | `too many requests — per-token limit 32, bridge-wide limit 48; no slot freed within 40 ms` | a burst filled both ceilings and the FIFO wait expired |
+| `too-many-requests` | `too many requests, per-token limit 32, bridge-wide limit 48; no slot freed within 40 ms` | a burst filled both ceilings and the FIFO wait expired |
 | `bad-request`     | `body needs { plugin, command, args }`                                         | the JSON body has no string `plugin` and `command`             |
 | `bad-request`     | `binary invoke needs ?plugin= and ?command=`                                   | a non-JSON body with the command missing from the query string |
 | `unknown-command` | the bare key, e.g. `fs.nope`                                                   | no handler is registered at that key                           |
@@ -40,25 +40,25 @@ Every bridge failure carries `code` and `message`, plus `requires` on a `not-imp
 
 `not-implemented` reaches the page as `{ "code": "not-implemented", "message": "…", "requires": "NSPasteboard" }`, so a caller can tell "this platform cannot do it" from "the call was wrong". A typed value's own code travels the same way: `needs-activation` from `accessibility.elementCount` is the read telling the caller the app was never activated, not a platform gap.
 
-`too-many-requests` is admission control, not a capability refusal: the bridge admits at most 32 in-flight invokes per token and 48 across the bridge, and a request over a ceiling queues for 40 ms before answering 429. A burst of 20 is fine; a burst of 50 must serialise or retry. There is no `Retry-After` and no queue depth — wait and try again.
+`too-many-requests` is admission control, not a capability refusal: the bridge admits at most 32 in-flight invokes per token and 48 across the bridge, and a request over a ceiling queues for 40 ms before answering 429. A burst of 20 is fine; a burst of 50 must serialise or retry. There is no `Retry-After` and no queue depth, wait and try again.
 
-**A 429 also settles `crust.ready`, and settles it as a rejection.** `ready` follows the first exchange, and a 429 is a 4xx whose body is `ok: false`, so a window whose first invoke is refused takes the refusal branch: `ready` rejects with `code: "bridge-refused"`, `status: 429`, and the client latches that — every later `await crust.ready` throws and the window gets no events. This only happens when another window already holds the bridge-wide 48; a page firing 33 of its own invokes is fine, because its first call answered. Retry the invoke; do not read it as a stale token.
+**A 429 also settles `crust.ready`, and settles it as a rejection.** `ready` follows the first exchange, and a 429 is a 4xx whose body is `ok: false`, so a window whose first invoke is refused takes the refusal branch: `ready` rejects with `code: "bridge-refused"`, `status: 429`, and the client latches that, every later `await crust.ready` throws and the window gets no events. This only happens when another window already holds the bridge-wide 48; a page firing 33 of its own invokes is fine, because its first call answered. Retry the invoke; do not read it as a stale token.
 
 A `definePlugin` violation is `bad-request` at declaration time, not at invoke time: `definePlugin: name must be a non-empty string`, `definePlugin: name "a.b" may not contain a dot`, `definePlugin: plugin "x" needs a commands object`, `definePlugin: plugin "x" has no commands`, `definePlugin: x.a.b may not contain a dot`, `definePlugin: x.y is not a function`.
 
 ## One sheet at a time
 
-The shim holds one panel, one done flag and one path list, so a second `openPanel` or `savePanel` while a sheet is up answers `SHIM_PANEL_BUSY` (status 5) before touching anything. The adapter turns that into a thrown message, which the bridge reports as `handler-error` — HTTP 500 — naming the panel that is already up and the way out:
+The shim holds one panel, one done flag and one path list, so a second `openPanel` or `savePanel` while a sheet is up answers `SHIM_PANEL_BUSY` (status 5) before touching anything. The adapter turns that into a thrown message, which the bridge reports as `handler-error`, HTTP 500, naming the panel that is already up and the way out:
 
 ```text
-crust: savePanel refused (busy); an NSOpenPanel sheet is already up, and only one panel can be open at a time — answer it, or call dialog.cancel, before asking NSSavePanel for another
+crust: savePanel refused (busy); an NSOpenPanel sheet is already up, and only one panel can be open at a time, answer it, or call dialog.cancel, before asking NSSavePanel for another
 ```
 
-`openPanel` uses `NSOpenPanel` and `savePanel` uses `NSSavePanel`; the busy refusal names whichever class is already up. A cancelled pick is never an error: the panel answers `{ paths: [] }`, and `dialog.cancel` answers `{ cancelled: true, paths: [] }`, or `{ cancelled: false, paths: [] }` when nothing was pending — an ordinary race with the user.
+`openPanel` uses `NSOpenPanel` and `savePanel` uses `NSSavePanel`; the busy refusal names whichever class is already up. A cancelled pick is never an error: the panel answers `{ paths: [] }`, and `dialog.cancel` answers `{ cancelled: true, paths: [] }`, or `{ cancelled: false, paths: [] }` when nothing was pending, an ordinary race with the user.
 
 ## `window` and `tray`
 
-These two return a typed failure value rather than a rejected invoke: `{ ok: false, code, message }`, with `label` on every window failure that knows one. The bridge maps the code to a non-200 status through the `CrustError` table — `invalid-*` → 400, `unknown-window` and `destroyed` → 404, `unknown-adapter` → 501, `handler-error` → 500, server-side faults (`signature-mismatch`, `hash-mismatch`, `unverified-artifact`, `relaunch-failed`, `io-error`, `corrupt`, `sql-error`, `contract-violation`) → 500, any other unmapped code → 400 — while the `{ ok: true, result: … }` envelope and body stay unchanged. Because the body is unchanged, `await window.close()` still resolves with the typed failure instead of rejecting, so a caller that ignores the result keeps working.
+These two return a typed failure value rather than a rejected invoke: `{ ok: false, code, message }`, with `label` on every window failure that knows one. The bridge maps the code to a non-200 status through the `CrustError` table, `invalid-*` → 400, `unknown-window` and `destroyed` → 404, `unknown-adapter` → 501, `handler-error` → 500, server-side faults (`signature-mismatch`, `hash-mismatch`, `unverified-artifact`, `relaunch-failed`, `io-error`, `corrupt`, `sql-error`, `contract-violation`) → 500, any other unmapped code → 400, while the `{ ok: true, result: … }` envelope and body stay unchanged. Because the body is unchanged, `await window.close()` still resolves with the typed failure instead of rejecting, so a caller that ignores the result keeps working.
 
 | code              | raised when                                                                 |
 | ----------------- | --------------------------------------------------------------------------- |
@@ -66,7 +66,7 @@ These two return a typed failure value rather than a rejected invoke: `{ ok: fal
 | `invalid-title`   | `create` or `setTitle` got a title that is not a string                     |
 | `unknown-window`  | no open window carries that label                                           |
 | `duplicate-label` | `create` names a label that is already open                                 |
-| `invalid-size`    | `create` width or height is not a positive integer — refused, never clamped |
+| `invalid-size`    | `create` width or height is not a positive integer, refused, never clamped |
 | `invalid-url`     | `create` url is present but empty or not a string                           |
 | `unknown-adapter` | the adapter has no `create`, checked before the arguments                   |
 | `handler-error`   | the adapter threw, or answered without tracking the new label               |

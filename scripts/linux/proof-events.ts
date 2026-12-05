@@ -48,7 +48,7 @@ export async function eventsStep(
 	pageError: string,
 ): Promise<EventProof> {
 	if (page === undefined) {
-		const detail = `NOT PROVEN — the bridge could not start: ${pageError}`;
+		const detail = `NOT PROVEN, the bridge could not start: ${pageError}`;
 		return { stream: { ok: false, detail }, ready: { ok: false, detail } };
 	}
 	let held: HeldEvents = { listen: EVENTS_PENDING, once: EVENTS_PENDING, ready: "", frame: "" };

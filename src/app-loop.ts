@@ -47,7 +47,7 @@ export async function loadPlatform(config: CrustConfig): Promise<Platform> {
 		}
 		case "win32": {
 			// `WindowsPlatformConfig` is `{ appName, userDataDir }`, so the whole config
-			// rides along and the name their window class reads is added beside it —
+			// rides along and the name their window class reads is added beside it  - 
 			// passing the bare config would register every app as "crust".
 			// `userDataDir` is derived, not configured: WebView2 keeps cookies and profile state
 			// there, and two crust apps launched from one machine would otherwise share one folder
@@ -62,7 +62,7 @@ export async function loadPlatform(config: CrustConfig): Promise<Platform> {
 		}
 		default:
 			throw new Error(
-				`crust: no platform for ${process.platform} — macOS, Linux and Windows for now`,
+				`crust: no platform for ${process.platform}, macOS, Linux and Windows for now`,
 			);
 	}
 }

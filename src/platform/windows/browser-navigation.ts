@@ -77,7 +77,7 @@ export interface NavigationParts<S> {
  */
 export function decideNavigation<S>(parts: NavigationParts<S>, kind: number, web: number): number {
 	const surface = parts.find(web);
-	// An unmatched web pointer is a navigation from a surface the store does not know — a fast
+	// An unmatched web pointer is a navigation from a surface the store does not know, a fast
 	// redirect during setup or a late event from a dying webview. Allowing it would bypass the
 	// origin decision entirely, so fail closed. `browser.open` registers the surface before it
 	// attaches the handlers, which keeps the normal first load from being cancelled by this rule.

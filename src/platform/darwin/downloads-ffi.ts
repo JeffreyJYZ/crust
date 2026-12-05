@@ -3,7 +3,7 @@
  * cap, but it is **one translation unit**: the parts share statics (`dl_downloads`, `dl_text`, the
  * delegate instance), and a static is private to its unit, so compiling them separately would give
  * each its own copy and the delegate would report into a table nobody reads. They are concatenated
- * here, in declaration order, and handed to `cc()` as text — a compiled binary has no readable
+ * here, in declaration order, and handed to `cc()` as text, a compiled binary has no readable
  * `import.meta.dir`, so the source travels inside it.
  */
 

@@ -104,7 +104,7 @@ const same = (size: Size | null, want: Size): boolean =>
 	size !== null && size.width === want.width && size.height === want.height;
 /** The reading, or why the page never printed one. */
 const why = (run: LiveRun, size: Size | null): string =>
-	size === null ? `no reading — ${lastLine(run.text("out"))}` : show(size);
+	size === null ? `no reading, ${lastLine(run.text("out"))}` : show(size);
 
 /** The whole size line for `tag`, or null when the page never printed one. */
 async function waitSize(run: LiveRun, tag: string, timeoutMs: number): Promise<Size | null> {

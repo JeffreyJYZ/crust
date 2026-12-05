@@ -2,7 +2,7 @@
  * The launch order's single-instance step: `claimSingleInstance` takes the lock
  * before anything native exists, and `quitSecondInstance` is what a refused
  * launch does. Both are callable here with no AppKit, no window and no real
- * process, which is the point — the refusal path is a plain function.
+ * process, which is the point, the refusal path is a plain function.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

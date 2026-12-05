@@ -9,8 +9,8 @@
  *    this existed keeps working with no config change.
  * 2. **Present and non-empty means deny by default.** A label with no entry in `grants` holds
  *    nothing, so it may call nothing.
- * 3. **A grant is per window label** — the label bound to the token when its document was served,
- *    not the `window` field a page puts in its own invoke body — so a page cannot *become* another
+ * 3. **A grant is per window label**, the label bound to the token when its document was served,
+ *    not the `window` field a page puts in its own invoke body, so a page cannot *become* another
  *    window's authority by naming it.
  *
  * Matching is `patternMatches` from the network plugin, with case folding off: a command name is
@@ -52,7 +52,7 @@ const OPEN: CompiledCapabilities = {
 
 /**
  * The refusal an author reads at 2am: which command, which window, and the capability that would
- * have allowed it. Never a bare "denied" — the person reading this is the app's own author.
+ * have allowed it. Never a bare "denied", the person reading this is the app's own author.
  */
 export function forbiddenMessage(
 	action: string,
@@ -64,7 +64,7 @@ export function forbiddenMessage(
 	const hint =
 		why === undefined
 			? "no configured capability lists this action"
-			: `capability "${why}" would allow it — add it to that label's grants`;
+			: `capability "${why}" would allow it, add it to that label's grants`;
 	return `${action} is not granted to ${who}: ${hint}`;
 }
 

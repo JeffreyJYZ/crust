@@ -1,4 +1,4 @@
-# Brief — Dock icon, menu Quit and Cmd+Q do nothing when no window is open
+# Brief, Dock icon, menu Quit and Cmd+Q do nothing when no window is open
 
 Repo: `/Users/jyz/dev/worktrees/crust/merge-main`, branch off current `main`. One tree, no worktree.
 
@@ -30,13 +30,13 @@ So the native side looks complete. Suspect the JS side first.
 ## Questions, each answered with `file:line`
 
 1. **Is the drain ever called?** Find who calls `platform.lifecycle().take()` and at what cadence. If nothing
-   drains on the pump tick, the bits accumulate and no listener ever runs — say that plainly with the line that
+   drains on the pump tick, the bits accumulate and no listener ever runs, say that plainly with the line that
    proves it.
 2. **Does anything listen for `reopen`?** Trace what an app does with the `reopen` AppEvent. If the runtime
-   raises the event and no handler exists, a Dock click records a bit and does nothing — say whether the
+   raises the event and no handler exists, a Dock click records a bit and does nothing, say whether the
    contract is "the app must handle it" or "the runtime should create/show a window", and quote the docs.
 3. **Who calls `settle()`?** If no `before-quit` listener calls it, the deferred `NSTerminateLater` is never
-   answered and AppKit waits forever — which would explain Cmd+Q doing nothing. Prove whether a default
+   answered and AppKit waits forever, which would explain Cmd+Q doing nothing. Prove whether a default
    settle-on-no-listener path exists. If the app must opt in, that is the defect: a quit with no listener
    should terminate, not hang.
 4. **Is the delegate installed before the first quit can arrive?** `installDeepLinkHandler` installs it; if it
@@ -51,7 +51,7 @@ Whatever the answers, the contract must be:
 - a Dock click with no window reaches the app, and the default behaviour creates or shows a window rather than
   silently recording a bit;
 - Quit from the Dock, the menu bar and Cmd+Q all terminate, even when the app registered no `before-quit`
-  listener — deferring is for a listener that exists, and a quit with none must settle immediately;
+  listener, deferring is for a listener that exists, and a quit with none must settle immediately;
 - nothing on the AppKit thread blocks or throws.
 
 Prefer the smallest change that satisfies all three. If the true fix needs a default `reopen` handler in the
@@ -68,7 +68,7 @@ runtime, add it with a documented override so an app can replace it.
 
 ## Reference
 
-Find how another project wires the app delegate for reopen and terminate — a local clone under `~/dev` or an
+Find how another project wires the app delegate for reopen and terminate, a local clone under `~/dev` or an
 upstream repo (Tauri's `tauri-runtime-wry` macOS path, or an Electron/NAppKit equivalent). Name the project and
 file, and follow its split of "delegate records, runtime decides".
 
@@ -78,7 +78,7 @@ file, and follow its split of "delegate records, runtime decides".
 - `bun fmt` on your own paths only. Every file ≤200 lines.
 - No GUI launch, no cursor movement, no process left behind, no caffeinate.
 - Own `src/platform/darwin/**`, `src/app*.ts`, `src/runtime*.ts` and your tests. Another lane is renaming the
-  shim `.c` files — if you must edit one, name the stem only and say which, so the coordinator can reconcile.
+  shim `.c` files, if you must edit one, name the stem only and say which, so the coordinator can reconcile.
 - No commit, no push, no CI watch.
 - Write `docs/plan/lifecycle-quit/00-report.md` and reply with 8 lines: the drain site, the reopen handler,
   the settle path, the root cause, the fix, the gates.

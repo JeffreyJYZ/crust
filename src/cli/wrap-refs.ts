@@ -4,7 +4,7 @@
  *
  * Nothing here rewrites a reference. Every asset is written at the path its URL names, so an
  * absolute `/static/app.js` and a relative `static/app.js` both keep resolving against the bundled
- * origin exactly as they did against the source one — the only thing that changes is the origin.
+ * origin exactly as they did against the source one, the only thing that changes is the origin.
  */
 
 /** Attributes that name one URL, by tag. `link` uses `href`, the rest `src`. */

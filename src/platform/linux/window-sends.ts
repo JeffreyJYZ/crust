@@ -1,8 +1,8 @@
 /**
  * The native calls the `crust:window` adapter makes, as one seam, and the single place
- * `unknown-adapter` is raised. Every member answers `undefined` when GTK cannot do the thing — an
+ * `unknown-adapter` is raised. Every member answers `undefined` when GTK cannot do the thing, an
  * entry point that did not resolve, a display that cannot place a toplevel, a window GDK has not
- * allocated yet — and `refusalGate` turns that into a `WindowAdapterError` naming the command.
+ * allocated yet, and `refusalGate` turns that into a `WindowAdapterError` naming the command.
  * Nothing here invents a value: an unanswerable read is absent, never zero, `false` or the last
  * thing written, because a plausible fake is what makes a caller believe a command worked.
  * The real table is `gtkWindowSends`; a test passes its own and never loads GTK.
@@ -105,7 +105,7 @@ export function refusalGate(sends: Pick<WindowSends, "missing">): Refusal {
 		const absent = sends.missing();
 		throw new WindowAdapterError(
 			"unknown-adapter",
-			`crust: window.${member} is not available on GTK3 — ${
+			`crust: window.${member} is not available on GTK3, ${
 				absent ? `${absent} did not resolve` : "GTK could not answer for this window"
 			}`,
 		);

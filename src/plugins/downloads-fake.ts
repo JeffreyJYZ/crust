@@ -1,7 +1,7 @@
 /**
  * A fake downloads adapter and an event recorder, shared by the `crust:downloads` suite.
  * A test that reached WebKit would download a file onto the machine running it, so every proof
- * injects this instead — and the root is never the real `Application Support`.
+ * injects this instead, and the root is never the real `Application Support`.
  */
 
 import { join, resolve } from "node:path";

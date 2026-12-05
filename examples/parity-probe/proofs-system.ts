@@ -2,7 +2,7 @@
  * The filesystem, menu-bar and deep-link proofs: the three surfaces that are a real OS call rather
  * than a window, each printed as one line the harness asserts. macOS allows one status item per
  * process and the runtime already holds it, so the tray proof drives that item, reads AppKit's
- * answer, and puts back the empty title and detached menu it found — the item is on the menu bar
+ * answer, and puts back the empty title and detached menu it found, the item is on the menu bar
  * for a moment and nothing outlives the run.
  */
 import { existsSync, mkdirSync } from "node:fs";

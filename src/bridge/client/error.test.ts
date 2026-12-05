@@ -1,6 +1,6 @@
 /**
  * The page-facing error: importable from the package root and checkable across the bridge.
- * `instanceof` cannot cross a realm, so the guard is structural — the name the injected client
+ * `instanceof` cannot cross a realm, so the guard is structural, the name the injected client
  * stamps plus the fields its wire contract guarantees.
  *
  * The three `@ts-expect-error` directives are the type-level half: if the exported type ever lost

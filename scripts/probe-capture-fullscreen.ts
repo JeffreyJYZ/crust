@@ -113,7 +113,7 @@ async function main(): Promise<number> {
 		printState(state);
 		if (args.seconds !== undefined) {
 			console.log(
-				`waiting up to ${args.seconds} s for the view to stop compositing — press ⌃⌘F in any app`,
+				`waiting up to ${args.seconds} s for the view to stop compositing, press ⌃⌘F in any app`,
 			);
 			const waited = await waitForCondition(async () => {
 				state = await readState(win);
@@ -121,7 +121,7 @@ async function main(): Promise<number> {
 			}, args.seconds);
 			console.log(
 				`waited: ${(waited.waitedMs / 1000).toFixed(1)} s ` +
-					(waited.ok ? `(condition met)` : `(timed out — ${waited.last.reason})`),
+					(waited.ok ? `(condition met)` : `(timed out, ${waited.last.reason})`),
 			);
 			printState(state);
 		}

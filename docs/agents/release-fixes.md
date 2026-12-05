@@ -1,48 +1,48 @@
-# release-probes lane — fix wave
+# release-probes lane, fix wave
 
 ## Fixed
 
-- `.github/workflows/release.yml:28-31, 56-65` — release now starts as a **draft**. `gh release create`
-  gained `--draft`; an existing release is forced back to draft on retry and its `— FAILED BUILD`
+- `.github/workflows/release.yml:28-31, 56-65`, release now starts as a **draft**. `gh release create`
+  gained `--draft`; an existing release is forced back to draft on retry and its ` -  FAILED BUILD`
   title is reset. A failed leg can no longer leave a public "Latest" holding a subset of the assets.
-- `.github/workflows/release.yml:126-131` — `verify` now has `needs: [create-release, build]` and
+- `.github/workflows/release.yml:126-131`, `verify` now has `needs: [create-release, build]` and
   `if: ${{ always() && needs.create-release.result == 'success' }}`, so it runs after a failed build
   leg and reports which assets are missing instead of being silently skipped.
-- `.github/workflows/release.yml:146-158` — new `publish` job with `needs: [create-release, build,
+- `.github/workflows/release.yml:146-158`, new `publish` job with `needs: [create-release, build,
   verify]` and no `if`. GitHub skips it unless all three succeeded; only it runs
   `gh release edit … --draft=false`. This is the sole publish point.
-- `.github/workflows/release.yml:160-177` — new `flag-failed` job that retitles a draft
-  `— FAILED BUILD` when build or verify failed. It does not mutate notes, so a retried tag keeps its
+- `.github/workflows/release.yml:160-177`, new `flag-failed` job that retitles a draft
+  ` -  FAILED BUILD` when build or verify failed. It does not mutate notes, so a retried tag keeps its
   generated notes. `gh release edit` has no `--generate-notes` flag (checked against local `gh`),
   which is why the flag is in the title only.
-- `scripts/release/gate.ts:5, 36-37` — import `shAll` instead of `sh` and use it for every summary
+- `scripts/release/gate.ts:5, 36-37`, import `shAll` instead of `sh` and use it for every summary
   command. `bun test` writes its totals to stderr, so a stdout-only read always reported
   `totals not parsed`. The existing `shAll()` helper in `git.ts` was already there for this exact
   purpose; it just was not used.
-- `scripts/e2e-parity-patterns.ts:4-6, 8, 12` — `MENU` no longer matches `read unavailable`,
+- `scripts/e2e-parity-patterns.ts:4-6, 8, 12`, `MENU` no longer matches `read unavailable`,
   `SHORTCUT` no longer matches `seam unavailable`. Header comment now states a line proves its
   surface or proves nothing.
-- `examples/parity-probe/proofs.ts:68-71` — the no-`read` branch marks `menu` **false** instead of
+- `examples/parity-probe/proofs.ts:68-71`, the no-`read` branch marks `menu` **false** instead of
   marking it true on `setAppMenu` alone. Setting the bar is not reading it.
-- `examples/parity-probe/proofs-window.ts:86-90` — the no-seam branch marks `shortcut` **false**
+- `examples/parity-probe/proofs-window.ts:86-90`, the no-seam branch marks `shortcut` **false**
   instead of true. Registration alone never emitted a chord.
-- `scripts/e2e-native.ts:97-111` — `direct ffi` now computes `directZig`/`directRust` once, uses them
+- `scripts/e2e-native.ts:97-111`, `direct ffi` now computes `directZig`/`directRust` once, uses them
   for both the assertion and the detail, and drops the false claim that both epochs were read "before
   the window opened" (nothing measures ordering; the runtime opens the window before page scripts).
-- `scripts/e2e-notify.ts:165-172` — `no survivors` computes `survivors` once and branches the detail
+- `scripts/e2e-notify.ts:165-172`, `no survivors` computes `survivors` once and branches the detail
   on its length. A leaked process is now reported as `pid … still running`, not "no process matches".
 
 ## Tests added
 
-- `scripts/release/gate.test.ts` — mocks `./git.ts`; asserts `gate()` calls `shAll bun run test`, never
+- `scripts/release/gate.test.ts`, mocks `./git.ts`; asserts `gate()` calls `shAll bun run test`, never
   `sh bun run test`, and that the `test` step detail is `6 passed, 0 failed` when totals arrive on
   stderr. Fails on the old `sh` call.
-- `scripts/release/release-workflow.test.ts` — reads `release.yml` and checks the invariant: create
+- `scripts/release/release-workflow.test.ts`, reads `release.yml` and checks the invariant: create
   emits `--draft`, only a `publish` job emits `--draft=false`, it has no `if` and needs
   `create-release, build, verify`, verify runs under `always()`, and `flag-failed` marks the draft.
-- `scripts/e2e-parity-patterns.test.ts` — `MENU`/`SHORTCUT` accept the proved line and reject the
+- `scripts/e2e-parity-patterns.test.ts`, `MENU`/`SHORTCUT` accept the proved line and reject the
   unavailable/refused forms.
-- `scripts/e2e-detail.test.ts` — asserts the native and notify details branch on their assertions
+- `scripts/e2e-detail.test.ts`, asserts the native and notify details branch on their assertions
   and that unavailable menu/shortcut surfaces are marked false. Reads probe source because the
   probes need an Aqua session; the detail string is their unit-testable edge.
 

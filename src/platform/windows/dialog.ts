@@ -1,11 +1,11 @@
 /**
  * The native half of `crust:dialog` on Windows: `GetOpenFileNameW` and `GetSaveFileNameW` from
- * comdlg32, and `SHBrowseForFolderW` for a folder. The plugin contract is unchanged — `openPanel`,
+ * comdlg32, and `SHBrowseForFolderW` for a folder. The plugin contract is unchanged, `openPanel`,
  * `savePanel` and `cancel`, each answering `{ paths }` where `[]` means the human cancelled.
  *
  * **The panel is modal on the calling thread.** It runs on Bun's main thread, which is the thread
  * that owns the HWND and the one COM was initialised on, so the modal cannot deadlock against a pump
- * on another thread — the failure this platform could have shipped. What it costs is JavaScript:
+ * on another thread, the failure this platform could have shipped. What it costs is JavaScript:
  * comdlg32 runs its own message loop, so the window keeps painting, but no timer and no in-flight
  * invoke runs until the human answers. Win32 has no non-blocking file picker, so there is nothing to
  * offer instead, and `cancel` is honestly `{ cancelled: false }`: by the time any JavaScript could
@@ -14,7 +14,7 @@
  * A status of 0 and a status of -3 are different answers, never one "failure": 0 is the human's
  * cancel, and -3 is comdlg32 refusing with the code `CommDlgExtendedError` returned.
  * `directory` goes through `SHBrowseForFolderW`, which picks one folder by nature, so `multiple`
- * adds nothing there — the contract allows it and the platform cannot honour it.
+ * adds nothing there, the contract allows it and the platform cannot honour it.
  */
 import type {
 	CancelPanelResult,
@@ -85,7 +85,7 @@ export function windowsDialogAdapter(options: WindowsDialogOptions = {}): Window
 		const shim = shimOf();
 		if (shim === undefined) {
 			throw new Error(
-				`crust: ${command} needs a started Windows platform — the panels are comdlg32, ` +
+				`crust: ${command} needs a started Windows platform, the panels are comdlg32, ` +
 					`and no shim is loaded before start()`,
 			);
 		}
@@ -114,7 +114,7 @@ export function windowsDialogAdapter(options: WindowsDialogOptions = {}): Window
 			// The shim's truncation sentinel (-1), the same answer the Linux half gives: a member of
 			// the selection could not be returned whole, so a survivor count is a partial pick.
 			throw new Error(
-				`crust: ${command} answered a partial selection — more files were picked than the ` +
+				`crust: ${command} answered a partial selection, more files were picked than the ` +
 					`answer buffer holds, or one path was too long; pick fewer or shorter paths`,
 			);
 		}

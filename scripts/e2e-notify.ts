@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Does a built app actually deliver a notification? The only proof a machine can make: `notification.notify` posts through `UNUserNotificationCenter` and the assertion is the OS's own completion handler reporting no error, with nothing faked.
- * macOS caches authorization per bundle identifier and never re-asks after a denial — measured 2026-11-14, the same id refused an ad-hoc build, an Apple Development build, a LaunchServices launch and a copy in `~/Applications`, while a fresh id delivered under every one. A window appears, so this is not in the automatic gate.
+ * macOS caches authorization per bundle identifier and never re-asks after a denial, measured 2026-11-14, the same id refused an ad-hoc build, an Apple Development build, a LaunchServices launch and a copy in `~/Applications`, while a fresh id delivered under every one. A window appears, so this is not in the automatic gate.
  */
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -74,7 +74,7 @@ export default {
 			"install",
 			install.code === 0,
 			install.code === 0
-				? "bun install — exit 0"
+				? "bun install, exit 0"
 				: `exit ${install.code}\n${install.stderr.slice(-400)}`,
 		);
 
@@ -83,7 +83,7 @@ export default {
 			"build",
 			build.code === 0,
 			build.code === 0
-				? `${crust} build — exit 0`
+				? `${crust} build, exit 0`
 				: `exit ${build.code}\n${build.stderr.slice(-400)}`,
 		);
 		if (build.code !== 0) return verdict.report("e2e-notify");
@@ -121,7 +121,7 @@ export default {
 		);
 		// Three outcomes and they are different findings. `delivered:true` is the OS
 		// scheduling it; a refusal names a cause; "has not answered yet" means macOS is
-		// showing a prompt for this brand-new identifier and no person clicked it — a
+		// showing a prompt for this brand-new identifier and no person clicked it, a
 		// machine cannot answer that, so the run proves nothing either way.
 		const delivered = reported.includes('"delivered":true');
 		const unproven = !delivered && reported.includes("has not answered yet");
@@ -132,7 +132,7 @@ export default {
 			delivered
 				? `the OS scheduled it: ${reported}`
 				: unproven
-					? "UNPROVEN — macOS is showing a permission prompt; allow it, or enable the app in System Settings > Notifications, and run again"
+					? "UNPROVEN, macOS is showing a permission prompt; allow it, or enable the app in System Settings > Notifications, and run again"
 					: denied
 						? `${reported}\n          turn this app back on in System Settings > Notifications (a denial is reversible), or re-run with --fresh-id`
 						: `the OS refused: ${reported || "no answer"}`,

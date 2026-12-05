@@ -122,7 +122,7 @@ describe("the codes the module names", () => {
 describe("the order that keeps one preview on screen", () => {
 	/**
 	 * A second `show` must clear the first before anything else is created, and the handler must be
-	 * resolved before it is created — reversed, two hosts stack over one window.
+	 * resolved before it is created, reversed, two hosts stack over one window.
 	 */
 	test("clear, then resolve, then create", () => {
 		const show = HOST.slice(HOST.indexOf("int shim_preview_show("));

@@ -1,6 +1,6 @@
 /**
  * Readiness settlement, split out of `installCrust` for the 200-line cap. The factory is injected
- * as source, so it closes only over its arguments — never over module scope. That is why the
+ * as source, so it closes only over its arguments, never over module scope. That is why the
  * transient-status test is inline: a module helper would arrive undefined in the page.
  */
 
@@ -12,8 +12,8 @@ export function installHandshake(
 	reject: (reason?: unknown) => void,
 ): HandshakeSink {
 	let handshaken = false;
-	// Only a completed 2xx exchange is readiness. A 4xx is the bridge refusing this page — a stale
-	// token, a bad origin, no route — and rejects with its status and reason, so the page can tell a
+	// Only a completed 2xx exchange is readiness. A 4xx is the bridge refusing this page, a stale
+	// token, a bad origin, no route, and rejects with its status and reason, so the page can tell a
 	// refusal from "no bridge". A 5xx is a handler that threw; the bridge is reachable, so it counts.
 	return (status: number, reason?: string) => {
 		if (handshaken) return;
@@ -32,7 +32,7 @@ export function installHandshake(
 		error.name = "CrustInvokeError";
 		error.code = "bridge-refused";
 		error.status = status;
-		// A 401 means this document's credential is gone — revoked with its window, or never valid.
+		// A 401 means this document's credential is gone, revoked with its window, or never valid.
 		// That is the one refusal a page cannot recover from in place, and it is the one an app must
 		// be able to SEE: a blank window with a rejected promise reports nothing (8.5.3). The flag is
 		// here so a caller branches on `error.auth` instead of matching a status number.

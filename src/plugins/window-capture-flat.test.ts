@@ -1,7 +1,7 @@
 /**
  * `window.capture`'s flat-pixel rules. The state measured in the fullscreen probe: WebKit answered, but
- * the view had never composited, so the PNG is one flat colour. Pixels alone cannot say that — a visible
- * page that draws one flat colour looks identical — so the platform facts travel with the picture. Split
+ * the view had never composited, so the PNG is one flat colour. Pixels alone cannot say that, a visible
+ * page that draws one flat colour looks identical, so the platform facts travel with the picture. Split
  * from `window-capture.test.ts` for the line cap.
  */
 

@@ -5,9 +5,9 @@
  *
  * It is not a test, because it needs a live WebKit. It builds a `WKWebView` from a configuration
  * with the `crust-net` handler installed, then measures two things and prints both:
- *   main   — navigating the webview TO a `crust-net:` URL. WebKit calls the handler and commits the
+ *   main, navigating the webview TO a `crust-net:` URL. WebKit calls the handler and commits the
  *            URL, then renders no document: a custom scheme cannot be the main resource.
- *   served — a page loaded over `about:blank` that pulls a `<script src>` and an `<img src>` through
+ *   served, a page loaded over `about:blank` that pulls a `<script src>` and an `<img src>` through
  *            the scheme. Both are decoded from bytes the rule set carries, and the page reads them
  *            back into its own title.
  * Nothing is activated: the window is ordered front off every display and the app is an accessory,
@@ -106,7 +106,7 @@ async function main(): Promise<void> {
 	);
 	if (!("registered" in state) || !state.registered) {
 		console.log(
-			`network   unproved: handler not registered — ${"reason" in state ? state.reason : "?"}`,
+			`network   unproved: handler not registered, ${"reason" in state ? state.reason : "?"}`,
 		);
 		process.exit(1);
 	}

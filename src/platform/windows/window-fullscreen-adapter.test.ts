@@ -3,8 +3,8 @@
  *
  * Fullscreen is the one style member that keeps state, so what is proved here is the state machine: the
  * pre-fullscreen style and frame are saved, the window covers the monitor, an unrelated resize does not
- * clear the flag, and leaving puts the saved frame back. The flag itself is read back — the record plus
- * the `WS_POPUP` bit — rather than remembered.
+ * clear the flag, and leaving puts the saved frame back. The flag itself is read back, the record plus
+ * the `WS_POPUP` bit, rather than remembered.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { WindowAdapterError, type WindowNative } from "@/plugins/window";

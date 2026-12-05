@@ -6,7 +6,7 @@
  * frame a placement is measured against and the direction `y` grows in: AppKit's grows up, Win32's
  * grows down, so a straight port put `topLeft` at the bottom edge. The plugin takes `axis: "down"` and
  * computes the answer itself, which matters because a command returns **the point it moved the window
- * to** — flipping the value on the way out would report one number and move to another.
+ * to**, flipping the value on the way out would report one number and move to another.
  *
  * **The frame is `rcWork`, the work area**, not the monitor rect: it already excludes the taskbar, so a
  * `bottomLeft` window sits above it instead of under it.

@@ -18,10 +18,10 @@ Do **not** touch `src/perf/collector.ts`, `src/plugins/perf.ts`, `src/bridge/**`
    `PerformanceObserver({ type: "longtask" })`. Where `longtask` is unavailable report `n/a`, never `0`.
 2. A single fixed-position panel, `position: fixed` on its own compositor layer, draggable, remembering
    its corner through `crust:store` (`src/plugins/store.ts`, one 0600 `store.json` under the app's data
-   dir) — never a new file of your own. It must never trigger a page reflow of the app's content. Prove
+   dir), never a new file of your own. It must never trigger a page reflow of the app's content. Prove
    that with a test: sample `document.body.scrollHeight` and `getBoundingClientRect` of a sentinel element
    before and after the panel is shown and assert they are unchanged.
-3. Per-plugin invoke table and event throughput, read from one `sample()` call per second — not one call
+3. Per-plugin invoke table and event throughput, read from one `sample()` call per second, not one call
    per row.
 4. A 10 s frame-time sparkline on a single `<canvas>`, red band when p95 > 32 ms.
 5. Toggled by `window.crust.perf.overlay(true|false)` and, under `crust dev` only, one keyboard chord.
@@ -36,8 +36,7 @@ they agree within 5%. Print both numbers.
 ## Production absence
 
 The overlay module must not be reachable from a production build. Prove it by building the example with
-the production path and grepping the output for a marker string constant defined in `overlay.ts` —
-absence is the assertion, a config read is not.
+the production path and grepping the output for a marker string constant defined in `overlay.ts`, absence is the assertion, a config read is not.
 
 ## Constraints
 

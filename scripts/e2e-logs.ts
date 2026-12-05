@@ -2,7 +2,7 @@
  * E2E for the log system: a scratch app built through `crust build`, launched as its own binary
  * (never `open`), driven by a page that makes one granted invoke, one refused invoke, console
  * lines, an uncaught throw and then closes its own window so the app quits itself.
- * The proof is the JSONL on disk — `logs/app.jsonl`, its archive and the absence of any secret —
+ * The proof is the JSONL on disk, `logs/app.jsonl`, its archive and the absence of any secret  - 
  * not the plugin's answer, so a log that exists but omits the failure fails here.
  */
 
@@ -94,11 +94,11 @@ async function main(): Promise<number> {
 			built,
 			built
 				? `crust build named ${binary}`
-				: `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
+				: `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
 		);
 
 		if (!built) {
-			const why = "not checked — crust build failed";
+			const why = "not checked, crust build failed";
 			for (const name of [
 				"live file",
 				"fields",
@@ -124,7 +124,7 @@ async function main(): Promise<number> {
 			clean
 				? "exited 0 on its own once the page closed the window"
 				: `exit ${run.code ?? "null"}${run.ended === "timeout" ? " after the deadline" : ""}` +
-						` — ${lastLine(run.stderr) || lastLine(run.stdout) || "no output"}`,
+						`, ${lastLine(run.stderr) || lastLine(run.stdout) || "no output"}`,
 		);
 
 		await checkLogs(verdict, LOGS);

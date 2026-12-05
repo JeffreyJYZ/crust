@@ -1,7 +1,7 @@
 /**
  * Shared fixtures for the extension-compile suites. The real-toolchain cases live in
- * `extension-compile-real.test.ts` because `extension-compile.test.ts` passes the 200-line cap — the fix
- * for the cap is another file, never a trimmed case — so the temp-dir helper and the toolchain table live
+ * `extension-compile-real.test.ts` because `extension-compile.test.ts` passes the 200-line cap, the fix
+ * for the cap is another file, never a trimmed case, so the temp-dir helper and the toolchain table live
  * here instead of being copied into each half.
  */
 import { mkdtemp, rm } from "node:fs/promises";

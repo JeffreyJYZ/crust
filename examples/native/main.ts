@@ -4,7 +4,7 @@
  * native code answered. The page half is `public/app.js`, which reaches the same dylibs through
  * the extension commands over the bridge.
  *
- * Nothing here registers an extension — `crust dev` does that from `crust.config.ts`.
+ * Nothing here registers an extension, `crust dev` does that from `crust.config.ts`.
  *
  * Run it with `bun run src/cli/index.ts dev --dir examples/native` from the repository root, after
  * `bun run build:native-extensions` has written `extensions/generated/`.

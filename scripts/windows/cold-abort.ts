@@ -4,7 +4,7 @@
  * `E_ABORT` (0x80004004) reaching the controller's completion handler with `environment callback 0x0`
  * is a runtime that aborted its own controller creation while the environment was healthy. The two
  * causes Microsoft documents for it are a parent window destroyed mid-creation and a second environment
- * over one user-data folder — and both are *excluded* by that same line, because a destroyed parent is
+ * over one user-data folder, and both are *excluded* by that same line, because a destroyed parent is
  * a window this smoke never destroys and a held folder fails the environment callback, not the
  * controller's. So a cold runtime that has not finished starting `msedgewebview2.exe` is what is left,
  * which is why the retry is bounded to one attempt and has to name this exact HRESULT to be taken:
@@ -32,7 +32,7 @@ export function isColdControllerAbort(text: string): boolean {
 export function retryNotice(text: string): string {
 	const [first = text] = text.split("\n");
 	return (
-		`retry     ${first} — the runtime aborted its controller before its browser process was up; ` +
+		`retry     ${first}, the runtime aborted its controller before its browser process was up; ` +
 		"creating the window once more (one retry, E_ABORT with a healthy environment only)"
 	);
 }
@@ -44,7 +44,7 @@ function reason(error: unknown): string {
 
 /**
  * Create the window, retrying exactly once for the cold-runtime abort and never for anything else.
- * Returns the failure text when both attempts failed, `undefined` when the window exists — so the
+ * Returns the failure text when both attempts failed, `undefined` when the window exists, so the
  * caller reports a genuine refusal as a finding and a retried cold start as nothing at all.
  */
 export function createWithAbortRetry(

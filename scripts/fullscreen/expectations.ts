@@ -10,7 +10,7 @@
 export const FULLSCREEN_PRIMARY = 128;
 
 /**
- * `NSWindowCollectionBehaviorFullScreenAuxiliary` — "a helper that may appear inside someone else's
+ * `NSWindowCollectionBehaviorFullScreenAuxiliary`, "a helper that may appear inside someone else's
  * fullscreen Space". It explicitly disqualifies the window as fullscreen-primary, which is the bug
  * this proof pins: the launched window carried it and the green button stayed a zoom `+`.
  */
@@ -25,7 +25,7 @@ export const STYLE_MASK_FULLSCREEN = 1 << 14;
 /**
  * How far the page's own viewport may sit from the display's usable frame and still count as covering
  * it. Measured on this machine (a notched 1470x956 pt panel): the windowed visible frame is 840 pt
- * under the menu bar and dock, and a real fullscreen window gets 923 pt — the panel minus the 33 pt
+ * under the menu bar and dock, and a real fullscreen window gets 923 pt, the panel minus the 33 pt
  * notch inset, which is what `screen.availHeight` reports once the chrome is gone. A zoom is 83 pt
  * short of fullscreen here, far outside this allowance.
  */
@@ -73,7 +73,7 @@ export const FULLSCREEN_CHECKS = [
 export const ALL_CLOSED = /window\s+every window closed; quitting/;
 
 /**
- * Nothing: the app ends itself when its last window closes, so the probe must not stop it on a line —
+ * Nothing: the app ends itself when its last window closes, so the probe must not stop it on a line  - 
  * anything matching would make `exit 0` a fact about the harness rather than about the app. `(?!)/`
  * can never match; `/$^/` is unsafe because it matches an empty string.
  */

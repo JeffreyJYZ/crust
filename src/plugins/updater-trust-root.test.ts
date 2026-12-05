@@ -1,7 +1,7 @@
 /**
  * Finding C: an app doing digest-only updates stopped updating on upgrade, with no migration and no
- * changelog line. The fix is a refusal that names both routes out — the exact config line, including
- * creating a section an app may not have — plus a startup warning, so the app author learns at launch
+ * changelog line. The fix is a refusal that names both routes out, the exact config line, including
+ * creating a section an app may not have, plus a startup warning, so the app author learns at launch
  * rather than at the first click. Unsigned updates are still refused; only the silence is gone.
  */
 

@@ -1,9 +1,9 @@
 /**
  * E2E for the Windows installer: `crust build`, then `crust package --format nsis`,
- * and every claim checked against the artefact — a real PE installer, a size floor,
+ * and every claim checked against the artefact, a real PE installer, a size floor,
  * and the tree it installs when run with `/S` into a temp directory.
  * The silent install is the strongest evidence this format has: a script that only
- * compiles is not an installer. NSIS writes no icon here, so no icon is asserted —
+ * compiles is not an installer. NSIS writes no icon here, so no icon is asserted  - 
  * that gap is named in the docs rather than faked with a file that proves nothing.
  * Phases in `package/phases/nsis-*.ts`.
  */

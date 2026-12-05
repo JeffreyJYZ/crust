@@ -3,12 +3,12 @@
  * than asserted.
  *
  * A wrong offset here is silent: `cb` is validated against `sizeof(STARTUPINFOEXW)`, then
- * `lpAttributeList` is read from where Windows thinks it is — a struct that packs differently
+ * `lpAttributeList` is read from where Windows thinks it is, a struct that packs differently
  * starts the child on no console at all, and the only symptom is a shell that never writes. The
  * declarations are sliced out of the shipped part and compiled as they are, so this test moves when
  * the C moves.
  *
- * The measurement is the host ABI (arm64/x86-64 macOS here), not Windows — both are LP64 with
+ * The measurement is the host ABI (arm64/x86-64 macOS here), not Windows, both are LP64 with
  * 8-byte pointers and 4-byte `int`, which is exactly the alignment these structs depend on. It is
  * the closest thing to a Windows check that can run on this machine, and it is labelled as such.
  */

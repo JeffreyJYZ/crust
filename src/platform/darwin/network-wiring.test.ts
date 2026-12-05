@@ -1,7 +1,7 @@
 /**
  * `crust-net` used to be dead in a built app: the runtime built the plugin with no configuration, so
  * `install` refused before it reached WebKit, and the one configuration windows use was never handed
- * over. This file pins the wiring and, on macOS, the ordering — the scheme is claimed on the shared
+ * over. This file pins the wiring and, on macOS, the ordering, the scheme is claimed on the shared
  * configuration before the first webview, and the plugin's later install reuses that registration
  * instead of asking WebKit for a second handler (which raises rather than returning false).
  */

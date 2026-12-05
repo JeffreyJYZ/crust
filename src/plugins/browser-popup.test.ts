@@ -1,7 +1,7 @@
 /**
  * The popup policy: `target=_blank` never becomes a second webview. The platform refuses the new
  * window and hands the URL to the plugin, which re-checks the allow list and only then reaches the
- * system opener. Each case asserts both halves — what the opener received and what the page was told.
+ * system opener. Each case asserts both halves, what the opener received and what the page was told.
  */
 import { describe, expect, test } from "bun:test";
 import { createBrowserPlugin } from "@/plugins/browser";

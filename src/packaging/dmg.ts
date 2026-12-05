@@ -1,5 +1,5 @@
 /**
- * A drag-to-Applications disk image, built with `diskutil image create from` — the supported path on macOS 27 — falling back to `hdiutil create -srcfolder`, which is deprecated there and was measured failing "No space left on device" on a volume with 40 GiB free.
+ * A drag-to-Applications disk image, built with `diskutil image create from`, the supported path on macOS 27, falling back to `hdiutil create -srcfolder`, which is deprecated there and was measured failing "No space left on device" on a volume with 40 GiB free.
  * No Finder scripting, deliberately: an AppleScript window layout needs Finder running, Automation consent on the build machine, and fails silently in CI. The cost is that the icon opens wherever Finder likes; a layout pass belongs behind an opt-in flag.
  */
 

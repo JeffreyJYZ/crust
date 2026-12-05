@@ -22,7 +22,7 @@ export interface CompiledBinary {
  * 1.4.4 accepts `--aot` with no size change at all, so the flag is free future-proofing, not a
  * claimed win. AOT is not faster (215.2 ms vs 211.9 ms on a 300M loop), so it buys size alone,
  * and `--aot-allow-code-from-disk` costs 4.14 MiB so it is added only on the retry after AOT
- * refuses a dynamic `import()` — the one case it exists for. AOT is a `bun build --compile` flag,
+ * refuses a dynamic `import()`, the one case it exists for. AOT is a `bun build --compile` flag,
  * not a `bun compile` subcommand; the latter does not exist on stable 1.4.4.
  */
 async function compileTo(entry: string, staging: string): Promise<void> {
@@ -50,7 +50,7 @@ async function compileTo(entry: string, staging: string): Promise<void> {
 
 /**
  * Bun appends `.exe` on Windows when the outfile carries no extension, so the path it actually
- * wrote is read back rather than assumed — a wrong guess is an `ENOENT` on the one host where
+ * wrote is read back rather than assumed, a wrong guess is an `ENOENT` on the one host where
  * nobody can see the build.
  */
 async function compiledBinary(path: string): Promise<string | undefined> {
@@ -66,7 +66,7 @@ async function compiledBinary(path: string): Promise<string | undefined> {
  *
  * A run killed by Ctrl-C, OOM or a full disk otherwise leaves a truncated `dist/crust-app` that a
  * later `crust package`/`crust run` treats as the build. So each run compiles into a directory
- * only it owns and renames when the binary is whole — which also means two concurrent builds into
+ * only it owns and renames when the binary is whole, which also means two concurrent builds into
  * one output cannot compile over each other's partial file; only the final rename is shared, and
  * the last writer wins.
  */

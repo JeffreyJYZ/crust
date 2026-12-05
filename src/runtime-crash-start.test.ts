@@ -1,7 +1,7 @@
 /**
  * The launch half of crash reporting. Two bugs are pinned here: a guard that would not spawn was
  * swallowed with no log (an empty crash feature with no clue why), and the signal handlers were
- * only ever armed by a page's `crash-reporter.install` — so an app that never called it crashed on
+ * only ever armed by a page's `crash-reporter.install`, so an app that never called it crashed on
  * the default disposition and recorded nothing.
  */
 

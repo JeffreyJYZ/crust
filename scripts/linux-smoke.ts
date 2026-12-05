@@ -54,7 +54,7 @@ async function main(): Promise<number> {
 	}
 
 	// 1. The libraries, through the same dlopen probe `backend.load()` runs at
-	//    launch — one implementation, so this line and a failed launch agree.
+	//    launch, one implementation, so this line and a failed launch agree.
 	const missing = preflightErrors();
 	verdict.check(
 		"preflight",

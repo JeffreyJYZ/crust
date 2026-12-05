@@ -1,6 +1,6 @@
 /**
  * The Carbon half of `crust:shortcut`, driven without the keyboard: `dispatch` builds the event a press would have carried and sends it to the application event target, so the installed handler runs exactly as on a press. No `CGEventPost`, no HID post, no cursor, no accessibility grant.
- * It cannot prove macOS would route a real key press to the hot key — that needs a person and a key — so that stays stated in the report rather than faked.
+ * It cannot prove macOS would route a real key press to the hot key, that needs a person and a key, so that stays stated in the report rather than faked.
  */
 
 import { describe, expect, test } from "bun:test";

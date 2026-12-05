@@ -1,6 +1,6 @@
 /**
  * The plugin seam. A plugin is a name plus a command map; the bridge keys handlers as `"<plugin>.<command>"`, and `definePlugin` refuses a name that would make that key ambiguous, so a command can never be reached under the wrong plugin.
- * A command the platform cannot run yet returns a typed `NotImplemented` instead of pretending — fail honestly, not silently.
+ * A command the platform cannot run yet returns a typed `NotImplemented` instead of pretending, fail honestly, not silently.
  */
 
 import { CrustError, toCrustError } from "../bridge/errors";
@@ -28,7 +28,7 @@ export interface PluginContext {
 	 */
 	pageId?: string;
 	/**
-	 * The validated origin of the calling document — scheme, host, port, never a path. The bridge
+	 * The validated origin of the calling document, scheme, host, port, never a path. The bridge
 	 * sets it from the request's own `Origin` after the origin gate has accepted it, so it is the
 	 * bridge's own origin or a configured dev origin, never a value the page chose. Absent outside a
 	 * bridge invocation (a host call, a unit test) and for a same-origin request that carried no
@@ -100,7 +100,7 @@ export function isNotImplemented(value: unknown): value is NotImplemented {
  * Run a handler from the in-process `app.invoke` path. The bridge's runner converts a returned
  * `NotImplemented` to a `not-implemented` rejection and a thrown value to a `CrustError`; this path
  * must speak the same language or a caller in `main.ts` can mistake a refusal for data. Both public
- * spellings stay — `notImplemented()` and `NotImplementedError` are two ways to reach one outcome,
+ * spellings stay, `notImplemented()` and `NotImplementedError` are two ways to reach one outcome,
  * and neither is removed.
  */
 export async function invokeCommand(

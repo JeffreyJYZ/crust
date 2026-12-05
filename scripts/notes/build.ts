@@ -16,7 +16,7 @@ export const BUNDLE = join(PROJECT_DIR, "dist", "Notes.app");
 export const BINARY = join(BUNDLE, "Contents", "MacOS", "crust-app");
 
 /**
- * What `public/` holds — embedded whole. It was three files (index.html, app.js,
+ * What `public/` holds, embedded whole. It was three files (index.html, app.js,
  * style.css) until the 200-line split moved the script and the stylesheet into
  * modules, so this is read from the directory rather than remembered: a count in
  * a constant silently rots the moment an example gains a file.
@@ -37,10 +37,10 @@ export async function buildPhase(verdict: Verdict): Promise<boolean> {
 			? namedBundle
 				? "crust build exited 0 and named the bundle"
 				: `crust build exited 0 but never printed ${BUNDLE}`
-			: `crust build exited ${build.code} — ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
+			: `crust build exited ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
 	);
 	if (!buildOk) {
-		const why = "not checked — crust build failed";
+		const why = "not checked, crust build failed";
 		for (const name of [
 			"assets",
 			"bundle",
@@ -63,7 +63,7 @@ export async function buildPhase(verdict: Verdict): Promise<boolean> {
 		assetsLine,
 		assetsLine
 			? `crust build embedded ${ASSET_COUNT} files from public/`
-			: `crust build never reported ${ASSET_COUNT} assets — ${lastLine(build.stdout)}`,
+			: `crust build never reported ${ASSET_COUNT} assets, ${lastLine(build.stdout)}`,
 	);
 
 	// ---- 3. the bundle is where a recipient would find it -------------------

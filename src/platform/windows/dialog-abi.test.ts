@@ -12,7 +12,7 @@ import { readShimPart } from "./shim-source.ts";
 
 const PART = readShimPart("48_dialog.c");
 
-/** `static <ret> (*Name)(` — the return type with its line breaks collapsed to single spaces. */
+/** `static <ret> (*Name)(`, the return type with its line breaks collapsed to single spaces. */
 function declaredReturns(): Map<string, string> {
 	const returns = new Map<string, string>();
 	for (const match of PART.matchAll(/^static ([^;]*?)\(\*([A-Za-z_]\w*)\)\(/gm)) {

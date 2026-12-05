@@ -99,7 +99,7 @@ describe("a native refusal", () => {
 
 	test("the macOS half names SecItemAdd and its status on a refused write", async () => {
 		// This is the ad-hoc bundle path: no application-identifier entitlement, so the OS refuses
-		// the write and the plugin must answer handler-error — never a file, never ok.
+		// the write and the plugin must answer handler-error, never a file, never ok.
 		const shim: KeychainShim = {
 			available: () => true,
 			set: () => KEYCHAIN_STATUS.refused,

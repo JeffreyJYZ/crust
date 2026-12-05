@@ -1,7 +1,7 @@
 /**
  * Parity, not a second capture path: `browser.capture` hands the surface's own `WKWebView` to
- * `takeSnapshot`, the same unit `window.capture` calls, so a state that unit cannot photograph — a
- * window off the active Space, ordered out, never drawn — fails identically on both surfaces.
+ * `takeSnapshot`, the same unit `window.capture` calls, so a state that unit cannot photograph, a
+ * window off the active Space, ordered out, never drawn, fails identically on both surfaces.
  *
  * No WebKit, no window and no activation: the C half is a fake `SnapshotShim`, so the two adapters
  * are compared on the answer they give for one state, which is the only difference that matters

@@ -1,6 +1,6 @@
 /**
  * Concurrent store mutations. The store is a read-modify-write over one file, so two commands
- * fired together must not build their result from the same stale snapshot — the later commit
+ * fired together must not build their result from the same stale snapshot, the later commit
  * would otherwise drop the earlier key. Nothing here writes outside a temp root.
  */
 

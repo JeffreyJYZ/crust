@@ -1,6 +1,6 @@
 /**
  * macOS opener: `NSWorkspace` over `bun:ffi`, no native artifact. The C half is its own unit (`shim/opener.c` plus `shim/os_info.c`), because none of it needs a window and none of it belongs in the window shim's translation unit.
- * The shim's four rules apply unchanged: one fixed prototype per `objc_msgSend`, no framework header, no object and no struct across `bun:ffi`, and every path and URL arrives as bytes — a short ASCII `NSString` is a tagged pointer and cannot cross the boundary.
+ * The shim's four rules apply unchanged: one fixed prototype per `objc_msgSend`, no framework header, no object and no struct across `bun:ffi`, and every path and URL arrives as bytes, a short ASCII `NSString` is a tagged pointer and cannot cross the boundary.
  * This module imports no plugin: the adapter is a plain object, and `createOpenerPlugin` accepts it structurally.
  */
 
@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
-// text and is materialised before `cc()` sees it — the device `notifications-ffi.ts` uses.
+// text and is materialised before `cc()` sees it, the device `notifications-ffi.ts` uses.
 import openerPart from "./shim/opener.c" with { type: "text" };
 import osPart from "./shim/os_info.c" with { type: "text" };
 

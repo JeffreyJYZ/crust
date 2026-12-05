@@ -1,6 +1,6 @@
 /**
  * The driver's reading of the smoke's transcript: the steps it prints, in order, and one verdict per
- * step. The list is the smoke's own, so a step it gains is a step the gate asserts — the two cannot
+ * step. The list is the smoke's own, so a step it gains is a step the gate asserts, the two cannot
  * drift, and neither file grows a second copy of the names.
  */
 import type { Verdict } from "../e2e-harness.ts";
@@ -52,7 +52,7 @@ export function livenessStep(platform: { window(label: string): unknown }): {
 /** What this smoke does not prove, printed once at the end so an absence is never silent. */
 export const NOT_PROVEN =
 	"not proven here: the app's built frontend, any plugin's effect on the machine, and a picture of " +
-	"the placed browser surface — window.capture snapshots the app's own WebKitWebView through " +
+	"the placed browser surface, window.capture snapshots the app's own WebKitWebView through " +
 	"get_snapshot; a surface renders through its own call, so browser.capture still refuses by name " +
 	"rather than taking a screen grab.";
 

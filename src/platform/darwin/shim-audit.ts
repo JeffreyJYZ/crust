@@ -2,7 +2,7 @@
  * Opt-in ownership audit for the macOS C shim. Every audited unit is the SAME C
  * source the product compiles: the shared prelude is prepended on both paths, and
  * only `CRUST_SHIM_AUDIT` turns the counters on. With it off the wrappers expand to
- * the exact retain/release calls they replace — no branch, no counter, no extra send.
+ * the exact retain/release calls they replace, no branch, no counter, no extra send.
  *
  * Enable with `CRUST_SHIM_AUDIT=1` in `crust dev` or the e2e harness. A shipped app
  * cannot: the flag is refused once NODE_ENV is production, or when the C sources are

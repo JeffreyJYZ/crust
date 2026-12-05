@@ -76,7 +76,7 @@ describe("decorations", () => {
 
 	/**
 	 * `GWL_STYLE` and `GWL_EXSTYLE` are separate fields, so the style write cannot clear the layered
-	 * bit — the case the brief asked to check rather than assume.
+	 * bit, the case the brief asked to check rather than assume.
 	 */
 	test("a decoration toggle does not drop the layered alpha", async () => {
 		const { commands } = await started();

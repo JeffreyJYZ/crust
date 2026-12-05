@@ -1,5 +1,5 @@
 /**
- * The focus guard: capture the frontmost app once, then restore it even when the suite never reaches its own cleanup. A Ctrl-C, a `kill` or a CI timeout runs no `finally`, so `guardFocus()` installs an `exit` handler and one per signal, each of which restores synchronously — an `exit` handler cannot await, so that path is `spawnSync` of the same `open -a` the async path uses.
+ * The focus guard: capture the frontmost app once, then restore it even when the suite never reaches its own cleanup. A Ctrl-C, a `kill` or a CI timeout runs no `finally`, so `guardFocus()` installs an `exit` handler and one per signal, each of which restores synchronously, an `exit` handler cannot await, so that path is `spawnSync` of the same `open -a` the async path uses.
  * It also refuses to activate one of our own test apps: a suite that captured the previous suite's window would otherwise hand focus to a dead test app, and the next suite would capture that in turn. Refusing turns a cascade into one leak, and the fallback is said on stderr once.
  */
 

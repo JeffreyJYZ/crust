@@ -1,5 +1,5 @@
 /**
- * The native half of `crust:clipboard` on macOS: `NSPasteboard` over `bun:ffi`, in its own C unit — `shim/clipboard.c` for text, `shim/clipboard_image.c` for images — because the window shim's parts are assembled in `shim-source.ts` and this one must also compile alone.
+ * The native half of `crust:clipboard` on macOS: `NSPasteboard` over `bun:ffi`, in its own C unit, `shim/clipboard.c` for text, `shim/clipboard_image.c` for images, because the window shim's parts are assembled in `shim-source.ts` and this one must also compile alone.
  * **Nothing but bytes crosses.** A read copies into a caller-sized buffer and reports the full length, so a long pasteboard or a big image is re-read at its exact size instead of being silently truncated; a write encodes UTF-8 or hands over PNG bytes, and every `NSString`/`NSImage`/`NSData` stays in C, because a short ASCII `NSString` is a tagged pointer that cannot survive `bun:ffi`. Nothing is sent on trust: `-generalPasteboard` and every selector are guarded in C, since an uncaught Objective-C exception kills the process with no JavaScript error.
  */
 
@@ -75,11 +75,11 @@ export interface ClipboardShim {
 	available(): boolean;
 	/** UTF-8 bytes into `into`, the full length, 0 for empty text, -1 for no pasteboard. */
 	read(into: Uint8Array): number;
-	/** 1 written, 0 refused, -1 missing — `-setString:forType:`'s own verdict. */
+	/** 1 written, 0 refused, -1 missing, `-setString:forType:`'s own verdict. */
 	write(bytes: Uint8Array, length: number): number;
 	/** PNG bytes into `into`, the full length, 0 for no image, -1 for no pasteboard. */
 	readImage(into: Uint8Array): number;
-	/** 1 written, 0 refused, -1 missing — `-setData:forType:`'s own verdict. */
+	/** 1 written, 0 refused, -1 missing, `-setData:forType:`'s own verdict. */
 	writeImage(bytes: Uint8Array, length: number): number;
 }
 
@@ -126,7 +126,7 @@ export const READ_CHUNK = 64 * 1024;
 /** The same for image bytes, which run far larger than most clipboard text. */
 export const IMAGE_CHUNK = 1024 * 1024;
 
-/** `-1` refused, `1` written — the C status as the plugin's three-valued verdict. */
+/** `-1` refused, `1` written, the C status as the plugin's three-valued verdict. */
 function verdict(status: number): ClipboardWriteVerdict {
 	if (status === 1) return "written";
 	if (status === -1) return "missing";

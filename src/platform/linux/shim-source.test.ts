@@ -87,7 +87,7 @@ describe("native contracts", () => {
 	test("a failed library open closes its handles before returning", () => {
 		expect(prelude).toContain("extern int dlclose(void *handle)");
 		expect(prelude).toContain("static void shim_close_libraries(void)");
-		// Both failure branches — WebKit missing and any resolve failing.
+		// Both failure branches, WebKit missing and any resolve failing.
 		expect(prelude).toContain("if (!shim_webkit) {\n\t\tshim_close_libraries();");
 		expect(prelude).toContain("!shim_pump_resolve()) {\n\t\tshim_close_libraries();");
 	});

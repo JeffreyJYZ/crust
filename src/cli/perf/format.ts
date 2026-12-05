@@ -1,4 +1,4 @@
-/** Headline and summary formatting for `perf record` — one sample, no second measurement. */
+/** Headline and summary formatting for `perf record`, one sample, no second measurement. */
 
 import type { PerfSample } from "@/perf";
 import type { Summary } from "./types.ts";

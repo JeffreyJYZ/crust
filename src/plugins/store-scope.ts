@@ -64,7 +64,7 @@ export class StoreScope {
 
 	/**
 	 * Serialised read-modify-write. Re-reads the file inside the queue so a command in a second
-	 * plugin instance — or a concurrent command here — cannot be clobbered by a stale snapshot.
+	 * plugin instance, or a concurrent command here, cannot be clobbered by a stale snapshot.
 	 * Return `undefined` to leave the file untouched, e.g. deleting a key that was never there.
 	 */
 	async mutate(run: (current: StoreEntries) => StoreEntries | undefined): Promise<void> {

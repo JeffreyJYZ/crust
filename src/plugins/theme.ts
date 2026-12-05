@@ -1,5 +1,5 @@
 /**
- * `crust:theme` — the appearance a page should render in, and the override that outranks the system. `current()` reports what the app draws in now and whether that came from the system or from a page; `set` and `reset` change it and push `theme:changed`, so a page that already rendered follows without polling.
+ * `crust:theme`, the appearance a page should render in, and the override that outranks the system. `current()` reports what the app draws in now and whether that came from the system or from a page; `set` and `reset` change it and push `theme:changed`, so a page that already rendered follows without polling.
  * The appearance is read back from the adapter after every change, so the answer is what the app shows rather than an echo of the argument, and `source` says whether a page asked for it.
  */
 

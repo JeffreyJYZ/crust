@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Cut a release: bump, gate, tag, push, open the tap PR. Hand-releasing is where the mistakes were — a tag pushed before the version bump (v0.1.2 pointed at a tree still saying 0.1.1), a formula pinned to a tag predating its own fixes, three PRs for one afternoon of work.
+ * Cut a release: bump, gate, tag, push, open the tap PR. Hand-releasing is where the mistakes were, a tag pushed before the version bump (v0.1.2 pointed at a tree still saying 0.1.1), a formula pinned to a tag predating its own fixes, three PRs for one afternoon of work.
  * Needs a clean tree on `main` and the `gh` identity that may push the tap branch (jyzbot). It does not merge: tap `main` is protected and the review is the point. Shell in `release/git.ts`, gate in `release/gate.ts`.
  */
 import { missingEntry } from "./release/changelog.ts";
@@ -76,7 +76,7 @@ await Bun.write(
 // Install examples pin the tag, so README's and SKILL.md's commands move with it. Their
 // quickstarts claim nothing about what a tag answers. The install page does, so it is not
 // rewritten here: install-page.ts measures the pushed tag with bunx and rewrites its
-// tokens later — a note to a human is how it fell three tags behind.
+// tokens later, a note to a human is how it fell three tags behind.
 for (const path of [`${REPO}/README.md`, `${REPO}/site/public/SKILL.md`]) {
 	const text = await Bun.file(path).text();
 	const updated = text.replaceAll(`#v${manifest.version}`, `#${tag}`);

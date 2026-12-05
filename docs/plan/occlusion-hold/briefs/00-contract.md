@@ -1,4 +1,4 @@
-# Contract brief — app-facing occlusion hold (fix, not verification)
+# Contract brief, app-facing occlusion hold (fix, not verification)
 
 Repo: `/Users/jyz/dev/worktrees/crust/merge-main`, branch `fix/occlusion-hold` (already created from `main` at `9d2d93b`).
 One tree, no worktree. You own the contract file only; implementation lanes follow you.
@@ -19,7 +19,7 @@ selector flips it to 8194 (`snapshot_prime.c:6-12`).
 
 1. Harness-only long-lived hold, app-facing, reachable from a packaged app **only** under the test gate.
 2. Bounded lifetime: a TTL that cannot be infinite, plus an explicit release.
-3. Refused in a shipped bundle exactly the way `prime` is refused — same guard, same honesty.
+3. Refused in a shipped bundle exactly the way `prime` is refused, same guard, same honesty.
 4. Named error `occlusion-unavailable` when the private selector is absent, raised from code (it exists
    today only as prose in `SKILL.md:454`).
 5. Released on every terminal path: TTL expiry, explicit release, window close, app exit, a refused or
@@ -29,7 +29,7 @@ selector flips it to 8194 (`snapshot_prime.c:6-12`).
 7. `site/public/SKILL.md`, `site/app/docs/reference/api-window/page.mdx` (or the right page) and
    `CHANGELOG.md` updated in the same commit as the code.
 
-## Decide, with `file:line` evidence — do not invent a shape
+## Decide, with `file:line` evidence, do not invent a shape
 
 - One surface or two? A `testing` command pair (`hold`/`release` by label) versus a `crust.config.ts`
   key under `CRUST_TEST=1`, or a command pair backed by a config default. Read how the testing namespace
@@ -57,7 +57,7 @@ If A and B cannot be disjoint, say which single lane must own the overlap and wh
 
 ## Deliverable
 
-`docs/plan/occlusion-hold/00-contract.md` — the decisions above in short sections, every claim carrying
+`docs/plan/occlusion-hold/00-contract.md`, the decisions above in short sections, every claim carrying
 `file:line`. No code changes, no branch, no commit, no test run beyond reading. Reply with a 10-line
 summary plus the three file sets.
 

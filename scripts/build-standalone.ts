@@ -43,7 +43,7 @@ function die(message: string): never {
 	process.exit(2);
 }
 
-/** The host's own target — the only one whose binary can be executed on this machine. */
+/** The host's own target, the only one whose binary can be executed on this machine. */
 function requireHost(): Target {
 	const host = hostTarget();
 	if (host === undefined) die(`no release target for ${process.platform}-${process.arch}`);

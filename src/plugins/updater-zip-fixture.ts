@@ -1,7 +1,7 @@
 /**
  * A real zip writer for the updater suite: a signed archive has to be a genuine zip, or the test
  * proves nothing about the reader it exercises. Stored and deflated entries, the unix mode in the
- * central directory, symlinks as link targets — the four things a bundle archive actually uses.
+ * central directory, symlinks as link targets, the four things a bundle archive actually uses.
  * CRC32 is written for real, so the fixture opens in any zip tool as well as in `readArchive`.
  */
 

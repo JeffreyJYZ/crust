@@ -1,4 +1,4 @@
-# Report — macOS/Windows C and Objective-C shims
+# Report, macOS/Windows C and Objective-C shims
 
 Lane owns the 13 confirmed items in `docs/reviews/security-wave4/verify-macwin.md`. One tree, no
 worktree, no commit, no push, no tag, no PR, no app launch, no e2e, no GUI. Only C/ObjC shim sources
@@ -14,7 +14,7 @@ Changed sources:
   `src/platform/darwin/wave4-notifications.test.ts`,
   `src/platform/windows/wave4-com-isolation.test.ts`
 
-## 1–8 — Objective-C +1 ownership leaks
+## 1–8, Objective-C +1 ownership leaks
 
 Every `alloc/init` helper now has one explicit owner rule: the factory/setter that consumes the
 string copies or retains it, so the caller sends `release` once, immediately after that send (or in
@@ -27,7 +27,7 @@ titles/name 3, QuickLook path 1, `shim_webview_load` 1, `crust_nav_load_url` 2. 
 **Failing first:** HEAD sources driven by the same probe returned `0` opener and `0` clipboard
 releases (one-off probe `wave4-head-probe.ts`).
 
-## 9 — notification block reuse (request isolation)
+## 9, notification block reuse (request isolation)
 
 `30_blocks.c` no longer has global `nf_auth_done`/`nf_auth_granted`/`nf_job_done`/`nf_job_failed` or
 global error fields. Each post mints its own block and `nf_entry_t` with its own flags, error code,
@@ -43,7 +43,7 @@ entry 2 stays granted and clean, and that reaping frees both. A source assertion
 path no longer names any old global. 2 tests pass. **Failing first:** HEAD `30_blocks.c` declares
 all four global flags (`wave4-head-probe.ts`).
 
-## 10 — notification owned objects
+## 10, notification owned objects
 
 `nf_nsstring` results for title, body and identifier are released after their setter/factory.
 `UNMutableNotificationContent` and `NSUserNotification` are released after the request factory or
@@ -53,7 +53,7 @@ other macOS strings: one `nf_release` helper, no per-exit ad-hoc sends.
 **Test.** The notification ownership probe counts four drops per post (title, body, identifier,
 content); `wave4-notifications.test.ts` asserts at least four `release` sends over three posts.
 
-## 11 — WebView2 static handler contamination (medium)
+## 11, WebView2 static handler contamination (medium)
 
 `30_com.c` uses `g_env_active`/`g_ctrl_active` pointers to one handler object per create attempt,
 allocated from a bounded 16-entry pool (no new imports). `32_env.c` renews the pair at each
@@ -70,7 +70,7 @@ and that a timeout clears the current result and stops being current. 1 test pas
 **Failing first:** HEAD declares `shim_handler g_env_handler; shim_handler g_ctrl_handler;` and has
 no release helper (`wave4-head-probe.ts`).
 
-## 12 — COM references on close (medium)
+## 12, COM references on close (medium)
 
 `34_slots.c` adds guarded `wv2_addref`/`wv2_release` over IUnknown slots 1 and 2. `42_webview.c`
 gives each surface one owned ref to its controller and webview, releases the old pair before a slot
@@ -82,7 +82,7 @@ keeps.
 **Test.** The same Windows test file source-asserts the exact close/bind call sequence; the fake
 vtable probe asserts the AddRef/Release counts for an abandoned callback and for the helpers.
 
-## 13 — notification completion block + class disposal (low)
+## 13, notification completion block + class disposal (low)
 
 `browser_ui.c` declares `objc_disposeClassPair` and calls it immediately before both
 `class_addMethod` failure returns. Without it a stubbed runtime keeps the class name reserved and a
@@ -91,7 +91,7 @@ retry cannot install the delegate.
 **Test.** `wave4-ownership.test.ts` drives `br_delegate_class` with `fail_add_at` 1 and 2, asserts
 one dispose per failure and a successful retry. **Failing first:** HEAD returns `-2` (no dispose).
 
-## 14 — preview resize HRESULT
+## 14, preview resize HRESULT
 
 `preview_set_rect` now returns `int`, records `preview_failed_at(SHIM_PREVIEW_STEP_SET_RECT, hr)` for
 a refused or absent `SetRect`, and `shim_preview_size` returns `0` on that failure instead of `1`.
@@ -99,7 +99,7 @@ a refused or absent `SetRect`, and `shim_preview_size` returns `0` on that failu
 **Test.** Source assertion in `wave4-com-isolation.test.ts` pins the `int` declaration, the
 `>= 0` return check and the failure recording.
 
-## 15 — dialog path truncation
+## 15, dialog path truncation
 
 `shim_dialog_utf8` returns 1 only when the whole UTF-16 path converted; a `WideCharToMultiByte`
 failure now sets `g_dlg_error = 5` and writes an empty answer instead of a silently cut path.
@@ -175,11 +175,11 @@ Ran 15 tests across 3 files. [107.00ms]
 check:lines  PASS  no file exceeds 200 lines under src, scripts, examples, site, templates
 ```
 
-## Added — Windows keychain target collision
+## Added, Windows keychain target collision
 
 **Finding.** `48_keychain.c` built the Credential Manager target as `service + "\" + account` and
-`keychain.ts` rejected backslashes. Two identities — service `accounts\work` / account `token` and
-service `accounts` / account `work\token` — named the same target, so a write through one could
+`keychain.ts` rejected backslashes. Two identities, service `accounts\work` / account `token` and
+service `accounts` / account `work\token`, named the same target, so a write through one could
 overwrite the other and get/delete/list could answer the wrong logical credential.
 
 **Change.** `49_keychain_target.c` (new, joined into the same C unit by `keychain-ffi.ts`) escapes
@@ -206,7 +206,7 @@ old C builder did and proves the new `get` returns `old-secret` and `delete` rem
 a backslash could not have been stored through the adapter, as the HEAD lines above show; only a
 direct C call bypassing the adapter could have written such an ambiguous legacy target, and that
 target is not retrievable under the new escaped name. No supported data is lost and no migration
-step is needed, so no legacy fallback was added — a fallback would have to guess which of the two
+step is needed, so no legacy fallback was added, a fallback would have to guess which of the two
 colliding identities a raw target belonged to.
 
 **Tests.** `keychain-target-c.test.ts` compiles the real encoder against a stub UTF-16 converter and
@@ -215,8 +215,7 @@ the old `app\token`, and that both account forms round-trip through prefix + une
 `keychain-target.test.ts` drives the adapter with a recording shim and asserts both colliding pairs
 and an ordinary pair reach set/get/delete/list with their original names. `keychain-legacy.test.ts`
 drives the whole 48+49 C unit against a fake advapi32 store and proves an old-format entry is still
-found. **Failing first:** the same collision driver against HEAD's `48_keychain.c` returned `100` —
-both pairs produced one target.
+found. **Failing first:** the same collision driver against HEAD's `48_keychain.c` returned `100`, both pairs produced one target.
 
 **Other derived harnesses updated (no behaviour change).** `keychain-access-denied.test.ts` now
 compiles the 48+49 C parts together, and `keychain-ffi.ts` still writes the combined C unit through

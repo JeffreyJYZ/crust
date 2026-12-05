@@ -93,7 +93,7 @@ async function collectIssues(
 }
 
 /**
- * Zip, submit, staple, validate, ask Gatekeeper — in that order, because stapling a bundle Apple rejected fails with a message about a ticket rather than about the submission.
+ * Zip, submit, staple, validate, ask Gatekeeper, in that order, because stapling a bundle Apple rejected fails with a message about a ticket rather than about the submission.
  */
 export async function notarize(options: NotarizeOptions): Promise<NotarizeResult> {
 	const blocked = refusal(options);

@@ -1,4 +1,4 @@
-# Fix wave 2 — Lane F2 (updater URL policy, shell env fold, gate list)
+# Fix wave 2, Lane F2 (updater URL policy, shell env fold, gate list)
 
 Measured on darwin at `0e8d2c2` with Bun 1.4.4. Commands quoted, not just numbers.
 

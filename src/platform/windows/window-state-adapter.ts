@@ -3,7 +3,7 @@
  * one shim call on a handle the caller already resolved. Split from `window-adapter.ts` the way
  * darwin's `window-state-adapter.ts` is, so the original commands stay one screen.
  *
- * Size and position are the **window rect** — title bar and borders inside the number — because that
+ * Size and position are the **window rect**, title bar and borders inside the number, because that
  * is what `SetWindowPos` moves, so `setSize` and `getSize` are the same frame rather than two.
  *
  * **A minimised or maximised window is read from its restore rect.** `GetWindowRect` answers the
@@ -95,7 +95,7 @@ export function windowsWindowStateAdapter(
 
 	/**
 	 * The frame a write starts from: the restore rect while minimised, so `setSize` cannot move an
-	 * off-screen window to -32000, and the window rect otherwise — `SetWindowPos` on a maximised
+	 * off-screen window to -32000, and the window rect otherwise, `SetWindowPos` on a maximised
 	 * window keeps it maximised, so its own rect is the one that answers.
 	 */
 	const writeBase = (native: WindowsNativeWindow, label: string): Frame =>
@@ -123,7 +123,7 @@ export function windowsWindowStateAdapter(
 
 	return {
 		// The other axis is read back and preserved, so a resize never moves the window and a move
-		// never resizes it — the same rule darwin's `setFrame({ ...frame, … })` keeps.
+		// never resizes it, the same rule darwin's `setFrame({ ...frame, … })` keeps.
 		setSize(label, size): void {
 			const native = require(label);
 			setFrame(native, label, {

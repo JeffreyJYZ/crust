@@ -9,24 +9,24 @@ claims and only the second one ships.
 
 A platform implements `Platform` and nothing more: `start`, `pump`, `createWindow`, `window`, `quit`. Five methods, one page loader.
 
-A page loads from the **bridge URL** (`http://127.0.0.1:<port>/`), navigated by the platform's own call. No platform registers a custom scheme to serve a page, and `urlScheme` is optional app config with no default — so `crust://` belongs to an app's deep links, never to the framework. The reasoning is on the [design page](/docs/design).
+A page loads from the **bridge URL** (`http://127.0.0.1:<port>/`), navigated by the platform's own call. No platform registers a custom scheme to serve a page, and `urlScheme` is optional app config with no default, so `crust://` belongs to an app's deep links, never to the framework. The reasoning is on the [design page](/docs/design).
 
-## macOS — proven
+## macOS, proven
 
-`src/platform/darwin/` is the runtime the rest of the docs describe. Every AppKit call goes through `bun:ffi` into the Objective-C runtime, with the shim compiled at launch by the TinyCC inside Bun. The traps that shaped it — variadic `objc_msgSend`, structs that cannot cross, an unverified selector killing the process — are on the [design page](/docs/design).
+`src/platform/darwin/` is the runtime the rest of the docs describe. Every AppKit call goes through `bun:ffi` into the Objective-C runtime, with the shim compiled at launch by the TinyCC inside Bun. The traps that shaped it, variadic `objc_msgSend`, structs that cannot cross, an unverified selector killing the process, are on the [design page](/docs/design).
 
-What proves it: `bun run e2e:parity` builds a real app, launches it, and asserts what it printed — twenty surfaces, twenty-seven assertions, quoted on the [parity page](/docs/reference/parity).
+What proves it: `bun run e2e:parity` builds a real app, launches it, and asserts what it printed, twenty surfaces, twenty-seven assertions, quoted on the [parity page](/docs/reference/parity).
 
-## Linux — proven
+## Linux, proven
 
 `src/platform/linux/` is GTK3 plus WebKitGTK over `bun:ffi`, with no native artifact: the C shim is compiled at launch and reaches both libraries through `dlopen`.
 
-Three packages, and only one of them is a compiler dependency — the asymmetry is what costs people a first run:
+Three packages, and only one of them is a compiler dependency, the asymmetry is what costs people a first run:
 
-- **GTK3 and WebKitGTK 4.1** — `gtk3 webkit2gtk4.1` on Fedora, `libgtk-3-0 libwebkit2gtk-4.1-0` on Debian and Ubuntu. These are the runtime libraries and they are `dlopen`ed, so **no `-devel` package is needed for either**.
-- **The C development package** — `glibc-devel` on Fedora and openSUSE, `libc6-dev` on Debian and Ubuntu. `cc()` compiles the shim against libc, and linking wants the `libc.so` **linker script**, which only that package ships; the runtime package carries `libc.so.6` and no script. Installing GTK and WebKitGTK alone leaves the very first command failing.
+- **GTK3 and WebKitGTK 4.1**, `gtk3 webkit2gtk4.1` on Fedora, `libgtk-3-0 libwebkit2gtk-4.1-0` on Debian and Ubuntu. These are the runtime libraries and they are `dlopen`ed, so **no `-devel` package is needed for either**.
+- **The C development package**, `glibc-devel` on Fedora and openSUSE, `libc6-dev` on Debian and Ubuntu. `cc()` compiles the shim against libc, and linking wants the `libc.so` **linker script**, which only that package ships; the runtime package carries `libc.so.6` and no script. Installing GTK and WebKitGTK alone leaves the very first command failing.
 
-Without it TinyCC answers `library c not found`, which names no package at all — crust translates that message into the install line below rather than letting it through raw.
+Without it TinyCC answers `library c not found`, which names no package at all, crust translates that message into the install line below rather than letting it through raw.
 
 ```sh
 sudo dnf install gtk3 webkit2gtk4.1 glibc-devel        # Fedora
@@ -49,7 +49,7 @@ e2e:linux: PASS  8/8 assertions  7.9s
 
 The unit suite in the same VM: `30 pass, 1 skip, 0 fail` on Linux arm64.
 
-CI runs the same smoke on `ubuntu-latest` — the `gate (ubuntu)` job runs `bun test src/platform/linux` and then `xvfb-run --auto-servernum … bun run scripts/linux-smoke.ts`, so a regression in the shim's `dlopen` path fails the build rather than waiting for the next manual run.
+CI runs the same smoke on `ubuntu-latest`, the `gate (ubuntu)` job runs `bun test src/platform/linux` and then `xvfb-run --auto-servernum … bun run scripts/linux-smoke.ts`, so a regression in the shim's `dlopen` path fails the build rather than waiting for the next manual run.
 
 | what the smoke proves                                     | how                                                               |
 | --------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -63,7 +63,7 @@ CI runs the same smoke on `ubuntu-latest` — the `gate (ubuntu)` job runs `bun 
 `invoke` round trip and the event stream, but it does not exercise window-close pruning, a second
 window, or Linux packaging. Those are the next findings, not a claim this page can make.
 
-## Windows — proven
+## Windows, proven
 
 `src/platform/windows/` is Win32 plus WebView2, one window and one controller per label, pumped from Bun's main thread because Win32 will not dispatch without a message loop.
 
@@ -92,8 +92,8 @@ PASS  still open      shim_window_is_open still answers 1 after the pump
 windows:smoke: PASS  7/7 assertions  26.8s
 ```
 
-A third mode runs the composite — exactly what `window-open.ts` does on the product path, with no
-per-step probes and no explicit `NavigateToString` — so a green there is the shipping path's own
+A third mode runs the composite, exactly what `window-open.ts` does on the product path, with no
+per-step probes and no explicit `NavigateToString`, so a green there is the shipping path's own
 rather than a probe warming the WebView up first.
 
 **What it does not prove.** This smoke loads `about:blank`, so the x64 `windows-latest` job has never
@@ -101,7 +101,7 @@ carried a document, page JavaScript or an `invoke` round trip. Those cross in th
 job instead, which scaffolds with `crust init`, builds, and runs the built binary on `windows-11-arm`:
 its v0.1.28, v0.1.29 and v0.1.30 runs each printed `window open` and
 `greet hello crust (page call answered)`, so one real page has invoked across the bridge on arm64.
-`minWidth`/`minHeight` now constrain the window on Windows — `WM_GETMINMAXINFO` answers the configured
+`minWidth`/`minHeight` now constrain the window on Windows, `WM_GETMINMAXINFO` answers the configured
 floor, and a create size below it is clamped up. There is still no DPI-awareness declaration, so a
 scaled display may size the page differently than macOS does. The Linux result above does not carry
 over: different libraries, different message loop, different loader.
@@ -113,9 +113,8 @@ resized" looked like, so the claim that needs proving is the page's own viewport
 answer. Three different strengths of proof:
 
 - **macOS, measured.** `bun run e2e:window` opens a real window at `900x640`, grows it to `1200x760`
-  and shrinks it to `640x460`, and asserts the `innerWidth`/`innerHeight` the page reports after each
-  — 64 assertions, green 2026-11-18. Against the pre-fix runtime both resize assertions failed with
-  `page saw 900x640`, and the frames read `window 1400x840, content 1100x760` — the defect as numbers.
+  and shrinks it to `640x460`, and asserts the `innerWidth`/`innerHeight` the page reports after each, 64 assertions, green 2026-11-18. Against the pre-fix runtime both resize assertions failed with
+  `page saw 900x640`, and the frames read `window 1400x840, content 1100x760`, the defect as numbers.
 - **Windows arm64, no verdict yet.** The `windows-arm-runtime` workflow patches a scaffold so the page
   reports its viewport and the backend resizes the real HWND `900x640 → 1400x900 → 700x480`, checking
   each report against the client rect it measured, ±2 px after dpr. It drives `SetWindowPos` directly
@@ -137,4 +136,4 @@ answer. Three different strengths of proof:
 | `linux`            | `@/platform/linux`   |
 | `win32`            | `@/platform/windows` |
 
-Anything else is refused by name: `crust: no platform for <os> — macOS, Linux and Windows for now`.
+Anything else is refused by name: `crust: no platform for <os>, macOS, Linux and Windows for now`.

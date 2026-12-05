@@ -1,5 +1,5 @@
 /**
- * macOS appearance: what the app draws in, and the override a page can ask for, through the unit in `shim/theme.c`. Its own translation unit because `NSApplication` already exists by the time a page asks, and it imports no plugin — `crust:theme` takes the adapter structurally.
+ * macOS appearance: what the app draws in, and the override a page can ask for, through the unit in `shim/theme.c`. Its own translation unit because `NSApplication` already exists by the time a page asks, and it imports no plugin, `crust:theme` takes the adapter structurally.
  * The override is `-[NSApplication setAppearance:]` with `+[NSAppearance appearanceNamed:]`; `"system"` sends nil, which hands the choice back to macOS. The effective appearance is read back afterwards, so a caller learns what the app actually shows rather than what it asked for.
  */
 
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
-// text and is materialised before `cc()` sees it — the device `opener.ts` uses.
+// text and is materialised before `cc()` sees it, the device `opener.ts` uses.
 import themePart from "./shim/theme.c" with { type: "text" };
 
 /** The unit as C source, byte-exact as one file. */

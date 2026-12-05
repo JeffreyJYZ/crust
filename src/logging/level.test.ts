@@ -1,7 +1,7 @@
 /**
  * The precedence chain, and the dev default it replaces. `resolveLogLevel` is pure, so the order is
  * asserted without a process; the two `configureLogger` cases prove the logger reads it the same
- * way — `CRUST_LOG` beats `logging.level`, and dev at the default starts at `info`.
+ * way, `CRUST_LOG` beats `logging.level`, and dev at the default starts at `info`.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";

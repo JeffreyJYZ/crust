@@ -52,7 +52,7 @@ reachable behaviour absent from both docs; `overclaimed` = doc says more than th
 | Claim (quoted from doc) | Doc file:line | Code/review file:line | Verdict | Note |
 | --- | --- | --- | --- | --- |
 | "until this runs, every perf call refuses with \"perf plugin mounted\"" | page.mdx:73 | `src/plugins/perf.ts:32-35` `refusal()` on all five commands | accurate | matches |
-| "frames drawn, fps, frame-time p50/p95/worst, long tasks, runtime event-loop delay and a per-plugin invoke table" | page.mdx:80-82; SKILL.md:332-333 | `src/perf/overlay/overlay.ts:88-102` | overclaimed | `:101` `Object.keys(s.invoke).slice(0, 3)` — top three plugins, not the full table |
+| "frames drawn, fps, frame-time p50/p95/worst, long tasks, runtime event-loop delay and a per-plugin invoke table" | page.mdx:80-82; SKILL.md:332-333 | `src/perf/overlay/overlay.ts:88-102` | overclaimed | `:101` `Object.keys(s.invoke).slice(0, 3)`, top three plugins, not the full table |
 | "the overlay says `no frames` rather than `0 fps`" | page.mdx:86; SKILL.md:330-331 | `src/perf/overlay/overlay.ts:84-88` `` `frame    no frames (drawn ${frame.framesDrawn}, not advancing)` `` | accurate | exact readout |
 | "Frame statistics come from the page's own `requestAnimationFrame` deltas" | page.mdx:81 | `src/perf/overlay/overlay.ts:67,106-110` sampler drives `frameReport` | accurate | matches |
 | "runtime half reports event-loop delay, heap, invoke counts and event throughput" | page.mdx:82 | `src/perf/overlay/overlay.ts:99-102` | accurate | four rows present |
@@ -77,8 +77,8 @@ reachable behaviour absent from both docs; `overclaimed` = doc says more than th
 | "Blocking 6.84 ms of a 16 ms budget is 28% of every second" | page.mdx:35 | `05-pump.md:44,46` 6.841 ms × 41.1/s ≈ 281 ms/s | accurate | arithmetic holds |
 | "Passing `nil` as the deadline … a 0.25 ms run-loop slice keeps painting serviced" | page.mdx:36-37 | `05-pump.md:63-68` | accurate | matches the two changes |
 | "A native menu still opens, a window still drags, and a capture through `window.capture` still paints" | page.mdx:38-39 | `05-pump.md:119-121` `MENU …`, `DRAG …`, `CAPTURE ok=true` | accurate | proof lines present |
-| "invokes at 30/s and at 200/s — free" | page.mdx:48 | `07-page-invoke.md:3-4,50-51` | accurate | inside self-control spread |
-| "a 30 Hz server-sent event stream — free at 30 Hz and at 120 Hz" | page.mdx:49 | `07-page-invoke.md:3-4,52-53` | accurate | exact |
+| "invokes at 30/s and at 200/s, free" | page.mdx:48 | `07-page-invoke.md:3-4,50-51` | accurate | inside self-control spread |
+| "a 30 Hz server-sent event stream, free at 30 Hz and at 120 Hz" | page.mdx:49 | `07-page-invoke.md:3-4,52-53` | accurate | exact |
 | "webview configuration flags … each changed nothing" | page.mdx:50 | `03-renderer.md:108-109,119` | accurate | all arms labelled noise |
 | "invoke round trip 5.8–6.7 µs, 0.045 ms on a reused socket" | page.mdx:51; page.mdx:109-110 | `02-hotpaths.md:67-68`; `04-parity.md:106` | accurate | both exact |
 | "1 MB binary result: 40 µs p50 / 100 µs p95 to parse in the page" | page.mdx:52 | `07-page-invoke.md:91` "40 µs \| 100 µs" | accurate | exact |

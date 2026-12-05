@@ -108,7 +108,7 @@ test.skipIf(process.platform !== "darwin")(
 			await mkdir(join(app, "node_modules"), { recursive: true });
 			await symlink(REPO, join(app, "node_modules", "crust"), "dir");
 
-			// Compile the scaffold. `crust build` embeds `public/` — the bundle included — so the
+			// Compile the scaffold. `crust build` embeds `public/`, the bundle included, so the
 			// binary needs no project directory, and the app's own origin serves it.
 			const built = await runCommand([process.execPath, CLI, "build", "--dir", app], REPO, {
 				timeoutMs: 180_000,

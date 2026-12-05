@@ -1,5 +1,5 @@
 /**
- * One file as a crust app — `crust dev app.tsx` and `crust build app.tsx`. With no `crust.config.ts` and no `main.ts`, this detects the shape, builds the config in memory and bundles the page; the only writes are `<dir>/.crust/single` in dev and `<dir>/dist/single` in a build.
+ * One file as a crust app, `crust dev app.tsx` and `crust build app.tsx`. With no `crust.config.ts` and no `main.ts`, this detects the shape, builds the config in memory and bundles the page; the only writes are `<dir>/.crust/single` in dev and `<dir>/dist/single` in a build.
  * The convention is the whole contract: a source containing `export default` is a React component mounted into `#root` from its own `node_modules`, anything else is loaded for its side effects. The backend is the framework (`info`, `echo`), so `invoke("info")` proves the round trip with no second file. Stages: `single-detect.ts`, `single-page.ts`, `single-build.ts`, `single-runner.ts`.
  */
 import type { App } from "./app.ts";

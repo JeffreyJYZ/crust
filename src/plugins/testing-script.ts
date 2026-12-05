@@ -70,7 +70,7 @@ export type TestingScriptName =
 
 /**
  * The body of one command. Split from `pageScript` so each rule sits beside the snippet that
- * enforces it — the native-setter rule in particular is one line away from its comment.
+ * enforces it, the native-setter rule in particular is one line away from its comment.
  */
 function bodyOf(name: TestingScriptName, args: Record<string, unknown>): string {
 	switch (name) {

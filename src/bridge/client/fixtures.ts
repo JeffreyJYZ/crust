@@ -87,8 +87,8 @@ export function installPage(bridge: BridgeHandle, options: PageOptions = {}): In
 		port: bridge.port,
 		...options.config,
 	};
-	// A bridge-served page is only ever loaded from a URL that carries `?token=` — the document
-	// route refuses a request without it — so the stub's `location.search` carries it too, exactly
+	// A bridge-served page is only ever loaded from a URL that carries `?token=`, the document
+	// route refuses a request without it, so the stub's `location.search` carries it too, exactly
 	// as `windowUrl` builds it. Without this the client would install with no credential, which is
 	// the state a real page can never be in.
 	const search =

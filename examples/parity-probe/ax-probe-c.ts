@@ -3,7 +3,7 @@
  * readable source tree: it is written to a content-hashed temp file before `cc()` sees it, the device
  * the framework's own units use.
  * The helper runs as a SEPARATE process and reads ANOTHER pid, so the answer is what the system AX
- * server reports for that app — not what AppKit answers locally when a process reads itself, which is
+ * server reports for that app, not what AppKit answers locally when a process reads itself, which is
  * the measurement that told us nothing.
  */
 

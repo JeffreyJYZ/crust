@@ -1,5 +1,5 @@
 // The page half: the same extension, reached over the bridge. `invoke("clock", "now")` is the
-// plugin form — name, command, args — and `listen("clock:tick")` is the event the extension emits
+// plugin form, name, command, args, and `listen("clock:tick")` is the event the extension emits
 // from its interval. Both go through the same registry `crust dev` and `crust build` filled, so
 // this page needs to know nothing about how the extension was loaded.
 const reading = document.getElementById("reading");

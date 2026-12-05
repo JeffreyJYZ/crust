@@ -4,7 +4,7 @@ fix(ci): prove the Windows pump by posting a message, and name the one retry
 
 - `pump`: `0 PeekMessageW messages dispatched over 8 pump slices in 120 ms`. Eight slices in
   120 ms is a live timer, and `PeekMessageW` answering FALSE is what an *idle* pump does, so
-  the assertion could not tell idle from dead — it counted traffic WebView2 might not have
+  the assertion could not tell idle from dead, it counted traffic WebView2 might not have
   queued yet. It now posts one `WM_NULL` through the shim (`shim_window_post_null`) and
   asserts a slice dispatched it, counted from before the post so earlier traffic cannot answer
   for it. `pump.test.ts` pins all three shapes: live, idle, and a refused post.

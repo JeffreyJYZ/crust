@@ -7,7 +7,7 @@
  * folder provably fresh, so the abort this smoke retries has one cause left rather than two.
  *
  * Best-effort: a lingering `msedgewebview2.exe` can refuse the delete, and that refusal is not this
- * run's failure to report — the line says the folder stayed, and the run continues.
+ * run's failure to report, the line says the folder stayed, and the run continues.
  */
 import { rmSync } from "node:fs";
 

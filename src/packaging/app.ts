@@ -1,5 +1,5 @@
 /**
- * Assemble an `.app` bundle around a compiled Bun binary — the layout `site/app/docs/design/page.mdx` specifies, which launched in the probe (`research/packaging.md` §3): `Contents/{Info.plist,PkgInfo,MacOS/<binary>,Resources/icon.icns}`.
+ * Assemble an `.app` bundle around a compiled Bun binary, the layout `site/app/docs/design/page.mdx` specifies, which launched in the probe (`research/packaging.md` §3): `Contents/{Info.plist,PkgInfo,MacOS/<binary>,Resources/icon.icns}`.
  * The `.app` is the shipping unit, not the binary: a bare Mach-O is not double-clickable and, when quarantined, is killed with SIGKILL 137 and no message at all (`research/packaging.md` §6). Plist body and key lists in `plist.ts`.
  */
 
@@ -46,7 +46,7 @@ export interface AssembleAppOptions {
 	outDir?: string;
 	/**
 	 * Prebuilt shim to copy into `Contents/Frameworks`. Defaults to
-	 * `<outDir>/native/<shimLibraryName()>` — the path the CI build step writes.
+	 * `<outDir>/native/<shimLibraryName()>`, the path the CI build step writes.
 	 * Absent means the app keeps compiling with TinyCC at launch, unchanged.
 	 */
 	nativeLibrary?: string;
@@ -64,7 +64,7 @@ export interface AssembledApp {
 }
 
 /**
- * Build `X.app` around `binary`. Idempotent — an existing bundle at the same path is replaced — and it never signs, which is what lets the build step be re-run without re-signing.
+ * Build `X.app` around `binary`. Idempotent, an existing bundle at the same path is replaced, and it never signs, which is what lets the build step be re-run without re-signing.
  */
 export async function assembleApp(options: AssembleAppOptions): Promise<AssembledApp> {
 	const outDir = resolve(options.outDir ?? "dist");
@@ -83,7 +83,7 @@ export async function assembleApp(options: AssembleAppOptions): Promise<Assemble
 	const executableName = basename(options.binary);
 	if (!executableName) {
 		throw new Error(
-			`binary path ${options.binary} has no filename — pass a path ending in a file name, e.g. dist/crust-app`,
+			`binary path ${options.binary} has no filename, pass a path ending in a file name, e.g. dist/crust-app`,
 		);
 	}
 
@@ -134,7 +134,7 @@ export async function assembleApp(options: AssembleAppOptions): Promise<Assemble
 			const iconStat = await stat(options.iconPath).catch(() => undefined);
 			if (!iconStat?.isFile()) {
 				throw new Error(
-					`icon ${options.iconPath} does not exist — create the PNG or fix app.icon in crust.config.ts`,
+					`icon ${options.iconPath} does not exist, create the PNG or fix app.icon in crust.config.ts`,
 				);
 			}
 			const icnsPath = join(resources, "icon.icns");

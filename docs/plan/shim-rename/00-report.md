@@ -2,7 +2,7 @@
 
 ## Order mechanism (found before any rename)
 
-The concatenated window-shim unit is ordered by an **explicit ordered list of text imports**, not by a filename sort and not by a manifest. Deciding line — `src/platform/darwin/shim-source.ts:44`:
+The concatenated window-shim unit is ordered by an **explicit ordered list of text imports**, not by a filename sort and not by a manifest. Deciding line, `src/platform/darwin/shim-source.ts:44`:
 
 ```ts
 export const shimSource = SHIM_PARTS.join("\n");
@@ -14,7 +14,7 @@ Consequence: no manifest is needed. The numeric prefixes were documentation of t
 
 ## Rename
 
-68 files renamed with `git mv` — 64 directly under `src/platform/darwin/shim/` plus 4 under `shim/downloads/`. (The brief's "65" is three short; the on-disk count from `fd . src/platform/darwin/shim -e c | wc -l` is 68.) History follows the moves; `git status` reports all 68 as `R`.
+68 files renamed with `git mv`, 64 directly under `src/platform/darwin/shim/` plus 4 under `shim/downloads/`. (The brief's "65" is three short; the on-disk count from `fd . src/platform/darwin/shim -e c | wc -l` is 68.) History follows the moves; `git status` reports all 68 as `R`.
 
 | old | new |
 | --- | --- |
@@ -106,18 +106,18 @@ sha256 after   dist/native/.build/bun-darwin-arm64.c  670c57dc94da22789aae4a78f7
 cmp: identical (0 differing bytes)
 ```
 
-No `#include` edits were needed — the parts carry no includes. The build also answered `symbols 87 declared, 0 missing (dlopen)` both times.
+No `#include` edits were needed, the parts carry no includes. The build also answered `symbols 87 declared, 0 missing (dlopen)` both times.
 
 ## Gates
 
 | command | result |
 | --- | --- |
-| `bun check` | PASS — no type errors in 1,445 files |
-| `bun run test` (includes the darwin tests) | PASS — 3,349 pass, 1 skip, 0 fail (3,350 across 553 files) |
-| `bun run check:lines` | PASS — no file exceeds 200 lines |
-| `bun run verify:package` | PASS — 47 checks, compiled shim, installed tarball |
-| `bun run e2e:occlusion` | PASS — 42/42 assertions, no surviving processes |
-| `bun fmt --check src/platform/darwin` | PASS — all 186 files formatted |
+| `bun check` | PASS, no type errors in 1,445 files |
+| `bun run test` (includes the darwin tests) | PASS, 3,349 pass, 1 skip, 0 fail (3,350 across 553 files) |
+| `bun run check:lines` | PASS, no file exceeds 200 lines |
+| `bun run verify:package` | PASS, 47 checks, compiled shim, installed tarball |
+| `bun run e2e:occlusion` | PASS, 42/42 assertions, no surviving processes |
+| `bun fmt --check src/platform/darwin` | PASS, all 186 files formatted |
 
 `bun run build:native` also passed twice (87 declared symbols, 0 missing) and is the source of the byte-diff above. CHANGELOG untouched. No commit, no push, no CI watch.
 

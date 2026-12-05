@@ -5,7 +5,7 @@
  * `shell.spawn` program outlived every quit, and the next dev run started beside it.
  * The exit pass escalates straight to `SIGKILL`: `process.on("exit")` has no turn left to await a
  * signal, and `SIGKILL` is the only one a child cannot trap. `App.quit()` asks with `SIGTERM` first,
- * during the logger's asynchronous flush — a window the quit already pays for, never one added.
+ * during the logger's asynchronous flush, a window the quit already pays for, never one added.
  */
 
 /** The part of `Bun.Subprocess` a reap needs, so a test can hand over a stand-in. */
@@ -61,7 +61,7 @@ export function reapChildren(signal: "SIGTERM" | "SIGKILL"): number {
 
 /**
  * Install the reaps once per process: the exit listener that always runs, and a signal handler only
- * where nothing else owns the signal — `runtime-process.ts` already turns `SIGTERM`/`SIGINT` into
+ * where nothing else owns the signal, `runtime-process.ts` already turns `SIGTERM`/`SIGINT` into
  * `process.exit(0)` for a real app, and a handler here that exited first would cut that path short.
  */
 export function installReapOnExit(): void {

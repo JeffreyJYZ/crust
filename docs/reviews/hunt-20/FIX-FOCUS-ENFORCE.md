@@ -1,12 +1,12 @@
 # Make focus restore impossible to forget
 
 The owner's report, in their words: "some throwaway probes not using focus restore at all". Not a wrong
-fallback — **no capture at all**. A probe that opens a window and never arms the focus util takes the
+fallback, **no capture at all**. A probe that opens a window and never arms the focus util takes the
 screen and leaves it taken.
 
 `scripts/harness/focus-callers.ts` already enforces coverage, but only over `scripts/` and only over the
 names it lists. A one-off probe written at the repo root, or a new script that spawns a built binary, is
-invisible to it — which is exactly how the owner got burned.
+invisible to it, which is exactly how the owner got burned.
 
 ## What to build
 
@@ -20,7 +20,7 @@ invisible to it — which is exactly how the owner got burned.
 2. **Scan the whole tree for probe-shaped files**, not just `scripts/`: repo root (`.*.ts`, `*.probe.ts`,
    `probe*.ts`), `examples/**`, and `research/**` if it holds runnable probes. A throwaway probe at the
    root is the exact case that failed, so the check must see one. If root-level probes are transient,
-   the check still fails while one exists — that is the point: it is a reminder with teeth.
+   the check still fails while one exists, that is the point: it is a reminder with teeth.
 3. **Fail with the fix in the message**: name the file and say "run it under `probe-run -c`, or arm
    `guardFocus()`". A check that only says FAIL teaches nobody.
 4. **Wire it into the gate** so it runs on every `bun run test` (a `*.test.ts` beside the check is the
@@ -31,12 +31,12 @@ invisible to it — which is exactly how the owner got burned.
 ## Own
 
 `scripts/harness/focus-callers.ts`, its test, and `scripts/harness/focus.test.ts` if the split needs it.
-Nothing else — another lane is finishing the fix wave in `src/`.
+Nothing else, another lane is finishing the fix wave in `src/`.
 
 ## Rules
 
 - One tree, no worktree. `rg`/`fd`, never `grep`/`find`; `sd`, never `sed`. Never `bun fmt` without a
-  path list. 200-line cap — split, never trim.
+  path list. 200-line cap, split, never trim.
 - **Never launch a GUI app to test this.** The detector is static analysis over source text; prove it
   against a temporary file, not a real window.
 - Never `agent-desktop`, never move the cursor.

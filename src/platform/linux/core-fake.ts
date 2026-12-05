@@ -2,8 +2,8 @@
  * The fake symbol table the three core-namespace tests drive: every answer is stated by the test, so
  * what runs on this machine is the adapter's own arithmetic rather than GTK.
  *
- * `shim_clipboard_read` writes into the caller's buffer the way the C half does — the buffer arrives
- * as a `Uint8Array` because the FFI declaration is a pointer — which is what makes the two-pass read
+ * `shim_clipboard_read` writes into the caller's buffer the way the C half does, the buffer arrives
+ * as a `Uint8Array` because the FFI declaration is a pointer, which is what makes the two-pass read
  * provable without a display server.
  */
 import type { LinuxShim } from "./shim-ffi.ts";

@@ -58,7 +58,7 @@ describe("a descendant writing slower than the quiet window", () => {
 
 	test("a descendant still writing past the old 2 s ceiling keeps every row", async () => {
 		// 150 ms × 20 rows = 3 s. With a fixed 2 s ceiling the drain cut at 2012 ms and kept 13 of
-		// 20 — the ceiling, not the quiet window, was the deciding number. There is now no default
+		// 20, the ceiling, not the quiet window, was the deciding number. There is now no default
 		// ceiling, so the whole run survives; the quiet window bounds a silent descendant instead.
 		const h = await shellHarness({ allow: [...ALLOW, "/bin/sh"] });
 		const pidFile = join(h.root, "long-writer.pid");

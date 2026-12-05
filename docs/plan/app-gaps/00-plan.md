@@ -13,7 +13,7 @@ the next begins.
 | 0.2.10 | 2 | macOS QuickLook preview, released with pty if both land |
 | 0.2.11 | 2 | darwin embedded browser surface |
 | 0.2.12 | 3 | browser on Windows (shim handle refactor) and Linux (per-window child) |
-| 0.2.13 | 3 | Windows preview host (COM `IPreviewHandler`) — Linux documents "no system preview" |
+| 0.2.13 | 3 | Windows preview host (COM `IPreviewHandler`), Linux documents "no system preview" |
 
 A wave ships only when its own e2e exists. A feature without a proof does not become a version.
 
@@ -31,29 +31,29 @@ One writer per file, always. These are the shared files, and who may touch them:
 
 ## Waves
 
-**Wave 0 — the five defects.** Three lanes, disjoint: shell reaping + quit path; updater redirects +
+**Wave 0, the five defects.** Three lanes, disjoint: shell reaping + quit path; updater redirects +
 guide corrections; CSP (`media-src`, single-file `security`, dev/build parity) + its docs. Then gate,
 `0.2.8`.
 
-**Wave 1 — the foundation, one lane.** `config/types.ts` gains `pty`, `preview`, `browser`; plugin names
+**Wave 1, the foundation, one lane.** `config/types.ts` gains `pty`, `preview`, `browser`; plugin names
 join the built-in list; grants vocabulary gains `pty:open`, `preview:show`, `browser:open`; nav entries
 and empty guide pages. Small, and it exists so wave 2 lanes never collide.
 
-**Wave 2 — three features in parallel.** pty (`src/plugins/pty*.ts`, `windows/shim/63_pty.c`, POSIX via
+**Wave 2, three features in parallel.** pty (`src/plugins/pty*.ts`, `windows/shim/63_pty.c`, POSIX via
 `Bun.Terminal`), preview (`platform/darwin/preview.ts`, `shim/preview.c`, `plugins/preview.ts`),
 browser darwin (`platform/darwin/browser.ts`, `shim/browser.c`, `plugins/browser.ts`). Each owns its
 own files; `runtime-plugins.ts` was already wired in wave 1.
 
-**Wave 3 — parity.** Windows browser needs the shim's singleton webview turned into a handle table
+**Wave 3, parity.** Windows browser needs the shim's singleton webview turned into a handle table
 before a second surface can exist; Linux needs one child webview per window and per-webview load state.
 Windows preview is a COM host; Linux states plainly that no system preview API exists.
 
-**Wave 4 — docs and proof.** One guide page per feature, parity rows, `SKILL.md`, and an e2e per feature
+**Wave 4, docs and proof.** One guide page per feature, parity rows, `SKILL.md`, and an e2e per feature
 (`e2e:pty`, `e2e:preview`, `e2e:browser`) so each is rediscoverable rather than remembered.
 
 ## Rules that carry across waves
 
 - The 200-line cap splits, never trims; a shared header becomes its own module.
 - A page-reachable pty is command execution: `pty:open` is its own grant, never implied by `shell`.
-- The updater's security boundary is the pinned pubkey, not the hostname — redirects may change host.
+- The updater's security boundary is the pinned pubkey, not the hostname, redirects may change host.
 - Every exclusive-surface feature states the other platforms' behaviour in its own docs.

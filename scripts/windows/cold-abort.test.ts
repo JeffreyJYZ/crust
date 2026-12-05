@@ -1,7 +1,7 @@
 /**
  * What may and may not be retried, as code rather than a comment. The smoke's one retry exists because
  * `E_ABORT` with a healthy environment is the runtime, and every other controller failure is a finding
- * — a test is the only way that bound is checked rather than trusted.
+ *, a test is the only way that bound is checked rather than trusted.
  */
 import { expect, test } from "bun:test";
 import type { WindowOptions } from "../../src/app.ts";
@@ -10,11 +10,11 @@ import { createWithAbortRetry, isColdControllerAbort } from "./cold-abort.ts";
 
 const ABORT =
 	'WebView2 controller failed for "smoke" (GetLastError 87, CreateCoreWebView2Controller 0x80004004, ' +
-	"controller callback 0x80004004, environment callback 0x0, object ok, ctrl_from 1) — an object";
+	"controller callback 0x80004004, environment callback 0x0, object ok, ctrl_from 1), an object";
 
 const HELD_FOLDER =
 	'WebView2 controller failed for "smoke" (GetLastError 87, CreateCoreWebView2Controller 0x80004004, ' +
-	"controller callback 0x80004004, environment callback 0x80070020, object ok, ctrl_from 1) — an object";
+	"controller callback 0x80004004, environment callback 0x80070020, object ok, ctrl_from 1), an object";
 
 const OPTIONS: WindowOptions = { label: "smoke", title: "smoke", url: "about:blank" };
 

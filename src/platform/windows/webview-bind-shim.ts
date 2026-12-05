@@ -93,7 +93,7 @@ int probe_reuse_after_failure(void) {
 	if (handle < 0) return -1;
 	if (!shim_surface_set_ctrl(handle, &old)) return -2;
 	if (shim_webview_bind((shim_h)0x7003) != 0) return -3;
-	/* The surface already existed, so the bind does not give it back — but it holds nothing. */
+	/* The surface already existed, so the bind does not give it back, but it holds nothing. */
 	if (shim_surface_ctrl(handle) != 0) return -4;
 	if (old.refs != 0) return -5;
 	if (probe_ctrl.refs != 0) return -6;

@@ -1,6 +1,6 @@
 /**
  * The native half of `crust:dialog` on macOS. `pickOpen` is the plugin's adapter hook and `openPanel` is the same function under the command's name, so either shape reads correctly where it is used.
- * **The pick does not block while a window is open**: the panel starts as a sheet, the C completion handler records the answer, and this adapter polls the done flag on a timer — so the JavaScript thread, the pump and every in-flight invoke keep running. With no window it falls back to `-runModal`, which does block, chosen by the shim's `SHIM_PANEL_NO_WINDOW`, never by this adapter guessing. `filters` are flattened to extension strings, stripped, de-duplicated and handed over as one comma-separated string because a JS array cannot cross the boundary; `-setAllowedFileTypes:` is deprecated on macOS 27 in favour of UTType objects, which would be a second object graph in C, so the setter stays and is guarded like every other selector.
+ * **The pick does not block while a window is open**: the panel starts as a sheet, the C completion handler records the answer, and this adapter polls the done flag on a timer, so the JavaScript thread, the pump and every in-flight invoke keep running. With no window it falls back to `-runModal`, which does block, chosen by the shim's `SHIM_PANEL_NO_WINDOW`, never by this adapter guessing. `filters` are flattened to extension strings, stripped, de-duplicated and handed over as one comma-separated string because a JS array cannot cross the boundary; `-setAllowedFileTypes:` is deprecated on macOS 27 in favour of UTType objects, which would be a second object graph in C, so the setter stays and is guarded like every other selector.
  */
 import type {
 	CancelPanelResult,
@@ -88,7 +88,7 @@ export function darwinDialogAdapter(
 		if (sheet === PANEL_STATUS.sheetStarted) return await awaitSheet("openPanel");
 
 		// No window to attach a sheet to, so the panel is presented on its own.
-		// It still reports through the sheet poll — the shim uses
+		// It still reports through the sheet poll, the shim uses
 		// `-beginWithCompletionHandler:` rather than the blocking `-runModal`,
 		// which is what lets a windowless app cancel or await it.
 		if (sheet === PANEL_STATUS.noWindow) {

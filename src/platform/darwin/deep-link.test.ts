@@ -1,5 +1,5 @@
 /**
- * The macOS deep-link half, proven without launching an app. The C unit is compiled and its argv scan driven with a real pointer table — that never installs a delegate or opens a window — and every read case drives a fake shim, so nothing here claims a URL was delivered by macOS.
+ * The macOS deep-link half, proven without launching an app. The C unit is compiled and its argv scan driven with a real pointer table, that never installs a delegate or opens a window, and every read case drives a fake shim, so nothing here claims a URL was delivered by macOS.
  */
 
 import { describe, expect, test } from "bun:test";

@@ -2,7 +2,7 @@
  * 8.1.3: the content-world path asked for events one dispatch at a time.
  *
  * Every `attach` sent its own `crust:sub` carrying the whole asked set, and the content world re-walked
- * all of them each time — O(n²) messages and work for a page that attaches 20 listeners at startup.
+ * all of them each time, O(n²) messages and work for a page that attaches 20 listeners at startup.
  * Asks are now batched per tick and carry only the names added since the last flush.
  *
  * Measured on the invoke half directly: no bridge, no AppKit, a document stub and a counting

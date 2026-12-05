@@ -1,4 +1,4 @@
-# docs-truth — traps worth keeping
+# docs-truth, traps worth keeping
 
 - A doc page and its inline code comment can agree with each other and still both be stale against the
   value the code passes: `shim/app.c` comments "0.25 ms slice" and calls `CFRunLoopRunInMode(..., 0.004, ...)`.

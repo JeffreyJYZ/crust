@@ -1,4 +1,4 @@
-# Synchronous handler stall — Lane B1
+# Synchronous handler stall, Lane B1
 
 Measured 2026-11-18, macOS 27 arm64 (M4 Air), Bun 1.4.4. No bridge code changed. The benchmark is
 `docs/reviews/next-wave/probes/perf-sync-handler.ts`; run it with one command:
@@ -10,7 +10,7 @@ bun run docs/reviews/next-wave/probes/perf-sync-handler.ts
 It starts a real bridge (`startBridge`, Bun.serve with token + origin gates intact), registers
 `perf.block` (a synchronous 200 ms busy-wait) and `perf.yield` (the async control), fires three
 concurrent invokes, and records wall time, per-invoke latency, and pump ticks. The pump is a
-self-rearming 16 ms `setTimeout` chain — the exact mechanism the platform uses to drive native
+self-rearming 16 ms `setTimeout` chain, the exact mechanism the platform uses to drive native
 repaint (`src/platform/darwin/platform.ts:64-78`, `PUMP_INTERVAL_MS` = 16 at `src/app-types.ts:98`).
 A tick cannot fire while the loop is blocked, so a gap in ticks is a window with no repaint.
 
@@ -32,7 +32,7 @@ max gap `17.0 ms`.
 ## What a user actually feels
 
 - **The window does not repaint during the block.** Only `3–4` pump ticks land in a `~600 ms`
-  window where `~38` should — roughly `6 fps` instead of `60`, with a `200–400 ms` freeze (the max
+  window where `~38` should, roughly `6 fps` instead of `60`, with a `200–400 ms` freeze (the max
   gap). The pump is the repaint driver, so no tick means no native draw. This is measured on the
   real pump-interval timer; I did not capture a WKWebView screenshot, so the frame count is the
   mechanism-level proxy, not a pixel diff.
@@ -49,7 +49,7 @@ max gap `17.0 ms`.
 Both change the *execution model* plugins run under, which is a plugin-contract decision the user
 owns. This lane recommends only; it does not implement either.
 
-**Status: closed — no in-tree plugin blocks the pump.** The freeze only happens if a handler blocks
+**Status: closed, no in-tree plugin blocks the pump.** The freeze only happens if a handler blocks
 the pump. One page-facing command did: `i18n.load` used `readdirSync`/`readFileSync`, so a page
 loading a catalogue stalled repaint for the duration of the disk read. It now reads through
 `node:fs/promises` and the bridge awaits the handler, so the pump keeps ticking. The other sync
@@ -68,7 +68,7 @@ work no longer stalls the main event loop or other plugins; the caller sees the 
 `~201 ms` wall.
 
 Cost imposed on plugin authors:
-- **Serializable boundary.** Arguments and results must survive structured clone — no functions,
+- **Serializable boundary.** Arguments and results must survive structured clone, no functions,
   no native/FFI handles, no captured objects. Today a handler can close over arbitrary JS state.
 - **Context becomes proxied.** `ctx.emit` and `ctx.window` must be messaged back to the main thread;
   a plugin that emits events takes an async hop.
@@ -79,7 +79,7 @@ Cost imposed on plugin authors:
 
 ### 2. Second process
 
-Run plugins in a separate OS process and talk to the bridge over IPC. Strongest isolation — a hung
+Run plugins in a separate OS process and talk to the bridge over IPC. Strongest isolation, a hung
 or crashed plugin cannot take down the app, and CPU work is truly parallel.
 
 Cost imposed on plugin authors:

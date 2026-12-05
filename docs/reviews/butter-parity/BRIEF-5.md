@@ -1,17 +1,17 @@
 # Closing the eight partials the coverage audit found
 
-Read `../fix-wave/BRIEF.md` first. Source of truth is `docs/agents/butter-coverage.md` — that table
+Read `../fix-wave/BRIEF.md` first. Source of truth is `docs/agents/butter-coverage.md`, that table
 was built by reading both trees command by command, so each row names exactly what is missing.
 
 Every lane here flips one `partial`/`namesake` row to `same` in
 `site/app/docs/reference/parity/page.mdx`, and adds the surface Butter has. Nothing here may break an
 app that does not use the new command.
 
-## Lane P — `accessibility` is a namesake, not an equivalent
+## Lane P, `accessibility` is a namesake, not an equivalent
 
 Butter's is a **page-facing announcement surface**: `a11y:announce`, `a11y:title`, `a11y:focus`. crust's
 is only a trust probe (`trusted`, `prompt`, `elementCount`), which tells you whether the OS will
-expose the tree — not how to speak through it.
+expose the tree, not how to speak through it.
 
 - `announce(text, { priority })` → macOS `NSAccessibilityPostNotificationWithUserInfo` with
   `NSAccessibilityAnnouncementRequestedNotification`; Linux `gtk_widget_announce` if the GTK version
@@ -26,7 +26,7 @@ expose the tree — not how to speak through it.
 Files: `src/plugins/accessibility*.ts`, `src/platform/darwin/accessibility*.ts` + a shim part,
 `src/platform/linux/**`, `src/platform/windows/**`, tests, guide page.
 
-## Lane Q — `network` is a namesake: status and change
+## Lane Q, `network` is a namesake: status and change
 
 Butter: `network:status` and a `network:change` push event. crust: only the `WKURLSchemeHandler`
 interceptor, which is a different feature that happens to share the name.
@@ -40,20 +40,20 @@ interceptor, which is a different feature that happens to share the name.
 
 Files: `src/plugins/network*.ts` (split if it passes 200 lines), platform shims, tests, guide.
 
-## Lane R — the `app:` events never reach the page
+## Lane R, the `app:` events never reach the page
 
 `app.on` works in the backend, but a page cannot hear `activate`/`before-quit`/`will-quit`/`reopen`,
 because nothing emits them through the bridge. Butter's whole `lifecycle` plugin is page-side.
 
 - Bridge `app:` prefix events from the runtime: when the lifecycle watch fans an event out, also
   `ctx.emit("app:activate", …)` so a page's `crust.listen` hears it.
-- One place — the same watch that already calls `app.on` listeners — so the two cannot drift.
+- One place, the same watch that already calls `app.on` listeners, so the two cannot drift.
 - `app.info()` also reachable from a page: an `app:info` event or a `lifecycle` plugin command. Pick
   one and say why.
 
 Files: `src/app.ts`, `src/app-loop.ts`/`src/app-watch.ts`, `src/runtime-plugins.ts`, tests.
 
-## Lane S — `sidecar`: write, list, kill
+## Lane S, `sidecar`: write, list, kill
 
 crust has `spawn` only, and `stdin: "ignore"`, so a child that needs input cannot be driven.
 
@@ -65,7 +65,7 @@ crust has `spawn` only, and `stdin: "ignore"`, so a child that needs input canno
 
 Files: `src/plugins/sidecar*.ts`, tests.
 
-## Lane T — `fs`: binary read/write and mkdir
+## Lane T, `fs`: binary read/write and mkdir
 
 Butter has `readbinary`/`writebinary`/`mkdir`; crust has text only, so a page cannot move an image.
 
@@ -77,13 +77,13 @@ Butter has `readbinary`/`writebinary`/`mkdir`; crust has text only, so a page ca
 
 Files: `src/plugins/fs.ts` (split if needed), `fs-scope*` if a helper is missing, tests.
 
-## Lane U — the three small ones
+## Lane U, the three small ones
 
 One lane because each is a few lines in a different file:
 
-- `tray`: `setTooltip(text)` — macOS `setToolTip:`, others `not-implemented` by name.
-- `navigation`: `loadUrl(url)` — the interceptor already knows how to start a load.
-- `store`: **named stores** — `store.get(key, { name })` or a `named(name)` handle, so two features
+- `tray`: `setTooltip(text)`, macOS `setToolTip:`, others `not-implemented` by name.
+- `navigation`: `loadUrl(url)`, the interceptor already knows how to start a load.
+- `store`: **named stores**, `store.get(key, { name })` or a `named(name)` handle, so two features
   can keep separate keys without prefixing strings. One file per store under the app data root.
 
 Files: `src/plugins/tray*.ts`, `src/plugins/navigation*.ts`, `src/plugins/store*.ts`, tests each.

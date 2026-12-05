@@ -20,7 +20,7 @@ export interface SnapshotBytes {
 }
 
 /**
- * Read one generation's picture. Refuses when that capture produced none — which is a different fact
+ * Read one generation's picture. Refuses when that capture produced none, which is a different fact
  * from a short copy, and the one the old single-buffer read could not express.
  */
 export function readShot(symbols: SnapshotNative, id: number): SnapshotBytes {

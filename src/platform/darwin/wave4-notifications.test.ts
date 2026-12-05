@@ -1,7 +1,7 @@
 /**
  * Wave-4 notification isolation. Two posts mint different blocks and different result entries;
  * a late callback writes only the entry it was handed, and reaping frees only completed entries.
- * The C unit is compiled against a stub Objective-C runtime with fixed objc_msgSend prototypes —
+ * The C unit is compiled against a stub Objective-C runtime with fixed objc_msgSend prototypes  - 
  * no UserNotifications call, no notification posted, no GUI touched.
  */
 

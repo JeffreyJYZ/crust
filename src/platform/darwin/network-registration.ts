@@ -1,7 +1,7 @@
 /**
  * The one place `crust-net` is registered on the process's `WKWebViewConfiguration`. WebKit copies a
  * configuration when a webview is built, so registration must happen on the configuration *before*
- * the first window — `webview-configuration.ts` calls `primeNetwork` at creation, and the plugin's
+ * the first window, `webview-configuration.ts` calls `primeNetwork` at creation, and the plugin's
  * later `install` only swaps in the real decision callback and observes the registration that is
  * already there. The two JSCallbacks are created once because C keeps one function pointer per IMP.
  */

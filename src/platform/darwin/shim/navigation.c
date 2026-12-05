@@ -1,6 +1,6 @@
 // --- navigation: a WKNavigationDelegate built at runtime, part one ----------
 // No header-free C unit can declare an ObjC class, so the delegate is allocated at runtime with
-// objc_allocateClassPair + class_addMethod and associated onto the webview — -navigationDelegate
+// objc_allocateClassPair + class_addMethod and associated onto the webview, -navigationDelegate
 // is unretained, so that association is both its lifetime and the second install's lookup. The
 // event sink carries only scalars; URLs and titles are read back through 109_navigation_state.c.
 // All three parts compile as ONE unit by navigation-unit.ts, so this half owns the shared helpers.
@@ -33,7 +33,7 @@ static int (*nav_sink)(int kind, void *web) = 0;
 static char nav_error[NAV_ERROR_CAP];
 static char nav_key; // the address is the association key; the value is never read
 
-// [obj respondsToSelector:sel] — the only existence test that is safe on an instance, and
+// [obj respondsToSelector:sel], the only existence test that is safe on an instance, and
 // every send below is guarded, because an uncaught ObjC exception terminates the process
 // with no JavaScript error.
 static int nav_has(void *obj, const char *name) {
@@ -122,7 +122,7 @@ static void nav_did_fail(void *self, void *cmd, void *web, void *navigation, voi
 void crust_nav_set_sink(void *sink) { nav_sink = (int (*)(int, void *))sink; }
 
 // The delegate class, built once and reused by every webview. 0 when NSObject is missing or the
-// runtime class could not be allocated or filled — which is the only thing that can make an
+// runtime class could not be allocated or filled, which is the only thing that can make an
 // install answer 3, so it is also what `crust_nav_class_ready` reports without a window.
 static void *nav_class(void) {
 	void *cls = objc_getClass("CrustNavigationDelegate");

@@ -11,7 +11,7 @@
  * It writes the same `logs/app.jsonl`, through the same level filter and the same redaction as the
  * framework's own events: an app line is `source: "app"`, `event: "app.log"`, plus a `tag` when one
  * is set, so its origin is visible and its fields are indistinguishable in format. No platform and
- * no window is needed — it works in `main.ts` before `app.run()` and inside any handler.
+ * no window is needed, it works in `main.ts` before `app.run()` and inside any handler.
  *
  * Which one to use: **backend and `main.ts` code use this**; **page code uses `logging.write`**
  * (behind a capability grant) because a page cannot reach a module in this process.

@@ -55,7 +55,7 @@ async function loadEntry(dir: string, files: string[]): Promise<() => Promise<Pl
 	return module.extensionPlugins;
 }
 
-describe("validateExtensionEntries — the build-time gate", () => {
+describe("validateExtensionEntries, the build-time gate", () => {
 	test("valid files pass with no errors, in the order given", async () => {
 		await withDir(async (dir) => {
 			const first = await write(dir, "a.ts", extensionSource("alpha"));

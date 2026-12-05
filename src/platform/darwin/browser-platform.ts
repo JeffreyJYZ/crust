@@ -2,7 +2,7 @@
  * Where a browser surface's host window comes from. `featurePlugins` builds the browser plugin
  * before the darwin arm of `runtime-plugins.ts` is reached and it is not handed the platform, so the
  * `DarwinPlatform` instance registers itself here when it is constructed. One reference, set once,
- * and the plugin reads it per command — a window created after registration is still reachable.
+ * and the plugin reads it per command, a window created after registration is still reachable.
  *
  * A label that names no open window is the same `bad-request` the webview resolver gives, never a
  * silent fall back to the first window: the wrong window is not an error, it is just wrong.

@@ -1,5 +1,5 @@
 /**
- * The Linux shim, as one compilation unit assembled from parts. It must stay one unit: the parts share the error buffer and the window slot table, and none carries an `#include` — every GTK and WebKit entry point is a hand-written prototype resolved through `dlopen` — so the order below is load-bearing, not layout.
+ * The Linux shim, as one compilation unit assembled from parts. It must stay one unit: the parts share the error buffer and the window slot table, and none carries an `#include`, every GTK and WebKit entry point is a hand-written prototype resolved through `dlopen`, so the order below is load-bearing, not layout.
  * Parts are numbered because the unit reads top to bottom: the prelude opens both libraries and forward-declares the three resolve functions the later parts define.
  */
 import prelude from "./shim/10_prelude.c" with { type: "text" };
@@ -28,7 +28,7 @@ export const SHIM_PARTS = [
 	prelude,
 	webview,
 	// The browser surface's two policies, right after the part that defines the signal connector and
-	// the bounded copy they use — both are statics in `30_webview.c`, and a later part sees them.
+	// the bounded copy they use, both are statics in `30_webview.c`, and a later part sees them.
 	browser,
 	// The per-view load and eval records, keyed by the handle the commands carry. They follow the
 	// webview part because its signal handlers are connected at creation and its eval finish lives
@@ -49,7 +49,7 @@ export const SHIM_PARTS = [
 	screen,
 	keyring,
 	// The three namespaces a normal app reaches first. Last, because each resolves its own entry
-	// points lazily from the handle the prelude opened — nothing here is needed before a command.
+	// points lazily from the handle the prelude opened, nothing here is needed before a command.
 	clipboard,
 	opener,
 	osInfo,

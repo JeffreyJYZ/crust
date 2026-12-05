@@ -4,7 +4,7 @@
  *
  * This replaces a count of traffic nobody queued. The old assertion read `nativeMessages >= 1` after a
  * 120 ms sleep and hoped WebView2 had left a message behind; a fresh window with an empty queue and a
- * dead pump answer identically — `PeekMessageW` returning FALSE *is* an idle pump — and a loaded
+ * dead pump answer identically, `PeekMessageW` returning FALSE *is* an idle pump, and a loaded
  * runner queued nothing in that window (2026-11-20, run 44754720437: 0 messages over 8 live slices,
  * 120 ms, every `ticks` accounted for). Posting the message ourselves makes the assertion true of a
  * live pump and false of a dead one, whatever the load.

@@ -2,7 +2,7 @@
  * The tray click the Windows pump owes every slice.
  *
  * A Win32 message is not a JavaScript call: the hidden window's procedure records the row, and
- * `pollClick()` is the only path back. This suite proves the pump takes that path — without the tick
+ * `pollClick()` is the only path back. This suite proves the pump takes that path, without the tick
  * the fake records a click and nothing is relayed, which is the shape the brief called a tray that
  * silently does nothing.
  *
@@ -52,7 +52,7 @@ describe("the Windows pump drains the tray", () => {
 	});
 
 	/**
-	 * The regression this fixes: the same click, the same pump, and no relay — because nothing told
+	 * The regression this fixes: the same click, the same pump, and no relay, because nothing told
 	 * the pump which adapter to poll. Wiring the slot afterwards is what makes the next tick relay it.
 	 */
 	test("without the slot a recorded click stays recorded", () => {

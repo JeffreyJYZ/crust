@@ -113,7 +113,7 @@ function channel(unit: MenuUnit): number {
 }
 
 /**
- * Build the menu adapter. The unit compiles on the first command, not at import, and `appName` names the bar `reset()` restores — the same name `startAppKit` installed, so pass the configured one when it is not `crust`. `read` and `isDefault` answer from the live bar, which is the only proof a rebuild landed.
+ * Build the menu adapter. The unit compiles on the first command, not at import, and `appName` names the bar `reset()` restores, the same name `startAppKit` installed, so pass the configured one when it is not `crust`. `read` and `isDefault` answer from the live bar, which is the only proof a rebuild landed.
  */
 export function darwinMenuAdapter(
 	options: { appName?: string; unit?: MenuUnit } = {},

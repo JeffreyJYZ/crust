@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no `import.meta.dir`, so the C unit travels inside the
-// binary as text and is materialised before `cc()` sees it — the same device
+// binary as text and is materialised before `cc()` sees it, the same device
 // platform/darwin/index.ts uses for the shim.
 import prelude from "./notifications/00_prelude.c" with { type: "text" };
 import strings from "./notifications/10_strings.c" with { type: "text" };

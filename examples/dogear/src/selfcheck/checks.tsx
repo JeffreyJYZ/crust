@@ -21,9 +21,9 @@ export interface Checks {
 
 export function makeChecks(report: Reporter): Checks {
 	const pass = async (name: string, detail: string): Promise<void> =>
-		await report(`PASS ${name} — ${detail}`);
+		await report(`PASS ${name}, ${detail}`);
 	const fail = async (name: string, why: string): Promise<void> =>
-		await report(`FAIL ${name} — ${why}`);
+		await report(`FAIL ${name}, ${why}`);
 
 	/** Run one check; a throw is a FAIL line, never a silent gap. */
 	const check = async <T,>(

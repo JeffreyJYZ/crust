@@ -1,10 +1,10 @@
-# Butter parity — wave 2, the gaps reading their source found
+# Butter parity, wave 2, the gaps reading their source found
 
 Cloned at `~/dev/resources/butter-src` (read-only; never run `bun install` or a build there).
 `src/plugins/` has 25 plugins. Ours covers most; these four are real gaps, plus one value we
 dropped from the material table.
 
-## Lane F — lifecycle events
+## Lane F, lifecycle events
 
 Butter's `lifecycle` plugin exposes `onActivate`, `onBeforeQuit`, `onWillQuit`, `onReopen`,
 `getInfo`. crust's `AppEvent` is only `"ready" | "window-all-closed"`, so an app cannot know it was
@@ -13,11 +13,11 @@ brought forward, is about to quit, or was reopened by a dock click.
 - Extend `AppEvent` with `"activate" | "before-quit" | "will-quit" | "reopen"`.
 - darwin: `applicationDidBecomeActive:`, `applicationShouldTerminate:` (return `NSTerminateLater`
   and answer `replyToApplicationShouldTerminate:` when a listener settles), `applicationWillTerminate:`,
-  `applicationShouldHandleReopen:hasVisibleWindows:` — the existing shim already installs a
+  `applicationShouldHandleReopen:hasVisibleWindows:`, the existing shim already installs a
   delegate, so this is more delegate methods, not a new object.
 - A listener that throws must not block quit; name it and quit anyway, the way
   `window-all-closed` already does.
-- `app.info()` in the backend returns `{ id, name, version, execPath, packaged }` — Butter's
+- `app.info()` in the backend returns `{ id, name, version, execPath, packaged }`, Butter's
   `getInfo`.
 
 Files: `src/app-types.ts`, `src/app.ts`, `src/app-loop.ts`, `src/platform/darwin/**` (delegate +
@@ -25,7 +25,7 @@ shim), `src/platform/{linux,windows}/**` for the same four where the platform ha
 `WM_ACTIVATEAPP`; Linux: GTK focus events), tests. A platform with no such concept answers
 `not-implemented` naming it rather than faking an event.
 
-## Lane G — screen.list
+## Lane G, screen.list
 
 Butter: `screen.list()` → `[{ id, primary, scale, bounds, workArea }]`. crust has only the *main*
 screen's visible frame, inside the positioner.
@@ -40,7 +40,7 @@ screen's visible frame, inside the positioner.
 Files: `src/plugins/screen.ts` + fake + tests, `src/platform/darwin/{screen.ts,shim/screen.c}`,
 `src/platform/windows/**`, `src/platform/linux/**`, `src/runtime-plugins.ts`, one guide page.
 
-## Lane H — power events
+## Lane H, power events
 
 Butter: `power.onSleep`, `power.onLock`. crust's `power` is all pull, no push.
 
@@ -52,14 +52,14 @@ Butter: `power.onSleep`, `power.onLock`. crust's `power` is all pull, no push.
 
 Files: `src/plugins/power.ts` + fake + tests, `src/platform/darwin/{power.ts,shim/*}`, runtime wiring.
 
-## Lane I — devtools, and the missing `tabbed` material
+## Lane I, devtools, and the missing `tabbed` material
 
 Two small ones, no platform rewrite:
 
 1. `crust dev` with a `dev.url` (Vite) gives you HMR but no inspector; a plain-HTML app has neither.
    Butter's `dev` opens DevTools on right-click. On darwin that is
    `-[WKWebView setInspectable:YES]` (macOS 13.3+) plus `_developerExtrasEnabled` on the
-   preferences, and only when `crust dev` — never in a built app. Gate it on an env var the dev
+   preferences, and only when `crust dev`, never in a built app. Gate it on an env var the dev
    runner sets, exactly as the reload file is, so a built app cannot turn it on.
 2. Butter maps `tabbed=4` for `DWMWA_SYSTEMBACKDROP_TYPE`; ours accepts `"vibrancy" | "mica" |
    "acrylic" | "none"`. Add `"tabbed"` to `WindowMaterial`, map it to 4, and refuse it on macOS and

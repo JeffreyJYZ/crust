@@ -25,7 +25,7 @@ What happens, in order:
 
 The window loads `dev.url` exactly once, at creation, and cannot retry. On a cold start Vite needs
 0.7–1.1 s to listen while the window appears at 0.2–0.4 s, so without the wait the page request
-went into a closed port and nothing ever rendered — 4 of 8 runs, and 4 of 4 from a directory with
+went into a closed port and nothing ever rendered, 4 of 8 runs, and 4 of 4 from a directory with
 no pre-bundled dependencies. `crust dev` therefore probes the URL first and fails after 30 s rather
 than opening a window on a page that will never load.
 
@@ -36,18 +36,18 @@ for `next dev`); a dev server that picks a different port is a page whose calls 
 
 ### Dev tokens and window labels
 
-Under `crust dev`, a page on the dev origin selects its bridge token with `?window=<label>`: any page can name any configured label and receive that label's token, so per-label grants in dev are a preview, not a security boundary. What protects a shipped app is that a built document's token is bound to its window when the document is served; capabilities are open by default and only deny by default once you configure `security`. A low-grant dev page can read a higher label's token from a same-origin iframe of `?window=<label>`. If that distinction must hold, test `crust build` output, not the dev server — see [Permissions](/docs/guides/permissions#dev-is-not-a-boundary).
+Under `crust dev`, a page on the dev origin selects its bridge token with `?window=<label>`: any page can name any configured label and receive that label's token, so per-label grants in dev are a preview, not a security boundary. What protects a shipped app is that a built document's token is bound to its window when the document is served; capabilities are open by default and only deny by default once you configure `security`. A low-grant dev page can read a higher label's token from a same-origin iframe of `?window=<label>`. If that distinction must hold, test `crust build` output, not the dev server, see [Permissions](/docs/guides/permissions#dev-is-not-a-boundary).
 
 ## What restarts the backend
 
 The watcher covers the backend entry's directory. On a `dev.url` project that directory holds your
-UI too, so frontend extensions are skipped — a restart rotates the bridge token and the page
+UI too, so frontend extensions are skipped, a restart rotates the bridge token and the page
 already open starts failing its calls.
 
 | saved file                                                                | effect                                 |
 | ------------------------------------------------------------------------- | -------------------------------------- |
 | `.ts`, `.js`                                                              | runtime restarts, bridge token rotates |
-| `.tsx`, `.jsx`, `.css`, `.scss`, `.sass`, `.less`, `.html`, images, fonts | nothing — the dev server owns HMR      |
+| `.tsx`, `.jsx`, `.css`, `.scss`, `.sass`, `.less`, `.html`, images, fonts | nothing, the dev server owns HMR      |
 
 `.ts` is not skipped because the backend entry is one. That is the one trap: a page module written
 as `.ts` restarts the backend on every save. Rename it `.tsx`, or move it under a skipped directory
@@ -63,7 +63,7 @@ A positional ending in `.tsx`, `.jsx`, `.ts`, `.js` or `.html` runs that one fil
 | shape                          | the file must exist, and its directory must hold no `crust.config.ts` or `crust.json`; a config beside it means a project, and crust refuses |
 | `export default` in the source | treated as a React component, mounted into `#root` with `react-dom/client` from the file's own directory                                     |
 | no default export              | loaded for its side effects; the file renders the document itself                                                                            |
-| commands                       | `info` and `echo` only — there is no backend module to register more                                                                         |
+| commands                       | `info` and `echo` only, there is no backend module to register more                                                                         |
 | `security`                     | one `crust-security:` line declares it, JSON on one line: `// crust-security: {"csp":"…","microphone":"…"}` in a module, `<!-- crust-security: {…} -->` in `.html`; a literal because the config is embedded as one, and validated like a project config ([Network](/docs/guides/network#reaching-an-external-httpswss-service)) |
 | edit                           | rebuilds `page.js`, writes a reload marker, the page reloads; the runtime is never restarted                                                 |
 

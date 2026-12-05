@@ -6,7 +6,7 @@
  * - **A child window, not a second webview in one.** `CreateCoreWebView2Controller` takes an HWND, so
  *   the overlay is a child of the app window at the caller's rectangle and the controller belongs to
  *   it. Moving the surface is `SetWindowPos`, and the class's WM_SIZE handler resizes the controller
- *   — the same path that keeps the app's own page full-window.
+ *, the same path that keeps the app's own page full-window.
  * - **Its own handles.** `41_surfaces.c` keys every call by index, 0 being the app's own webview, so
  *   a surface is addressable without a second window and a close frees only its own slot.
  * - **A refused new window is reported, never opened.** WebView2's NewWindowRequested handler sets

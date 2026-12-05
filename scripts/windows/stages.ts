@@ -118,7 +118,7 @@ async function steps(mode: 1 | 2): Promise<number> {
 	expect(stage("webview_navigate_string", () => shim.shim_webview_navigate_string(handle)) === 1);
 
 	// The thread has never run a message loop, so pump before the first navigation. The helper prints the
-	// count it drained: `pump_before_navigate ok <n>` — once, from its return value.
+	// count it drained: `pump_before_navigate ok <n>`, once, from its return value.
 	stage("pump_before_navigate", () => shim.shim_pump());
 	// The decisive number, printed *before* the call that faults: 1 means the controller completion ran
 	// inside `CreateCoreWebView2Controller`, so the webview was built reentrantly and never saw a pump.

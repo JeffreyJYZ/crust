@@ -1,7 +1,7 @@
 // --- theme: the appearance an app is drawing in, its own unit ----------------
 // Compiled by platform/darwin/theme.ts and deliberately absent from SHIM_PARTS: NSApplication already
 // exists by the time a page asks, and nothing here needs the window shim's statics. The shim's four
-// rules hold — one fixed prototype per objc_msgSend, no framework header, no object and no struct
+// rules hold, one fixed prototype per objc_msgSend, no framework header, no object and no struct
 // across bun:ffi, and every string built from bytes on this side.
 
 typedef void *th_t;
@@ -42,7 +42,7 @@ static int th_has(const char *text, const char *needle) {
 	return 0;
 }
 
-// +[NSApplication sharedApplication] — nil on a system with no AppKit, which every entry point checks
+// +[NSApplication sharedApplication], nil on a system with no AppKit, which every entry point checks
 // before sending anything. NSApp is the same object, read through the class so no AppKit global has to
 // resolve at link time.
 static th_t th_app(void) {

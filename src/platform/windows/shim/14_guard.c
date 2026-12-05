@@ -1,13 +1,13 @@
 // --- is that pointer readable, and is that entry callable? ------------------
 // A vtable helper used to dereference its object before any check ran, so a `ctrl` of `(void *)-1`
-// faulted on `*(void ***)ctrl` — reading `0xFFFFFFFFFFFFFFFF`, which is the address in the panic. That
+// faulted on `*(void ***)ctrl`, reading `0xFFFFFFFFFFFFFFFF`, which is the address in the panic. That
 // cannot distinguish "the object pointer is garbage" from "the object is fine and one entry is bad",
 // and those are different defects with different fixes.
 //
 // So there are two questions, and `shim_object_vtbl` is the only place a vtable is taken from an object:
 //
-//   shim_is_readable  — may these bytes be read at all (MEM_COMMIT, not NOACCESS, not GUARD)
-//   shim_is_code      — may this address be called (committed, PAGE_EXECUTE*)
+//   shim_is_readable, may these bytes be read at all (MEM_COMMIT, not NOACCESS, not GUARD)
+//   shim_is_code, may this address be called (committed, PAGE_EXECUTE*)
 //
 // MEMORY_BASIC_INFORMATION is 48 bytes on x64 and has no header here: State sits at byte 32 and Protect
 // at byte 36.

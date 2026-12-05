@@ -1,6 +1,6 @@
 # Extensions
 
-An extension is a plugin a project ships as its own `.ts` file. It is the same `definePlugin` shape — a name plus a command map — with one addition: a brand, so a plain plugin can never be mistaken for one.
+An extension is a plugin a project ships as its own `.ts` file. It is the same `definePlugin` shape, a name plus a command map, with one addition: a brand, so a plain plugin can never be mistaken for one.
 
 ## Declaring one
 
@@ -18,7 +18,7 @@ export default defineExtension({
 
 `crust/extension` is the public entry: `package.json` maps it to `src/extensions/define.ts`. The loader has its own: `import { loadExtensions } from "crust/extensions"`. A barrel re-export from `crust/plugin` is still pending, so use these two subpaths rather than expecting the symbols there.
 
-`definePlugin` owns every shape rule, so the only extra refusal is the name. An extension may not claim a name `startApp` already registers — `app`, `window`, `fs`, `dialog`, `notification`, `tray`, `autostart`, `logging`, `stronghold` and the rest — because a name is a namespace, so a duplicate would overlap the handler table rather than override it. The refusal names the collision.
+`definePlugin` owns every shape rule, so the only extra refusal is the name. An extension may not claim a name `startApp` already registers, `app`, `window`, `fs`, `dialog`, `notification`, `tray`, `autostart`, `logging`, `stronghold` and the rest, because a name is a namespace, so a duplicate would overlap the handler table rather than override it. The refusal names the collision.
 
 ## Loading
 
@@ -36,11 +36,11 @@ for (const extension of extensions) app.use(extension);
 | option  | default            | meaning                                                                                 |
 | ------- | ------------------ | --------------------------------------------------------------------------------------- |
 | `dir`   | `<cwd>/extensions` | where to discover `*.ts`                                                                |
-| `names` | —                  | load these instead of discovering: bare names, project-relative paths, or absolute ones |
+| `names` |, | load these instead of discovering: bare names, project-relative paths, or absolute ones |
 
 Discovery reads `*.ts` in **filename order**, not directory order, so two machines load the same table. `.d.ts` and `.test.ts` are skipped.
 
-Each file must default-export a value built by `defineExtension`; anything else is one error naming the file and the reason (`no default export`, `default export is not an extension`, or the import's own message). Two extensions claiming one name are refused together — the second is an error naming the first, because it would otherwise shadow it silently.
+Each file must default-export a value built by `defineExtension`; anything else is one error naming the file and the reason (`no default export`, `default export is not an extension`, or the import's own message). Two extensions claiming one name are refused together, the second is an error naming the first, because it would otherwise shadow it silently.
 
 A config entry resolves against the project, so `clock.ts` and `extensions/clock.ts` both land, and a bare name gets its `.ts` back.
 
@@ -91,7 +91,7 @@ await startApp({
 
 The crash-guard import is the only static one; every app-side import is dynamic, so evaluating the entry does not evaluate an extension's module body. The app re-runs its own executable as the crash guard, and that process exits at the marker check before any of these dynamic imports run. Each extension import is also guarded: an extension whose native dependency did not travel into the bundle is logged, not fatal before `startApp`. The function pushes each awaited module's `.default`, which is the plugin `defineExtension` returned.
 
-That is why a built app needs no `extensions/` directory on the recipient's disk — the extension is a module inside the binary. `startApp` accepts the registry and registers it into the core set when it builds the bridge, so a command from an embedded extension reaches the page.
+That is why a built app needs no `extensions/` directory on the recipient's disk, the extension is a module inside the binary. `startApp` accepts the registry and registers it into the core set when it builds the bridge, so a command from an embedded extension reaches the page.
 
 With no extension files both blocks vanish, so a project with none produces the same wrapper as before.
 
@@ -110,13 +110,13 @@ With no extension files both blocks vanish, so a project with none produces the 
 bun run src/cli/index.ts dev --dir examples/extensions
 ```
 
-The extension owns state — a running interval and a tick count — and emits through `ctx.emit`, which is how an extension pushes an event rather than only answering a command. Nothing in `main.ts` registers it.
+The extension owns state, a running interval and a tick count, and emits through `ctx.emit`, which is how an extension pushes an event rather than only answering a command. Nothing in `main.ts` registers it.
 
 ## The handler context
 
 Every handler is given a `ctx` with two window fields, and they answer different questions:
 
-- `ctx.window` — the label the page **claimed**, from `?window=<label>` on the invoke. A routing hint a page can state freely; never authority.
-- `ctx.owner` — the label **actually bound** to the presenting credential when its document was minted. Absent only where there is no credential, such as a direct host call. Make ownership decisions on `owner`; a spoofed `window` cannot move a surface or stop another window's listener.
+- `ctx.window`, the label the page **claimed**, from `?window=<label>` on the invoke. A routing hint a page can state freely; never authority.
+- `ctx.owner`, the label **actually bound** to the presenting credential when its document was minted. Absent only where there is no credential, such as a direct host call. Make ownership decisions on `owner`; a spoofed `window` cannot move a surface or stop another window's listener.
 
-`ctx.pageId` is the calling document's stable id, and `ctx.emit(event, data)` pushes a page event. Private events — `shell-output`, `sidecar-stdout`/`-exit`, `download:*` — are scoped to `owner` by the bridge; everything else is app-wide.
+`ctx.pageId` is the calling document's stable id, and `ctx.emit(event, data)` pushes a page event. Private events, `shell-output`, `sidecar-stdout`/`-exit`, `download:*`, are scoped to `owner` by the bridge; everything else is app-wide.

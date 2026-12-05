@@ -1,5 +1,5 @@
 /**
- * E2E for `crust:window` through the real path: scratch project, `crust build`, ad-hoc sign, then the bundle's binary launched directly — never `open`, which routes through LaunchServices and hides which process ran.
+ * E2E for `crust:window` through the real path: scratch project, `crust build`, ad-hoc sign, then the bundle's binary launched directly, never `open`, which routes through LaunchServices and hides which process ran.
  * Created windows run `app.js` themselves and report their own URL and `invoke` answer, so "a second NSWindow exists" is an observation, not the plugin's `ok`; an unknown label resolves `{ ok: false, code: "unknown-window" }` while an unknown command rejects. Runs from `/` and must exit 0 via `window-all-closed`. Files in `window/`.
  */
 
@@ -29,7 +29,7 @@ async function main(): Promise<number> {
 		binary = await proof(verdict, scratch);
 	} finally {
 		// A leaked bundle carries the scratch path in its argv, so it is clearable,
-		// and the tree goes either way — a throw is not a reason to leave both.
+		// and the tree goes either way, a throw is not a reason to leave both.
 		if (binary !== undefined) await clearSurvivors(binary).catch(() => undefined);
 		await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
 		// Last, so a red run does not leave the human looking at the window it opened.

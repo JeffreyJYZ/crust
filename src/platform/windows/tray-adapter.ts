@@ -8,7 +8,7 @@
  * carry text, and it is the honest one to reach for.
  *
  * **Clicks arrive by poll, not by callback.** The hidden window records the row the human chose, and
- * `pollClick()` reads it — a Win32 message is not a JavaScript call, and firing a `JSCallback` from
+ * `pollClick()` reads it, a Win32 message is not a JavaScript call, and firing a `JSCallback` from
  * inside the pump would need a callback whose prototype matches `WNDPROC` exactly. The registry line
  * that wires this adapter therefore owes one extra call in the pump; until it lands, a menu click is
  * recorded and never relayed.
@@ -64,7 +64,7 @@ export function windowsTrayAdapter(options: WindowsTrayOptions = {}): WindowsTra
 		const why = missing.length > 0 ? `${missing} did not resolve` : said || "the shell refused";
 		throw new TrayAdapterError(
 			"handler-error",
-			`crust: tray.${command} was not applied — ${why}`,
+			`crust: tray.${command} was not applied, ${why}`,
 		);
 	};
 
@@ -74,7 +74,7 @@ export function windowsTrayAdapter(options: WindowsTrayOptions = {}): WindowsTra
 		setTitle(text: string): void {
 			throw new TrayAdapterError(
 				"handler-error",
-				`crust: tray.setTitle cannot apply ${JSON.stringify(text)} — a Windows notification-area ` +
+				`crust: tray.setTitle cannot apply ${JSON.stringify(text)}, a Windows notification-area ` +
 					"icon has no text label; call tray.setTooltip for the text it can show",
 			);
 		},

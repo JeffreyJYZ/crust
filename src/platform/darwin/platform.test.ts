@@ -4,7 +4,7 @@ import { DarwinPlatform, windowLiveness } from "./index.ts";
 describe("window liveness", () => {
 	/**
 	 * The defect this rule exists for: `-windowNumber` never reads 0 after a close.
-	 * Measured 2026-11-13 on macOS 27 — `-close` ordered the window out (`isVisible` 1 → 0
+	 * Measured 2026-11-13 on macOS 27, `-close` ordered the window out (`isVisible` 1 → 0
 	 * in 1.02 ms, still 0 after 300 ms and after 1 s of pumping) while the device number
 	 * stayed 517, and 518 for a second window that got `-orderOut:` before `-close`.
 	 */
@@ -52,7 +52,7 @@ describe("window liveness", () => {
 	/**
 	 * The regression this gate now carries: a closed window has isVisible=0 and
 	 * isMiniaturized=0. Cmd+H sets appHidden=1, so the old OR resurrected it as
-	 * open — it stayed in list(), isOpen() returned true and create() refused the
+	 * open, it stayed in list(), isOpen() returned true and create() refused the
 	 * label as a duplicate. -close removes the window from -[NSApplication windows],
 	 * so inAppWindows=0 is the authoritative "gone" fact and must win.
 	 */

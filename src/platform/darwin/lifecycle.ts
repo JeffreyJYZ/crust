@@ -1,7 +1,7 @@
 /**
  * The macOS lifecycle source: decode the bits the app delegate recorded into
  * AppEvent names. The delegate is the one deep-link already installs
- * (`shim/deeplink.c`), so this adds no object and no second compile — it only
+ * (`shim/deeplink.c`), so this adds no object and no second compile, it only
  * drains what that delegate wrote. A `before-quit` bit now makes JS drive the
  * quit; the C half cancels AppKit's terminate instead of deferring it.
  */
@@ -11,7 +11,7 @@ import { deepLinkUnit } from "./deep-link-unit.ts";
 /**
  * The lifecycle half of the deep-link C unit. The delegate is installed by
  * `installDeepLinkHandler`, so `take`/`settle` only read and acknowledge bits
- * that delegate recorded — no second compile and no second delegate object.
+ * that delegate recorded, no second compile and no second delegate object.
  */
 export interface LifecycleShim {
 	/** The event bitmask recorded since the last drain. */

@@ -16,7 +16,7 @@ afterEach(() => {
 
 /**
  * The wait is generous on purpose: this asserts a frame arrives, and under a full-suite run the event
- * loop is shared with every other test — including a child process that boots AppKit — so a tight
+ * loop is shared with every other test, including a child process that boots AppKit, so a tight
  * bound measures the machine's load rather than the watcher. A real failure still fails; it just
  * takes longer to say so.
  */
@@ -73,7 +73,7 @@ describe("dev reload signal", () => {
 			expect((await next(reader))?.event).toBe("crust:ready");
 
 			// An empty token must never reach a page, so this waits a short bounded time and expects
-			// nothing — the opposite assertion to the one above, and it must not wait the full budget
+			// nothing, the opposite assertion to the one above, and it must not wait the full budget
 			// for a frame that correctly never comes.
 			writeFileSync(file, "");
 			expect(await next(reader, 600)).toBeNull();

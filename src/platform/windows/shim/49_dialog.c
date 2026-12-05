@@ -1,9 +1,9 @@
 // --- the file panels: the two calls ----------------------------------------
 // One call per panel, each returning a status the adapter maps without guessing:
-//   1  picked — read `shim_dialog_count`/`shim_dialog_path`
-//   0  the human cancelled — an ordinary answer, never an error
-//  -2  comdlg32 or shell32 did not resolve — `shim_dialog_missing` names what is absent
-//  -3  the API refused with a code — `shim_dialog_error` holds CommDlgExtendedError
+//   1  picked, read `shim_dialog_count`/`shim_dialog_path`
+//   0  the human cancelled, an ordinary answer, never an error
+//  -2  comdlg32 or shell32 did not resolve, `shim_dialog_missing` names what is absent
+//  -3  the API refused with a code, `shim_dialog_error` holds CommDlgExtendedError
 // `CommDlgExtendedError` is the difference between a cancel and a real failure: comdlg32 answers 0
 // from both, and only the extended error separates "the human said no" from "the buffer was too
 // small". Reading a cancel as a failure (or the reverse) is the fake-success this layer refuses.
@@ -79,7 +79,7 @@ int shim_dialog_save(const char *title, const char *suggested, const char *filte
 int shim_dialog_count(void) { return g_dlg_truncated ? -1 : g_dlg_count; }
 
 // One path from the last pick, as UTF-8. An index outside the answer is an empty string rather than
-// a read past the array — the adapter checks the count first and treats an empty path as malformed.
+// a read past the array, the adapter checks the count first and treats an empty path as malformed.
 const char *shim_dialog_path(int index) {
 	if (index < 0 || index >= g_dlg_count) return "";
 	return g_dlg_paths[index];

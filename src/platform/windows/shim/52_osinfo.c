@@ -4,7 +4,7 @@
 // `exeExtension`, `hostname`) is read in TypeScript, because every platform has it.
 //
 // **RtlGetVersion, not GetVersionExW.** Since Windows 8.1 the documented call reports 6.2 to any
-// process without a compatibility manifest, and a crust app carries none — the real build is only
+// process without a compatibility manifest, and a crust app carries none, the real build is only
 // available from ntdll. It is also the honest reading of "from the OS itself".
 
 #define SHIM_LOCALE_CHARS 85 /* LOCALE_NAME_MAX_LENGTH */
@@ -49,7 +49,7 @@ int shim_os_version(int component) {
 	return -1;
 }
 
-// The user's locale as the BCP-47 tag Windows writes — "en-GB", not "en_GB.UTF-8" — because
+// The user's locale as the BCP-47 tag Windows writes, "en-GB", not "en_GB.UTF-8", because
 // GetUserDefaultLocaleName is the call that already answers in that form. Empty when it cannot.
 const char *shim_os_locale(void) {
 	g_os_locale_utf8[0] = 0;
@@ -63,7 +63,7 @@ const char *shim_os_locale(void) {
 	return g_os_locale_utf8;
 }
 
-// Seconds since boot, from GetTickCount64 — the 64-bit counter, so no 49-day wrap. Windows does not
+// Seconds since boot, from GetTickCount64, the 64-bit counter, so no 49-day wrap. Windows does not
 // count time spent asleep in this counter, which is why the adapter documents it as awake time.
 double shim_os_uptime(void) {
 	// -1 is the refusal sentinel: 0.0 is a real reading in the first second after boot.

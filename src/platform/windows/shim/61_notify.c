@@ -2,7 +2,7 @@
 // One translation unit with `60_notify_tray.c`, so its statics (`g_hwnd`, `g_added`, `g_click`,
 // `g_reason`) are the same objects here. The icon is created once and shared: `crust:tray` shows it,
 // and a balloon is attached to it, so a machine with no notification area has no notification path
-// at all — which is the status this part reports rather than a silent no-op.
+// at all, which is the status this part reports rather than a silent no-op.
 
 // The hidden window that receives the notification area's callbacks. A normal window with no
 // WS_VISIBLE, on the calling thread, so the app's pump dispatches it with everything else.
@@ -43,7 +43,7 @@ static int shim_icon_ensure(void) {
 	nid.hIcon = LoadIconW(0, SHIM_IDI_APPLICATION);
 	shim_utf16("crust", nid.szTip, 128);
 	if (!Shell_NotifyIconW(SHIM_NIM_ADD, &nid)) {
-		shim_reason_set("Shell_NotifyIconW(NIM_ADD) returned FALSE — no notification area");
+		shim_reason_set("Shell_NotifyIconW(NIM_ADD) returned FALSE, no notification area");
 		return 0;
 	}
 	g_added = 1;

@@ -1,4 +1,4 @@
-# Brief — e2e proving a driven inactive run survives with `testing.hold`
+# Brief, e2e proving a driven inactive run survives with `testing.hold`
 
 Repo: `/Users/jyz/dev/worktrees/crust/merge-main`, branch `fix/occlusion-hold`. One tree, no worktree.
 
@@ -11,11 +11,11 @@ app fronts for ~11 s per run. The unit tests prove the surface exists; this e2e 
 
 Three arms, in one run, each launching the built app with `testing.activation: "none"` so nothing ever fronts:
 
-- **A — no hold.** The driver polls rAF and records drawn frames. Assert it does NOT progress: the frames stay flat
+- **A, no hold.** The driver polls rAF and records drawn frames. Assert it does NOT progress: the frames stay flat
   and the driver reports the stall. This is the control, and it fails the run if the control behaves like a fix.
-- **B — `testing.hold` with a TTL.** The driver calls hold, then polls rAF. Assert frames progress well past the stall
+- **B, `testing.hold` with a TTL.** The driver calls hold, then polls rAF. Assert frames progress well past the stall
   point, and that the window never became active (`activation: "none"` held), and that the pointer never moved.
-- **C — release and TTL expiry.** Assert the bit is actually restored: after explicit release, and separately after a
+- **C, release and TTL expiry.** Assert the bit is actually restored: after explicit release, and separately after a
   short TTL expires, rAF stops progressing again, and the shim's composited read reports the pre-hold state. A hold
   that is never released must fail this arm.
 
@@ -25,7 +25,7 @@ release of an unknown label answers `not-found`, a TTL outside `1..600000` answe
 ## How
 
 Follow the shape of an existing e2e rather than inventing one: read `scripts/e2e-window.ts` and
-`scripts/window/proof.ts` (build through the CLI, ad-hoc sign, launch the bundle's binary directly — **never `open`**, it
+`scripts/window/proof.ts` (build through the CLI, ad-hoc sign, launch the bundle's binary directly, **never `open`**, it
 routes through LaunchServices), plus `scripts/window/sandbox.ts`, `scripts/window/fixture/` and
 `scripts/e2e-harness.ts` (`Verdict`, `probe`, `runCommand`, `guardFocus`, `restoreFocus`, `clearSurvivors`).
 
@@ -45,7 +45,7 @@ routes through LaunchServices), plus `scripts/window/sandbox.ts`, `scripts/windo
 - `rg` not `grep`/`find`, scoped paths, `fd` for paths. No `sed`, no ad-hoc `python3`.
 - `bun fmt <your paths only>`, never repo-wide.
 - Run your own e2e until green: `bun run e2e:occlusion`. If it needs a person or would steal focus, stop and report
-  INCONCLUSIVE with the exact line that failed — do not weaken an assertion to get green.
+  INCONCLUSIVE with the exact line that failed, do not weaken an assertion to get green.
 - Do not edit `src/` or `site/`. If the surface is missing what you need, report the exact command and argument shape
   instead of changing it. Do not touch lanes' plan files in `docs/plan/occlusion-hold/` except your own `D.md`.
 - No commit, no push, no CI watch, no PR.

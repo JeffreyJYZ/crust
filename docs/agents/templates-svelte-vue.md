@@ -1,8 +1,8 @@
-# Lane D — Svelte and Vue templates (butter-parity)
+# Lane D, Svelte and Vue templates (butter-parity)
 
 ## What landed
 
-- `templates/svelte/**` and `templates/vue/**`: 8 files each, mirroring `templates/react` — same `crust.config.ts` shape, `dev.url` pinned to 5173, `build.assets: "dist/web"`, `beforeBuildCommand` running Vite, `vite.config.ts` with the framework plugin plus `crust()`. `.gitignore` is renamed on copy, so the standalone gate sees 7 globbed files per template (React sees 6).
+- `templates/svelte/**` and `templates/vue/**`: 8 files each, mirroring `templates/react`, same `crust.config.ts` shape, `dev.url` pinned to 5173, `build.assets: "dist/web"`, `beforeBuildCommand` running Vite, `vite.config.ts` with the framework plugin plus `crust()`. `.gitignore` is renamed on copy, so the standalone gate sees 7 globbed files per template (React sees 6).
 - `src/cli/init.ts`: `TEMPLATES` gains `svelte`/`vue`; a single `FRAMEWORKS` list drives mutual exclusion and selection, so adding a ninth flag cannot leave one path behind. Error names every flag passed. `VITE_HINT` shared by the three Vite scaffolds.
 - `src/cli/parse.ts`: `--svelte`/`--vue` parsed and gated to `init` like the older flags.
 - `src/cli/usage.ts`: all four scaffolds listed in the synopsis and options.
@@ -21,7 +21,7 @@
 - Whole-tree gates were red from Lane B's `src/plugins/sidecar.ts` only: TS2322 at line 173 (`env: { ...process.env }` into `Record<string, string>`) and 207 lines over the cap. Not mine; coordinator re-runs after that lane lands.
 - No build or full suite run, per the shared brief while twelve lanes write at once.
 
-## Not fixed — other owners
+## Not fixed, other owners
 
 - `src/cli/doctor/build-assets.ts:79` hard-codes `TEMPLATES = ["default", "react", "next"]`; the doctor detail line will not name the two new scaffolds. Doctor's file, not mine.
 - `scripts/verify-package/phases/install.ts:61` exercises only `--react`; `scripts/e2e-dev-react.ts` likewise. Neither owns a new e2e lane here.

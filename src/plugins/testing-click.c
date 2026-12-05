@@ -1,4 +1,4 @@
-// testing-click.c — post a synthetic left mouse down/up into a webview's own window.
+// testing-click.c, post a synthetic left mouse down/up into a webview's own window.
 // No cursor moves and no app is activated: the NSEvent is built here and handed to
 // -[NSWindow sendEvent:], which hit-tests the window's content view. The answer is a
 // scalar, so nothing but a pointer and two doubles cross bun:ffi.
@@ -13,7 +13,7 @@ typedef struct {
 	double x, y;
 } click_point;
 
-// [obj respondsToSelector:sel] — the only existence test that is safe on an instance.
+// [obj respondsToSelector:sel], the only existence test that is safe on an instance.
 static int click_has(void *obj, const char *name) {
 	if (!obj) return 0;
 	return (int)(char)((char (*)(void *, void *, void *))objc_msgSend)(

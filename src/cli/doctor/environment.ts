@@ -1,5 +1,5 @@
 /**
- * The environment half of `crust doctor`: platform, runtime, the macOS floor, and the config — or the single file that needs none. Reported in the order it happens, so platform comes before config: a Linux box never reaches the config reader.
+ * The environment half of `crust doctor`: platform, runtime, the macOS floor, and the config, or the single file that needs none. Reported in the order it happens, so platform comes before config: a Linux box never reaches the config reader.
  */
 
 import { readdir } from "node:fs/promises";
@@ -31,7 +31,7 @@ async function solePageFile(dir: string): Promise<string | undefined> {
 }
 
 /**
- * Decide whether a configless directory is a single-file app. `crust dev app.tsx` takes no config, so failing "config" there would be a false alarm: only a directory with no backend entry and no config is considered, and only one unambiguous page file — an explicit file or `--entry app.tsx` names it when there are several.
+ * Decide whether a configless directory is a single-file app. `crust dev app.tsx` takes no config, so failing "config" there would be a false alarm: only a directory with no backend entry and no config is considered, and only one unambiguous page file, an explicit file or `--entry app.tsx` names it when there are several.
  */
 async function detectConfiglessSingle(options: CliOptions): Promise<SingleDetection | undefined> {
 	const backend = await resolveBackendEntry(options.dir, options.entry);
@@ -55,7 +55,7 @@ export function bunCheck(
 		return {
 			name: "bun",
 			status: "fail",
-			detail: "bun is not on PATH — crust build spawns it; install bun or add it to PATH",
+			detail: "bun is not on PATH, crust build spawns it; install bun or add it to PATH",
 		};
 	}
 	return { name: "bun", status: "ok", detail: `bun ${Bun.version} at ${path}` };
@@ -69,11 +69,11 @@ export async function checkEnvironment(options: CliOptions): Promise<Environment
 
 	// Platform.
 	if (process.platform !== "darwin") {
-		push("platform", "fail", `macOS only — this is ${process.platform}`);
+		push("platform", "fail", `macOS only, this is ${process.platform}`);
 	} else if (process.arch !== "arm64" && process.arch !== "x64") {
 		// The release publishes darwin-arm64 and darwin-x64, and the limits page promises both,
 		// so Intel is a supported host rather than a refusal.
-		push("platform", "fail", `macOS x64 or arm64 only — this is ${process.arch}`);
+		push("platform", "fail", `macOS x64 or arm64 only, this is ${process.arch}`);
 	} else {
 		push("platform", "ok", `darwin ${process.arch}`);
 	}
@@ -106,7 +106,7 @@ export async function checkEnvironment(options: CliOptions): Promise<Environment
 				push(
 					"config",
 					"note",
-					`none — a single file needs no config: crust dev ${relative(resolve(options.dir), detected.app.file)}`,
+					`none, a single file needs no config: crust dev ${relative(resolve(options.dir), detected.app.file)}`,
 				);
 			} else if (detected?.kind === "error") {
 				singleProblem = detected.message;
@@ -116,7 +116,7 @@ export async function checkEnvironment(options: CliOptions): Promise<Environment
 			push(
 				"config",
 				"fail",
-				`${inline(text)}${singleProblem ? ` (${singleProblem})` : ""} — fix the key named above, run \`crust init\` for a new project, ` +
+				`${inline(text)}${singleProblem ? ` (${singleProblem})` : ""}, fix the key named above, run \`crust init\` for a new project, ` +
 					"or use single-file mode (`crust dev <file>`, which needs no config)",
 			);
 		}

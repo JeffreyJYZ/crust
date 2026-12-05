@@ -1,15 +1,15 @@
 // --- opener ----------------------------------------------------------------
 // `g_app_info_launch_default_for_uri`: GIO's association lookup, which is what a double-click does.
 // A URL goes straight through; a path becomes a `file://` URI through `g_filename_to_uri`, which is
-// the escaping GLib owns — building "file://" + path by hand breaks on every space, `#` and
+// the escaping GLib owns, building "file://" + path by hand breaks on every space, `#` and
 // non-ASCII byte a real filename contains.
 //
 // Resolved lazily with `shim_sym_or_null` from the GTK handle: GIO is one of GTK's own dependencies,
 // so `dlsym` on that handle finds these without a second `dlopen`.
 //
 // **`revealItem` has no Linux answer and is refused in TypeScript, not here.** No desktop has a
-// standard "select this file in the file manager" call — the D-Bus interfaces differ per file
-// manager — so opening the containing folder is a different verb and pretending otherwise would be
+// standard "select this file in the file manager" call, the D-Bus interfaces differ per file
+// manager, so opening the containing folder is a different verb and pretending otherwise would be
 // the silent wrong answer.
 
 static int (*shim_g_app_info_launch)(const char *uri, void *context, void **error);
@@ -70,7 +70,7 @@ static int shim_opener_launch(const char *uri) {
 		shim_opener_note("");
 		return 1;
 	}
-	shim_opener_note("g_app_info_launch_default_for_uri answered FALSE — no handler for that URI");
+	shim_opener_note("g_app_info_launch_default_for_uri answered FALSE, no handler for that URI");
 	return 0;
 }
 

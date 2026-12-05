@@ -6,7 +6,7 @@
 export const PANEL_STATUS = {
 	/** A pick finished with at least one path. */
 	picked: 0,
-	/** A pick finished with no path — the user cancelled. */
+	/** A pick finished with no path, the user cancelled. */
 	cancelled: 1,
 	/** `NSOpenPanel`, or a selector it needs, is absent on this system. */
 	unsupported: 2,
@@ -16,8 +16,8 @@ export const PANEL_STATUS = {
 	noWindow: 4,
 	/**
 	 * A sheet is already up; nothing was sent and the live sheet was left
-	 * untouched. The page answers or cancels that one first — `dialog.cancel`
-	 * is the page-level cancel — because the C side holds exactly one panel's
+	 * untouched. The page answers or cancels that one first, `dialog.cancel`
+	 * is the page-level cancel, because the C side holds exactly one panel's
 	 * state.
 	 */
 	busy: 5,
@@ -45,7 +45,7 @@ export const PANEL_MAX_PATHS = 32;
 /**
  * How often the sheet's done flag is read. One frame at 60 Hz: a 300 ms pick
  * costs ~19 reads, and the promise settles on the next frame after the click.
- * A timer, not a loop, is the point — every wait yields, so the app's own pump
+ * A timer, not a loop, is the point, every wait yields, so the app's own pump
  * keeps running and the bridge keeps answering invokes while the sheet is up.
  */
 export const SHEET_POLL_INTERVAL_MS = 16;
@@ -69,7 +69,7 @@ export function busyRefusal(command: string, kind: number): string {
 				: "a sheet is already up";
 	const cls = command === "savePanel" ? "NSSavePanel" : "NSOpenPanel";
 	return (
-		`crust: ${command} refused (busy); ${up}, and only one panel can be open at a time — ` +
+		`crust: ${command} refused (busy); ${up}, and only one panel can be open at a time, ` +
 		`answer it, or call dialog.cancel, before asking ${cls} for another`
 	);
 }

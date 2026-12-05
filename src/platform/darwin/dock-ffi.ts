@@ -1,6 +1,6 @@
 /**
  * The dock tile's C boundary: `shim/dock.c` compiled by `cc()` with AppKit, Foundation and
- * CoreFoundation linked by name — no artifact, no Xcode, no header.
+ * CoreFoundation linked by name, no artifact, no Xcode, no header.
  * The shim's four rules live here: one fixed prototype per `objc_msgSend`, no framework header, no
  * object and no struct across `bun:ffi`, and every string arriving as bytes. This file only knows
  * symbols and buffers; what a badge means belongs to `dock.ts`.
@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside it as text and
-// is materialised before `cc()` sees it — the device `platform/darwin/opener.ts` uses.
+// is materialised before `cc()` sees it, the device `platform/darwin/opener.ts` uses.
 import dockPart from "./shim/dock.c" with { type: "text" };
 
 export const dockSource = dockPart;
@@ -99,7 +99,7 @@ let pinned: Uint8Array | undefined;
 export function bytesOf(text: string): { address: number; length: number } {
 	const bytes = new TextEncoder().encode(text);
 	// `ptr()` refuses a zero-length array, and an empty label is the documented way to clear a badge,
-	// so it goes to C as a null pointer with length 0 — which is what `initWithBytes:length:` reads
+	// so it goes to C as a null pointer with length 0, which is what `initWithBytes:length:` reads
 	// as an empty string and what `setBadgeLabel:` reads as "no badge".
 	if (bytes.length === 0) return { address: 0, length: 0 };
 	pinned = bytes;

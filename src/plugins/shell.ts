@@ -1,7 +1,7 @@
 /**
- * `crust:shell` — the page-facing process API: spawn an allowlisted program, feed its stdin, read its bounded output, kill it, list what is live.
+ * `crust:shell`, the page-facing process API: spawn an allowlisted program, feed its stdin, read its bounded output, kill it, list what is live.
  * No shell is ever invoked, so a page's argument reaches the program as argv and never as a command line, and a program not named in `allow` is refused before any process exists.
- * The allow list is a set of real paths, not names, and a page-supplied `env` is refused unless the host opts in — either one alone would make the list decorative.
+ * The allow list is a set of real paths, not names, and a page-supplied `env` is refused unless the host opts in, either one alone would make the list decorative.
  */
 
 import { installReapOnExit } from "../child-reap.ts";

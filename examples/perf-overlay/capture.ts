@@ -1,6 +1,6 @@
 /**
  * `window.capture` through the real plugin command, with re-assertion between attempts. A hidden
- * WKWebView sometimes renders no snapshot at all — a focus/occlusion condition of the harness,
+ * WKWebView sometimes renders no snapshot at all, a focus/occlusion condition of the harness,
  * not a panel defect. Three bounded attempts, then report inconclusive instead of failing.
  */
 import { darwinWindowAdapter } from "../../src/platform/darwin/window-adapter.ts";

@@ -1,5 +1,5 @@
 /**
- * S1/S21 — a failed library open must leave no pointer behind.
+ * S1/S21, a failed library open must leave no pointer behind.
  *
  * `shim_close_libraries` used to clear the two `dlopen` handles and leave every resolved function
  * pointer live. A retry that opened only one library re-ran some resolvers and not others, so a

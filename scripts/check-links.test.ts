@@ -1,7 +1,7 @@
 /**
  * The link checker must cover the navigation every docs page renders. The sidebar
  * and palette both read `site/lib/nav.ts`, so a dead nav href is a 404 nobody clicks
- * until a reader does — and the page-only walk never saw it.
+ * until a reader does, and the page-only walk never saw it.
  */
 import { describe, expect, test } from "bun:test";
 import { NAV, type NavGroup } from "../site/lib/nav.ts";

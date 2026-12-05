@@ -1,5 +1,5 @@
 /**
- * Compile the network C unit, once per process. It is two parts and ONE translation unit —
+ * Compile the network C unit, once per process. It is two parts and ONE translation unit  - 
  * `shim/network.c` (the handler class, the decision, the registration) and
  * `shim/network_serve.c` (the byte serving, which uses the first part's statics), joined the
  * way `navigation-unit.ts` joins its halves. The source travels inside the binary as text,

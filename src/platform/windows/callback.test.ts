@@ -13,7 +13,7 @@ const com = readShimPart("30_com.c");
 describe("the callback's HRESULT is 32 bits, all the way in", () => {
 	/**
 	 * `Invoke`'s second argument is a 32-bit HRESULT: the caller sets EDX only, so a 64-bit parameter
-	 * stores an undefined top half of RDX. `code == 0` then reads an `S_OK` environment as a failure —
+	 * stores an undefined top half of RDX. `code == 0` then reads an `S_OK` environment as a failure  - 
 	 * which silently skips the nested controller creation and brings `UI_E_WRONG_THREAD` back on some
 	 * runs and not others.
 	 */
@@ -39,7 +39,7 @@ describe("the callback's HRESULT is 32 bits, all the way in", () => {
 describe("the reentrancy measurement", () => {
 	/**
 	 * Measured on the runner: `env_begin` took 643 ms and `env_wait` returned in 0.098 ms, so the
-	 * environment completion fired inside `create_env` — on that call's own stack. WebView2 calls a
+	 * environment completion fired inside `create_env`, on that call's own stack. WebView2 calls a
 	 * nested loop inside a handler unsupported, so whether the controller was built re-entrantly is
 	 * printed before anything is built on it.
 	 */

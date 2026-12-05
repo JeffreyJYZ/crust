@@ -4,8 +4,8 @@
  *
  * Bytes cross the bridge through the documented `__crustBytes` escape: a `Uint8Array` result is
  * tagged by the server and revived by the page client, so `readBinary` just returns real bytes.
- * The reverse trip is not automatic — JSON.stringify turns a page's `Uint8Array` argument into an
- * object of numeric keys — so `writeBinary` accepts either real bytes (in-process or the bridge's
+ * The reverse trip is not automatic, JSON.stringify turns a page's `Uint8Array` argument into an
+ * object of numeric keys, so `writeBinary` accepts either real bytes (in-process or the bridge's
  * binary route) or the same `{ __crustBytes: base64 }` tag a page can put in a JSON argument.
  * Both commands reuse the plugin's `scoped` helper, so containment is one rule, never two.
  */
@@ -96,7 +96,7 @@ export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>) 
 		mkdir: async ({ path }: MkdirArgs): Promise<MkdirResult> => {
 			const { path: raw, approved } = await scoped(path);
 			// Recursive mkdir returns the first path it created, or undefined if the whole chain
-			// existed — so the verdict is measured, not guessed from a prior stat.
+			// existed, so the verdict is measured, not guessed from a prior stat.
 			const first = await mkdirPath(approved, { recursive: true });
 			return { path: raw, created: first !== undefined };
 		},

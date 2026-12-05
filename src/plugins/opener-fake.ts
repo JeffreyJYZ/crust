@@ -1,6 +1,6 @@
 /**
  * The fake and status codes `crust:opener`'s suites share: every test injects a fake adapter, so nothing
- * opens a file, a URL or a Finder window — a test that launched a browser on a machine someone is using
+ * opens a file, a URL or a Finder window, a test that launched a browser on a machine someone is using
  * would be a defect, not a proof. `OPENER_STATUS` is restated because the plugin owns no framework.
  */
 

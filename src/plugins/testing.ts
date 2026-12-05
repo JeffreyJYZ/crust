@@ -1,5 +1,5 @@
 /**
- * `crust:testing` — drive and observe a running window's page from inside that page.
+ * `crust:testing`, drive and observe a running window's page from inside that page.
  *
  * Every command runs one JavaScript expression through the platform's
  * `-evaluateJavaScript:completionHandler:` and answers what the page said. Input is therefore

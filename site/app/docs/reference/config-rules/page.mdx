@@ -19,17 +19,17 @@ The port guarantee is "stable unless the port is occupied". When the walk moves,
 
 ```text
 invalid crust config in crust.config.ts:
-  windows[0].width — expected a positive integer, got "wide"
+  windows[0].width, expected a positive integer, got "wide"
 ```
 
 An unknown key is reported the same way, with the accepted set:
 
 ```text
 invalid crust config in crust.config.ts:
-  app.color — expected one of "id", "name", "version", "icon", "activate", got "red"
+  app.color, expected one of "id", "name", "version", "icon", "activate", got "red"
 ```
 
-Every section this wave touched — `shell`, `pty`, `sidecar`, `updater` — is **unknown-key strict**, so a misspelled `envPassthrough` or `allowUnsigned` is a launch failure naming the key and the accepted set, never a silently ignored option. Two silent cases remain, both at runtime rather than launch:
+Every section this wave touched, `shell`, `pty`, `sidecar`, `updater`, is **unknown-key strict**, so a misspelled `envPassthrough` or `allowUnsigned` is a launch failure naming the key and the accepted set, never a silently ignored option. Two silent cases remain, both at runtime rather than launch:
 
 - **A variable name in `envPassthrough` that is unset in the parent** contributes nothing and reports nothing; the child simply does not see it.
 - **`security.capabilities: []`** takes the same open path as an absent section, so an empty array written to mean "deny everything" allows everything instead.

@@ -6,7 +6,7 @@
 - `network_serve.c`: one `done:` cleanup releases response, version, mime, data on success and every failure after `data` exists; the five header temporaries release right after `setObject:forKey:`.
 - `downloads/00_prelude.c`: added `dl_release`; `dl_file_url` releases the path NSURL copied.
 - `downloads/api.c`: `dl_start` releases `text` right after `URLWithString:` (touched outside the named owner list only because the brief explicitly asks to fix that leak; no other lane owns that file).
-- `windows/48_keychain.c`: runtime-resolved `GetLastError` (never an `extern` import — the existing import test pins that), `shim_keychain_status(error, notFound, refused)` exported for testing, ERROR_NOT_FOUND mapped to each caller's not-stored sentinel and every other code to a refusal (`-3` for get, `-1` for delete).
+- `windows/48_keychain.c`: runtime-resolved `GetLastError` (never an `extern` import, the existing import test pins that), `shim_keychain_status(error, notFound, refused)` exported for testing, ERROR_NOT_FOUND mapped to each caller's not-stored sentinel and every other code to a refusal (`-3` for get, `-1` for delete).
 
 ## Reusable traps
 
@@ -19,6 +19,6 @@
 
 ## Gate state at handoff
 
-- `bun test src/platform/darwin/native-ownership.test.ts src/platform/windows/keychain-access-denied.test.ts` — 9 pass.
-- With existing arity and keychain suites — 23 pass. Scoped `bun check` clean; `bun fmt --check` clean; `bun run check:lines` pass; `clang -fsyntax-only -std=c99 -Wall` clean on all three assembled units.
+- `bun test src/platform/darwin/native-ownership.test.ts src/platform/windows/keychain-access-denied.test.ts`, 9 pass.
+- With existing arity and keychain suites, 23 pass. Scoped `bun check` clean; `bun fmt --check` clean; `bun run check:lines` pass; `clang -fsyntax-only -std=c99 -Wall` clean on all three assembled units.
 - Repo-wide `bun check` red on `src/plugins/i18n-locale.test.ts` (another lane). `bun run test` sweeps vendored `research/electrobun` and is red there (not this lane).

@@ -77,7 +77,7 @@ async function main(): Promise<number> {
 		verdict.check(
 			"install",
 			install.code === 0,
-			install.code === 0 ? "bun install — exit 0" : `exit ${install.code}`,
+			install.code === 0 ? "bun install, exit 0" : `exit ${install.code}`,
 		);
 
 		const build = await runCommand([...crustCmd, "build"], appDir);
@@ -85,7 +85,7 @@ async function main(): Promise<number> {
 			"build",
 			build.code === 0,
 			build.code === 0
-				? `${crustArg} build — exit 0`
+				? `${crustArg} build, exit 0`
 				: `exit ${build.code}\n${build.stderr.slice(-600)}`,
 		);
 		if (build.code !== 0) return verdict.report("e2e-media");
@@ -136,7 +136,7 @@ async function main(): Promise<number> {
 				if (line.includes("request started")) {
 					sawRequest = true;
 					console.log(
-						`  TCC       macOS is asking for microphone access — click Allow. Waiting ${Math.round(waitMs / 1000)} s.`,
+						`  TCC       macOS is asking for microphone access, click Allow. Waiting ${Math.round(waitMs / 1000)} s.`,
 					);
 				}
 				if (line.includes("getUserMedia granted")) answer = line.trim();
@@ -166,7 +166,7 @@ async function main(): Promise<number> {
 				: refused
 					? `${answer}\n          allow this app in System Settings > Privacy & Security > Microphone, or re-run with --fresh-id`
 					: sawRequest
-						? "UNPROVEN — the TCC prompt is unanswered; click Allow on the macOS dialog and run again"
+						? "UNPROVEN, the TCC prompt is unanswered; click Allow on the macOS dialog and run again"
 						: "the page never started a getUserMedia request",
 		);
 		verdict.check("exit 0", granted && code === 0, `exited ${code}`);

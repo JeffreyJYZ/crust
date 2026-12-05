@@ -1,7 +1,7 @@
 /**
  * The fake's numbers half: the environment and controller steps, the thread and apartment readbacks,
  * the object and handler ABI. Split from `fake-webview.ts` when the surface table pushed that file to
- * the line cap, on the same seam `backend-webview.ts` splits the real members — surface behaviour in
+ * the line cap, on the same seam `backend-webview.ts` splits the real members, surface behaviour in
  * one file, "what is this pointer" in the other.
  *
  * Nothing here touches the surface table: a step is one call in the log, and a readback is a constant

@@ -5,7 +5,7 @@ export default {
 	// No dev.url: the bridge serves public/ itself, so `crust dev` works with no
 	// Vite, no bundler, and no frontend build step.
 	windows: [{ label: "main", url: "/", width: 900, height: 640, title: "{{name_text}}" }],
-	// The page calls `invoke("greet", …)`, authorised as `app:greet` — the command, not the
+	// The page calls `invoke("greet", …)`, authorised as `app:greet`, the command, not the
 	// `app:invoke` wire key. Declaring any capability turns the bridge deny-by-default, so this
 	// grant names the one command the page uses: a new command needs its own action here, or
 	// `app:invoke` if you deliberately want the broad alias.

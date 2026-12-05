@@ -1,6 +1,6 @@
 /**
  * The macOS keychain half, proven without the login keychain. The C unit is compiled and its symbols
- * probed — which never stores, reads or deletes anything — and every command case drives a fake shim,
+ * probed, which never stores, reads or deletes anything, and every command case drives a fake shim,
  * so the suite cannot touch the human's real credentials.
  */
 
@@ -80,7 +80,7 @@ describe("the keychain C unit", () => {
 
 	test("a secret that keeps growing is refused, never returned truncated", () => {
 		// A secret replaced by a longer one on every read must not be clamped to the buffer and
-		// answered as `{ found: true }` — a truncated key is silently wrong. Refuse after retries.
+		// answered as `{ found: true }`, a truncated key is silently wrong. Refuse after retries.
 		let calls = 0;
 		const keychain = darwinKeychainAdapter(
 			shim({
@@ -152,7 +152,7 @@ describe("the keychain C unit", () => {
 
 		const listed = keychain.list?.("app") ?? [];
 		expect(listed.length).toBe(names.length);
-		// Sorted lexicographically, so `account-999` is last and `account-0` first — the point is
+		// Sorted lexicographically, so `account-999` is last and `account-0` first, the point is
 		// the whole set survives, not its order.
 		expect(listed).toContain("account-3999");
 		expect(listed).toContain("account-5999");
@@ -161,7 +161,7 @@ describe("the keychain C unit", () => {
 
 	test("list sizes each account from its own length, never a fixed stack buffer", () => {
 		// A fixed `char small[256]` made CFStringGetCString fail for any longer name, and the
-		// loop's `continue` then dropped it — set accepts it and get finds it, but list hid it.
+		// loop's `continue` then dropped it, set accepts it and get finds it, but list hid it.
 		const source = readFileSync(join(import.meta.dir, "shim", "keychain_b.c"), "utf8");
 		const list = source.slice(source.indexOf("long long shim_keychain_list"));
 		expect(list).toContain("CFStringGetMaximumSizeForEncoding");

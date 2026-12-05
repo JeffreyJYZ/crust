@@ -15,7 +15,7 @@ export function activeWindowsShim(): WindowsShim | undefined {
 
 /** What every Win32-backed command answers when no platform has started one. */
 export const NO_WINDOWS_SHIM =
-	"crust: no Windows platform is attached, so the Win32 shim is not loaded — this command answers only after app.run() has started one";
+	"crust: no Windows platform is attached, so the Win32 shim is not loaded, this command answers only after app.run() has started one";
 
 /** The shim, or a throw carrying {@link NO_WINDOWS_SHIM}. */
 export function requireWindowsShim(
