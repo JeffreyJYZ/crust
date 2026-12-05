@@ -3,7 +3,7 @@
  * two answers the plugin gives without one, the typed refusal and the real adapter's idle cancel  - 
  * and never puts a panel on screen.
  */
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { createDialogPlugin, createOpenerPlugin, createOsPlugin } from "crust/plugin";
@@ -39,8 +39,9 @@ export async function proveDialog(): Promise<boolean> {
 	return mark("dialog", typed && idle.cancelled === false && count === 0 && noSheet);
 }
 
-/** A reveal selects the file in Finder: allowed, and the one visible thing this proof does. */
+/** Reveal selects the file in Finder. The default proof fakes the reveal so no window opens; set CRUST_PARITY_VISIBLE=1 for the real one. */
 export async function proveOpener(): Promise<boolean> {
+	const visible = process.env.CRUST_PARITY_VISIBLE === "1";
 	const { appData } = createOsPlugin({
 		...darwinOsAdapter(),
 		appId: config.app.id,
@@ -54,14 +55,46 @@ export async function proveOpener(): Promise<boolean> {
 		return skip("opener", reason(error));
 	}
 	try {
-		const answer = (await createOpenerPlugin(darwinOpenerAdapter()).commands.revealItem({
+		if (visible) {
+			const answer = (await createOpenerPlugin(darwinOpenerAdapter()).commands.revealItem({
+				path: file,
+			})) as { ok?: boolean; revealed?: unknown; path?: unknown };
+			if (answer.ok !== true || answer.revealed !== true || answer.path !== file) {
+				console.log(`opener    reveal refused: ${JSON.stringify(answer)}`);
+				return mark("opener", false);
+			}
+			console.log(`opener    revealed ${file}, Finder selected it, nothing was opened (visible)`);
+			return mark("opener", true);
+		}
+		const seen: { path?: string } = {};
+		const fakeAdapter = {
+			openPath: () => ({ status: 0, reason: "faked" }),
+			openUrl: () => ({ status: 0, reason: "faked" }),
+			revealItem: (target: string) => {
+				if (!existsSync(target)) {
+					return { status: 1, reason: `no path at ${target}` };
+				}
+				seen.path = target;
+				return { status: 0, reason: "faked" };
+			},
+		};
+		const answer = (await createOpenerPlugin(fakeAdapter).commands.revealItem({
 			path: file,
 		})) as { ok?: boolean; revealed?: unknown; path?: unknown };
-		if (answer.ok !== true || answer.revealed !== true || answer.path !== file) {
-			console.log(`opener    reveal refused: ${JSON.stringify(answer)}`);
+		const missing = (await createOpenerPlugin(fakeAdapter).commands.revealItem({
+			path: join(dir, "no-such-file.txt"),
+		})) as { ok?: boolean; code?: string };
+		const ok =
+			answer.ok === true &&
+			answer.revealed === true &&
+			answer.path === file &&
+			seen.path === file;
+		const refused = missing.ok === false && missing.code === "not-found";
+		if (!ok || !refused) {
+			console.log(`opener    reveal faked but shape wrong: ${JSON.stringify(answer)} ${JSON.stringify(missing)}`);
 			return mark("opener", false);
 		}
-		console.log(`opener    revealed ${file}, Finder selected it, nothing was opened`);
+		console.log(`opener    revealed ${file} faked, no process spawned; missing path refused`);
 		return mark("opener", true);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
