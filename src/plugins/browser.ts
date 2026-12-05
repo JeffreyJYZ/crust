@@ -21,6 +21,7 @@ import { surfaceOwnership } from "./browser-ownership";
 import { popupReporter } from "./browser-popup";
 import { type Captured, captureCommand } from "./browser-capture";
 import { type Updated, updateCommand } from "./browser-update";
+import { type Historied, backCommand, forwardCommand } from "./browser-history";
 import type {
 	BrowserAdapter,
 	BrowserBounds,
@@ -64,6 +65,8 @@ export function createBrowserPlugin(
 	{
 		open: (args: unknown, ctx: PluginContext) => Opened | NotImplemented;
 		navigate: (args: unknown, ctx: PluginContext) => Navigated | NotImplemented;
+		back: (args: unknown, ctx: PluginContext) => Historied | NotImplemented;
+		forward: (args: unknown, ctx: PluginContext) => Historied | NotImplemented;
 		state: (args: unknown, ctx: PluginContext) => Stated | NotImplemented;
 		setBounds: (args: unknown, ctx: PluginContext) => BoundsAnswer | NotImplemented;
 		update: (args: unknown, ctx: PluginContext) => Updated | NotImplemented;
@@ -146,6 +149,10 @@ export function createBrowserPlugin(
 				if (!adapter) return missing("navigate");
 				return guarded(() => adapter.navigate(label, resolved.value.url));
 			},
+			/** Step one surface back through its own history. */
+			back: backCommand({ adapter, mine, missing }),
+			/** Step one surface forward through its own history. */
+			forward: forwardCommand({ adapter, mine, missing }),
 			/** The address, title and history flags at this moment. */
 			state: (args: unknown, ctx: PluginContext): Stated | NotImplemented => {
 				const label = readText(args, "label", "state");

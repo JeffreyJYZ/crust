@@ -114,6 +114,10 @@ export interface BrowserExternalOutcome {
 export interface BrowserAdapter {
 	open(input: BrowserOpenInput): { ok: true; label: string } | BrowserFailure;
 	navigate(label: string, url: string): { ok: true; loaded: boolean } | BrowserFailure;
+	/** Move one surface back through its own history. `moved` is false on an empty history. */
+	back(label: string): { ok: true; moved: boolean } | BrowserFailure;
+	/** Move one surface forward through its own history. `moved` is false on an empty history. */
+	forward(label: string): { ok: true; moved: boolean } | BrowserFailure;
 	/** The state now, or `null` when no surface carries that label. */
 	state(label: string): (BrowserState & { ok: true }) | BrowserFailure | null;
 	setBounds(label: string, bounds: BrowserBounds): { ok: true } | BrowserFailure;

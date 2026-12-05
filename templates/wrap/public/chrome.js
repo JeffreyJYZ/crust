@@ -135,7 +135,10 @@
 			banner(null);
 		});
 
-		address.addEventListener("keydown", (event) => {
+		node("back").addEventListener("click", () => { actions.back(); });
+	node("forward").addEventListener("click", () => { actions.forward(); });
+
+	address.addEventListener("keydown", (event) => {
 			if (event.key !== "Enter") return;
 			event.preventDefault();
 			// Committing ends the edit: the field now follows the surface again.

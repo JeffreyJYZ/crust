@@ -151,6 +151,16 @@ export function linuxBrowserAdapter(ports?: LinuxBrowserPorts): BrowserAdapter {
 				"webkit_web_view_get_snapshot",
 			);
 		},
+		back(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = store.mine(label, release);
+			if ("ok" in surface) return surface;
+			return asFailure(new Error("browser.back: not implemented on this platform"));
+		},
+		forward(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = store.mine(label, release);
+			if ("ok" in surface) return surface;
+			return asFailure(new Error("browser.forward: not implemented on this platform"));
+		},
 		external(url: string): { opened: boolean; reason?: string } {
 			try {
 				const outcome = port().opener(url);

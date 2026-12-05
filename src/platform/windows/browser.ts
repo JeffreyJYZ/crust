@@ -90,6 +90,16 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 				return asFailure(error);
 			}
 		},
+		back(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = store.mine(label, releasePort(port(), decisions));
+			if ("ok" in surface) return surface;
+			return asFailure(new Error("browser.back: not implemented on this platform"));
+		},
+		forward(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = store.mine(label, releasePort(port(), decisions));
+			if ("ok" in surface) return surface;
+			return asFailure(new Error("browser.forward: not implemented on this platform"));
+		},
 		state(label: string): (BrowserState & { ok: true }) | BrowserFailure | null {
 			const surface = store.mine(label, releasePort(port(), decisions));
 			if ("ok" in surface) return surface;

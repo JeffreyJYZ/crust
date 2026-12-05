@@ -160,27 +160,26 @@ function reload() {
 	if (tab) navigateActive(tab.url || WRAPPED_URL);
 }
 
+async function goHistory(command, refused) {
+	const label = tabs.active();
+	if (!label) return;
+	const answer = await call("browser", command, { label: label });
+	if (!answer.ok) { view.say(page.messageOf(answer, refused)); return; }
+	setTimeout(readState, 150);
+}
+const goBack = () => goHistory("back", "back refused");
+const goForward = () => goHistory("forward", "forward refused");
 const view = window.crustChrome.mount(tabs, {
-	newTab: () => {
-		openTab();
-	},
-	closeTab: (label) => {
-		closeTab(label);
-	},
-	selectTab: (label) => {
-		showTab(label);
-	},
-	navigate: (text) => {
-		navigateActive(text);
-	},
+	newTab: () => { openTab(); },
+	closeTab: (label) => { closeTab(label); },
+	selectTab: (label) => { showTab(label); },
+	navigate: (text) => { navigateActive(text); },
 	reload: reload,
-	layout: () => {
-		layout(false);
-	},
+	back: goBack,
+	forward: goForward,
+	layout: () => { layout(false); },
 	// The banner is a chrome row of its own, so its show or hide re-applies insets right now.
-	relayout: () => {
-		layout(true);
-	},
+	relayout: () => { layout(true); },
 	openExternal: (url) => call("opener", "openUrl", { url: url }),
 });
 
