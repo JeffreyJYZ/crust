@@ -7,6 +7,9 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { CrustError } from "../bridge/errors";
+import { acquireFileLock, fileLockPath, withFileLock as crossProcessFileLock } from "./file-lock.ts";
+
+export { acquireFileLock, fileLockPath };
 
 /** The live file; one file for every key, so a read never scans a directory. */
 export const STORE_FILE = "store.json";
@@ -16,25 +19,9 @@ export const CORRUPT_SUFFIX = ".corrupt";
 
 export type StoreEntries = Record<string, unknown>;
 
-/**
- * Serialise read-modify-write per absolute file path. The queue is module-scoped, so two plugin
- * instances pointed at the same file share one chain, a command must re-read *inside* `run`
- * to see the previous command's commit rather than a stale in-memory snapshot.
- */
-const fileQueues = new Map<string, Promise<unknown>>();
-
-export function withFileLock<T>(file: string, run: () => Promise<T>): Promise<T> {
-	const previous = fileQueues.get(file) ?? Promise.resolve();
-	const next = previous.then(run, run);
-	fileQueues.set(file, next);
-	// Drop the entry once it settles so a long-lived app does not grow the map per write. A newer
-	// chain may have replaced ours while it ran; never delete that one.
-	const forget = (): void => {
-		if (fileQueues.get(file) === next) fileQueues.delete(file);
-	};
-	void next.then(forget, forget);
-	return next;
-}
+// Re-exported from file-lock.ts; kept here so existing import paths keep working. The lock is
+// now a real cross-process sidecar file rather than a per-process promise queue.
+export const withFileLock = crossProcessFileLock;
 
 export interface StoreRead {
 	entries: StoreEntries;

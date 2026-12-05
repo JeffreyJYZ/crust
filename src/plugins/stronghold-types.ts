@@ -5,7 +5,7 @@
  */
 
 export type StrongholdErrorCode =
-	"locked" | "bad-password" | "bad-request" | "not-found" | "corrupt" | "io-error";
+	"locked" | "bad-password" | "bad-request" | "not-found" | "corrupt" | "io-error" | "lock-timeout";
 
 /** Every failure this plugin answers, as a value: nothing here throws at a caller. */
 export interface StrongholdFailure {
@@ -20,6 +20,13 @@ export function failure(code: StrongholdErrorCode, message: string): StrongholdF
 
 export function reasonOf(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
+}
+
+export function failureFrom(error: unknown): StrongholdFailure {
+	const code = (error as { code?: unknown } | null)?.code;
+	return code === "lock-timeout"
+		? failure("lock-timeout", reasonOf(error))
+		: failure("io-error", reasonOf(error));
 }
 
 /** One AES-256-GCM ciphertext with the IV it was written under; the tag rides at the end of `data`. */
