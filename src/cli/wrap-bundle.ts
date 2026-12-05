@@ -2,13 +2,10 @@
  * The offline bundler `crust wrap --offline` runs at scaffold time: one page read, then every
  * same-origin asset that page names, each written at the path its URL names under `public/site/`.
  *
- * Nothing is rewritten, which is the whole design: an absolute `/static/app.js` and a relative
- * `static/app.js` both resolve against the bundled origin exactly as they did against the source
- * one, so the only thing the scaffold changes is which origin the surface loads.
+ * Root-absolute and same-origin absolute references are rewritten to the bundle prefix so they
+ * resolve inside `public/site/`; cross-origin references are left alone.
  *
  * Three caps, applied in `wrap-bundle-fetch.ts`: a count, a per-asset byte ceiling and a total.
- * Every cap that bites is named in the output rather than silently truncating, and a cross-origin
- * asset is reported as the honest limitation it is.
  */
 
 import { mkdir } from "node:fs/promises";
@@ -31,9 +28,8 @@ import {
 } from "./wrap-bundle-fetch.ts";
 import type { PageRead } from "./wrap-page.ts";
 import { mirrorPath, pageBundlePath, refsInCss, refsInHtml } from "./wrap-refs.ts";
-
+import { rewriteCss, rewriteHtml } from "./wrap-rewrite.ts";
 export type { BundleNote, BundleResult } from "./wrap-bundle-fetch.ts";
-
 export type BundleOutcome = { ok: true; value: BundleResult } | { ok: false; message: string };
 
 /**
@@ -85,6 +81,7 @@ export async function bundlePage(
 		};
 	}
 
+	const origin = new URL(url).origin;
 	const entry = pageBundlePath(new URL(url).pathname);
 	// A truncated document is the one thing that must never be written: it renders wrong and
 	// nothing in the scaffold says why. Refuse before the first byte reaches disk, and name the
@@ -99,9 +96,14 @@ export async function bundlePage(
 		};
 	}
 	await mkdir(site, { recursive: true });
-	files.push(await write(root, `${SITE_DIR}/${entry}`, fetched.bytes));
-	bytes += fetched.bytes.byteLength;
+	const pageText = new TextDecoder().decode(fetched.bytes);
+	const rewrittenPage = new TextEncoder().encode(rewriteHtml(pageText, url, origin));
+	files.push(await write(root, `${SITE_DIR}/${entry}`, rewrittenPage));
+	bytes += rewrittenPage.byteLength;
 
+	// Original text of each fetched stylesheet, keyed by its URL, so the second pass can read
+	// its `url(...)` targets without re-reading from disk.
+	const cssText = new Map<string, string>();
 	// One asset, every cap applied, every skip named. Returns the URL when it was a stylesheet,
 	// so the caller can queue its own `url(...)` targets for a second pass.
 	const take = async (target: string): Promise<string | undefined> => {
@@ -145,11 +147,22 @@ export async function bundlePage(
 			});
 			return undefined;
 		}
-		files.push(await write(root, `${SITE_DIR}/${relative}`, fetched.bytes));
-		bytes += fetched.bytes.byteLength;
-		assets++;
 		const type = fetched.contentType.toLowerCase();
-		return type.includes("css") || target.toLowerCase().endsWith(".css") ? target : undefined;
+		const isCss = type.includes("css") || target.toLowerCase().endsWith(".css");
+		const isHtmlAsset = type.includes("text/html") || type.includes("application/xhtml+xml");
+		const originalText = new TextDecoder().decode(fetched.bytes);
+		let bytesToWrite = fetched.bytes;
+		if (isCss) {
+			const rewritten = new TextEncoder().encode(rewriteCss(originalText, target, origin));
+			bytesToWrite = rewritten;
+			cssText.set(target, originalText);
+		} else if (isHtmlAsset) {
+			bytesToWrite = new TextEncoder().encode(rewriteHtml(originalText, target, origin));
+		}
+		files.push(await write(root, `${SITE_DIR}/${relative}`, bytesToWrite));
+		bytes += bytesToWrite.byteLength;
+		assets++;
+		return isCss ? target : undefined;
 	};
 
 	const queue = refsInHtml(new TextDecoder().decode(fetched.bytes), url);
@@ -165,9 +178,8 @@ export async function bundlePage(
 
 	// A stylesheet's own `url(...)` targets are same-origin refs too, one level deep.
 	for (const sheet of css) {
-		const relative = mirrorPath(new URL(sheet).pathname);
-		if (relative === undefined) continue;
-		const source = await Bun.file(join(root, SITE_DIR, relative)).text();
+		const source = cssText.get(sheet);
+		if (source === undefined) continue;
 		for (const target of refsInCss(source, sheet)) {
 			if (seen.has(target)) continue;
 			seen.add(target);
