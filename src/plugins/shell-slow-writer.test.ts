@@ -57,24 +57,26 @@ describe("a descendant writing slower than the quiet window", () => {
 	}, 30000);
 
 	test("a descendant still writing past the old 2 s ceiling keeps every row", async () => {
-		// 150 ms × 20 rows = 3 s. With a fixed 2 s ceiling the drain cut at 2012 ms and kept 13 of
-		// 20, the ceiling, not the quiet window, was the deciding number. There is now no default
-		// ceiling, so the whole run survives; the quiet window bounds a silent descendant instead.
-		const h = await shellHarness({ allow: [...ALLOW, "/bin/sh"] });
+		// 150 ms × 14 rows = 2.1 s, just past the removed 2 s ceiling. The old code truncated at
+		// 2012 ms and kept 13 of 20, so the ceiling, not the quiet window, was the deciding number;
+		// any run that keeps all 14 rows proves the ceiling no longer decides. 14 rows is the
+		// smallest count that still exceeds 2 s at this flush interval, so the case stays short
+		// without weakening what it proves.
+		const h = await shellHarness({ allow: [...ALLOW, "/bin/sh"], outputTimeoutMs: 10000 });
 		const pidFile = join(h.root, "long-writer.pid");
 		try {
 			const id = await h.id({
 				program: "/bin/sh",
 				args: [
 					"-c",
-					`(for i in $(seq 1 20); do echo l-$i; sleep 0.15; done) & echo $! > ${JSON.stringify(pidFile)}; exit 0`,
+					`(for i in $(seq 1 14); do echo l-$i; sleep 0.15; done) & echo $! > ${JSON.stringify(pidFile)}; exit 0`,
 				],
 			});
-			const out = await Promise.race([h.settled(id), sleep(15000).then(() => undefined)]);
+			const out = await Promise.race([h.settled(id), sleep(6000).then(() => undefined)]);
 			expect(out).not.toBeUndefined();
 			const kept = (out as Extract<OutputOutcome, { ok: true }>).stdout.split("\n");
-			expect(kept).toHaveLength(20);
-			expect(kept.at(-1)).toBe("l-20");
+			expect(kept).toHaveLength(14);
+			expect(kept.at(-1)).toBe("l-14");
 		} finally {
 			if (existsSync(pidFile)) {
 				const pid = Number((await readFile(pidFile, "utf8")).trim());

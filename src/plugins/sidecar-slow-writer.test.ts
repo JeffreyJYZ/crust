@@ -50,7 +50,10 @@ describe("a sidecar writer slower than the quiet window", () => {
 			await Bun.sleep(150);
 		}
 		await fake.exit(0);
-		await Bun.sleep(1200);
+		// Wait for the drain to flush the last row instead of a fixed sleep. The quiet window is
+		// 750 ms, so poll until every row has arrived or a 2 s ceiling fires.
+		const deadline = Date.now() + 2000;
+		while (seen.length < rows && Date.now() < deadline) await Bun.sleep(25);
 		expect(seen.map((s) => s.text)).toEqual(
 			Array.from({ length: rows }, (_, index) => `row-${index + 1}`),
 		);
