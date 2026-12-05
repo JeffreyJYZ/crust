@@ -132,9 +132,9 @@ try {
 	verdict = await probe();
 	// `guardFocus()` answered the target once; this is a fresh read, so the comparison is a real one.
 	const after = await captureFrontmost();
-	const same = frontmost !== undefined && frontmost === after;
+	const same = frontmost !== undefined && frontmost.name === after?.name;
 	verdict.lines.push(
-		`  ${same ? "ok  " : "FAIL"} ${"frontmost".padEnd(22)} ${frontmost} -> ${after}`,
+		`  ${same ? "ok  " : "FAIL"} ${"frontmost".padEnd(22)} ${frontmost?.name} -> ${after?.name}`,
 	);
 	if (!same) verdict.failures.push("frontmost changed");
 	code = verdict.failures.length === 0 ? 0 : 1;

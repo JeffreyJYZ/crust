@@ -3,12 +3,14 @@
  * It also refuses to activate one of our own test apps: a suite that captured the previous suite's window would otherwise hand focus to a dead test app, and the next suite would capture that in turn. Refusing turns a cascade into one leak, and the fallback is said on stderr once.
  */
 
-/** The terminal to fall back to when the frontmost app could not be captured. */
 export const FALLBACK_APP = "Ghostty";
 
 /** The name of the app the OS currently considers frontmost. */
 export const FRONTMOST_SCRIPT =
 	'tell application "System Events" to get name of first process whose frontmost is true';
+
+export const FULLSCREEN_SCRIPT =
+	'tell application "System Events" to get value of attribute "AXFullScreen" of window 1 of (first process whose frontmost is true) -- fullscreen';
 
 /** Hard ceiling on every spawn here: a wedged System Events must never hold a gate or an exit. */
 export const COMMAND_TIMEOUT_MS = 3000;
@@ -22,7 +24,12 @@ export interface CommandResult {
 /** A blocking runner. An `exit` handler cannot await, so the guard's path reads this. */
 export type SyncRunner = (command: string[], timeoutMs: number) => CommandResult;
 
-/** The real blocking runner: `spawnSync`, the one place a blocking call is correct. */
+/** A captured frontmost app: its name plus whether it was fullscreen at capture time. */
+export interface CapturedFocus {
+	name: string;
+	fullscreen: boolean;
+}
+
 const bunSyncRunner: SyncRunner = (command, timeoutMs) => {
 	try {
 		const result = Bun.spawnSync(command, {
@@ -49,7 +56,6 @@ export interface GuardHooks {
 	die: (signal: GuardSignal) => void;
 }
 
-/** The real wiring: a signal restores, then re-raises so the exit status stays the signal's own. */
 const processHooks: GuardHooks = {
 	on: (event, listener) => {
 		process.on(event, listener);
@@ -58,21 +64,37 @@ const processHooks: GuardHooks = {
 	die: (signal) => void process.kill(process.pid, signal),
 };
 
-/** A process name or path that marks one of our own test apps. */
 const OWN_NAME = /crust-e2e|^crust-app$/i;
 const OWN_PATH = /crust-e2e|\/T\/|\/tmp\//i;
 
-/** Quote a name for an AppleScript string literal. */
 const quote = (name: string): string => name.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 
-/** The frontmost app's name, or undefined when the probe failed or printed nothing. */
 const captureName = (run: SyncRunner): string | undefined => {
 	const { code, stdout } = run(["osascript", "-e", FRONTMOST_SCRIPT], COMMAND_TIMEOUT_MS);
 	const name = stdout.trim();
 	return code === 0 && name.length > 0 ? name : undefined;
 };
 
-/** The bundle path a process runs from, or undefined when System Events cannot answer. */
+const parseFullscreen = (result: CommandResult): boolean => {
+	const value = result.stdout.trim().toLowerCase();
+	return result.code === 0 && (value === "true" || value === "1" || value === "yes");
+};
+
+const isFullscreen = (name: string, run: SyncRunner): boolean => {
+	try {
+		const result = run(["osascript", "-e", FULLSCREEN_SCRIPT], COMMAND_TIMEOUT_MS);
+		return parseFullscreen(result);
+	} catch {
+		return false;
+	}
+};
+
+const captureTarget = (run: SyncRunner): CapturedFocus | undefined => {
+	const name = captureName(run);
+	if (name === undefined) return undefined;
+	return { name, fullscreen: isFullscreen(name, run) };
+};
+
 const processPath = (name: string, run: SyncRunner): string | undefined => {
 	const script = `tell application "System Events" to get POSIX path of file of process "${quote(name)}"`;
 	const { code, stdout } = run(["osascript", "-e", script], COMMAND_TIMEOUT_MS);
@@ -80,7 +102,6 @@ const processPath = (name: string, run: SyncRunner): string | undefined => {
 	return code === 0 && path.length > 0 ? path : undefined;
 };
 
-/** How many windows a process owns, or undefined when the count could not be read. */
 const windowCount = (name: string, run: SyncRunner): number | undefined => {
 	const script = `tell application "System Events" to count windows of process "${quote(name)}"`;
 	const { code, stdout } = run(["osascript", "-e", script], COMMAND_TIMEOUT_MS);
@@ -88,7 +109,6 @@ const windowCount = (name: string, run: SyncRunner): number | undefined => {
 	return code === 0 && Number.isFinite(count) ? count : undefined;
 };
 
-/** Why this app must not be activated, or undefined when it is the human's own. */
 const refusal = (name: string, run: SyncRunner, ignore: readonly string[]): string | undefined => {
 	const lower = name.toLowerCase();
 	if (ignore.some((entry) => entry.toLowerCase() === lower))
@@ -100,15 +120,11 @@ const refusal = (name: string, run: SyncRunner, ignore: readonly string[]): stri
 	return undefined;
 };
 
-/** Options for `makeGuard`: every external effect injected, so a test never touches the screen. */
 export interface GuardOptions {
 	run: SyncRunner;
 	platform: string;
-	/** Where to send the human when the captured app must not be activated. */
 	fallback?: string;
-	/** Extra app names that must never be activated, e.g. a suite's own bundle. */
 	ignore?: readonly string[];
-	/** One line per refusal, printed once. Defaults to stderr. */
 	write?: (line: string) => void;
 	hooks?: GuardHooks;
 }
@@ -119,41 +135,39 @@ export function makeGuard(options: GuardOptions) {
 	const hooks = options.hooks ?? processHooks;
 	const ignore = options.ignore ?? [];
 
-	let target: string | undefined;
+	let target: CapturedFocus | undefined;
 	let armed = false;
 	let restored = false;
 	let noted = false;
 	let disarm = (): void => {};
 
-	/** Say once why the captured app was refused, so a cascade is visible rather than silent. */
-	const note = (reason: string): void => {
+		const note = (reason: string): void => {
 		if (noted) return;
 		noted = true;
 		write(`focus: ${reason}; restoring ${fallback} instead\n`);
 	};
 
-	/** The only restore an `exit` or signal handler can run: blocking, idempotent, never throws. */
-	const restoreSync = (): void => {
+		const restoreSync = (): void => {
 		if (options.platform !== "darwin" || restored) return;
 		restored = true;
-		options.run(["open", "-a", target ?? fallback], COMMAND_TIMEOUT_MS);
+		if (target?.fullscreen === true) return;
+		options.run(["open", "-a", target?.name ?? fallback], COMMAND_TIMEOUT_MS);
 	};
 
-	const decide = (): string | undefined => {
+	const decide = (): CapturedFocus | undefined => {
 		if (options.platform !== "darwin") return undefined;
-		const name = captureName(options.run);
-		if (name === undefined) return fallback;
-		const reason = refusal(name, options.run, ignore);
-		if (reason === undefined) return name;
+		const captured = captureTarget(options.run);
+		if (captured === undefined) {
+			// Could not capture a name: keep the old fallback behaviour.
+			return { name: fallback, fullscreen: false };
+		}
+		const reason = refusal(captured.name, options.run, ignore);
+		if (reason === undefined) return captured;
 		note(reason);
-		return fallback;
+		return { name: fallback, fullscreen: false };
 	};
 
-	/**
-	 * Capture the frontmost app once and restore it from `exit` and the three signals. Idempotent:
-	 * a second call returns the same target without capturing again or restoring twice.
-	 */
-	const guardFocus = (): string | undefined => {
+	const guardFocus = (): CapturedFocus | undefined => {
 		if (armed) return target;
 		armed = true;
 		const offs = GUARD_SIGNALS.map((signal) =>
