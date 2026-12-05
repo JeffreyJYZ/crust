@@ -16,8 +16,8 @@
 
 #define SHIM_CF_UNICODETEXT 13u
 #define SHIM_GMEM_MOVEABLE 0x0002u
-// 64 KiB of UTF-16 is far past any real copy and still bounds the NUL scan below.
-#define SHIM_CLIPBOARD_CHARS 0x10000
+// No fixed cap: the NUL terminator bounds the scan, and reporting the true length is what lets
+// the caller re-read at the exact size instead of silently truncating a long copy.
 
 // UTF-16 in, UTF-8 out: the byte length the whole string needs, `0` for no text, or `-2` when
 // WideCharToMultiByte refused the string. Defined here rather than in the prelude because the
@@ -50,7 +50,7 @@ int shim_clipboard_read(char *dst, int cap) {
 		const shim_wchar *text = (const shim_wchar *)GlobalLock(block);
 		if (text) {
 			int chars = 0;
-			while (chars < SHIM_CLIPBOARD_CHARS && text[chars]) chars++;
+			while (text[chars]) chars++;
 			result = shim_utf8(text, chars, dst, cap);
 			GlobalUnlock(block);
 		}
