@@ -115,25 +115,10 @@ shot_t shot_encode(shot_t image, long long *w, long long *h, int *flat) {
 	*flat = shot_bitmap_flat(rep);
 	*w = shot_integer(rep, "pixelsWide");
 	*h = shot_integer(rep, "pixelsHigh");
+	// A 1x1 bitmap is not a render: it carries no picture a caller can use. A nil image already
+	// returns 0 above. A flat or transparent full-size bitmap is a legitimate render (a page with
+	// a transparent background, or a vibrancy window), so it is not refused here.
 	if (*w <= 1 || *h <= 1) return 0;
-	// A capture that hands back no opaque pixels is not a picture, whatever WebKit said: treat it
-	// as a refusal so the caller gets a named reason instead of a blank PNG (CI runners whose
-	// window never composites land here). 3-sample (no alpha) bitmaps are always opaque.
-	{
-		long long samples = shot_integer(rep, "samplesPerPixel");
-		long long stride = shot_integer(rep, "bytesPerRow");
-		unsigned char *data;
-		long long i, total;
-		if (samples == 4 && stride > 0) {
-			data = ((unsigned char *(*)(void *, void *))objc_msgSend)(rep, sel_registerName("bitmapData"));
-			if (data) {
-				total = (*w) * (*h);
-				for (i = 0; i < total; i++)
-					if (data[i * 4 + 3] > 0) break;
-				if (i >= total) return 0;
-			}
-		}
-	}
 	// A nil properties dictionary is documented as acceptable.
 	png = ((shot_t (*)(void *, void *, long long, shot_t))objc_msgSend)(
 	    rep, sel_registerName("representationUsingType:properties:"), (long long)SHOT_PNG_TYPE,

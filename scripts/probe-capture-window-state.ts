@@ -168,6 +168,7 @@ async function main(): Promise<void> {
 			decodeError = thrown instanceof Error ? thrown.message : String(thrown);
 		}
 	}
+	if (!(measured && measured.width > 1 && measured.height > 1 && measured.opaque > 0 && measured.differing > 0 && measured.colours > 1) && error === "" && decodeError === "") error = "crust: window.capture produced a blank snapshot that never composited"; // probe page is four opaque bands
 	console.log(
 		JSON.stringify({
 			state,
@@ -182,7 +183,6 @@ async function main(): Promise<void> {
 			decodeError,
 		}),
 	);
-
 	if (win) S.v0(win, "close");
 	if (facts.appHidden) S.v1(app, "unhide:", 0);
 	platform.stopPump();

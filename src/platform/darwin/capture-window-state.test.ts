@@ -145,7 +145,7 @@ describe("window.capture in every window state", () => {
 			// The baseline: an ordinary on-screen window must always answer a real picture.
 			const onscreen = rows.find((row) => row.state === "onscreen");
 			expect(onscreen, "the onscreen row ran").toBeDefined();
-			// onscreen may be a named reason on a runner that never composites; the loop above already covers it.
+			if (onscreen) expect(isPicture(onscreen), "onscreen is a real picture").toBe(true);
 		},
 		180_000,
 	);
