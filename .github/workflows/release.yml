@@ -257,7 +257,11 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
-                  gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+                  # A rerun of only the failed jobs skips create-release, so its title reset never
+                  # runs and a published release would keep the FAILED BUILD name. Repair it here,
+                  # where every path that publishes has to pass.
+                  gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+                    --draft=false --title "crust $GITHUB_REF_NAME"
                   echo "published $GITHUB_REF_NAME after every build leg and the verifier passed"
 
     # A failed run still says so on the release itself, and the draft is explicit about why it
