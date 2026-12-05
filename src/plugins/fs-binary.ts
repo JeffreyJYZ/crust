@@ -22,8 +22,11 @@ export interface ReadBinaryArgs {
 
 export interface WriteBinaryArgs {
 	path: string;
-	/** Real bytes, or the bridge's tagged base64 form from a JSON argument. */
-	bytes: Uint8Array | { [BYTES_KEY]: string };
+	/** Real bytes, the bridge's tagged base64 form, or a numeric-key object from JSON.stringify of bytes. */
+	bytes:
+		| Uint8Array
+		| { [BYTES_KEY]: string }
+		| Record<string, number>;
 }
 
 export interface WriteBinaryResult {
@@ -50,6 +53,11 @@ function fromTagged(value: { [BYTES_KEY]: string }, command: string): Uint8Array
 	return Uint8Array.from(Buffer.from(text, "base64"));
 }
 
+/** A key that names one byte slot, with no leading zeros and no sign. */
+function isIndexKey(key: string): boolean {
+	return /^[0-9]+$/.test(key) && (key === "0" || !key.startsWith("0"));
+}
+
 /** Whatever the wire delivered, become real bytes or a named bad-request. */
 function toBytes(value: unknown, command: string): Uint8Array {
 	if (value instanceof Uint8Array) return value;
@@ -62,9 +70,37 @@ function toBytes(value: unknown, command: string): Uint8Array {
 		if (decoded) return decoded;
 		throw new CrustError("bad-request", `fs.${command}: "${BYTES_KEY}" is not valid base64`);
 	}
+	// JSON.stringify turns a page's Uint8Array into an object of numeric keys, so accept that
+	// documented shape too: every key must be a byte index and every value a byte in range.
+	if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+		const record = value as Record<string, unknown>;
+		const keys = Object.keys(record);
+		// A tag object whose value is not a string is not a numeric-key object.
+		if (!(BYTES_KEY in record) || typeof record[BYTES_KEY] !== "string") {
+			if (keys.length === 0) return new Uint8Array(0);
+			if (keys.every(isIndexKey)) {
+				const indices = keys.map((key) => Number(key));
+				const length = Math.max(...indices) + 1;
+				// Contiguous, no gaps and no duplicates: a sparse object is not honest bytes.
+				if (indices.length === length && new Set(indices).size === indices.length) {
+					const out = new Uint8Array(length);
+					let ok = true;
+					for (const key of keys) {
+						const v = record[key];
+						if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 255) {
+							ok = false;
+							break;
+						}
+						out[Number(key)] = v;
+					}
+					if (ok) return out;
+				}
+			}
+		}
+	}
 	throw new CrustError(
 		"bad-request",
-		`fs.${command}: "bytes" must be bytes or a ${BYTES_KEY} tag`,
+		`fs.${command}: "bytes" must be bytes, a ${BYTES_KEY} tag, or a numeric-key object`,
 	);
 }
 

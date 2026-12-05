@@ -32,6 +32,17 @@ describe("clipboard.read on Windows", () => {
 		expect(adapter({ clipboard: long }).readText()).toBe(long);
 	});
 
+	// Source assertion for the C half: the shim must not cap the NUL scan at 64 KiB, or a
+	// payload above that comes back truncated with no error. Only the Windows runner can
+	// prove the runtime half; this guards the source against regressing to the cap.
+	test("the Win32 shim scans to the NUL without a fixed cap", async () => {
+		const source = await Bun.file(
+			new URL("./shim/50_clipboard.c", import.meta.url),
+		).text();
+		expect(source).not.toContain("SHIM_CLIPBOARD_CHARS");
+		expect(source).not.toMatch(/while\s*\(\s*chars\s*<\s*SHIM_CLIPBOARD_CHARS/);
+	});
+
 	test("a clipboard that could not be opened names OpenClipboard", () => {
 		expect(() => adapter({ clipboardRead: -1 }).readText()).toThrow("OpenClipboard refused");
 	});
