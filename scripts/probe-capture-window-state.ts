@@ -105,19 +105,40 @@ async function main(): Promise<void> {
 		shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`)) ?? 0,
 	);
 	platform.pump(16);
-	const deadline = Date.now() + 1000;
-	while (!ready && Date.now() < deadline) await Bun.sleep(20);
-	await Bun.sleep(50);
+	// /ready may never fire for an occluded window (WebKit throttles rAF there); cap it short.
+	const readyDeadline = Date.now() + 1000;
+	while (!ready && Date.now() < readyDeadline) await Bun.sleep(20);
 	if (state === "orderedout" || state === "orderedout-plain") S.v1(win, "orderOut:", 0);
 	if (state === "hidden") S.v1(app, "hide:", 0);
-	if (
-		state !== "offscreen" &&
-		state !== "offscreen-space" &&
-		state !== "onscreen" &&
-		state !== "orphan"
-	)
-		await Bun.sleep(50);
-
+	const settleDeadline = Date.now() + 2000; // poll state; a fixed 50 ms sleep landed inside CI's first frame
+	if (state === "orderedout" || state === "orderedout-plain") {
+		while (Date.now() < settleDeadline) {
+			const visible = win ? Number(shim().symbols.shim_window_is_visible(win) ?? -1) : -1;
+			if (visible === 0) break;
+			await Bun.sleep(20);
+		}
+	} else if (state === "hidden") {
+		while (Date.now() < settleDeadline) {
+			if (S.b0(app, "isHidden")) break;
+			await Bun.sleep(20);
+		}
+	} else if (win) {
+		let lastSignature = "";
+		let stableReads = 0;
+		while (Date.now() < settleDeadline) {
+			const occlusion = Number(native.perf_occlusion_state(win));
+			const visible = Number(shim().symbols.shim_window_is_visible(win) ?? -1);
+			const signature = `${occlusion}|${visible}`;
+			if (signature === lastSignature) {
+				stableReads += 1;
+				if (stableReads >= 2) break;
+			} else {
+				lastSignature = signature;
+				stableReads = 0;
+			}
+			await Bun.sleep(20);
+		}
+	}
 	const facts = {
 		loaded,
 		pageReady: ready,
