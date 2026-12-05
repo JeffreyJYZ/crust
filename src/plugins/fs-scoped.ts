@@ -4,6 +4,7 @@
  * against it: a symlink flip of the parent between approval and open changes the parent's canonical
  * path or its dev/ino.
  */
+import type { Dirent } from "node:fs";
 import { stat as statPath } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
@@ -93,5 +94,18 @@ export function createScoped(scope: FsScope) {
 		return { raw, entry, guard };
 	};
 
-	return { scoped, scopedEntry };
+	const entrySize = async (entry: Dirent, full: string): Promise<number> => {
+		const approved = await canonical(full);
+		if (entry.isSymbolicLink()) {
+			try {
+				await scope.check(approved);
+			} catch {
+				return 0;
+			}
+		}
+		const info = await statPath(approved).catch(() => undefined);
+		return info?.size ?? 0;
+	};
+
+	return { scoped, scopedEntry, entrySize };
 }

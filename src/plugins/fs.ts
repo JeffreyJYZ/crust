@@ -3,20 +3,18 @@
  * `list`, `stat`, `remove` and `rename` exist because a real app asked: notes on disk need a listing and a delete, and without them every app reimplements path handling.
  */
 
-import type { Dirent } from "node:fs";
 import { constants as fsConstants } from "node:fs";
 import {
 	lstat,
+	mkdir as mkdirPath,
 	open,
 	readdir,
+	stat as statPath,
 	rename as renamePath,
 	rm,
-	stat as statPath,
 	unlink,
 } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-
-import { canonical } from "./fs-scope-path.ts";
 
 import { CrustError } from "../bridge/errors";
 import { definePlugin } from "./define";
@@ -65,20 +63,7 @@ export type {
 /** The plugin, with the config's `fs.scope` (and any persisted grant) as its boundary. */
 export function createFsPlugin(options: FsScopeOptions = {}) {
 	const scope = createFsScope(options);
-	const { scoped, scopedEntry } = createScoped(scope);
-	/** The size of one listing entry; a symlink reports its target's size, or 0 when out of scope. */
-	const entrySize = async (entry: Dirent, full: string): Promise<number> => {
-		const approved = await canonical(full);
-		if (entry.isSymbolicLink()) {
-			try {
-				await scope.check(approved);
-			} catch {
-				return 0;
-			}
-		}
-		const info = await statPath(approved).catch(() => undefined);
-		return info?.size ?? 0;
-	};
+	const { scoped, scopedEntry, entrySize } = createScoped(scope);
 
 	return definePlugin({
 		name: "fs",
@@ -120,7 +105,15 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 						'fs.writeTextFile: "contents" must be a string',
 					);
 				}
-				await guard();
+				const parent = dirname(file);
+				if (fileIdentity === undefined) {
+					// Create missing parents from the approved path, then re-check scope.
+					await mkdirPath(parent, { recursive: true });
+					await scope.check(parent);
+					await scope.check(file);
+				} else {
+					await guard();
+				}
 				const fd = await open(
 					file,
 					fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_NOFOLLOW,
@@ -190,7 +183,7 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 				await attempt("rename", source, renamePath(source, destination));
 				return { path: raw };
 			},
-			...binaryCommands(scoped),
+			...binaryCommands(scoped, scope),
 			...scopeCommands(scope),
 		},
 	});

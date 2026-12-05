@@ -12,6 +12,7 @@
 
 import { constants as fsConstants } from "node:fs";
 import { mkdir as mkdirPath, open } from "node:fs/promises";
+import { dirname } from "node:path";
 
 import { CrustError } from "../bridge/errors";
 
@@ -116,7 +117,9 @@ export interface ScopedPath {
 }
 
 /** The three commands, addressed by the plugin that spreads them into its own table. */
-export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>) {
+import type { FsScope } from "./fs-scope.ts";
+
+export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>, scope: FsScope) {
 	return {
 		readBinary: async ({ path }: ReadBinaryArgs): Promise<Uint8Array> => {
 			const { approved: file, guard, fileIdentity } = await scoped(path);
@@ -148,7 +151,14 @@ export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>) 
 		writeBinary: async ({ path, bytes }: WriteBinaryArgs): Promise<WriteBinaryResult> => {
 			const { approved: file, guard, fileIdentity } = await scoped(path);
 			const data = toBytes(bytes, "writeBinary");
-			await guard();
+			const parent = dirname(file);
+			if (fileIdentity === undefined) {
+				await mkdirPath(parent, { recursive: true });
+				await scope.check(parent);
+				await scope.check(file);
+			} else {
+				await guard();
+			}
 			const fd = await open(
 				file,
 				fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_NOFOLLOW,
