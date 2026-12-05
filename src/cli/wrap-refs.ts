@@ -9,6 +9,8 @@
 
 /** Attributes that name one URL, by tag. `link` uses `href`, the rest `src`. */
 const TAG_URLS: Record<string, string> = {
+	a: "href",
+	area: "href",
 	script: "src",
 	img: "src",
 	source: "src",
@@ -19,6 +21,7 @@ const TAG_URLS: Record<string, string> = {
 	frame: "src",
 	iframe: "src",
 	link: "href",
+	form: "action",
 };
 
 /** One attribute value from a tag, with double, single and bare quoting all read. */
@@ -46,11 +49,52 @@ export function refsInHtml(html: string, pageUrl: string): string[] {
 		const name = /^<\s*([a-z0-9]+)/i.exec(tag)?.[1]?.toLowerCase();
 		if (name === undefined) continue;
 		const attribute = TAG_URLS[name];
-		if (attribute === undefined) continue;
-		const raw = attrOf(tag, attribute);
-		if (raw === undefined) continue;
-		const resolved = absolute(raw, pageUrl);
-		if (resolved !== undefined) found.add(resolved);
+		if (attribute !== undefined) {
+			const raw = attrOf(tag, attribute);
+			if (raw !== undefined) {
+				const resolved = absolute(raw, pageUrl);
+				if (resolved !== undefined) found.add(resolved);
+			}
+		}
+		const srcset = attrOf(tag, "srcset");
+		if (srcset !== undefined) {
+			for (const part of srcset.split(",")) {
+				const candidate = part.trim().split(/\s+/)[0];
+				if (candidate === undefined || candidate.length === 0) continue;
+				const resolved = absolute(candidate, pageUrl);
+				if (resolved !== undefined) found.add(resolved);
+			}
+		}
+		const poster = attrOf(tag, "poster");
+		if (poster !== undefined) {
+			const resolved = absolute(poster, pageUrl);
+			if (resolved !== undefined) found.add(resolved);
+		}
+		for (const attrName of ["action", "formaction"]) {
+			const raw = attrOf(tag, attrName);
+			if (raw === undefined) continue;
+			const resolved = absolute(raw, pageUrl);
+			if (resolved !== undefined) found.add(resolved);
+		}
+		const style = attrOf(tag, "style");
+		if (style !== undefined) {
+			for (const match of style.matchAll(/url\(\s*("([^"]*)"|'([^']*)'|([^)"'\s]*))\s*\)/gi)) {
+				const raw = (match[2] ?? match[3] ?? match[4] ?? "").trim();
+				if (raw.length === 0) continue;
+				const resolved = absolute(raw, pageUrl);
+				if (resolved !== undefined) found.add(resolved);
+			}
+		}
+		for (const match of tag.matchAll(/\b(data-[\w-]+)\s*=\s*("([^"]*)"|'([^']*)')/gi)) {
+			const value = match[3] ?? match[4] ?? "";
+			if (value.trim().length === 0) continue;
+			const resolved = absolute(value, pageUrl);
+			if (resolved !== undefined) found.add(resolved);
+		}
+	}
+	for (const match of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+		const body = match[1] ?? "";
+		for (const target of refsInCss(body, pageUrl)) found.add(target);
 	}
 	return [...found];
 }
