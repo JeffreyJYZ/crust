@@ -51,7 +51,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		// Capture before it launches; the parent restores after it exits, because the child is a
 		// separate process and cannot hand focus back for itself (not even on a crash).
 		const frontmost = await captureFrontmost();
-		console.log(`frontmost before sweep child: ${frontmost ?? "(none)"}`);
+		console.log(`frontmost before sweep child: ${frontmost?.name ?? "(none)"}`);
 		let out = "";
 		let err = "";
 		try {
@@ -75,7 +75,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 			// `open -a` returns before activation settles; let the app come forward, then read it back.
 			await Bun.sleep(200);
 			const after = await captureFrontmost();
-			console.log(`frontmost after sweep child:  ${after ?? "(none)"}`);
+			console.log(`frontmost after sweep child:  ${after?.name ?? "(none)"}`);
 		}
 
 		answers = out

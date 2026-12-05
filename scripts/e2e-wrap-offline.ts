@@ -85,7 +85,7 @@ async function main(): Promise<number> {
 		);
 
 		const now = await captureFrontmost();
-		verdict.check("focus unchanged", now === frontmost, `frontmost ${frontmost ?? "unknown"} before, ${now ?? "unknown"} after`);
+		verdict.check("focus unchanged", now?.name === frontmost?.name, `frontmost ${frontmost?.name ?? "unknown"} before, ${now?.name ?? "unknown"} after`);
 	} finally {
 		await rm(proof.scratch, { recursive: true, force: true }).catch(() => undefined);
 		await restoreFocus(frontmost);

@@ -38,7 +38,7 @@ async function runChild(source: string): Promise<{ code: number; out: string }> 
 	} finally {
 		const { restored, actual } = await restoreFocusVerified(frontmost);
 		if (!restored)
-			console.log(`focus: frontmost is ${actual ?? "(none)"}, wanted ${frontmost}`);
+			console.log(`focus: frontmost is ${actual ?? "(none)"}, wanted ${frontmost?.name}`);
 	}
 }
 

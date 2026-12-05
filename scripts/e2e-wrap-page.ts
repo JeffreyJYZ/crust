@@ -107,8 +107,8 @@ async function main(): Promise<number> {
 		const now = await captureFrontmost();
 		verdict.check(
 			"focus unchanged",
-			now === frontmost,
-			`frontmost ${frontmost ?? "unknown"} before, ${now ?? "unknown"} after`,
+			now?.name === frontmost?.name,
+			`frontmost ${frontmost?.name ?? "unknown"} before, ${now?.name ?? "unknown"} after`,
 		);
 
 		const capture = await captureWrapPage({
@@ -126,7 +126,7 @@ async function main(): Promise<number> {
 		await Bun.sleep(400);
 		const after = await captureFrontmost();
 		console.log(
-			`focus  restored ${frontmost ?? "unknown"} (frontmost now ${after ?? "unknown"})`,
+			`focus  restored ${frontmost?.name ?? "unknown"} (frontmost now ${after?.name ?? "unknown"})`,
 		);
 	}
 	return verdict.report("e2e-wrap-page");

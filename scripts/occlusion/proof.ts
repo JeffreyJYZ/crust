@@ -93,7 +93,8 @@ export async function launch(binary: string, arm: string, budgetMs: number): Pro
 	});
 	// Sampled while the app runs. A read never activates; it only names the front app.
 	for (let i = 0; i < 3; i++) {
-		frontmost.push(await captureFrontmost());
+		const captured = await captureFrontmost();
+		frontmost.push(captured?.name);
 		await Bun.sleep(300);
 	}
 	const run = await running;

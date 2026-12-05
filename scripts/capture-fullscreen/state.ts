@@ -57,7 +57,8 @@ export interface State {
 
 /** One full read of the transition, on every poll as well as at startup. */
 export async function readState(win: number): Promise<State> {
-	const frontmost = (await captureFrontmost()) ?? "unknown";
+	const captured = await captureFrontmost();
+  const frontmost = captured?.name ?? "unknown";
 	const listed = ask(FULLSCREEN);
 	const other = listed
 		.split(",")

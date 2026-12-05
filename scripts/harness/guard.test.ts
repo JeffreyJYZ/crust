@@ -79,9 +79,9 @@ test("guardFocus captures once and arms exit plus the three signals", () => {
 	const target = probe(brave);
 	const { hooks, write, count } = wiring();
 	const { guardFocus } = makeGuard({ run: target.run, platform: "darwin", hooks, write });
-	expect(guardFocus()).toBe("Brave");
-	expect(guardFocus()).toBe("Brave");
-	expect(target.osascripts()).toHaveLength(3);
+	expect(guardFocus()?.name).toBe("Brave");
+	expect(guardFocus()?.name).toBe("Brave");
+	expect(target.osascripts()).toHaveLength(4);
 	expect(count("exit")).toBe(1);
 	expect(count("SIGINT")).toBe(1);
 	expect(count("SIGTERM")).toBe(1);
@@ -116,8 +116,8 @@ test("a captured crust-e2e app is refused, and the fallback is said once", () =>
 	const target = probe({ name: "crust-e2e-notes-abc", path: "/Applications/Notes.app" });
 	const { hooks, write, fire, notes } = wiring();
 	const { guardFocus } = makeGuard({ run: target.run, platform: "darwin", hooks, write });
-	expect(guardFocus()).toBe("Ghostty");
-	expect(guardFocus()).toBe("Ghostty");
+	expect(guardFocus()?.name).toBe("Ghostty");
+	expect(guardFocus()?.name).toBe("Ghostty");
 	expect(notes).toHaveLength(1);
 	expect(notes[0]).toContain("crust-e2e-notes-abc");
 	expect(notes[0]).toContain("Ghostty");
@@ -132,21 +132,21 @@ test("an app running from a scratch path is refused", () => {
 	});
 	const { hooks, write } = wiring();
 	const { guardFocus } = makeGuard({ run: target.run, platform: "darwin", hooks, write });
-	expect(guardFocus()).toBe("Ghostty");
+	expect(guardFocus()?.name).toBe("Ghostty");
 });
 
 test("a process with no window is refused", () => {
 	const target = probe({ ...brave, windows: "0" });
 	const { hooks, write } = wiring();
 	const { guardFocus } = makeGuard({ run: target.run, platform: "darwin", hooks, write });
-	expect(guardFocus()).toBe("Ghostty");
+	expect(guardFocus()?.name).toBe("Ghostty");
 });
 
 test("an unreadable probe never refuses the human's own app", () => {
 	const target = probe({ ...brave, pathCode: 1, windowsCode: 1 });
 	const { hooks, write } = wiring();
 	const { guardFocus } = makeGuard({ run: target.run, platform: "darwin", hooks, write });
-	expect(guardFocus()).toBe("Brave");
+	expect(guardFocus()?.name).toBe("Brave");
 });
 
 test("a configured default is what a refusal restores", () => {
@@ -159,7 +159,7 @@ test("a configured default is what a refusal restores", () => {
 		write,
 		fallback: "Zed",
 	});
-	expect(guardFocus()).toBe("Zed");
+	expect(guardFocus()?.name).toBe("Zed");
 	fire("exit");
 	expect(target.opens()).toEqual(["Zed"]);
 });
@@ -174,7 +174,7 @@ test("the ignore list refuses a suite's own bundle", () => {
 		write,
 		ignore: ["Hello crust"],
 	});
-	expect(guardFocus()).toBe("Ghostty");
+	expect(guardFocus()?.name).toBe("Ghostty");
 });
 
 test("off macOS nothing is captured and nothing is restored", () => {

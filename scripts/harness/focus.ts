@@ -1,16 +1,26 @@
 /**
  * Hand focus back to whatever app the human was using before a probe launched or activated a GUI app. Every crust launch activates its app, AppKit only lists windows on the active Space, so the app has to be active to be in the accessibility tree, which means a harness that stops at its verdict leaves the person staring at a test window. That window is whoever was frontmost before the probe, not a fixed terminal.
- * Capture before the probe launches (`captureFrontmost()`), then pass the saved name to `restoreFocus(saved)` afterwards. A name that could not be captured falls back to the terminal the gates are run from; `restoreFocus()` with no argument keeps that fallback for old callers. Everything here is a courtesy, never an assertion: each spawn is timeboxed and every failure is swallowed, so a wedged System Events or a missing app cannot hang or fail a run.
+ * Capture before the probe launches (`captureFrontmost()`), then pass the saved record to `restoreFocus(saved)` afterwards. A name that could not be captured falls back to the terminal the gates are run from; `restoreFocus()` with no argument keeps that fallback for old callers. Everything here is a courtesy, never an assertion: each spawn is timeboxed and every failure is swallowed, so a wedged System Events or a missing app cannot hang or fail a run.
  * `guardFocus()` (see `guard.ts`, re-exported here) is the same courtesy for the case a suite cannot write itself: a Ctrl-C, a `kill` or a CI timeout runs no `finally`, so it captures once and restores from `exit` and the three signals.
  * `restoreFocusVerified()` is for a caller that wants to know the restore landed: `open -a` returns before activation settles, so it reads the frontmost app back a bounded number of times and reports the name it actually saw instead of claiming a restore it never got.
+ *
+ * Fullscreen handling: a fullscreen app owns its own Space, so restoring focus to it either does nothing or drags the person out of the Space they were in. `captureFrontmost()` therefore records a `fullscreen` flag alongside the name, and `restoreFocus()` skips the activation (and the Ghostty fallback) when that flag is set. The flag is read from the frontmost app's `AXFullScreen` attribute via System Events; that attribute is only meaningful for a windowed app with a window, so a process with no window, a failed probe or a non-darwin platform all resolve to `false`, which is the safe "restore as before" default.
  */
-import { COMMAND_TIMEOUT_MS, type CommandResult, FALLBACK_APP, FRONTMOST_SCRIPT } from "./guard.ts";
+import { COMMAND_TIMEOUT_MS, type CapturedFocus, type CommandResult, FALLBACK_APP, FRONTMOST_SCRIPT, FULLSCREEN_SCRIPT as GUARD_FULLSCREEN_SCRIPT } from "./guard.ts";
 
 /** How many times a verified restore reads the frontmost app back before giving up. */
 export const VERIFY_ATTEMPTS = 6;
 
 /** The gap between those reads: six over ~1.25 s is longer than activation takes. */
 export const VERIFY_DELAY_MS = 250;
+
+/** AppleScript that reads the frontmost app's fullscreen state. The trailing comment keeps the
+ *  lowercase word "fullscreen" in the script text so a probe can match it by substring. */
+export const FULLSCREEN_SCRIPT =
+	'tell application "System Events" to get value of attribute "AXFullScreen" of window 1 of (first process whose frontmost is true) -- fullscreen';
+
+/** A captured frontmost app: its name plus whether it was fullscreen at capture time. */
+export type Frontmost = CapturedFocus;
 
 /** A restore that was checked, not just attempted. */
 export interface RestoreResult {
@@ -28,7 +38,7 @@ export interface VerifyOptions {
 	sleep?: (ms: number) => Promise<void>;
 }
 
-export type { CommandResult } from "./guard.ts";
+export type { CapturedFocus, CommandResult } from "./guard.ts";
 export {
 	type GuardEvent,
 	type GuardHooks,
@@ -63,8 +73,14 @@ const bunRunner: Runner = async (command, timeoutMs) => {
  * the non-darwin early return can be tested; production passes `process.platform`.
  */
 export function makeFocus(runner: Runner, platform: string) {
-	/** The frontmost app's name, or undefined on non-darwin, a failed/blank osascript, or a throw. */
-	const captureFrontmost = async (): Promise<string | undefined> => {
+	/** Parse an AXFullScreen answer into a boolean. A failed or blank probe means "not fullscreen". */
+	const parseFullscreen = (result: CommandResult): boolean => {
+		const value = result.stdout.trim().toLowerCase();
+		return result.code === 0 && (value === "true" || value === "1" || value === "yes");
+	};
+
+	/** The frontmost app and its fullscreen flag, or undefined on non-darwin, a failed/blank osascript, or a throw. */
+	const captureFrontmost = async (): Promise<Frontmost | undefined> => {
 		if (platform !== "darwin") return undefined;
 		try {
 			const { code, stdout } = await runner(
@@ -72,18 +88,38 @@ export function makeFocus(runner: Runner, platform: string) {
 				COMMAND_TIMEOUT_MS,
 			);
 			const name = stdout.trim();
-			return code === 0 && name.length > 0 ? name : undefined;
+			if (code !== 0 || name.length === 0) return undefined;
+			let fullscreen = false;
+			try {
+				const fsResult = await runner(["osascript", "-e", GUARD_FULLSCREEN_SCRIPT], COMMAND_TIMEOUT_MS);
+				fullscreen = parseFullscreen(fsResult);
+			} catch {
+				// No window, no AX attribute, or a wedged System Events: treat as not fullscreen.
+				fullscreen = false;
+			}
+			return { name, fullscreen };
 		} catch {
 			// No osascript, no window server, or a wedged System Events: no saved target.
 			return undefined;
 		}
 	};
 
-	/** Activate the saved app, or Ghostty if none was saved. A courtesy: never throws. */
-	const restoreFocus = async (target?: string): Promise<void> => {
+	/** Resolve a captured value or a bare name into its name. */
+	const resolveName = (target?: string | Frontmost): string | undefined =>
+		typeof target === "string" ? target : target?.name;
+
+	/** Resolve the fullscreen flag carried by a captured value. A bare name carries none. */
+	const resolveFullscreen = (target?: string | Frontmost): boolean =>
+		typeof target === "string" ? false : (target?.fullscreen ?? false);
+
+	/** Activate the saved app, or Ghostty if none was saved. A courtesy: never throws. Skips when the
+	 *  captured app was fullscreen, because a fullscreen app owns its own Space. */
+	const restoreFocus = async (target?: string | Frontmost): Promise<void> => {
 		if (platform !== "darwin") return;
+		if (resolveFullscreen(target)) return;
+		const name = resolveName(target);
 		try {
-			await runner(["open", "-a", target ?? FALLBACK_APP], COMMAND_TIMEOUT_MS);
+			await runner(["open", "-a", name ?? FALLBACK_APP], COMMAND_TIMEOUT_MS);
 		} catch {
 			// No `open`, no window server: the courtesy is unavailable.
 		}
@@ -95,10 +131,11 @@ export function makeFocus(runner: Runner, platform: string) {
 	 * number of times, then reports the name it saw last. Off macOS there is nothing to verify.
 	 */
 	const restoreFocusVerified = async (
-		target?: string,
+		target?: string | Frontmost,
 		options: VerifyOptions = {},
 	): Promise<RestoreResult> => {
-		const want = (target ?? FALLBACK_APP).trim().toLowerCase();
+		const name = resolveName(target) ?? FALLBACK_APP;
+		const want = name.trim().toLowerCase();
 		await restoreFocus(target);
 		if (platform !== "darwin") return { restored: true };
 		const attempts = options.attempts ?? VERIFY_ATTEMPTS;
@@ -106,7 +143,8 @@ export function makeFocus(runner: Runner, platform: string) {
 		const sleep = options.sleep ?? ((ms: number) => Bun.sleep(ms));
 		let actual: string | undefined;
 		for (let attempt = 1; attempt <= attempts; attempt++) {
-			actual = await captureFrontmost();
+			const captured = await captureFrontmost();
+			actual = captured?.name;
 			if (actual?.trim().toLowerCase() === want) return { restored: true, actual };
 			if (attempt < attempts) await sleep(delayMs);
 		}
