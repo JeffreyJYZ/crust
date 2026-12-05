@@ -13,13 +13,13 @@ A page loads from the **bridge URL** (`http://127.0.0.1:<port>/`), navigated by 
 
 ## macOS, proven
 
-`src/platform/darwin/` is the runtime the rest of the docs describe. Every AppKit call goes through `bun:ffi` into the Objective-C runtime, with the shim compiled at launch by the TinyCC inside Bun. The traps that shaped it, variadic `objc_msgSend`, structs that cannot cross, an unverified selector killing the process, are on the [design page](/docs/design).
+`src/platform/darwin/` is the runtime the rest of the docs describe. Every AppKit call goes through `bun:ffi` into the Objective-C runtime. A prebuilt shim ships beside the binary and is loaded first; only when none is present does the TinyCC inside Bun compile it at launch. The traps that shaped it, variadic `objc_msgSend`, structs that cannot cross, an unverified selector killing the process, are on the [design page](/docs/design).
 
 What proves it: `bun run e2e:parity` builds a real app, launches it, and asserts what it printed, twenty surfaces, twenty-seven assertions, quoted on the [parity page](/docs/reference/parity).
 
 ## Linux, proven
 
-`src/platform/linux/` is GTK3 plus WebKitGTK over `bun:ffi`, with no native artifact: the C shim is compiled at launch and reaches both libraries through `dlopen`.
+`src/platform/linux/` is GTK3 plus WebKitGTK over `bun:ffi`: a prebuilt shim is loaded first (beside the executable, then `dist/native`), and only when none is present does TinyCC compile it at launch. It reaches both libraries through `dlopen`.
 
 Three packages, and only one of them is a compiler dependency, the asymmetry is what costs people a first run:
 
