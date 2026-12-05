@@ -100,6 +100,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 			"e2e-harness.ts",
 			"e2e-parity-patterns.test.ts",
 			"probe-capture-png.ts",
+			"probe-capture-settle.ts",
 			"probe-shim-codegen-lib.ts",
 			"test-files.test.ts",
 			"wrap-offline-run.ts",

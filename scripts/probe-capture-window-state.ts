@@ -4,9 +4,10 @@
  *
  *     bun run scripts/probe-capture-window-state.ts offscreen
  *
- * States: `onscreen`, `offscreen`, `offscreen-space`, `offscreen-trick`, `orderedout`,
- * `orderedout-plain`, `hidden`, `orphan`. One launch per state, because a second capture supersedes
- * the first and a state change cannot be undone without leaving the last measurement behind.
+ * States: `onscreen`, `onscreen-prime`, `offscreen`, `offscreen-space`, `offscreen-trick`,
+ * `orderedout`, `orderedout-plain`, `hidden`, `orphan`. One launch per state, because a second
+ * capture supersedes the first and a state change cannot be undone without leaving the last
+ * measurement behind.
  *
  * Nothing is activated and no cursor moves: the app is an accessory (no Dock tile, no menu-bar
  * takeover), the window is built from the shim directly, and `orderFrontRegardless` never activates.
@@ -25,9 +26,11 @@ import { DarwinPlatform } from "@/platform/darwin/platform.ts";
 import { takeSnapshot } from "@/platform/darwin/snapshot.ts";
 import type { WindowSnapshot } from "@/plugins/window-types.ts";
 import { decodePng, type Measured } from "./probe-capture-png.ts";
+import { settleState } from "./probe-capture-settle.ts";
 
 const STATES = [
 	"onscreen",
+	"onscreen-prime",
 	"offscreen",
 	"offscreen-space",
 	"offscreen-trick",
@@ -73,9 +76,9 @@ async function main(): Promise<void> {
 	// The two levers the existing live proof applies, separated so the table says which one moves
 	// WebKit: collectionBehaviour alone, then that plus the private occlusion selector.
 	const space = trick || state === "offscreen-space";
-	const quiet = trick;
+	const quiet = trick || state === "onscreen-prime";
 	const at =
-		state === "onscreen" || state === "orderedout-plain"
+		state === "onscreen" || state === "onscreen-prime" || state === "orderedout-plain"
 			? { x: 80, y: 80 }
 			: { x: -4000, y: -4000 };
 	let win = 0;
@@ -105,56 +108,13 @@ async function main(): Promise<void> {
 		shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`)) ?? 0,
 	);
 	platform.pump(16);
-	// /ready may never fire for an occluded window (WebKit throttles rAF there); cap it short.
-	const readyDeadline = Date.now() + 1000;
-	while (!ready && Date.now() < readyDeadline) await Bun.sleep(20);
-	if (state === "orderedout" || state === "orderedout-plain") S.v1(win, "orderOut:", 0);
-	if (state === "hidden") S.v1(app, "hide:", 0);
-	const settleDeadline = Date.now() + 2000; // poll state; a fixed 50 ms sleep landed inside CI's first frame
-	if (state === "orderedout" || state === "orderedout-plain") {
-		while (Date.now() < settleDeadline) {
-			const visible = win ? Number(shim().symbols.shim_window_is_visible(win) ?? -1) : -1;
-			if (visible === 0) break;
-			await Bun.sleep(20);
-		}
-	} else if (state === "hidden") {
-		while (Date.now() < settleDeadline) {
-			if (S.b0(app, "isHidden")) break;
-			await Bun.sleep(20);
-		}
-	} else if (win) {
-		let lastSignature = "";
-		let stableReads = 0;
-		while (Date.now() < settleDeadline) {
-			const occlusion = Number(native.perf_occlusion_state(win));
-			const visible = Number(shim().symbols.shim_window_is_visible(win) ?? -1);
-			const signature = `${occlusion}|${visible}`;
-			if (signature === lastSignature) {
-				stableReads += 1;
-				if (stableReads >= 2) break;
-			} else {
-				lastSignature = signature;
-				stableReads = 0;
-			}
-			await Bun.sleep(20);
-		}
-	}
-	const facts = {
-		loaded,
-		pageReady: ready,
-		visible: win ? Number(shim().symbols.shim_window_is_visible(win) ?? -1) : -1,
-		onActiveSpace: win ? Number(shim().symbols.shim_window_is_on_active_space(win) ?? -1) : -1,
-		occlusionState: win ? Number(native.perf_occlusion_state(win)) : -1,
-		appHidden: S.b0(app, "isHidden"),
-		collectionBehaviour: space,
-		occlusionDetectionDisabled: quiet,
-	};
+	const facts = await settleState({ state, win, app, loaded, space, quiet, ready: () => ready });
 
 	const started = Date.now();
 	let shot: WindowSnapshot | undefined;
 	let error = "";
 	try {
-		shot = await takeSnapshot(web);
+		shot = await takeSnapshot(web, undefined, undefined, { prime: state === "onscreen-prime" });
 	} catch (thrown) {
 		error = thrown instanceof Error ? thrown.message : String(thrown);
 	}
@@ -168,7 +128,16 @@ async function main(): Promise<void> {
 			decodeError = thrown instanceof Error ? thrown.message : String(thrown);
 		}
 	}
-	if (!(measured && measured.width > 1 && measured.height > 1 && measured.opaque > 0 && measured.differing > 0 && measured.colours > 1) && error === "" && decodeError === "") error = "crust: window.capture produced a blank snapshot that never composited"; // probe page is four opaque bands
+	// Probe page is four opaque bands: a flat/transparent bitmap means the window never composited.
+	const picture =
+		measured !== undefined &&
+		measured.width > 1 &&
+		measured.height > 1 &&
+		measured.opaque > 0 &&
+		measured.differing > 0 &&
+		measured.colours > 1;
+	if (!picture && error === "" && decodeError === "")
+		error = "crust: window.capture produced a blank snapshot that never composited";
 	console.log(
 		JSON.stringify({
 			state,
