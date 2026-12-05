@@ -23,7 +23,10 @@ mock.module("./git.ts", () => ({
 		if (failCommand !== undefined && cmd.includes(failCommand))
 			throw new Error(`${cmd.join(" ")} exited 1: ${failCommand} refused`);
 		// bun test's totals arrive on stderr; shAll is the helper that reads both.
-		return "bun test v1.3\n\n 6 pass\n 0 fail\n 20 expect() calls\n";
+		const transcript =
+			(globalThis as { __testTranscript?: string }).__testTranscript ??
+			"bun test v1.3\n\n 6 pass\n 0 fail\n 20 expect() calls\n";
+		return transcript;
 	},
 	step: (label: string, detail: string) => {
 		steps.push({ label, detail });
@@ -72,6 +75,8 @@ test("gate reads bun test's stderr totals through shAll", async () => {
 	expect(calls).not.toContain("sh bun run test");
 	expect(steps.find(({ label }) => label === "test")?.detail).toBe("6 passed, 0 failed");
 });
+
+
 
 test("the gate checks the installed tarball, the step that caught 0.2.14", async () => {
 	reset();

@@ -21,10 +21,23 @@ const SUMMARIES = [
 			// bun test paints its totals, and the escape codes sit between the count and
 			// the word often enough that a raw match reports "? passed", which is how a
 			// release log claimed nothing at all about the suite it had just run.
+			// The runner does two passes (serial, then parallel), so the transcript
+			// carries two totals blocks; the last pass is the parallel one and holds
+			// the real count. Failure counts are summed across passes because the two
+			// sets of files are disjoint, so a failure in either pass must show.
 			const plain = out.replaceAll(/\u001b\[[0-9;]*m/g, "");
-			const passed = /(\d+)\s+pass/.exec(plain)?.[1] ?? "?";
-			const failed = /(\d+)\s+fail/.exec(plain)?.[1] ?? "?";
-			if (passed === "?" || failed === "?") return `ran, totals not parsed (exit 0)`;
+			const passMatches = [...plain.matchAll(/(\d+)\s+pass/g)];
+			const failMatches = [...plain.matchAll(/(\d+)\s+fail/g)];
+			if (passMatches.length === 0 || failMatches.length === 0 || passMatches.length !== failMatches.length) {
+				return `ran, totals not parsed (exit 0)`;
+			}
+			const passes = passMatches.map((match) => Number(match[1]));
+			const fails = failMatches.map((match) => Number(match[1]));
+			if (passes.some(Number.isNaN) || fails.some(Number.isNaN)) {
+				return `ran, totals not parsed (exit 0)`;
+			}
+			const passed = passes[passes.length - 1];
+			const failed = fails.reduce((total, value) => total + value, 0);
 			return `${passed} passed, ${failed} failed`;
 		},
 	],
