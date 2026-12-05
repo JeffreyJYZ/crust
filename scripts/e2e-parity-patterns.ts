@@ -23,7 +23,7 @@ export const STORE = /^store k=\{"n":1\} persisted=true$/m;
 export const DIALOG =
 	/^dialog\s+refused: not-implemented \(NSOpenPanel\), cancel with no sheet: cancelled=false paths=0$/m;
 export const OPENER =
-	/^opener\s+revealed .*reveal-me\.txt, Finder selected it, nothing was opened$/m;
+	/^opener\s+revealed .*reveal-me\.txt faked, no process spawned; missing path refused$/m;
 export const OS = /^os\s+darwin arm64 \d+\.\d+\.\d+ family=macOS$/m;
 export const STRONGHOLD = /^stronghold encrypted=true bad-password=true$/m;
 export const AUTOSTART = /^autostart plist=written enabled=true removed=true$/m;
