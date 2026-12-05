@@ -73,7 +73,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		} finally {
 			await restoreFocus(frontmost);
 			// `open -a` returns before activation settles; let the app come forward, then read it back.
-			await Bun.sleep(200);
+			await Bun.sleep(100);
 			const after = await captureFrontmost();
 			console.log(`frontmost after sweep child:  ${after?.name ?? "(none)"}`);
 		}
