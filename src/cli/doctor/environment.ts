@@ -8,6 +8,20 @@ import { findConfig, loadConfig, type CrustConfig } from "@/config";
 import { detectSingle, type SingleApp, type SingleDetection, SINGLE_EXTENSIONS } from "@/single";
 import { resolveBackendEntry, type CliOptions } from "../util.ts";
 import { type Check, inline, shellOutput, type Status, versionAtLeast } from "./check.ts";
+import type { LibraryProbe } from "@/platform/linux/preflight.ts";
+import type { WindowsRuntimeReport } from "@/platform/windows/preflight.ts";
+import {
+	linuxRuntimeChecks,
+	platformCheck,
+	windowsRuntimeChecks,
+	type PlatformChecksDeps,
+} from "./platform-checks.ts";
+
+export interface EnvironmentDeps extends PlatformChecksDeps {
+	osVersion?: string;
+	skipOsVersion?: boolean;
+	bunWhich?: (name: string) => string | null | undefined;
+}
 
 export interface Environment {
 	checks: Check[];
@@ -19,7 +33,6 @@ function isPageFile(value: string | undefined): boolean {
 	return value !== undefined && SINGLE_EXTENSIONS.has(extname(value).toLowerCase());
 }
 
-/** The one top-level single-file page a configless directory holds, if exactly one. */
 async function solePageFile(dir: string): Promise<string | undefined> {
 	const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
 	const pages = entries
@@ -30,9 +43,6 @@ async function solePageFile(dir: string): Promise<string | undefined> {
 	return pages.length === 1 ? pages[0] : undefined;
 }
 
-/**
- * Decide whether a configless directory is a single-file app. `crust dev app.tsx` takes no config, so failing "config" there would be a false alarm: only a directory with no backend entry and no config is considered, and only one unambiguous page file, an explicit file or `--entry app.tsx` names it when there are several.
- */
 async function detectConfiglessSingle(options: CliOptions): Promise<SingleDetection | undefined> {
 	const backend = await resolveBackendEntry(options.dir, options.entry);
 	const hinted = options.single ?? (isPageFile(options.entry) ? options.entry : undefined);
@@ -42,11 +52,6 @@ async function detectConfiglessSingle(options: CliOptions): Promise<SingleDetect
 	return await detectSingle({ single: file, dir: options.dir });
 }
 
-/**
- * The interpreter `crust build` actually spawns. A standalone crust binary carries
- * bun inside itself but the compile step runs bare `bun`, so printing Bun.version
- * without resolving it on PATH used to report a host where building cannot work.
- */
 export function bunCheck(
 	which: (name: string) => string | null | undefined = (name) => Bun.which(name),
 ): Check {
@@ -61,33 +66,47 @@ export function bunCheck(
 	return { name: "bun", status: "ok", detail: `bun ${Bun.version} at ${path}` };
 }
 
-export async function checkEnvironment(options: CliOptions): Promise<Environment> {
+export {
+	linuxRuntimeChecks as linuxRuntimeChecks,
+	platformCheck as platformCheck,
+	windowsRuntimeChecks as windowsRuntimeChecks,
+} from "./platform-checks.ts";
+export type { PlatformChecksDeps } from "./platform-checks.ts";
+
+export async function checkEnvironment(
+	options: CliOptions,
+	deps: EnvironmentDeps = {},
+): Promise<Environment> {
 	const checks: Check[] = [];
 	const push = (name: string, status: Status, detail: string): void => {
 		checks.push({ name, status, detail });
 	};
 
-	// Platform.
-	if (process.platform !== "darwin") {
-		push("platform", "fail", `macOS only, this is ${process.platform}`);
-	} else if (process.arch !== "arm64" && process.arch !== "x64") {
-		// The release publishes darwin-arm64 and darwin-x64, and the limits page promises both,
-		// so Intel is a supported host rather than a refusal.
-		push("platform", "fail", `macOS x64 or arm64 only, this is ${process.arch}`);
-	} else {
-		push("platform", "ok", `darwin ${process.arch}`);
-	}
+	const platform = deps.platform ?? process.platform;
+	const arch = deps.arch ?? process.arch;
 
-	// Runtime: resolve the interpreter build spawns, not merely the one running us.
-	const runtime = bunCheck();
+	const pc = platformCheck(platform, arch);
+	push(pc.name, pc.status, pc.detail);
+
+	const runtime = bunCheck(deps.bunWhich ?? ((name) => Bun.which(name)));
 	checks.push(runtime);
 
-	// macOS version floor, when the config asks for one.
-	const osVersion = await shellOutput(["sw_vers", "-productVersion"]);
+	let osVersion: string | undefined;
+	if (platform === "darwin") {
+		osVersion =
+			deps.osVersion !== undefined
+				? deps.osVersion
+				: deps.skipOsVersion
+					? undefined
+					: await shellOutput(["sw_vers", "-productVersion"]);
+	}
 
-	// Config, or the single file that needs none. A config that exists but is
-	// broken is always a failure; only a config that is *absent* and a directory
-	// with no backend entry is considered a single-file app.
+	if (platform === "linux") {
+		checks.push(...linuxRuntimeChecks(deps));
+	} else if (platform === "win32") {
+		checks.push(...windowsRuntimeChecks(deps));
+	}
+
 	let config: CrustConfig | undefined;
 	let single: SingleApp | undefined;
 	let singleProblem: string | undefined;
@@ -122,7 +141,7 @@ export async function checkEnvironment(options: CliOptions): Promise<Environment
 		}
 	}
 
-	if (config && osVersion) {
+	if (platform === "darwin" && config && osVersion) {
 		const minimum = config.build?.minimumSystemVersion;
 		if (!minimum) {
 			push("macos", "ok", `${osVersion} (no minimumSystemVersion set)`);
