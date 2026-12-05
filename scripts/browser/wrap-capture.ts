@@ -70,12 +70,12 @@ export async function captureWrapPage(options: CaptureOptions): Promise<CaptureR
 			.find((entry) => /^page\s+capture/.test(entry));
 		const survivors = await survivorsOf(scratch);
 		const after = await captureFrontmost();
-		const same = after === frontmost;
+		const same = after?.name === frontmost?.name;
 		if (!same) await restoreFocus(frontmost);
 		const ok = run.matched !== null && survivors.length === 0 && same;
 		const detail =
 			`capture ${line ?? "no line; ended " + run.ended}; ` +
-			`survivors ${survivors.length}; frontmost ${frontmost ?? "unknown"} ` +
+			`survivors ${survivors.length}; frontmost ${frontmost?.name ?? "unknown"} ` +
 			`${same ? "unchanged" : "changed to " + (after ?? "unknown")}` +
 			(line === undefined ? `; app said: ${run.stdout.trim()}\n${run.stderr.trim()}` : "");
 		return { ok, detail };

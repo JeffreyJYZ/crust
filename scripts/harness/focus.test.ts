@@ -181,3 +181,14 @@ test("one-off probe shells restore the captured app, not a hardcoded Ghostty", a
 		expect(text, `${file} has no hardcoded target`).not.toContain("open -a Ghostty");
 	}
 });
+
+
+test("two captures of the same app compare equal by name, not by identity", async () => {
+	const { runner } = recorder(ok("Brave\n"), ok("false"), ok("Brave\n"), ok("false"));
+	const { captureFrontmost } = makeFocus(runner, "darwin");
+	const first = await captureFrontmost();
+	const second = await captureFrontmost();
+	expect(first).not.toBe(second);
+	expect(first?.name).toBe(second?.name);
+	expect(first?.name === second?.name).toBe(true);
+});

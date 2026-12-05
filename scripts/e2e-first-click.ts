@@ -177,8 +177,8 @@ async function main(): Promise<number> {
 		);
 		verdict.check(
 			"frontmost unchanged",
-			afterFrontmost === frontmost,
-			`${frontmost ?? "unknown"} -> ${afterFrontmost ?? "unknown"}`,
+			afterFrontmost?.name === frontmost?.name,
+			`${frontmost?.name ?? "unknown"} -> ${afterFrontmost?.name ?? "unknown"}`,
 		);
 		if (line === undefined || report.stage !== "answer") {
 			console.log(run.stdout);
