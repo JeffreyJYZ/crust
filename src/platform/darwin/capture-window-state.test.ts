@@ -19,7 +19,6 @@ import { join } from "node:path";
 /** Every state the brief names, plus the two levers the existing live proof applies, separated. */
 export const STATES = [
 	"onscreen",
-	"onscreen-prime",
 	"offscreen",
 	"offscreen-space",
 	"offscreen-trick",
@@ -143,27 +142,19 @@ describe("window.capture in every window state", () => {
 				).toMatch(/^crust: \S/);
 			}
 
-			// The baseline: a window the WindowServer composites must answer real pixels. `onscreen`
-			// alone cannot prove that on a runner that never shows the window's Space, so the
-			// composited baseline is `onscreen-prime`, which forces the composited bit for one capture
-			// (the same hold `prime` exists for). `onscreen` asserts a picture whenever its own
-			// occlusionState carries bit 2 (composited locally); on a runner that never composites it
-			// is blank, still has to name a reason (the loop above), and logs the measured evidence.
-			const baseline = rows.find((row) => row.state === "onscreen-prime");
-			expect(baseline, "the composited baseline row ran").toBeDefined();
-			if (baseline) expect(isPicture(baseline), "onscreen-prime is a real picture").toBe(true);
+			// The baseline: an ordinary on-screen window must answer a real picture. The probe waits
+			// for the page's own paint flag, so this no longer depends on a race with WebKit's first
+			// frame; a row that is still blank must name a reason (the loop above), which is a failure.
 			const onscreen = rows.find((row) => row.state === "onscreen");
 			expect(onscreen, "the onscreen row ran").toBeDefined();
-			const composited = (Number(onscreen?.facts?.occlusionState ?? 0) & 2) !== 0;
-			if (onscreen && composited) {
-				expect(isPicture(onscreen), "onscreen is a real picture when composited").toBe(true);
-			} else if (onscreen) {
+			if (onscreen) {
 				const shot = onscreen.measured;
 				console.log(
-					`capture onscreen blank on this runner (occlusionState=${onscreen.facts?.occlusionState}, ` +
-						`${shot?.colours} colours, ${shot?.differing} differing); ` +
-						`names ${JSON.stringify(onscreen.error)}; onscreen-prime is the baseline`,
+					`capture onscreen ${isPicture(onscreen) ? "picture" : "BLANK"}: ` +
+						`${shot?.colours} colours, ${shot?.differing} differing, ` +
+						`reason=${JSON.stringify(onscreen.error)}`,
 				);
+				expect(isPicture(onscreen), "onscreen is a real picture").toBe(true);
 			}
 		},
 		180_000,

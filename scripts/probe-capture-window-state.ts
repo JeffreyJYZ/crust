@@ -4,8 +4,8 @@
  *
  *     bun run scripts/probe-capture-window-state.ts offscreen
  *
- * States: `onscreen`, `onscreen-prime`, `offscreen`, `offscreen-space`, `offscreen-trick`,
- * `orderedout`, `orderedout-plain`, `hidden`, `orphan`. One launch per state, because a second
+ * States: `onscreen`, `offscreen`, `offscreen-space`, `offscreen-trick`, `orderedout`,
+ * `orderedout-plain`, `hidden`, `orphan`. One launch per state, because a second
  * capture supersedes the first and a state change cannot be undone without leaving the last
  * measurement behind.
  *
@@ -30,7 +30,6 @@ import { settleState } from "./probe-capture-settle.ts";
 
 const STATES = [
 	"onscreen",
-	"onscreen-prime",
 	"offscreen",
 	"offscreen-space",
 	"offscreen-trick",
@@ -40,12 +39,12 @@ const STATES = [
 	"orphan",
 ];
 
-/** Four opaque bands, so a decoded picture proves a render rather than a uniform fill. */
+/** Four opaque bands; the flag is set after two timer hops so an occluded view still signals paint. */
 const PAGE = `<!doctype html><meta charset="utf-8"><title>capture probe</title>
 <style>html,body{margin:0;height:100%;overflow:hidden}i{display:block;height:25%}</style>
 <i style="background:#e11d48"></i><i style="background:#2563eb"></i>
 <i style="background:#16a34a"></i><i style="background:#f59e0b"></i>
-<script>requestAnimationFrame(() => requestAnimationFrame(() => fetch("/ready")))</script>`;
+<script>setTimeout(() => setTimeout(() => fetch("/ready"), 0), 0)</script>`;
 
 async function main(): Promise<void> {
 	const state = process.argv[2] ?? "";
@@ -76,9 +75,9 @@ async function main(): Promise<void> {
 	// The two levers the existing live proof applies, separated so the table says which one moves
 	// WebKit: collectionBehaviour alone, then that plus the private occlusion selector.
 	const space = trick || state === "offscreen-space";
-	const quiet = trick || state === "onscreen-prime";
+	const quiet = trick;
 	const at =
-		state === "onscreen" || state === "onscreen-prime" || state === "orderedout-plain"
+		state === "onscreen" || state === "orderedout-plain"
 			? { x: 80, y: 80 }
 			: { x: -4000, y: -4000 };
 	let win = 0;
@@ -108,13 +107,13 @@ async function main(): Promise<void> {
 		shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`)) ?? 0,
 	);
 	platform.pump(16);
-	const facts = await settleState({ state, win, app, loaded, space, quiet, ready: () => ready });
+	const facts = await settleState({ state, win, app, loaded, space, quiet, painted: () => ready });
 
 	const started = Date.now();
 	let shot: WindowSnapshot | undefined;
 	let error = "";
 	try {
-		shot = await takeSnapshot(web, undefined, undefined, { prime: state === "onscreen-prime" });
+		shot = await takeSnapshot(web);
 	} catch (thrown) {
 		error = thrown instanceof Error ? thrown.message : String(thrown);
 	}
