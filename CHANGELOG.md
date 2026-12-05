@@ -4,6 +4,20 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.42] - 2026-12-05
+
+### Fixed
+
+- **The vault lock works across processes.** `stronghold`'s read-modify-write lock was a map inside one process, so a second app instance read 35 of 100 entries and answered success. It is now a sidecar lock file created with `O_EXCL`, holding a pid and an expiry, and a reader that finds it waits or refuses instead of reading half the vault.
+- **A swapped directory cannot redirect a scoped file open.** `fs` checked the scope and then opened the path, so replacing a parent directory between the two steps escaped the root. The open now refuses a leaf that became a symlink (`O_NOFOLLOW`) and verifies the parent's and the file's `dev`/`ino` against the ones that were checked.
+- **`crust doctor` answers on Linux and Windows.** Both platforms answered `unknown-platform` and skipped their own checks; each now reports them.
+- **A probe never restores focus to a fullscreen app.** The harness captured the frontmost app and always activated it, which either did nothing or moved the person out of their Space. It now records whether that app was fullscreen and skips the restore when it was.
+
+### Changed
+
+- **The test suite runs in parallel workers, about 18 s instead of 127 s.** `bun run test` uses Bun's worker-process file parallelism, with eight files that touch machine-global state run in their own serial pass. The junit report still covers every file, so `test:no-skips` sees a skip inside a serialised file too.
+- **The parity gate no longer opens a Finder window.** The reveal proof answers through an injected fake by default, and the real reveal stays behind `CRUST_PARITY_VISIBLE=1`, which the gate never sets.
+
 ## [0.2.41] - 2026-12-05
 
 ### Fixed
