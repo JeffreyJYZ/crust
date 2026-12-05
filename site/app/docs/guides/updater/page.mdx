@@ -172,7 +172,7 @@ Both are `not-an-app-bundle`. The comparison is on `realpath`, so a symlink to t
 
 ## Still usable
 
-The hardening does not close the update path. A pinned `updater.pubkey`, a `download` with `sha256` over `https`, and an `install` of the path that download returned is the whole flow, and it works: the swap lands, the old bundle is parked at `.old`, and `relaunch: true` starts the new one. The signed variant is a file artifact, an archive you extract inside the download, for the reason in the section above.
+The hardening does not close the update path. A pinned `updater.pubkey`, a `download` with `sha256` over `https`, and an `install` of the path that download returned is the whole flow, and it works: the swap lands, the old bundle is parked at `.old`, and the app must then be quit and launched by hand: `relaunch` no longer starts a copy, because this process keeps the single-instance lock. The signed variant is a file artifact, an archive you extract inside the download, for the reason in the section above.
 
 ## Failure codes
 
