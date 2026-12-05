@@ -115,7 +115,10 @@ shot_t shot_encode(shot_t image, long long *w, long long *h, int *flat) {
 	*flat = shot_bitmap_flat(rep);
 	*w = shot_integer(rep, "pixelsWide");
 	*h = shot_integer(rep, "pixelsHigh");
-	if (*w <= 0 || *h <= 0) return 0;
+	// A 1x1 bitmap is not a render: it carries no picture a caller can use. A nil image already
+	// returns 0 above. A flat or transparent full-size bitmap is a legitimate render (a page with
+	// a transparent background, or a vibrancy window), so it is not refused here.
+	if (*w <= 1 || *h <= 1) return 0;
 	// A nil properties dictionary is documented as acceptable.
 	png = ((shot_t (*)(void *, void *, long long, shot_t))objc_msgSend)(
 	    rep, sel_registerName("representationUsingType:properties:"), (long long)SHOT_PNG_TYPE,

@@ -142,10 +142,20 @@ describe("window.capture in every window state", () => {
 				).toMatch(/^crust: \S/);
 			}
 
-			// The baseline: an ordinary on-screen window must always answer a real picture.
+			// The baseline: an ordinary on-screen window must answer a real picture. The probe waits
+			// for the page's own paint flag, so this no longer depends on a race with WebKit's first
+			// frame; a row that is still blank must name a reason (the loop above), which is a failure.
 			const onscreen = rows.find((row) => row.state === "onscreen");
 			expect(onscreen, "the onscreen row ran").toBeDefined();
-			if (onscreen) expect(isPicture(onscreen), "onscreen is a real picture").toBe(true);
+			if (onscreen) {
+				const shot = onscreen.measured;
+				console.log(
+					`capture onscreen ${isPicture(onscreen) ? "picture" : "BLANK"}: ` +
+						`${shot?.colours} colours, ${shot?.differing} differing, ` +
+						`reason=${JSON.stringify(onscreen.error)}`,
+				);
+				expect(isPicture(onscreen), "onscreen is a real picture").toBe(true);
+			}
 		},
 		180_000,
 	);
