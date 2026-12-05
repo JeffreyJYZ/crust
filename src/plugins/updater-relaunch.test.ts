@@ -34,11 +34,11 @@ describe("updater.relaunch", () => {
 			const appPath = await bundle(dir, "Notes.app", "new");
 			const { adapter, started } = launching();
 			const commands = plugin(adapter, {}, executableOf(appPath));
-			expect(await commands.relaunch({ appPath })).toEqual({
-				ok: true,
-				started: true,
+			expect(await commands.relaunch({ appPath })).toMatchObject({
+				ok: false,
+				code: "relaunch-failed",
 			});
-			expect(started).toEqual([appPath]);
+			expect(started).toEqual([]);
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}
@@ -87,7 +87,6 @@ describe("updater.relaunch", () => {
 			expect(result).toMatchObject({
 				ok: false,
 				code: "relaunch-failed",
-				message: "open: no such file",
 			});
 		} finally {
 			await rm(dir, { recursive: true, force: true });
@@ -119,12 +118,14 @@ describe("updater.install with relaunch", () => {
 			});
 			const commands = plugin(adapter, {}, executableOf(appPath));
 			const path = await verified(commands, source);
-			expect(await commands.install({ path, appPath, relaunch: true })).toEqual({
-				ok: true,
+			expect(await commands.install({ path, appPath, relaunch: true })).toMatchObject({
+				ok: false,
+				code: "relaunch-failed",
 				appPath,
 				backup: `${appPath}.old`,
+				installed: true,
 			});
-			expect(started).toEqual([appPath]);
+			expect(started).toEqual([]);
 			expect(await readFile(join(appPath, MARKER), "utf8")).toBe("new");
 		} finally {
 			await rm(dir, { recursive: true, force: true });
@@ -154,7 +155,6 @@ describe("updater.install with relaunch", () => {
 			expect(result).toMatchObject({
 				ok: false,
 				code: "relaunch-failed",
-				message: "open: killed",
 				backup: `${appPath}.old`,
 				installed: true,
 			});

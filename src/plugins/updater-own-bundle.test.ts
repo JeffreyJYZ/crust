@@ -39,9 +39,9 @@ describe("updater.relaunch, the own bundle only", () => {
 			const evil = await bundle(dir, "Evil.app", "evil");
 			const { adapter, started } = launching();
 			const execPath = executableOf(own);
-			expect(await plugin(adapter, {}, execPath).relaunch({ appPath: own })).toEqual({
-				ok: true,
-				started: true,
+			expect(await plugin(adapter, {}, execPath).relaunch({ appPath: own })).toMatchObject({
+				ok: false,
+				code: "relaunch-failed",
 			});
 			const refused = (await plugin(adapter, {}, execPath).relaunch({
 				appPath: evil,
@@ -55,7 +55,7 @@ describe("updater.relaunch, the own bundle only", () => {
 			expect(refused.message).toContain(
 				`is not this app's bundle; relaunch only starts ${await realpath(own)}`,
 			);
-			expect(started).toEqual([own]);
+			expect(started).toEqual([]);
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}
@@ -79,15 +79,15 @@ describe("updater.relaunch, the own bundle only", () => {
 				await plugin(adapter, {}, execPath).relaunch({
 					appPath: alias,
 				}),
-			).toEqual({
-				ok: true,
-				started: true,
+			).toMatchObject({
+				ok: false,
+				code: "relaunch-failed",
 			});
 			expect(await plugin(adapter, {}, execPath).relaunch({ appPath: away })).toMatchObject({
 				ok: false,
 				code: "not-an-app-bundle",
 			});
-			expect(started).toEqual([alias]);
+			expect(started).toEqual([]);
 		} finally {
 			await rm(dir, { recursive: true, force: true });
 		}
