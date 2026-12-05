@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -157,6 +157,27 @@ describe("store file", () => {
 		} finally {
 			if (previous === undefined) delete process.env.CRUST_DATA_DIR;
 			else process.env.CRUST_DATA_DIR = previous;
+		}
+	});
+});
+
+
+describe("store read failures", () => {
+	test("an unreadable file makes save fail and leaves the file byte-identical", async () => {
+		if (process.platform === "win32") return;
+		if (typeof process.getuid === "function" && process.getuid() === 0) return;
+		const root = await mkdtemp(join(tmpdir(), "crust-store-unreadable-"));
+		try {
+			const file = join(root, STORE_FILE);
+			await writeFile(file, '{"draft":"keep me"}');
+			await chmod(file, 0o200);
+			const plugin = createStorePlugin({ root });
+			await expect(call(plugin, "save")).rejects.toBeDefined();
+			await chmod(file, 0o600);
+			expect(await readFile(file, "utf8")).toBe('{"draft":"keep me"}');
+		} finally {
+			await chmod(join(root, STORE_FILE), 0o600).catch(() => undefined);
+			await rm(root, { recursive: true, force: true });
 		}
 	});
 });

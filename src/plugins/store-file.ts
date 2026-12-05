@@ -55,8 +55,21 @@ export function defaultStoreRoot(app: string, home = homedir()): string {
  * Every entry the file holds. A missing file is the empty store. Anything else, a truncated write, a hand-edited file, an empty file, is moved aside once so the next launch starts clean instead of re-reporting it forever; a failed rename still answers an empty store rather than throwing on a read.
  */
 export async function readStore(file: string): Promise<StoreRead> {
-	const text = await readFile(file, "utf8").catch(() => undefined);
-	if (text === undefined) return { entries: {} };
+	let text: string;
+	try {
+		text = await readFile(file, "utf8");
+	} catch (error) {
+		// A missing file is the empty store. Anything else, a permission error or a
+		// vanished directory, is a real failure: treating it as empty would let the
+		// next save write `{}` over data that is still on disk.
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+			return { entries: {} };
+		}
+		throw new CrustError(
+			"forbidden",
+			`store: could not read ${file}: ${(error as Error).message}`,
+		);
+	}
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(text);
