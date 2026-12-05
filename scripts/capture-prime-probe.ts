@@ -80,9 +80,9 @@ async function main(): Promise<void> {
 		S.v0(win, "orderFrontRegardless");
 		sh.symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`));
 		platform.pump(16);
-		const up = Date.now() + 4000;
+		const up = Date.now() + 1000;
 		while (!ready && Date.now() < up) await Bun.sleep(20);
-		await Bun.sleep(3000);
+		await Bun.sleep(100);
 		const before = facts();
 		if (mode === "capture") {
 			const started = Date.now();

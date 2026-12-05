@@ -105,9 +105,9 @@ async function main(): Promise<void> {
 		shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`)) ?? 0,
 	);
 	platform.pump(16);
-	const deadline = Date.now() + 4000;
+	const deadline = Date.now() + 1000;
 	while (!ready && Date.now() < deadline) await Bun.sleep(20);
-	await Bun.sleep(250);
+	await Bun.sleep(50);
 	if (state === "orderedout" || state === "orderedout-plain") S.v1(win, "orderOut:", 0);
 	if (state === "hidden") S.v1(app, "hide:", 0);
 	if (
@@ -116,7 +116,7 @@ async function main(): Promise<void> {
 		state !== "onscreen" &&
 		state !== "orphan"
 	)
-		await Bun.sleep(250);
+		await Bun.sleep(50);
 
 	const facts = {
 		loaded,

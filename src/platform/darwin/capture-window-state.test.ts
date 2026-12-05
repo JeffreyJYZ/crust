@@ -49,16 +49,21 @@ interface Row {
 }
 
 /** One launch: the probe prints a single JSON line, and a missing line is a failure of the probe. */
-export function measure(state: string): Row {
+export async function measure(state: string): Promise<Row> {
 	const root = join(import.meta.dir, "../../..");
-	const child = Bun.spawnSync({
-		cmd: ["bun", "run", "scripts/probe-capture-window-state.ts", state],
+	const child = Bun.spawn(["bun", "run", "scripts/probe-capture-window-state.ts", state], {
 		cwd: root,
 		stdout: "pipe",
 		stderr: "pipe",
-		timeout: 60_000,
 	});
-	const text = child.stdout.toString();
+	const timeout = setTimeout(() => child.kill(), 60_000);
+	const [stdout, stderr, exitCode] = await Promise.all([
+		new Response(child.stdout).text(),
+		new Response(child.stderr).text(),
+		child.exited,
+	]);
+	clearTimeout(timeout);
+	const text = stdout;
 	const line = text
 		.split("\n")
 		.map((entry) => entry.trim())
@@ -66,8 +71,7 @@ export function measure(state: string): Row {
 		.at(-1);
 	if (line === undefined) {
 		throw new Error(
-			`capture probe ${state} printed no JSON (exit ${child.exitCode}): ` +
-				child.stderr.toString().slice(-400),
+			`capture probe ${state} printed no JSON (exit ${exitCode}): ` + stderr.slice(-400),
 		);
 	}
 	return JSON.parse(line) as Row;
@@ -106,8 +110,14 @@ describe("window.capture in every window state", () => {
 			? "measures each state and proves a picture or a named reason"
 			: "skipped: window.capture needs WKWebView, which is macOS only",
 		async () => {
-			const rows: Row[] = [];
-			for (const state of STATES) rows.push(measure(state));
+			// One window per state, and the states cannot be reproduced in one process, so the launches are
+// independent: run them together. Reuse is not possible here because each state mutates its window
+// in a way that cannot be undone (orderedOut, hidden, collectionBehaviour, occlusion).
+const rows: Row[] = [];
+for (let i = 0; i < STATES.length; i += 4) {
+	const batch = STATES.slice(i, i + 4);
+	rows.push(...await Promise.all(batch.map((state) => measure(state))));
+}
 			for (const row of rows) console.log(`capture ${describeRow(row)}`);
 
 			const unreachable = rows.filter((row) => row.unreachable !== undefined);
