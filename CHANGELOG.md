@@ -86,7 +86,7 @@ A page becomes an app. `crust wrap <url>` scaffolds one origin into a small crus
 - **Linux: closing libraries clears every pointer its resolvers wrote, not only the handles.** The first pass covered the container part and missed the rest, so `shim_set_margin_end` and pointers in ten other parts could outlive the image they named. Eleven parts now have a reset, called before each `dlclose`, and a test derives the set from the resolver source so a part that resolves without clearing fails instead of shrinking the check.
 - **macOS: `window_chrome.c` has a test.** It compiles the real part against a stub runtime and asserts the null guards and the three selectors it sends, where before every send was an uncaught abort if a selector was wrong.
 
-## [0.2.33], 2026-12-02
+## [0.2.33] - 2026-12-02
 
 The wave-4 security batch: the verified findings from four rounds of external review across the bridge, the native shims, process spawning, storage and the platform adapters. Several change observable behaviour, each is marked **Breaking**, because a fix that closes a hole is a fix that refuses something that used to work.
 
@@ -163,7 +163,7 @@ The wave-4 security batch: the verified findings from four rounds of external re
 - **A launch warning names the open capability table.** An app with no `security.capabilities` allows every command to every window, so a page reaches `updater:*` whatever the updater section says. One warning (`security.capabilities-open`) is logged at startup naming the two edits; nothing is refused, so an app that predates capabilities keeps working.
 - **Docs:** the sidecar, shell, pty, downloads, network, files, database, updater, window and permissions guides, the config, config-rules, errors, CLI, parity and api-updater references, and `SKILL.md` now describe the behaviour above rather than the one it replaced.
 
-## [0.2.32], 2026-12-01
+## [0.2.32] - 2026-12-01
 
 ### Fixed
 
@@ -183,7 +183,7 @@ The wave-4 security batch: the verified findings from four rounds of external re
 
 - **`window.create` refuses an undeclared or over-broad label.** The target must be declared in `security.grants` or `windows[]`, and its grants must be a subset of the caller's. An undeclared label answers `undeclared-window`; one the caller could not hold answers `unauthorized-label`. Both are refused before a token exists, so a create that used to open a window with a label no config declared now rejects. `examples/multi-window` and the window guide were updated for this.
 
-## [0.2.31], 2026-12-01
+## [0.2.31] - 2026-12-01
 
 First published release of the changes below. `0.2.30` was tagged and never published: its
 Windows arm64 build leg failed before any crust code ran, so nothing in it reached users.
@@ -198,12 +198,12 @@ Windows arm64 build leg failed before any crust code ran, so nothing in it reach
 
 - **The Windows arm64 release binary is published again.** The arm64 runner's workspace moved from `C:` to `D:`, and the Bun setup action restored a cache entry whose absolute paths no longer existed, then treated that hit as fatal instead of downloading. Both arm64 workflows now install Bun from the pinned aarch64 archive with the cache disabled, and assert the version afterwards.
 
-## [0.2.30], 2026-12-01
+## [0.2.30] - 2026-12-01
 
 Tagged, never published. The Windows arm64 build leg failed in the Bun setup action before any crust
 code ran, so the release stayed a draft and nothing here reached users; the entries moved to `0.2.31`.
 
-## [0.2.29], 2026-11-30
+## [0.2.29] - 2026-11-30
 
 ### Added
 
@@ -215,7 +215,7 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 
 - **A never-activated window could starve AppKit of events.** A window that was visible but never fronted read as occluded, so the shim's `-1` backoff branch returned through the drain without dequeuing and even the Dock's responsiveness ping never reached `sendEvent:`; an eval on that window stalled. The pump now dequeues and dispatches events on every tick before it reports `-1`, which still only slows the JS cadence and never skips event service.
 
-## [0.2.28], 2026-11-29
+## [0.2.28] - 2026-11-29
 
 ### Fixed
 
@@ -226,7 +226,7 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 - **Windows ships a prebuilt shim.** `crust-shim-windows-x64.dll` and `-arm64.dll` are attached to the release, built by `cl` with a `.def` generated from the symbol map: measured 124 exports on the published x64 DLL, and `windows-latest` compiles one and `dlopen`s it in the gate.
 - **A dispatched Windows proof of the build-time fetch**, so the fetch is executed on Windows rather than inferred: empty cache, no `dist/native`, app pinned to a released tag, then `native: fetched … (win32-x64)`, the DLL beside the exe, the cache entry, and two symbols resolved.
 
-## [0.2.27], 2026-11-29
+## [0.2.27] - 2026-11-29
 
 ### Added
 
@@ -237,14 +237,14 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 - **Linux arm64 could not link its shim** (`crti.o: No such file or directory`) because `--no-install-recommends` had dropped `libc6-dev-arm64-cross`; the cross libc is now named explicitly, and the shim genuinely needs libc (`dlopen`, `dlsym`, `memcpy`).
 - **CL silently ignored `/DEF:`** in its own argument slot, so the Windows DLL linked with zero exports while the command exited 0 and the build discarded the diagnostics. It is now `/link /DEF:` after the source, and a success reports the export count.
 
-## [0.2.26], 2026-11-29
+## [0.2.26] - 2026-11-29
 
 ### Fixed
 
 - **The Windows gate skipped the only test that could catch a broken DLL** when the runner lacked a runnable compiler. The job now provisions MSVC (`msvc-dev-cmd`) and fails if `cl` is missing, so the real-DLL test always runs; the skip paths are gone, and the export check reads a real PE instead of a synthetic fixture.
 - **The Windows lookup tests hard-coded POSIX separators**, so `C:/Program Files/…` never matched the loader's `C:\Program Files\…` and one test silently exercised the TinyCC fallback while claiming to test the prebuilt path. Paths are built with `node:path` now.
 
-## [0.2.25], 2026-11-29
+## [0.2.25] - 2026-11-29
 
 ### Changed
 
@@ -267,7 +267,7 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 
 - **The hardened runtime entitlements are now conditional.** An app that ships a prebuilt library never compiles, so it no longer carries `com.apple.security.cs.allow-unsigned-executable-memory`; an app that compiles at launch still does. The same app, signed either way, is not worse off: the exception is granted only where it is used.
 
-## [0.2.24], 2026-11-29
+## [0.2.24] - 2026-11-29
 
 ### Fixed
 
@@ -285,7 +285,7 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 - **`SKILL.md` names `no-picture` beside `no-completion`**, so an agent writing a capture path sees both refusals and does not treat `ok: true` as proof that a page drew anything.
 - **The capture probe measures what it claims**: its condition is the composited bit now, not whether the probe window sits on the active Space, because a real run showed a view suspended while `onActiveSpace=1`. When the bit says "never composited" but an un-primed capture returns real pixels anyway, it refuses with `nothing to measure` instead of claiming a pass.
 
-## [0.2.23], 2026-11-26
+## [0.2.23] - 2026-11-26
 
 ### Fixed
 
@@ -298,7 +298,7 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 - **The fullscreen capture probe measures the right thing.** Its condition no longer keys on the probe window being off the active Space, a real run showed that view suspended *while* `onActiveSpace=1`, so Space membership was a coincidence of the launching arrangement, not the cause. The condition is now the state that actually matters (the view never composited), and when the proxy says "never composited" but an un-primed capture nonetheless returns real pixels, the probe refuses with `nothing to measure` rather than claiming a pass.
 - **Probes that launch a GUI app are covered by the focus-classification total**, so a new harness cannot silently escape focus restoration.
 
-## [0.2.22], 2026-11-25
+## [0.2.22] - 2026-11-25
 
 ### Fixed
 
@@ -309,7 +309,7 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 
 - **The docs stop implying `ignoreOcclusion` is sufficient.** It is necessary for a view WebKit is about to suspend and useless for one already gone, the measurement that separates the two is recorded, and the remaining public options for a caller are named honestly: capture early, activate the app, or show the window.
 
-## [0.2.21], 2026-11-25
+## [0.2.21] - 2026-11-25
 
 ### Fixed
 
@@ -321,7 +321,7 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 
 - **A probe's measurements about window compositing are now recorded as tests and a script**, not prose: an eval stalls only when the window was never composited (the page keeps a nominal heartbeat and its clock keeps pace, so this is completion delivery, not CPU or suspension), `occlusionState` bit 2 is the lever rather than `isOnActiveSpace`, and a window that rendered once captures fine after it stops being visible.
 
-## [0.2.20], 2026-11-25
+## [0.2.20] - 2026-11-25
 
 ### Fixed
 
@@ -329,7 +329,7 @@ code ran, so the release stayed a draft and nothing here reached users; the entr
 - **The timeout diagnostic measured visibility and reported it as liveness.** `frames` is a rAF counter, and rAF never fires for a hidden page, so `frames=0->0` read as a dead page when it meant a hidden one; it is now labelled a visibility signal, and `visibility` (`document.visibilityState`) plus a non-rAF `setInterval` heartbeat distinguish throttled from dead. `waited=[…]` also printed an empty list while a waiter was live, because the timeout path forgot the id before listing the survivors.
 - **A completion with no waiter vanished.** `deliver()` returned silently on an unknown id, so a mismatched or late completion was indistinguishable from one that never arrived; it is now counted and reported as `crust: dropped completion id=… elapsed=… waited=[…]`, which is what separated this defect's real cause (`late`) from four rounds of the wrong one (`lost`).
 
-## [0.2.19], 2026-11-25
+## [0.2.19] - 2026-11-25
 
 A defect wave across packaging, authority, containment, runtime, shim and CLI. Every fix below came with
 either a test that fails when the bug is reintroduced, or a stated reason runtime evidence was impossible.
@@ -359,13 +359,13 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 - **Six assertions that could not fail now fail when the bug is reintroduced**, proven by disabling `reapChildren()` and finding four live children plus four leaked dirs, then zero. (#82)
 - **The live-page test skips with a stated reason** when `_setWindowOcclusionDetectionEnabled:` is absent, instead of asserting a private WebKit selector exists on every runner; the skip is allowlisted with its reason. (#85)
 
-## [0.2.18], 2026-11-25
+## [0.2.18] - 2026-11-25
 
 ### Fixed
 
 - **A recording taken while the window was covered reported the app as idle.** WebKit suspends a fully occluded window's rendering, correct for battery, and it means a run during which the recorder's window was covered produced `fps 0` for every window after it, indistinguishable from an app that genuinely idles. Re-applying the occlusion selector on each tick does not revive a renderer WebKit has already suspended, so the honest answer is to record the fact: samples now carry `occlusionStates`, `occludedWindows` and `occlusionTransitions`, `diff` marks the field informational, and those windows are no longer scored as idle. Measured on a 10 s animated run: occluded at 4 s gave `framesDrawn` frozen at 215 with occlusion `8192`; with the window left alone, `framesDrawn` grew 120 → 450 with occlusion `8194` throughout. A static page still reports `fps 0` with `idleWindows 9`, so "idle" and "covered" are now different facts in the file.
 
-## [0.2.17], 2026-11-25
+## [0.2.17] - 2026-11-25
 
 ### Fixed
 
@@ -379,7 +379,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - The live-page test no longer flakes the macOS gate. It builds its window off every display, which WebKit treats as occluded, and a suspended renderer never services the evaluate callback, the page was booting `visibilityState: hidden` with zero animation frames on every run. It now applies the private occlusion selector before the first evaluate (the same remedy `scripts/perf/in-process.ts` uses), proved 10/10 under four CPU hogs. The 10 s deadline I had raised to paper over it is reverted to 4 s, because a page that never answers should be reported promptly.
 
-## [0.2.16], 2026-11-25
+## [0.2.16] - 2026-11-25
 
 ### Fixed
 
@@ -389,7 +389,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - **Three guards, each observed failing before the fix.** A unit test mounts the plugin over a fresh collector and requires `perf.sample` to answer with `frame: null` instead of refusing; a name check fails when `crust/plugin` is missing a plugin an app mounts; and `verify:package` now packs, installs and *mounts* from the tarball, it reports `FAIL … not exported: createPerfPlugin` without the export and `PASS createPerfPlugin mounts from the installed package and perf.sample answers` with it. The same phase also asserts `crust/perf/overlay` exports `mountOverlay` and `MARKER` from the installed copy, taking the check count to 45.
 
-## [0.2.15], 2026-11-25
+## [0.2.15] - 2026-11-25
 
 ### Fixed
 
@@ -403,7 +403,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - A guard test in `src/cli/build/shipped-imports.test.ts` fails when any shipped module under `src/` imports a path that leaves `src/`, so this class cannot return silently. It failed on the pre-fix tree with the three offending lines and passes after.
 
-## [0.2.14], 2026-11-25
+## [0.2.14] - 2026-11-25
 
 ### Added
 
@@ -419,7 +419,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - A performance page states the measured before/after, lists what measured as noise (every webview flag tried, invokes at 200/s, a 30 Hz event stream, the 1 MB payload path), and gives the honest comparison: Tauri's advantage was its native event loop, not its IPC, and Rune's smoothness is partly unreachable while the UI is a system WebView. `SKILL.md` documents the opt-in namespace and both CLI verbs.
 
-## [0.2.13], 2026-11-22
+## [0.2.13] - 2026-11-22
 
 ### Added
 
@@ -435,7 +435,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - `site/public/SKILL.md` and `reference/api` document the three native subpaths with the import each platform writes, and why the resolved-package trick cannot work in a compiled bundle.
 
-## [0.2.12], 2026-11-21
+## [0.2.12] - 2026-11-21
 
 ### Security
 
@@ -474,7 +474,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 - The keychain guide states that an ad-hoc bundle has no `application-identifier` entitlement, so `keychain.set` is refused, and that `found: false` does not mean "nothing stored yet".
 - Agent-memory pages that described three already-fixed security holes as live, and three wired surfaces as "not wired", were corrected.
 
-## [0.2.11], 2026-11-21
+## [0.2.11] - 2026-11-21
 
 ### Added
 
@@ -485,7 +485,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - `0.2.12` and `0.2.13` are not cut. Their content shipped inside `0.2.9` and `0.2.10`, the Windows and Linux browser surfaces, the Windows preview host, and the Linux statement that no embedded system preview API exists. Parallel lanes landed them under one version, and a tag with nothing new would claim a change that did not happen.
 
-## [0.2.10], 2026-11-21
+## [0.2.10] - 2026-11-21
 
 ### Added
 
@@ -496,7 +496,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - **The Linux surface ignored `setBounds`.** A `GtkBox` allocates every child the full cross-axis, so no request, alignment or expansion flag could make the surface 180x90, the diagnostic showed the surface's parent pointer was the box itself. It now lives in a `GtkFixed` host, and the ubuntu smoke pins the allocation: `220x120 then 180x90 for 180x90`, with `parent` differing from `box`.
 
-## [0.2.9], 2026-11-21
+## [0.2.9] - 2026-11-21
 
 ### Added
 
@@ -506,7 +506,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 - **`window.create { activate: false }` and `testing.activation`.** A passive create shows the window (`orderFrontRegardless` on macOS, `SW_SHOWNOACTIVATE` on Windows, plain show on Linux) without becoming key or bringing the app forward. `testing.activation` is `"auto"` (today's launch), `"none"` (never activate, and `accessibility.elementCount` answers a typed `needs-activation` instead of an empty tree) or `"on-demand"` (activate once for the first call that needs it). A probe can now drive and capture a page with the frontmost app unchanged, measured `ghostty → ghostty`.
 - `e2e:preview` and `e2e:browser` are gate steps in CI, on the macOS runner, behind the same window-available check as every other windowed suite.
 
-## [0.2.8], 2026-11-21
+## [0.2.8] - 2026-11-21
 
 ### Fixed
 
@@ -516,7 +516,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 - **A single-file app could not declare `security`**, so it had no CSP override, no grants and no microphone. One `crust-security:` JSON line, `//` in a module, `<!-- -->` in HTML, reaches the built config through the same validator as `crust.config.ts`.
 - **`crust dev` serves no crust CSP while a built app does**, which made an external provider call work in dev and fail after build. It now says so on startup instead of leaving the difference to be discovered in production.
 
-## [0.2.7], 2026-11-20
+## [0.2.7] - 2026-11-20
 
 ### Fixed
 
@@ -528,7 +528,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 - **`crust dev` starts at `info`, not `debug`.** A line per invoke is useful when chasing one and noise the rest of the time: `bridge.invoke` on success is `debug`, a failed invoke is `warn` (`error` for `handler-error`/`not-implemented`), `bridge.refuse` and `platform.refuse` stay visible, and lifecycle (`app.*`, `window.*`) is `info`.
 - **The level is yours to set**, first one wins: `crust dev --log-level <level>` for one run, `CRUST_LOG=<level>` for a shell, `logging.level` in `crust.config.ts` for the app, then `info`. `--log-level` is validated (`unknown log level "loud", expected trace, debug, info, warn or error`), it is refused on any command but `dev`, and a malformed `CRUST_LOG` says so once and keeps the config or default rather than silently falling back.
 
-## [0.2.6], 2026-11-20
+## [0.2.6] - 2026-11-20
 
 ### Added
 
@@ -541,7 +541,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - `logging` writes JSONL instead of `ISO LEVEL message`, and its default rotation is 5 MiB with `app.jsonl` / `app.1.jsonl`. `logging.write` keeps its shape: `{ level, message }` → `{ written, reason, path, line, rotated }`.
 
-## [0.2.5], 2026-11-20
+## [0.2.5] - 2026-11-20
 
 ### Added
 
@@ -551,7 +551,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 - Proven end to end: the probe reached the OS prompt, the grant produced `getUserMedia granted, 1 audio track (MacBook Air Microphone)`, and the run exited 0.
 - Windows and Linux deny capture today: WebView2's `PermissionRequested` and WebKitGTK's `permission-request` need their own handlers, and the config type says so rather than implying parity.
 
-## [0.2.4], 2026-11-20
+## [0.2.4] - 2026-11-20
 
 ### Added
 
@@ -560,7 +560,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 - A restored frame is validated against every display's work area before it is applied: fully off-screen is rejected, partial overlap accepted, and no displays reject everything, so unplugging a monitor cannot restore a window nobody can see.
 - `e2e:dev:size` proves both halves, a restart keeps `1024x700`, and a fresh `crust dev` opens `900x672` again.
 
-## [0.2.3], 2026-11-20
+## [0.2.3] - 2026-11-20
 
 ### Added
 
@@ -572,7 +572,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 - **`crust doctor` refused darwin-x64** as `macOS arm64 only`, while the release matrix builds `bun-darwin-x64`, the install page names it and `docs/limits` promises both architectures, the checker was refusing a platform crust ships. It accepts arm64 and x64 now.
 - **Every scaffold shipped `actions: ["app:invoke"]`**, the broad alias that authorises every app command, present and future. All five templates grant the command they actually register (`app:greet`), with a comment saying a new command needs its own action. The skill's examples were changed to match, so the docs, the scaffold and the checker now agree.
 
-## [0.2.2], 2026-11-19
+## [0.2.2] - 2026-11-19
 
 ### Added
 
@@ -585,13 +585,13 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
 - The docs reference is now checked for coverage: every registered namespace must have a reference section or a guide, and the test names the ones that do not. `screen` gained the section it was missing.
 
-## [0.2.1], 2026-11-19
+## [0.2.1] - 2026-11-19
 
 ### Fixed
 
 - **A macOS window could not enter real fullscreen.** The green button showed the zoom `+`, maximise to the visible frame, instead of the two fullscreen arrows, in `crust dev` and in a built `.app` alike, because `window-create.ts` set collection behaviour `257`, which is `canJoinAllSpaces | fullScreenAuxiliary`. `FullScreenAuxiliary` (256) marks a window as another app's helper that may appear *inside* someone else's fullscreen Space, and that bit disqualifies it as fullscreen-primary, so AppKit swapped the button. The window is now `moveToActiveSpace | fullScreenPrimary` (`130`): `FullScreenPrimary` (128) is the bit that makes the green button fullscreen, and `MoveToActiveSpace` (2) keeps the launch behaviour the old `CanJoinAllSpaces` was there for, an activated window moves to the Space the user is looking at, so a launch inside a fullscreen Space is not stranded on the desktop Space. `CanJoinAllSpaces` could not stay: a window present on every Space has no single Space to transition into. The create path now reads the behaviour and the fullscreen style bit back from the live window and prints them, so the number is measured rather than assumed.
 
-## [0.2.0], 2026-11-19
+## [0.2.0] - 2026-11-19
 
 ### Changed
 
@@ -609,7 +609,7 @@ either a test that fails when the bug is reintroduced, or a stated reason runtim
 
   **Breaking:** three public commands disappear. The CLI contract rows were rewritten rather than deleted, so every behaviour they pinned still has a test, and `e2e:package` drives the new flags with its assertions intact.
 
-## [0.1.33], 2026-11-19
+## [0.1.33] - 2026-11-19
 
 A hunt across the whole framework, twenty-three lanes, one field each, and the fixes that survived
 validation. Two of these shipped in `0.1.32` and are the reason this release exists.
@@ -639,14 +639,14 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 
 - **`window.setSize`/`getSize` speak the frame**, and the docs state the namespace counts precisely: 32 plugin namespaces, 34 with `app` and `single-instance`, 35 when an `updater` is configured.
 
-## [0.1.32], 2026-11-18
+## [0.1.32] - 2026-11-18
 
 ### Fixed
 
 - **A stopped app left its bridge token behind.** `startApp` recorded the token in a process-wide slot and `stop()` never cleared it, so a later `window.create` in the same process resolved a relative URL against a document that still carried the previous app's `&token=…`, a credential outliving the app that owned it. The handle now clears what it recorded on `stop()`, so the writer is the only code that has to remember and a stale token cannot survive a stop in production either. Found by a test that passed alone and failed when another file shared the process, and the first guess (the platform singleton) was wrong: the leak was the token, with the singleton a second, latent one.
 - **The `tray-tick` suite left a platform registered.** `createPlatform` registers its instance process-wide and that suite builds one per test, so leaving it set made a later file's `window` namespace answer over the fake platform instead of its own. Test-only, but the same class as the leak above.
 
-## [0.1.31], 2026-11-18
+## [0.1.31] - 2026-11-18
 
 ### Fixed
 
@@ -664,7 +664,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 
 - **`window.setSize` and `getSize` speak the frame**, and the design docs now say why the webview has no size of its own, that reasoning is the kind that gets "simplified" back.
 
-## [0.1.30], 2026-11-18
+## [0.1.30] - 2026-11-18
 
 ### Changed
 
@@ -682,7 +682,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 
 - **`crust init` from a release tag wrote an unpinned dependency.** The scaffold depended on `github:JeffreyJYZ/crust` with no version, so `bun install` resolved whatever `main` was at that moment, two people scaffolding a week apart got different code, and neither got the version they asked for. The specifier now names the running version (`#v0.1.30`); a development build has no such tag and stays unpinned, and a checkout keeps `link:<root>`.
 
-## [0.1.29], 2026-11-18
+## [0.1.29] - 2026-11-18
 
 ### Added
 
@@ -704,7 +704,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 - **`app.on("error")` is documented.** The lifecycle fix made it reachable, a platform with no lifecycle concept now answers there once instead of staying silent, and no page listed it.
 - **`power`'s refusal names the right API per platform**: `IOPSCopyPowerSourcesInfo`, `RegisterPowerSettingNotification` (User32, Powrprof exports the differently-named `PowerSettingRegisterNotification`), and UPower over D-Bus. The claim was never false, only incomplete, and an incomplete `requires` sends someone looking for the wrong library.
 
-## [0.1.28], 2026-11-18
+## [0.1.28] - 2026-11-18
 
 ### Fixed
 
@@ -717,7 +717,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 - **Three failures named nothing a person could act on.** A bridge that cannot bind now says which port range it tried and how to find the holder; a build with no entry names the path and the two places it can live; a plugin handler that throws names the plugin, the command, and that the fault is the handler's rather than the bridge's.
 - **Windows `keychain.list` was documented as not-implemented** on three pages while the shim had bound `CredEnumerateW` and the adapter enumerated accounts. Only Linux has no enumerator.
 
-## [0.1.27], 2026-11-18
+## [0.1.27] - 2026-11-18
 
 ### Added
 
@@ -744,7 +744,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 - **Documentation pages were wrong**, each found by reading the code: `permissions` still described the pre-fix spoofable model, `lifecycle` said four events where `AppEvent` has six, `screen` claimed a coordinate equivalence that does not hold, `reference/api` said `POWER_COMMANDS` was 4 where it is 10 and omitted six push commands plus `navigation.loadUrl`, `tray.setTooltip` and the binary `fs` commands, `reference/cli` had neither `--svelte` nor `--vue`, `reference/errors` omitted a 403 and the bad-token case, `start/first-app` and `start/files` omitted Svelte and Vue, `clipboard` documented `readImage` as refused when it is implemented, and `crash-reports` misspelled `SEGV_ACCERR`.
 - **Every `same` row on the parity page now names its proof.** Two, `shortcut.*` and `autostart.*`, named nothing that ran, so the sweep gained cases; `autostart.enable` is skipped rather than driven, because it would write a real login item.
 
-## [0.1.26], 2026-11-18
+## [0.1.26] - 2026-11-18
 
 ### Added
 
@@ -773,7 +773,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 - **The dev-react probe sent no window label**, so with templates declaring capabilities the bridge refused it as `app:invoke is not granted to a request with no window label`. That refusal was the gate working, a real dev page loads `?window=main`, so the probe now sends the field and the gate stayed as strict as it was.
 - Four defects the e2e runs caught and the unit suite could not: the bootstrap was passed a whole `<script>` element to a function that already wraps its snippet, so the document shipped `<script><script>` and the page threw before `window.crust` existed (0 of 61 answers); `webviewConfiguration()` is one shared object whose controller WebKit copies into each webview, so the content-world bridge installed twice and the second copy scrubbed the token the first needed (a 401 race); and single-file mode's dev poller called `location.reload()`, which now loses `?token=`, so it re-imports the rebuilt module cache-busted instead.
 
-## [0.1.25], 2026-11-17
+## [0.1.25] - 2026-11-17
 
 ### Added
 
@@ -789,7 +789,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 
 - `minWidth`/`minHeight` constrain the window on every platform: `minHeight` was not a config key at all, and Windows ignored both because `WM_GETMINMAXINFO` was unhandled. The drag floor is the configured minimum, not the create size.
 
-## [0.1.24], 2026-11-17
+## [0.1.24] - 2026-11-17
 
 ### Fixed
 
@@ -823,7 +823,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 
 - `bun run test` covers the release tooling and the docs-reference truth tests, which were unreachable from the gate before.
 
-## [0.1.23], 2026-11-17
+## [0.1.23] - 2026-11-17
 
 ### Added
 
@@ -951,7 +951,7 @@ validation. Two of these shipped in `0.1.32` and are the reason this release exi
 - On Windows the shim keeps one global webview pointer beside its per-window table, so `Navigate` drives the last-attached webview, and closing a window neither decrements the count nor clears it, so eight closes end all attaching.
 - `crust build` has no native compile step, so a standalone binary looks for its Zig or Rust dylib under `$bunfs/root` and dies; native extensions are a `crust dev` feature until the bundle learns to carry them.
 
-## [0.1.21], 2026-11-15
+## [0.1.21] - 2026-11-15
 
 ### Added
 
