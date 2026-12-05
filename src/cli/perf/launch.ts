@@ -141,7 +141,7 @@ export async function launchApp(
 }
 
 /** Wait for the bridge client and the page before injecting the frame sampler. */
-export async function waitForPage(app: LaunchedApp, timeoutMs = 6000): Promise<boolean> {
+export async function waitForPage(app: LaunchedApp, timeoutMs = 2000): Promise<boolean> {
 	const deadline = performance.now() + timeoutMs;
 	let last = "no answer";
 	while (performance.now() < deadline) {
