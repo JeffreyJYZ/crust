@@ -28,33 +28,42 @@ interface Row {
 }
 
 /** One launch per mode, because a second capture supersedes the first and a state cannot be undone. */
-function probe(mode: string): Row {
+async function probe(mode: string): Promise<Row> {
 	const root = join(import.meta.dir, "..", "..", "..");
-	const child = Bun.spawnSync({
-		cmd: ["bun", "scripts/capture-prime-probe.ts", mode],
+	const child = Bun.spawn(["bun", "scripts/capture-prime-probe.ts", mode], {
 		cwd: root,
 		stdout: "pipe",
 		stderr: "pipe",
-		timeout: 60_000,
 	});
-	const line = child.stdout
-		.toString()
+	const timeout = setTimeout(() => child.kill(), 60_000);
+	const [stdout, stderr, exitCode] = await Promise.all([
+		new Response(child.stdout).text(),
+		new Response(child.stderr).text(),
+		child.exited,
+	]);
+	clearTimeout(timeout);
+	const line = stdout
 		.split("\n")
 		.map((part) => part.trim())
 		.filter((part) => part.startsWith("{"))
 		.at(-1);
 	if (line === undefined) {
 		throw new Error(
-			`prime probe ${mode} printed no JSON (exit ${child.exitCode}): ` +
-				child.stderr.toString().slice(-400),
+			`prime probe ${mode} printed no JSON (exit ${exitCode}): ` + stderr.slice(-400),
 		);
 	}
 	return JSON.parse(line) as Row;
 }
 
+// The three probes are independent (each builds its own never-composited window), so run them
+// together instead of paying three sequential process startups and idle waits.
+const capturePromise = probe("capture");
+const capturePromise2 = probe("capture");
+const evalPromise = probe("eval");
+
 describe.skipIf(!live)("window.capture prime on a real never-composited view", () => {
 	test("returns real pixels and restores every native fact", async () => {
-		const row = probe("capture");
+		const row = await capturePromise;
 		expect(row.unreachable).toBeUndefined();
 		expect(row.error).toBe("");
 		expect(row.scale).toBeGreaterThanOrEqual(1);
@@ -86,7 +95,7 @@ describe.skipIf(!live)("window.capture prime on a real never-composited view", (
 	 * makes `second` a platform-dependent observation, not a property, so it is not asserted here.
 	 */
 	test("a second capture that did not ask for prime sees the bit cleared", async () => {
-		const row = probe("capture");
+		const row = await capturePromise2;
 		expect(row.secondCaptureComposited).toBe(0);
 	}, 60_000);
 
@@ -99,7 +108,7 @@ describe.skipIf(!live)("window.capture prime on a real never-composited view", (
 	 * settle promptly on a never-composited view.
 	 */
 	test("prime lets an eval settle on a never-composited view", async () => {
-		const primed = probe("eval");
+		const primed = await evalPromise;
 		expect(primed.result).toBe("settled:ok");
 		expect(primed.ms).toBeLessThan(1500);
 	}, 60_000);
