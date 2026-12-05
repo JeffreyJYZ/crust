@@ -4,6 +4,15 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.41] - 2026-12-05
+
+### Fixed
+
+- **A store file that could not be read is no longer replaced with an empty one.** `store.save()` on an unreadable `store.json` answered `{ ok: true, keys: 0 }` and wrote `{}` over it, because every read error was treated as "the file is not there" and the corrupt-file backup never ran. A missing file is still an empty store; any other read error now answers `forbidden`, the write does not happen, and the file stays byte-identical.
+- **An update that cannot restart says so.** `updater.relaunch` and `install({ relaunch: true })` answered `started: true` as soon as `open -n` exited zero, while the old process kept the single-instance lock and the new copy exited without a window. They now answer `relaunch-failed` naming what the caller must do, and `install` still swaps the bundle first.
+- **The Windows clipboard stops truncating at 65536 code units.** The shim's scan cap is gone, so the two-pass read returns the whole payload instead of the first 65536 characters with no error.
+- **`fs.writeBinary` accepts the numeric-key object its reference documents.** A page's typed array arrives as `{"0":65}` after JSON, and that shape was refused while the docs said it worked. Contiguous indices with byte values are accepted, anything else is still `bad-request`.
+
 ## [0.2.40] - 2026-12-04
 
 ### Fixed
