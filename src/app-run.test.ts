@@ -112,7 +112,7 @@ describe("app.run()", () => {
 		// Let the 250 ms watch tick twice. With the quitter refusing post-quit handles the count
 		// stays put; before the fix these intervals survived the quit forever.
 		const atRun = platform.reads;
-		await Bun.sleep(650);
+		await Bun.sleep(520);
 		expect(platform.reads).toBe(atRun);
 	});
 

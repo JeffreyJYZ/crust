@@ -106,7 +106,7 @@ async function main(): Promise<number> {
 		});
 		shim().symbols.shim_webview_load(web, cstr(`http://127.0.0.1:${server.port}/`));
 		platform.pump(16);
-		await Bun.sleep(500);
+		await Bun.sleep(200);
 
 		// The window exists before any wait starts: the transition needs something to leave behind.
 		let state = await readState(win);
