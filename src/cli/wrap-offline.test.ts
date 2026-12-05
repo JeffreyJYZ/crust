@@ -129,7 +129,7 @@ test.skipIf(process.platform !== "darwin")(
 				command: [binary],
 				cwd: "/",
 				match: /window\s+open/,
-				timeoutMs: 30_000,
+				timeoutMs: 10_000,
 				during: async () => {
 					// The app re-runs itself as the crash guard, so more than one pid matches and the
 					// guard holds no HTTP listener: try each port until the bridge answers.

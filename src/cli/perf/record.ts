@@ -60,7 +60,7 @@ export function verdict(samples: PerfSample[]): RecordVerdict {
 	return painted ? { ok: true } : { ok: false, reason: STALLED };
 }
 
-async function waitForFirstFrame(collector: Collector, timeoutMs = 3000): Promise<boolean> {
+async function waitForFirstFrame(collector: Collector, timeoutMs = 1000): Promise<boolean> {
 	const deadline = performance.now() + timeoutMs;
 	while (performance.now() < deadline) {
 		const frame = collector.frame;
