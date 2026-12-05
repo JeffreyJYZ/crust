@@ -111,13 +111,14 @@ describe("window.capture in every window state", () => {
 			: "skipped: window.capture needs WKWebView, which is macOS only",
 		async () => {
 			// One window per state, and the states cannot be reproduced in one process, so the launches are
-// independent: run them together. Reuse is not possible here because each state mutates its window
-// in a way that cannot be undone (orderedOut, hidden, collectionBehaviour, occlusion).
-const rows: Row[] = [];
-for (let i = 0; i < STATES.length; i += 4) {
-	const batch = STATES.slice(i, i + 4);
-	rows.push(...await Promise.all(batch.map((state) => measure(state))));
-}
+			// independent: run them together. Each probe is its own process, so there is no shared renderer
+			// state between rows; batching is safe. Reuse is not possible here because each state mutates
+			// its window in a way that cannot be undone (orderedOut, hidden, collectionBehaviour, occlusion).
+			const rows: Row[] = [];
+			for (let i = 0; i < STATES.length; i += 4) {
+				const batch = STATES.slice(i, i + 4);
+				rows.push(...await Promise.all(batch.map((state) => measure(state))));
+			}
 			for (const row of rows) console.log(`capture ${describeRow(row)}`);
 
 			const unreachable = rows.filter((row) => row.unreachable !== undefined);
