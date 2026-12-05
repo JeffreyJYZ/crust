@@ -38,9 +38,14 @@ export async function doctor(options: CliOptions): Promise<number> {
 	checks.push(...environment.checks);
 	const { config, single } = environment;
 
-	// The C shim, compiled exactly as the platform compiles it at launch.
-	const shim = await checkShim();
-	push(shim.name, shim.status, shim.detail);
+	// The C shim, compiled exactly as the platform compiles it at launch. macOS only:
+	// Linux and Windows ship a prebuilt shim and never compile AppKit.
+	if (process.platform === "darwin") {
+		const shim = await checkShim();
+		push(shim.name, shim.status, shim.detail);
+	} else {
+		push("shim", "note", `not checked: the macOS shim compile does not apply on ${process.platform}`);
+	}
 
 	// The loopback bridge, on the port the app itself will use.
 	const bridge = await checkBridge(config?.app.id ?? single?.config.app.id);
@@ -65,9 +70,13 @@ export async function doctor(options: CliOptions): Promise<number> {
 
 	// Window layer. Importing it is the check: a compiled executable carries the
 	// module and has no file on disk to stat, so a path check would report a failure
-	// for a build that works.
-	const window = await checkWindow();
-	push(window.name, window.status, window.detail);
+	// for a build that works. macOS only.
+	if (process.platform === "darwin") {
+		const window = await checkWindow();
+		push(window.name, window.status, window.detail);
+	} else {
+		push("window", "note", `not checked: the macOS window layer does not apply on ${process.platform}`);
+	}
 
 	// The known-fatal traps, named only when the project hits one, and only in an
 	// app directory. With no config there is no app to scan, and walking the

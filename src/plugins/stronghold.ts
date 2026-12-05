@@ -24,6 +24,7 @@ import {
 	type CloseResult,
 	type DeleteResult,
 	failure,
+	failureFrom,
 	type GetResult,
 	type KeyArgs,
 	type KeysResult,
@@ -87,7 +88,7 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 						return { ok: true, opened: true };
 					});
 				} catch (error) {
-					return failure("io-error", reasonOf(error));
+					return failureFrom(error);
 				}
 			},
 
@@ -132,7 +133,7 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 						return { ok: true, key };
 					});
 				} catch (error) {
-					return failure("io-error", reasonOf(error));
+					return failureFrom(error);
 				}
 			},
 
@@ -147,7 +148,7 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 					if (!found.ok) return found;
 					return { ok: true, key, value: found.value };
 				} catch (error) {
-					return failure("io-error", reasonOf(error));
+					return failureFrom(error);
 				}
 			},
 
@@ -175,7 +176,7 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 						return { ok: true, key, deleted: true };
 					});
 				} catch (error) {
-					return failure("io-error", reasonOf(error));
+					return failureFrom(error);
 				}
 			},
 
@@ -185,7 +186,7 @@ export function createStrongholdPlugin(options: StrongholdOptions = {}) {
 				try {
 					return await namesOf(active);
 				} catch (error) {
-					return failure("io-error", reasonOf(error));
+					return failureFrom(error);
 				}
 			},
 		},

@@ -15,7 +15,8 @@ export type CrustErrorCode =
 	| "too-many-requests"
 	| "outside-scope"
 	| "forbidden"
-	| "not-implemented";
+	| "not-implemented"
+	| "lock-timeout";
 
 const STATUS: Record<CrustErrorCode, number> = {
 	unauthorized: 401,
@@ -31,6 +32,7 @@ const STATUS: Record<CrustErrorCode, number> = {
 	"outside-scope": 403,
 	forbidden: 403,
 	"not-implemented": 501,
+	"lock-timeout": 429,
 };
 
 export type SerializedCrustError = {
