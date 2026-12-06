@@ -101,14 +101,18 @@ async function main(): Promise<void> {
 	});
 
 	try {
-		// The hard guard: a window any display is showing is never measured.
-		const visible = guardOnScreen(Number(sls.sls_cg_listed_on_screen(win) ?? -1));
-		if (!visible.ok) refuse(visible.refused ?? "the probe window is on screen", { home });
+		// The control is a window on a display's current Space by design, so the on-screen
+		// guard does not apply to it. It exists to prove what the moved rows are compared against.
 		await settle(win, () => ready);
 		const control = await capture(web);
 		rows.push({ ...state("current"), ...facts(control) });
 
 		const sent = Number(sls.sls_move_window(win, BigInt(chosen.target)) ?? 0) === 1;
+		// The hard guard, and only here: after the move, a window any display is showing is
+		// never measured. A fresh window always starts on a current Space, which is why this
+		// cannot run before the move.
+		const visible = guardOnScreen(Number(sls.sls_cg_listed_on_screen(win) ?? -1));
+		if (!visible.ok) refuse(visible.refused ?? "the probe window is on screen", { home });
 		await settle(win, () => true);
 		const moved = await capture(web);
 		const movedOcclusion = await capture(web, { ignoreOcclusion: true });
