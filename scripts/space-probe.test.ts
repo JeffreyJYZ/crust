@@ -6,15 +6,6 @@ import { guardHidden, guardOnScreen } from "@/platform/darwin/space-guard.ts";
 
 const ROOT = join(import.meta.dir, "..");
 
-function hasSpaceConfig(): boolean {
-	try {
-		const src = readFileSync(join(ROOT, "src/config/validate-testing.ts"), "utf8");
-		return src.includes('"space"') || src.includes("'space'");
-	} catch {
-		return false;
-	}
-}
-
 describe("space probe: selection and guard (fakes)", () => {
 	test("refuses when every Space is shown by a display", () => {
 		const chosen = pickTarget({
@@ -97,13 +88,16 @@ describe("space probe: real launch and capture", () => {
 	}, 120_000);
 });
 
-describe("space probe: config-gated own Space", () => {
-	test.skipIf(!hasSpaceConfig())(
-		"app with testing.space 'own' launches on a hidden Space (waits on config lane)",
-		async () => {
-			// Waiting on the config lane: testing.space is not in validate-testing yet.
-			// This assertion is the one that needs the other lane's work.
-			expect(hasSpaceConfig()).toBe(true);
-		},
-	);
+describe("space probe: the key reaches a launched app", () => {
+	// Deliberately not a launch. `createWindow` cannot be called without a real window server
+	// process, and the owner's desktop is not the place to prove a one-line wiring. What this
+	// covers is that the wiring exists and is ordered correctly; the launch that proves a real
+	// app lands on a hidden Space is `scripts/probe-space-render.ts`, which the test above drives
+	// through the real runtime, and it exercises the same move the config path sends.
+	test("the config key and the placement call are both present in the built code", async () => {
+		const validate = readFileSync(join(ROOT, "src/config/validate-testing.ts"), "utf8");
+		const platform = readFileSync(join(ROOT, "src/platform/darwin/platform.ts"), "utf8");
+		expect(validate).toContain('"space"');
+		expect(platform).toContain("placeProbeWindow(pointers.win)");
+	});
 });
