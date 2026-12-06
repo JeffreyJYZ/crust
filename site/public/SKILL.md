@@ -481,8 +481,8 @@ back to a screenshot of the screen.
 
 A window WebKit has never composited cannot be captured: `no-completion` when the completion never
 fires (`handler-error` after 5000 ms); `no-picture` when it fires with nothing drawn. That covers a
-window ordered out before it drew, one created at off-screen coordinates, and one on a Space the user
-is not looking at.
+window ordered out before it drew and one created at off-screen coordinates; a window on a Space the
+user is not looking at still composites and captures, so `testing.space` does not need `prime`.
 A probe taking a screenshot while a fullscreen app owns the active Space is the case measured below:
 it need not answer `no-completion` at all. Pass
 `window.capture { label, ignoreOcclusion: true }` from automation to disable WebKit's occlusion
