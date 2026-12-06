@@ -148,6 +148,11 @@ A green gate is the only proof a landing is safe.
   harness independent of who is frontmost rather than tolerating a flaky local gate.
 
 - **`requestAnimationFrame` never fires on an occluded `WKWebView`, so a ready signal built on it never arrives and a capture taken on its cap can be a pre-paint white bitmap**, two `setTimeout` hops do fire and every window state then photographs in 148 to 186 ms (measured 2026-12-05); the rAF chain had hidden this behind a 1000 ms cap and three wrong theories.
+- **`SLSGetActiveSpace` answers for ONE display, so it can never pick a probe's target**, 2781 and 2698 showed at once, and comparing against that single id measured a window the owner could see (2026-12-05, withdrawn run).
+- **A target Space must fail every display's own `Current Space` read**, `SLSCopyManagedDisplaySpaces` carries one per display, and `pickTarget` only returns an id no display shows, preferring one holding no window.
+- **The off-Space render verdict is withdrawn until a run with the fixed rule and the on-screen guard happens**, the only run measured a window a second display was showing, so its colours prove nothing.
+- **The Space probe refuses before it measures, on two named guards**, no display may show the target and `CGWindowListCopyWindowInfo` optionOnScreenOnly must list zero probe windows; an unreadable answer refuses too.
+- **The Space scaffold is `src/cli/perf/sls-native.{c,ts}` plus `sls-window.c`**, dlopened SkyLight with no SDK header, and `SLSManagedDisplaySetCurrentSpace` is named in neither part on purpose so no probe built on it can take the screen.
 
 - **A Space is "current" per display, so a probe comparing one id against `SLSGetActiveSpace` picked the other display's visible Space and measured a window the owner could see**, and the fix is to read every display from `SLSCopyManagedDisplaySpaces` and refuse any Space that appears as a current one, plus an on-screen guard that aborts when `CGWindowListCopyWindowInfo` lists the probe window (2026-12-05); an on-screen check before a move is useless because a fresh window is always on a current Space.
 

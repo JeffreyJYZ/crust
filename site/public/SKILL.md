@@ -88,6 +88,12 @@ three, so a probe sees and drives a page without stealing focus. Pair with
 `invoke("window", "create", { label: "probe", activate: false })`, which shows a window without
 making it key.
 
+`space`, `"own"` only, absent by default. `"own"` places every window this app opens on a Space the
+human is not looking at, chosen by rule from the window's own display (first non-current Space
+holding no windows, else the lowest non-current one). macOS only, over private SkyLight calls; it
+never switches the human's Space. Linux and Windows refuse the launch naming the platform. A
+non-current `WKWebView` still paints and captures, so no `prime` and no occlusion hold are needed.
+
 ### `dev`
 
 `url`, one dev-server origin every window loads verbatim; `windows[].url` is then ignored and that
