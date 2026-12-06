@@ -4,6 +4,13 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.44] - 2026-12-06
+
+### Added
+
+- **`testing.space` puts a probe's windows on a Space no display is showing.** `"own"` moves every window the app opens onto a Space the human is not looking at, chosen by rule from the window's own display, without switching their Space. macOS only; Linux and Windows refuse the key. A window on a non-current Space still paints and captures, so no `prime` and no occlusion hold are needed.
+- **A probe refuses rather than measuring a window someone can see.** Two named refusals exist: no Space that no display shows, and a probe window any display lists. Both come with the reason attached, so a run that cannot honour the request says so instead of quietly running on the current Space.
+
 ## [0.2.43] - 2026-12-05
 
 ### Fixed
