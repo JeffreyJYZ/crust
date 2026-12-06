@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pickTarget, type Display } from "./space-target.ts";
-import { guardHidden, guardOnScreen } from "./space-guard.ts";
+import { pickTarget, type Display } from "@/platform/darwin/space-target.ts";
+import { guardHidden, guardOnScreen } from "@/platform/darwin/space-guard.ts";
 
 const ROOT = join(import.meta.dir, "..");
 
