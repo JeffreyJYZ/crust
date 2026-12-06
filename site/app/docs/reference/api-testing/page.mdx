@@ -32,6 +32,15 @@ A probe must not steal the front. The `testing` namespace itself never activates
 
 In all three, `testing.*` and `window.capture` keep working: they touch the page, not the display, so a probe can see and drive a window that never became key. `window.create { activate: false }` completes the picture for a window a probe opens itself.
 
+## Space
+
+`testing.space` in `crust.config.ts` chooses where a probe's own window lives. `"own"` (the only value) asks for this app's probe window to live on a Space no display is showing, so a capture can run while the owner watches something else. It is macOS only; on Linux and Windows the key is refused.
+
+It uses private SkyLight calls (`SLSMoveWindowsToManagedSpace`, `SLSCopyManagedDisplaySpaces`), not public API, so a future OS may remove them. When they are absent the key answers a typed failure in the same `*-unavailable` family as `occlusion-unavailable` and `prime-unavailable`, rather than running on a Space someone can see.
+
+It never switches what any display is showing. A probe that asks for `"own"` and finds no Space it can use (every Space is shown by a display, or no managed display was readable) refuses and says why, instead of landing on a visible Space. The on-screen guard is part of the contract too: a probe window that any display lists is refused before a capture, even after a successful move, because a fresh window starts on a current Space.
+
+Measured, not assumed: a window moved to a Space no display shows captured the same 4 colours as the control window on a display's Space, with `onScreenListed: 0` and `displayCurrent` unchanged before and after; a fresh load painted 8 colours in 34 ms. A capture from such a window needs neither the occlusion hold nor `prime`: both `ignoreOcclusion` and `prime` answered, and neither was needed.
 ## What it drives
 
 Input here is ordinary DOM, not the operating system. `click` calls `element.click()`, `key` dispatches a `KeyboardEvent`, `hover` dispatches `mouseover` and `mousemove`. Nothing posts a `CGEvent`, nothing moves the human's cursor, and no Accessibility or Screen Recording grant is ever asked for, because nothing leaves the webview.
