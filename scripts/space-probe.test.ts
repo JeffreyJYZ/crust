@@ -67,14 +67,28 @@ describe("space probe: real launch and capture", () => {
 			.filter((line) => line.startsWith("{"))
 			.map((line) => JSON.parse(line) as Record<string, unknown>);
 
+		const refused = rows.find((row) => typeof row.refused === "string") as
+			| { refused: string }
+			| undefined;
+
+		if (refused) {
+			expect(exitCode, stderr.slice(-400)).toBe(3);
+			expect(refused.refused).toMatch(
+				/every Space is shown by a display|is shown by a display|refusing to measure a window that CGWindowList reports on screen/,
+			);
+			console.log(
+				`space probe: environment limit on this runner (${refused.refused}); capture assertions skipped`,
+			);
+			return;
+		}
+
+		expect(exitCode, stderr.slice(-400)).toBe(0);
 		const screen = rows.find((row) => row.case === "screen") as
 			| { displayCurrentBefore: number[]; displayCurrentAfter: number[]; restoredHome: boolean }
 			| undefined;
 		const moved = rows.find((row) => row.case === "moved") as
 			| { space: number; colours?: number; width?: number; height?: number }
 			| undefined;
-
-		expect(exitCode, stderr.slice(-400)).toBe(0);
 		expect(screen, "screen row").toBeDefined();
 		expect(moved, "moved row").toBeDefined();
 		if (screen) {
