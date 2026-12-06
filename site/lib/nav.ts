@@ -53,6 +53,7 @@ export const NAV: readonly NavGroup[] = [
 			{ label: "Power", href: "/docs/guides/power" },
 			{ label: "Screen", href: "/docs/guides/screen" },
 			{ label: "Accessibility", href: "/docs/guides/accessibility" },
+			{ label: "Space", href: "/docs/guides/space" },
 			{ label: "Navigation", href: "/docs/guides/navigation" },
 			{ label: "Find in page", href: "/docs/guides/find-in-page" },
 			{ label: "Downloads", href: "/docs/guides/downloads" },
