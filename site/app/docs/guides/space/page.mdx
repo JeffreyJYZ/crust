@@ -1,0 +1,48 @@
+# Space
+
+A probe that renders and captures a window without painting over the human's desktop. `testing.space: "own"` moves every window the app opens onto a Space no display is currently showing, while `testing.activation: "none"` keeps the app from ever becoming key. Together they are the answer to "a probe that never touches my desktop".
+
+## The problem
+
+A capture probe that orders a window normally shares the user's Space. Whatever it renders is visible on their desktop, and a probe that activates is worse: it steals the front and the window appears in front of whatever they are doing. The earlier version of this probe measured a window the owner could see, because it compared its target against one machine-wide Space id on a machine with two displays showing two Spaces at once. That run's verdict was withdrawn.
+
+## The arrangement
+
+`testing.space: "own"` asks the platform to pick the Space by rule and never to name it. The window is created on whatever Space AppKit puts it on, then moved once with `SLSMoveWindowsToManagedSpace` to a Space that no display is currently showing: the first one holding no other window, else the lowest-numbered non-current one on the display the window already belongs to. `SLSManagedDisplaySetCurrentSpace` is never sent, so the human's Space does not change and closing the window ends its own Space. The app still never activates, because `testing.activation: "none"` is set alongside it.
+
+## What was measured
+
+A `WKWebView` on a non-current Space still paints and captures, so no `prime` and no occlusion hold are needed:
+
+- window on `space=1` with `displayCurrent=[2698]` unchanged
+- `onScreenListed=0`
+- capture `960x640`
+- 4 to 8 colours
+- 34 to 44 ms
+
+The page decoded and captured on a Space nobody was looking at, without an occlusion hold and without a prime.
+
+## The two refusals
+
+The probe refuses rather than falling back silently:
+
+- **No Space that no display shows.** If every Space is current on some display, the launch fails with a `not-implemented` error naming `testing.space`, instead of landing on a visible Space.
+- **A window listed on screen.** `CGWindowListCopyWindowInfo` under `optionOnScreenOnly` must list zero probe windows; an unreadable answer refuses as well, because it cannot be told apart from a visible window.
+
+Both are named refusals. There is no argument that asks for a window on a desktop: the `--onscreen` placement flag is gone.
+
+## Limits
+
+- The move uses private SkyLight calls (`SLSCopyManagedDisplaySpaces`, `SLSCopySpacesForWindows`, `SLSCopyWindowsWithOptionsAndTags`, `SLSMoveWindowsToManagedSpace`). They have no public header and no stability promise, so a future macOS may remove them.
+- macOS only. Linux and Windows refuse the key with a `not-implemented` launch failure naming the platform.
+- It is not public API. Do not build a shipped feature on it; it exists for probes.
+
+## Example
+
+```ts
+// crust.config.ts
+export default {
+  id: "com.example.probe",
+  testing: { activation: "none", space: "own" },
+};
+```
