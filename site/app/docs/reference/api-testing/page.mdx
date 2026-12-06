@@ -32,6 +32,10 @@ A probe must not steal the front. The `testing` namespace itself never activates
 
 In all three, `testing.*` and `window.capture` keep working: they touch the page, not the display, so a probe can see and drive a window that never became key. `window.create { activate: false }` completes the picture for a window a probe opens itself.
 
+## Space
+
+`testing.space` (string, `"own"`, absent by default) places every window this app opens on a Space the human is not looking at. `"own"` asks the platform to pick the Space by rule and never to name it: the window is created on whatever Space AppKit puts it on, then moved once with `SLSMoveWindowsToManagedSpace`, choosing a Space that no display is currently showing (the first one holding no other window, else the lowest-numbered non-current one on the display the window already belongs to). The move uses private SkyLight calls (`SLSCopyManagedDisplaySpaces`, `SLSCopySpacesForWindows`, `SLSCopyWindowsWithOptionsAndTags`, `SLSMoveWindowsToManagedSpace`), never `SLSManagedDisplaySetCurrentSpace`, so the human's Space does not change and closing the window ends its own Space. A probe that asks for a Space and gets none that is safe refuses the launch with a `not-implemented` error naming `testing.space`, rather than landing on a visible Space. Linux and Windows refuse the key the same way. A `WKWebView` on a non-current Space still paints and captures, so no `prime` and no occlusion hold are needed (measured 2026-12-05, 4 to 8 colours in 44 ms).
+
 ## What it drives
 
 Input here is ordinary DOM, not the operating system. `click` calls `element.click()`, `key` dispatches a `KeyboardEvent`, `hover` dispatches `mouseover` and `mousemove`. Nothing posts a `CGEvent`, nothing moves the human's cursor, and no Accessibility or Screen Recording grant is ever asked for, because nothing leaves the webview.

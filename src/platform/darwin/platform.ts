@@ -15,6 +15,7 @@ import { previewOwnerCheck, setPreviewOwnerResolver } from "./preview.ts";
 import { createPump } from "./pump.ts";
 import { runQuit } from "./quit.ts";
 import { CLOSE_DRAINS, QUIT_DRAINS } from "./quit-drains.ts";
+import { placeProbeWindow } from "./space-window.ts";
 import { createNativeWindow } from "./window-create.ts";
 import { createWindowStore, type DarwinWindowStore } from "./window-store.ts";
 
@@ -109,6 +110,8 @@ export class DarwinPlatform implements Platform {
 		};
 		const pointers = createNativeWindow(label, options, activation, this.#microphone);
 		this.#windows.track(handle, pointers);
+		// `testing.space`: tracked first, so a throw here still has a label the error path closes.
+		placeProbeWindow(pointers.win);
 		return handle;
 	}
 

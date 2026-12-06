@@ -24,8 +24,8 @@ import { DarwinPlatform } from "@/platform/darwin/platform.ts";
 import { capture } from "./capture-fullscreen/shot.ts";
 import { PAGE, REPAINT } from "./probe-space-pages.ts";
 import { facts, settle } from "./probe-space-settle.ts";
-import { chooseTarget, readDisplays } from "./space-displays.ts";
-import { guardHidden, guardOnScreen } from "./space-guard.ts";
+import { chooseTarget, readDisplays } from "@/platform/darwin/space-displays.ts";
+import { guardHidden, guardOnScreen } from "@/platform/darwin/space-guard.ts";
 
 /** Report a refusal and measure nothing; the caller exits non-zero so a run cannot look green. */
 function refuse(reason: string, extra: Record<string, unknown> = {}): never {

@@ -17,6 +17,7 @@ import {
 	setActivationRaise,
 	setTestingActivation,
 } from "./plugins/activation-policy.ts";
+import { requireSpaceSupport, setTestingSpace } from "./plugins/space-policy.ts";
 import { defaultStateRoot } from "./plugins/window-persist-store.ts";
 
 /** How often `run` checks whether every window has closed, when someone listens. */
@@ -26,6 +27,7 @@ export async function loadPlatform(config: CrustConfig): Promise<Platform> {
 	// Before the platform exists: a probe's activation policy is what the first window create
 	// reads, and `testing.activation` is honoured on every OS even though only macOS acts on it.
 	setTestingActivation(config.testing?.activation);
+	setTestingSpace(config.testing?.space);
 	configureDeepLink(config);
 	switch (process.platform) {
 		case "darwin": {
@@ -39,13 +41,16 @@ export async function loadPlatform(config: CrustConfig): Promise<Platform> {
 				microphone: config.security?.microphone !== undefined,
 			});
 		}
-		case "linux": {
-			// The whole config, because the Linux platform reads the window list;
-			// darwin takes the name and the `app.activate` policy.
-			const linux = await import("@/platform/linux");
-			return linux.createPlatform(config);
-		}
+		case "linux":
 		case "win32": {
+			// A launch asking for its own Space must fail here by name, never run on the human's.
+			requireSpaceSupport(process.platform);
+			if (process.platform === "linux") {
+				// The whole config, because the Linux platform reads the window list;
+				// darwin takes the name and the `app.activate` policy.
+				const linux = await import("@/platform/linux");
+				return linux.createPlatform(config);
+			}
 			// `WindowsPlatformConfig` is `{ appName, userDataDir }`, so the whole config
 			// rides along and the name their window class reads is added beside it  - 
 			// passing the bare config would register every app as "crust".
@@ -74,6 +79,7 @@ export async function loadPlatform(config: CrustConfig): Promise<Platform> {
  */
 export async function loadDarwinPlatform(config: CrustConfig): Promise<DarwinPlatform> {
 	setTestingActivation(config.testing?.activation);
+	setTestingSpace(config.testing?.space);
 	configureDeepLink(config);
 	const darwin = await import("@/platform/darwin");
 	setActivationRaise((await import("@/platform/darwin/activation")).raiseAppOnce);

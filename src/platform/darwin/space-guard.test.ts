@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { chooseTarget, readDisplays } from "../scripts/space-displays.ts";
-import { guardHidden, guardOnScreen } from "../scripts/space-guard.ts";
-import type { SlsNative } from "../src/cli/perf/sls-native.ts";
+import { chooseTarget, readDisplays } from "./space-displays.ts";
+import { guardHidden, guardOnScreen } from "./space-guard.ts";
+import type { SlsNative } from "@/cli/perf/sls-native.ts";
 
 /**
  * A fake SkyLight: two displays, A showing Space 1 and B showing Space 9, each carrying its own

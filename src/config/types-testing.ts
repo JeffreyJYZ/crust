@@ -10,8 +10,17 @@
  */
 export type TestingActivation = "auto" | "none" | "on-demand";
 
-/** The probe config section; only `activation` today, read on every platform. */
+/**
+ * `testing.space` places the probe's windows on a Space the human is not looking at. `own` is the
+ * only value: the platform chooses the Space by rule, and a config file can never name the human's
+ * Space 4. Absent is today's behaviour, windows on the current Space.
+ */
+export type TestingSpace = "own";
+
+/** The probe config section; `activation` on every platform, `space` only where it is real. */
 export interface TestingConfig {
 	/** Defaults to `auto`. */
 	activation?: TestingActivation;
+	/** Defaults to absent, which is the current Space. */
+	space?: TestingSpace;
 }

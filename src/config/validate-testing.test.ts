@@ -52,3 +52,40 @@ describe("testing.activation", () => {
 		);
 	});
 });
+
+describe("testing.space", () => {
+	test("accepts own and reads it back", () => {
+		expect(validateConfig(withTesting({ space: "own" })).testing?.space).toBe("own");
+	});
+
+	test("absent is valid, which is today's window on the current Space", () => {
+		expect(validateConfig(base).testing?.space).toBeUndefined();
+		expect(validateConfig(withTesting({})).testing?.space).toBeUndefined();
+		expect(validateConfig(withTesting({ activation: "none" })).testing?.space).toBeUndefined();
+	});
+
+	test("refuses a Space name, a Space id and a shape, naming the key", () => {
+		for (const bad of ["user", "4", 4, {}, [], null, true]) {
+			expect(() => validateConfig(withTesting({ space: bad }))).toThrow(/testing\.space/);
+		}
+	});
+
+	test("the refusal names the key, the accepted value and what was there", () => {
+		try {
+			validateConfig(withTesting({ space: 4 }));
+			throw new Error("expected a ConfigError");
+		} catch (error) {
+			expect(error).toBeInstanceOf(ConfigError);
+			const [issue] = (error as ConfigError).issues;
+			expect(issue?.path).toBe("testing.space");
+			expect(issue?.expected).toBe('one of "own"');
+			expect(issue?.received).toBe("4");
+		}
+	});
+
+	test("both keys are accepted together", () => {
+		const config = validateConfig(withTesting({ activation: "none", space: "own" }));
+		expect(config.testing?.activation).toBe("none");
+		expect(config.testing?.space).toBe("own");
+	});
+});

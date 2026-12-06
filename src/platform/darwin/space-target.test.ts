@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { pickTarget, type Display } from "../scripts/space-target.ts";
+import { pickTarget, type Display } from "./space-target.ts";
 
 /** Display A shows Space 1, display B shows Space 9, exactly the two-display shape that broke it. */
 function twoDisplays(windowsOn: (space: number) => number = () => 0): Display[] {
