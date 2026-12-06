@@ -103,6 +103,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 			"probe-capture-settle.ts",
 			"probe-space-pages.ts",
 			"probe-space-settle.ts",
+			"space-probe.test.ts",
 			"probe-shim-codegen-lib.ts",
 			"test-files.test.ts",
 			"wrap-offline-run.ts",
