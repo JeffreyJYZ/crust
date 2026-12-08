@@ -15,6 +15,8 @@ const MAX_LINE = 8192; // a longer line is flushed in pieces, so a stream with n
 export type LineRing = {
 	/** Keep a line; answer it as kept while the ring still has room, else `undefined`. */
 	push(line: string): string | undefined;
+	/** Take the newest line back, so a continuation can finish it instead of splitting it. */
+	pop(): string | undefined;
 	lines(): string[];
 };
 
@@ -31,6 +33,7 @@ export function createLineRing(limit = SHELL_OUTPUT_LINES): LineRing {
 			kept.push(stored);
 			return stored;
 		},
+		pop: () => kept.pop(),
 		lines: () => [...kept],
 	};
 }
@@ -114,12 +117,16 @@ export async function drain(
 	const reader = stream.getReader();
 	const decoder = new TextDecoder();
 	let partial = "";
+	let resumed = false;
 	// A descendant can keep the pipe from ever reaching EOF. When the readers go quiet, the bytes
 	// held as an unfinished line still belong to the answer; flush them before `output()` reads the ring.
 	quiet?.onSettle(() => {
 		if (partial.length === 0) return;
 		keep(partial);
 		partial = "";
+		// A settle no longer ends the stream (see `keepReading`), so the next chunk can be the rest
+		// of this line: it is taken back out of the ring and finished as one line, not split in two.
+		resumed = true;
 	});
 	// The ceiling releases waiters while a descendant still writes. Stop reading then: the bytes
 	// already decoded are in the ring, and an uncancelled reader would hold the pipe forever.
@@ -138,7 +145,12 @@ export async function drain(
 		}
 		if (done) break;
 		if (value !== undefined && value.byteLength > 0) quiet?.progress();
-		partial += decoder.decode(value, { stream: true });
+		if (resumed) {
+			partial = (ring.pop() ?? "") + decoder.decode(value, { stream: true });
+			resumed = false;
+		} else {
+			partial += decoder.decode(value, { stream: true });
+		}
 		const rows = partial.split("\n");
 		partial = rows.pop() ?? "";
 		for (const row of rows) keep(row);
@@ -155,6 +167,21 @@ export async function drain(
 		partial = "";
 	}
 	if (dropped > 0) onTruncated?.(emitted, dropped);
+}
+
+/**
+ * A view of `quiet` for a drain whose rows must survive a window settle: the wait still ends at the
+ * window, but only a ceiling cancels the reader. A stalled consumer is not a silent writer, so a
+ * chunk that arrives after the settle is still the caller's output and still lands in the ring.
+ */
+export function keepReading(quiet: Quiet): Quiet {
+	return {
+		...quiet,
+		onCancel: (callback) =>
+			quiet.onCancel(() => {
+				if (quiet.truncated()) callback();
+			}),
+	};
 }
 
 /** A killed process reports a signal and no exit code, so either one means it is gone. */
