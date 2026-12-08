@@ -4,9 +4,11 @@
  * the token file must still hold this launch's id while the pid is alive.
  */
 
-import { execFileSync } from "node:child_process";
 import { readCrashRecord, recordCrash } from "./runtime-crash-store";
+import { processStartTime } from "./runtime-crash-guard-start.ts";
 import { GUARD_TOKEN_VAR, guardTokenHeld } from "./runtime-crash-guard-token.ts";
+
+export { processStartTime } from "./runtime-crash-guard-start.ts";
 
 /** How often the guard asks whether the watched pid still exists. */
 const POLL_MS = 100;
@@ -37,19 +39,6 @@ function alive(pid: number): boolean {
 	} catch (error) {
 		// EPERM means it exists and belongs to someone else; only ESRCH means gone.
 		return (error as { code?: string }).code === "EPERM";
-	}
-}
-
-/** The process's start time, or undefined when it is gone or the OS cannot report one. */
-export function processStartTime(pid: number): string | undefined {
-	try {
-		const out = execFileSync("ps", ["-p", String(pid), "-o", "lstart="], {
-			encoding: "utf8",
-			stdio: ["ignore", "pipe", "ignore"],
-		}).trim();
-		return out.length === 0 ? undefined : out;
-	} catch {
-		return undefined;
 	}
 }
 
@@ -92,8 +81,8 @@ export async function watchCrashTarget(target: GuardTarget): Promise<void> {
 		if (!alive(target.pid)) break;
 		// The pid is live, but it may be a different process now. The token survives a fault, so it
 		// cannot distinguish reuse; the start time can. Stop without recording the old crash.
-		// An unreadable start time is not reuse: the process can exit between `alive` and `ps`, and
-		// a loaded runner can make `ps` fail to fork. Only a *different* time proves a new process.
+		// An unreadable start time is not reuse: the process can exit between `alive` and the read.
+		// Only a *different* time proves a new process.
 		if (target.since !== undefined) {
 			const now = identity(target.pid);
 			if (now !== undefined && now !== target.since) return;

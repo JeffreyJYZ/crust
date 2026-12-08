@@ -63,8 +63,8 @@ function guardScriptPath(): string | undefined {
 /**
  * The command and environment that launch a guard. In a checkout the script is the command; in a
  * compiled app the executable re-runs its own entry, and the marker is what makes that launch a
- * guard instead of a second copy of the app. The same pid and root travel in argv too, so `ps` names
- * what a guard is watching.
+ * guard instead of a second copy of the app. The same pid and root travel in argv too, so a guard
+ * can be run by hand against a pid.
  */
 export function guardLaunch(
 	pid: number,
