@@ -47,9 +47,9 @@ describe("the darwin pump's autorelease pool", () => {
 	});
 
 	test("the three pool exports are bound on the TS side", () => {
-		const index = read("index.ts");
+		const table = read("shim-instance.ts");
 		for (const symbol of ["shim_pool_new", "shim_pool_init", "shim_pool_drain"]) {
-			expect(index).toContain(`${symbol}:`);
+			expect(table).toContain(`${symbol}:`);
 		}
 	});
 });
