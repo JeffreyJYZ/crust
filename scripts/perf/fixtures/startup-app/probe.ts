@@ -14,6 +14,13 @@ export function mark(name: string, at = Date.now()): void {
 	marks[name] = at;
 }
 
+/**
+ * Webviews whose occlusion detection the entry disabled for the probe, in the
+ * dev arm's shared process: the driver restores them once the wait settles. The
+ * shipped entry restores its own copy before it writes the sample.
+ */
+export const occlusionViews: number[] = [];
+
 /** Every stamp so far, copied so a later write cannot mutate a recorded sample. */
 export function probeMarks(): Record<string, number> {
 	return { ...marks };

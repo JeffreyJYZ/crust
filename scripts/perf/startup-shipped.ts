@@ -33,6 +33,8 @@ interface Sample {
 	totalMs: number;
 	marks: Record<string, number>;
 	painted?: boolean;
+	/** rAF callbacks the page counted; a sample under 1 is refused, never compared. */
+	framesDrawn?: number;
 	shim?: { kind: string; durationMs?: number };
 }
 
@@ -66,6 +68,11 @@ async function run(cmd: string[], cwd: string, env?: Record<string, string>): Pr
 function readSample(path: string): Sample {
 	const sample = JSON.parse(readFileSync(path, "utf8")) as Sample;
 	if (sample.painted === false) throw new Error(`${path} never reached first paint`);
+	if (!Number.isFinite(sample.framesDrawn) || (sample.framesDrawn ?? 0) < 1) {
+		throw new Error(
+			`${path} refused: zero frames drawn (framesDrawn=${String(sample.framesDrawn)})`,
+		);
+	}
 	if (!Number.isFinite(sample.totalMs) || sample.totalMs <= 0) {
 		throw new Error(`${path} reported ${sample.totalMs} ms`);
 	}
@@ -92,7 +99,14 @@ async function shippedArm(round: number, stamp: string): Promise<Sample> {
 	const path = join(process.env.TMPDIR ?? "/tmp", `crust-startup-shipped-${stamp}-${round}.json`);
 	const label = `startup-shipped-binary-${stamp}-${round}`;
 	try {
-		await run([binary], fixture, { CRUST_STARTUP_OUT: path, CRUST_STARTUP_LABEL: label });
+		// Probe env only: the fixture entry's occlusion gate (probe-occlusion.ts) reads
+		// these two flags, which no bundle or config carries into a normal launch.
+		await run([binary], fixture, {
+			CRUST_STARTUP_OUT: path,
+			CRUST_STARTUP_LABEL: label,
+			CRUST_TEST: "1",
+			CRUST_STARTUP_PROBE_OCCLUSION: "1",
+		});
 		return readSample(path);
 	} finally {
 		rmSync(path, { force: true });
