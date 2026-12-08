@@ -5,7 +5,7 @@
  */
 import type { WindowHandle } from "@/app.ts";
 import { S } from "./objc.ts";
-import { previewWindowClosed } from "./preview.ts";
+import { previewPending } from "./preview-state.ts";
 import { type NativeWindowPointers, WindowRegistry } from "./windows.ts";
 
 /** Everything `DarwinPlatform` asks of its windows, including closing exactly one of them. */
@@ -37,9 +37,28 @@ export interface WindowStoreDrains {
 	downloads?: () => boolean;
 }
 
+/**
+ * The close-time C drains, resolved on first close: they name the find, snapshot and download
+ * units, none of which an open window needs, so a launch that never closes one never loads them.
+ */
+export function lazyCloseDrains(): WindowStoreDrains {
+	const load = (): typeof import("./quit-drains.ts") => require("./quit-drains.ts");
+	return {
+		get snapshot() {
+			return load().CLOSE_DRAINS.snapshot;
+		},
+		get find() {
+			return load().CLOSE_DRAINS.find;
+		},
+		get downloads() {
+			return load().CLOSE_DRAINS.downloads;
+		},
+	};
+}
+
 export function createWindowStore(
 	app: () => number,
-	drains: WindowStoreDrains = {},
+	drains: WindowStoreDrains = lazyCloseDrains(),
 ): DarwinWindowStore {
 	const registry = new WindowRegistry(app);
 	return {
@@ -56,7 +75,7 @@ export function createWindowStore(
 			if (win === undefined) return;
 			// A preview panel floats over a specific window and is its own window, so it has to be
 			// ordered out before that window closes or it is left over an empty desktop.
-			previewWindowClosed(win);
+			if (previewPending()) require("./preview.ts").previewWindowClosed(win);
 			S.v0(win, "close");
 			// Prune first, so no reader can see the closed entry, then drop the last reference: the
 			// registry holds the only one (`setReleasedWhenClosed: 0` only keeps the object

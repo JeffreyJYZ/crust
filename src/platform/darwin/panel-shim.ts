@@ -1,5 +1,5 @@
 import type { OpenPanelOptions } from "@/plugins/dialog";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { cstr } from "./objc.ts";
 import type { SheetReadings } from "./sheet.ts";
 

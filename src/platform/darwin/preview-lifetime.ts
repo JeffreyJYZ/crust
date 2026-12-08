@@ -9,19 +9,9 @@
  * window's own red button, which never reaches `Platform.destroy`.
  */
 import { darwinPreviewNative, type PreviewNative } from "./preview-unit.ts";
+import { clearPreviewShown, previewIsShown } from "./preview-state.ts";
 
-/** Whether any panel has been shown in this process, the pump's poll must cost nothing otherwise. */
-let previewShown = false;
-
-/** Called by the adapter when a `show` succeeded, so the poll and both teardowns arm themselves. */
-export function markPreviewShown(): void {
-	previewShown = true;
-}
-
-/** Read by `preview.ts` so a `hide` through the adapter keeps the two in step. */
-export function previewIsShown(): boolean {
-	return previewShown;
-}
+export { markPreviewShown, previewIsShown } from "./preview-state.ts";
 
 /**
  * Order the panel out when the window it floats over is closing. Called from the window store's
@@ -32,7 +22,7 @@ export function previewWindowClosed(
 	window: number,
 	native: PreviewNative = darwinPreviewNative(),
 ): void {
-	if (!previewShown || window === 0) return;
+	if (!previewIsShown() || window === 0) return;
 	try {
 		if (native.owner() !== window) return;
 		native.hide();
@@ -47,13 +37,13 @@ export function previewWindowClosed(
  * `quit()` stops, so the panel, its owner registration and the observer were left to process exit.
  */
 export function previewQuit(native: PreviewNative = darwinPreviewNative()): boolean {
-	if (!previewShown) return false;
+	if (!previewIsShown()) return false;
 	try {
 		native.hide();
 	} catch {
 		// A panel that never showed has nothing to hide; a refused send is still a quit.
 	}
-	previewShown = false;
+	clearPreviewShown();
 	return true;
 }
 
@@ -63,7 +53,7 @@ export function previewQuit(native: PreviewNative = darwinPreviewNative()): bool
  * Free when no panel was ever shown, which is every app that does not use `crust:preview`.
  */
 export function previewOwnerCheck(native: PreviewNative = darwinPreviewNative()): void {
-	if (!previewShown) return;
+	if (!previewIsShown()) return;
 	try {
 		native.ownerLive();
 	} catch {

@@ -14,7 +14,7 @@
  * `network.darwinNetworkAdapter({ configuration })` is the module that knows `crust-net`.
  */
 import { NETWORK_SCHEME } from "@/plugins/network-types";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { primeNetwork } from "./network-registration.ts";
 import { ptrValue } from "./objc.ts";
 
