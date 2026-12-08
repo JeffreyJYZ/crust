@@ -4,7 +4,7 @@
  * every adapter is the real one, so both lines describe what macOS actually holds.
  */
 import { createShortcutsPlugin, createWindowPlugin } from "crust/plugin";
-import { createPlatform } from "../../src/platform/darwin/platform.ts";
+import { createPlatform } from "../../src/platform/darwin/platform-factory.ts";
 import { darwinShortcutsAdapter } from "../../src/platform/darwin/shortcuts.ts";
 import { darwinWindowAdapter } from "../../src/platform/darwin/window-adapter.ts";
 import { ACCEL, LABEL, mark } from "./proofs.ts";

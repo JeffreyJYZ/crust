@@ -7,7 +7,7 @@ import type { WindowMaterial } from "@/config";
 import { type Activation, activateForWindow, appkitRaiseSends } from "./activation.ts";
 import { installContentWorldBridge } from "./content-world.ts";
 import { devInspectEnabled } from "./devtools.ts";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { installWindowMediaCapture } from "./media-capture.ts";
 import { withWindowCleanup } from "./window-cleanup.ts";
 import { cls, cstr, ptrValue, S } from "./objc.ts";

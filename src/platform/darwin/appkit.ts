@@ -1,7 +1,7 @@
 /**
  * Bringing NSApplication up, in the measured order: compile the shim, preflight every selector, then `NSApplicationLoad` → `sharedApplication` → policy. The caller owns the pump and the run-loop mode, so this returns the app object alone.
  */
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { cls, cstr, S } from "./objc.ts";
 import { PREFLIGHT, preflightError } from "./preflight.ts";
 

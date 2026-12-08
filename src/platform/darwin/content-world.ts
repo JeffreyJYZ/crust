@@ -15,7 +15,7 @@
  * `WKContentWorld` is missing, and `install` then reports `false` so the client falls back.
  */
 import { cstr, S, SEL } from "./objc.ts";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { CONTENT_WORLD_SOURCE, PAGE_BRIDGE_SOURCE } from "./content-world-source.ts";
 
 export { CONTENT_WORLD_SOURCE, PAGE_BRIDGE_SOURCE } from "./content-world-source.ts";

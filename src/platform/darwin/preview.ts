@@ -12,6 +12,7 @@
 import { existsSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { markPreviewShown } from "./preview-lifetime.ts";
+import { previewOwner } from "./preview-state.ts";
 import {
 	darwinPreviewNative,
 	message,
@@ -66,11 +67,7 @@ export interface DarwinPreviewAdapter {
  * owns the window registry, and the label reaches the plugin as a bridge hint. 0 means no owner  - 
  * in a real app `show` then refuses rather than leaving an ownerless system panel on screen.
  */
-let ownerResolver: (label?: string) => number = () => 0;
-
-export function setPreviewOwnerResolver(resolver: (label?: string) => number): void {
-	ownerResolver = resolver;
-}
+export { setPreviewOwnerResolver } from "./preview-state.ts";
 
 /** The adapter refusal for a path that is not an absolute path to a file that exists. */
 export function absoluteRefusal(path: string): PreviewOutcome | undefined {
@@ -119,7 +116,7 @@ export function darwinPreviewAdapter(
 	};
 
 	return {
-		owner: (label) => ownerResolver(label),
+		owner: (label) => previewOwner(label),
 		available() {
 			try {
 				if (native.available() === 1)
