@@ -7,7 +7,8 @@ import { closeConfiguredWindows } from "./app-cleanup.ts";
 import { createQuitter, finishQuit } from "./app-quit.ts";
 import { CrustError } from "@/bridge/errors";
 import type { BridgeTarget } from "@/bridge/server.ts";
-import { type CrustConfig, loadConfig } from "@/config";
+import { loadConfig } from "@/config/load.ts";
+import type { CrustConfig } from "@/config/types.ts";
 import { frameQuitListener, quitAfterSaving } from "./app-frames.ts";
 import { type AppInfo, appInfo } from "./app-info.ts";
 import {

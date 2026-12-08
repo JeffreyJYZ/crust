@@ -7,10 +7,12 @@ import { closeConfiguredWindows } from "@/app-cleanup.ts";
 import { app, type App, type CommandHandler, type Platform } from "@/app.ts";
 import { loadDarwinPlatform, loadPlatform } from "./app-loop.ts";
 import { type AssetTable, type BridgeHandle, startBridge } from "@/bridge/server.ts";
-import { type CrustConfig, loadConfig, validateConfig } from "@/config";
+import { loadConfig } from "@/config/load.ts";
+import { validateConfig } from "@/config/schema.ts";
+import type { CrustConfig } from "@/config/types.ts";
 import { configureLogger } from "@/logging/logger";
 import { type DarwinPlatform } from "@/platform/darwin";
-import { PluginRegistry } from "@/plugins";
+import { PluginRegistry } from "@/plugins/registry";
 import {
 	bridgeBindFailure,
 	isDirectory,
@@ -22,7 +24,7 @@ import {
 	withHandshakeCleanup,
 } from "./runtime-host.ts";
 import { runCrashGuardIfMarked } from "./runtime-crash-guard.ts";
-import { createAppNamespacePlugin, mountNativePlugins } from "./runtime-plugins.ts";
+import { createAppNamespacePlugin } from "./runtime-app-deep-link.ts";
 import { runRuntimeCli } from "./runtime-cli.ts";
 import { registerShutdownSignals } from "./runtime-process.ts";
 import { claimForLaunch, quitSecondInstance } from "./runtime-single.ts";
@@ -139,13 +141,12 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 			runConfig.dev?.url === undefined ? stopped : withHandshakeCleanup(stopped, projectDir));
 	};
 
-	/**
-	 * Build and register the late plugins, once. `run()` takes this after the windows
-	 * exist, so the build overlaps the page's first fetch; the fallback takes it too.
-	 */
+	/** Build and register the late plugins, once; `run()` takes this after the windows exist. */
 	const mountPlugins = async (runConfig: CrustConfig): Promise<void> => {
 		const live = bridge;
 		if (live === undefined) return;
+		// Its graph loads after the window, not with the import a launch pays for.
+		const { mountNativePlugins } = await import("./runtime-plugins.ts");
 		await mountNativePlugins({
 			config: runConfig,
 			platform: darwinPlatform,

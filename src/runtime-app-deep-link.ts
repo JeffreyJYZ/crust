@@ -5,7 +5,7 @@
  */
 
 import { armDeepLinkPage } from "./app-deep-link.ts";
-import { definePlugin, type PluginContext, type PluginDefinition } from "@/plugins";
+import { definePlugin, type PluginContext, type PluginDefinition } from "@/plugins/define";
 import { createAppNamespacePlugin as createBaseAppNamespacePlugin } from "./runtime-app-namespace.ts";
 
 export function createAppNamespacePlugin(): PluginDefinition {

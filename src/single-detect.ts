@@ -4,7 +4,9 @@
 
 import { readFile, stat } from "node:fs/promises";
 import { basename, dirname, extname, resolve } from "node:path";
-import { findConfig, type CrustConfig, validateConfig } from "@/config";
+import { findConfig } from "@/config/load.ts";
+import { validateConfig } from "@/config/schema.ts";
+import type { CrustConfig } from "@/config/types.ts";
 import { declaredSecurity } from "./single-pragma.ts";
 
 /** The extensions a single-file positional may carry. */
