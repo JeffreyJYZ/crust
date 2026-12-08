@@ -1,10 +1,15 @@
 /** The page, the stacked table and the sample reader for the startup harness. */
 
-/** Page-side anchors. `navAt` is the first authored script on the document. */
+/**
+ * Page-side anchors. `navAt` is the first authored script on the document, `docServedAt` the
+ * response start from the page's own navigation timing entry, so either arm can report when the
+ * document was served.
+ */
 export const PAGE = `<!doctype html>
 <html><head><meta charset="utf-8"><title>crust startup probe</title></head><body>
 <script>
-var a = { navAt: Date.now(), readyAt: null, firstRafAt: null };
+var nav = performance.getEntriesByType("navigation")[0];
+var a = { navAt: Date.now(), docServedAt: nav ? Math.round(performance.timeOrigin + nav.responseStart) : 0, readyAt: null, firstRafAt: null };
 window.addEventListener("load", function () { a.readyAt = Date.now(); }, { once: true });
 requestAnimationFrame(function () { a.firstRafAt = Date.now(); });
 requestAnimationFrame(function tick() { requestAnimationFrame(tick); });
