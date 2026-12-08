@@ -50,6 +50,7 @@ import {
 	buildAppArm,
 	LEGACY_BARE_ARM,
 	measureArm,
+	roundLaunches,
 	shimRoute,
 } from "./startup-budget-arms.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
@@ -126,13 +127,17 @@ export async function measure(runs: number, floor: string = BARE_ARM): Promise<n
 		return REFUSED_EXIT;
 	}
 	for (let round = 0; round < runs; round++) {
-		for (const arm of ROTATION[round % ROTATION.length] ?? []) {
-			const sample = await measureArm(arm, round, stamp, floor);
-			samples[arm].push({
+		const order = ROTATION[round % ROTATION.length] ?? [];
+		for (const [index, launch] of roundLaunches(order).entries()) {
+			const sample = await measureArm(launch.arm, `${round}-${index}`, stamp, floor);
+			// The first launch of each kind is the discarded warm-up; only the
+			// steady-state one is a sample.
+			if (!launch.kept) continue;
+			samples[launch.arm].push({
 				totalMs: sample.totalMs,
 				afterSnapshotMs: sample.afterSnapshotMs,
 			});
-			if (arm !== "bare") shims[arm] = shimRoute(sample);
+			if (launch.arm !== "bare") shims[launch.arm] = shimRoute(sample);
 		}
 	}
 	const endLoad = loadavg()[0] ?? 0;
