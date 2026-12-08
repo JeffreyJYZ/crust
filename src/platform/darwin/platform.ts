@@ -5,14 +5,15 @@
 import type { LifecycleSource, Platform, WindowHandle, WindowOptions } from "@/app.ts";
 import { testingSpace } from "@/plugins/space-policy";
 import { type Activation, activateAppOnce, effectiveActivateMode } from "./activation.ts";
-import { startAppKit } from "./appkit.ts";
+import { finishAppKit, startAppKit } from "./appkit.ts";
 import { applyDockIcon } from "./dock-icon.ts";
+import { reportLaunchState } from "./launch-report.ts";
 import { shim } from "./shim-instance.ts";
-import { ptrValue, S } from "./objc.ts";
 import { bindPlatformWindows } from "./platform-bindings.ts";
 import type { DarwinOptions } from "./platform-options.ts";
 import { previewPending, setPreviewOwnerResolver } from "./preview-state.ts";
 import { createPump } from "./pump.ts";
+import { runLoopMode } from "./run-loop-mode.ts";
 import { createNativeWindow } from "./window-create.ts";
 import { createWindowStore, type DarwinWindowStore } from "./window-store.ts";
 
@@ -24,8 +25,9 @@ export class DarwinPlatform implements Platform {
 	readonly #icon: string | undefined;
 	/** `app.activate`: when a window create may bring the app forward. */
 	#activateMode: Activation["mode"];
+	/** Defer `finishLaunching` and the bar to the first window, so its navigation is issued first. */
+	#finishAtFirstWindow: boolean;
 	readonly #microphone: boolean;
-	#mode = 0;
 	#started = false;
 	/** The pump timer and its per-tick preview poll; `pump.ts` owns the re-arming chain. */
 	readonly #pump = createPump({
@@ -39,6 +41,7 @@ export class DarwinPlatform implements Platform {
 	constructor(options: DarwinOptions = {}, windows?: DarwinWindowStore) {
 		this.#appName = options.appName ?? "crust";
 		this.#activateMode = options.activate ?? "always";
+		this.#finishAtFirstWindow = options.finishAtFirstWindow === true;
 		this.#icon = options.icon;
 		this.#microphone = options.microphone === true;
 		this.#windows = windows ?? createWindowStore(() => this.#app);
@@ -62,27 +65,23 @@ export class DarwinPlatform implements Platform {
 		if (this.#started) return;
 		shim();
 		this.#app = startAppKit(this.#appName);
-		this.ensureRunLoopMode();
+		// The bar must exist before the first window shows, not before its navigation: a window
+		// created before both composites exactly like one after (measured 2026-12-08), so the
+		// runtime defers this pair to the first show and the page starts loading first.
+		if (!this.#finishAtFirstWindow) finishAppKit(this.#appName, this.#app);
+		runLoopMode();
 		this.#started = true;
 		// The packaged `.app` carries `app.icon` in its plist; `crust dev` had nothing, so the same app
 		// showed the generic dock icon. Applied here, after AppKit is up and the tile is live.
 		applyDockIcon(this.#icon);
 		// Recorded because an inactive app is one macOS will not let you click into, and an
 		// unbundled `crust dev` runtime is exactly the case where activation is refused.
-		try {
-			console.log(`  active    ${S.b0(this.#app ?? 0, "isActive") ? "yes" : "no"}`);
-			console.log(
-				`  runloop   main thread owns it: ${Number(shim().symbols.shim_on_main_runloop() ?? -1) === 1 ? "yes" : "no"}`,
-			);
-		} catch {
-			// Diagnostics only.
-		}
+		reportLaunchState(this.#app);
 	}
 
 	/** Pump Cocoa from a self-rearming chain; the timer, its validation and its poll live in `pump.ts`. */
 	pump(intervalMs: number): void {
-		this.ensureRunLoopMode();
-		this.#pump.start(intervalMs, () => shim().symbols.shim_pump(this.#mode));
+		this.#pump.start(intervalMs, () => shim().symbols.shim_pump(runLoopMode()));
 	}
 
 	/** Stop the pump timer. `quit()` calls this; tests call it directly. */
@@ -110,7 +109,9 @@ export class DarwinPlatform implements Platform {
 			mode: this.activateMode,
 			once: () => this.activateOnce(),
 		};
-		const pointers = createNativeWindow(label, options, activation, this.#microphone);
+		const pointers = createNativeWindow(label, options, activation, this.#microphone, () =>
+			finishAppKit(this.#appName, this.#app),
+		);
 		this.#windows.track(handle, pointers);
 		// `testing.space`: tracked first, so a throw here still has a label the error path closes.
 		// The Space unit compiles SkyLight, so it is loaded only when the config asked for it.
@@ -144,7 +145,9 @@ export class DarwinPlatform implements Platform {
 
 	/** Lifecycle events recorded by the app delegate deep-link already installs. */
 	lifecycle(): LifecycleSource {
-		return (require("./lifecycle.ts") as typeof import("./lifecycle.ts")).darwinLifecycleSource();
+		return (
+			require("./lifecycle.ts") as typeof import("./lifecycle.ts")
+		).darwinLifecycleSource();
 	}
 
 	/** The native `NSWindow *` behind a tracked label; undefined when never created. */
@@ -184,14 +187,5 @@ export class DarwinPlatform implements Platform {
 			app: this.#app,
 			leave: (code) => process.exit(code),
 		});
-	}
-
-	/** The verified `kCFRunLoopDefaultMode` CFString, resolved once. */
-	private ensureRunLoopMode(): void {
-		if (this.#mode) return;
-		const mode = ptrValue(shim().symbols.shim_mode(), "shim_mode");
-		const ok = Number(shim().symbols.shim_mode_ok(mode) ?? 0) === 1;
-		if (!ok) throw new Error("run loop mode did not verify, a wrong mode is a silent no-op");
-		this.#mode = mode;
 	}
 }

@@ -57,4 +57,19 @@ describe("the untracked window's failure boundary", () => {
 		expect(source.indexOf("installContentWorldBridge(web, url)")).toBeGreaterThan(boundary);
 		expect(source.indexOf("shim_webview_load(web")).toBeGreaterThan(boundary);
 	});
+
+	/**
+	 * The one order that is visible: the bar must have its menus before the window shows, and the
+	 * navigation must be issued before the launch work it can overlap. The finish is a no-op once
+	 * `start()` has done it, so this order holds on both paths.
+	 */
+	test("the navigation, then the launch finish, then the raise", () => {
+		const source = readFileSync(join(import.meta.dir, "window-create.ts"), "utf8");
+		const load = source.indexOf("shim_webview_load(web");
+		const finish = source.indexOf("beforeShow?.()");
+		const raise = source.indexOf("raiseWindow(options.activate");
+		expect(load).toBeGreaterThan(0);
+		expect(finish).toBeGreaterThan(load);
+		expect(raise).toBeGreaterThan(finish);
+	});
 });

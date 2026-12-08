@@ -7,6 +7,7 @@ import type { WindowMaterial } from "@/config";
 import { type Activation, activateForWindow, appkitRaiseSends } from "./activation.ts";
 import { installContentWorldBridge } from "./content-world.ts";
 import { devInspectEnabled } from "./devtools.ts";
+import { reportWindowState } from "./launch-report.ts";
 import { shim } from "./shim-instance.ts";
 import { installWindowMediaCapture } from "./media-capture.ts";
 import { withWindowCleanup } from "./window-cleanup.ts";
@@ -48,6 +49,8 @@ export function createNativeWindow(
 	activation: Activation,
 	/** `security.microphone`: whether this app may answer a capture request with grant. */
 	microphone = false,
+	/** Runs between the navigation and the raise: the launch finish and bar install, once. */
+	beforeShow?: () => void,
 ): NativeWindowPointers {
 	const { width, height, minWidth, minHeight } = windowSize(options, {
 		width: 1100,
@@ -148,22 +151,12 @@ export function createNativeWindow(
 				throw new Error(`window title applied as ${JSON.stringify(applied)}`);
 		}
 
-		// `activate: false` is the passive create: `raiseWindow` skips the key send, and the activation
-		// below answers `never` whatever `app.activate` says. Both measurements live in `window-order.ts`.
-		raiseWindow(options.activate, windowOrderSends(win));
 		// See `collectionBehavior`: fullscreen-primary, and the window still follows the active Space.
 		try {
 			S.vq1(win, "setCollectionBehavior:", collectionBehavior());
 		} catch {
 			// Older systems: the default behaviour is the fallback.
 		}
-		// `-activateIgnoringOtherApps:` is the call that lands for a directly-exec'd process, where
-		// `-activate` is silently refused; gated on `app.activate` and on `activate: false`.
-		activateForWindow(
-			createActivation(activation.mode, options.activate),
-			activation.once,
-			appkitRaiseSends(),
-		);
 
 		// A relative URL needs the bridge server, which the platform does not own;
 		// only an absolute URL can be handed to NSURL as-is.
@@ -178,19 +171,25 @@ export function createNativeWindow(
 		const loaded = Number(shim().symbols.shim_webview_load(web, cstr(url)) ?? 0);
 		if (!loaded) throw new Error(`shim_webview_load failed for ${url}`);
 
+		// The navigation is out before anything is visible: the launch finish and the bar install
+		// run here (a no-op once done) because an empty bar on a visible window is visible. The
+		// page cannot run its first script before this returns, so nothing it needs is behind it.
+		beforeShow?.();
+		// `activate: false` is the passive create: `raiseWindow` skips the key send, and the activation
+		// below answers `never` whatever `app.activate` says. Both measurements live in `window-order.ts`.
+		raiseWindow(options.activate, windowOrderSends(win));
+		// `-activateIgnoringOtherApps:` is the call that lands for a directly-exec'd process, where
+		// `-activate` is silently refused; gated on `app.activate` and on `activate: false`.
+		activateForWindow(
+			createActivation(activation.mode, options.activate),
+			activation.once,
+			appkitRaiseSends(),
+		);
+
 		// A blank window makes these worth printing: its number for `screencapture -l`, whether AppKit
 		// thinks it visible, and the collection behaviour and fullscreen bit read from the live window
 		// rather than the constant, a page that renders and disappears is otherwise one that never loaded.
-		try {
-			const number = Number(shim().symbols.shim_window_number(win) ?? 0);
-			const visible = Number(shim().symbols.shim_window_is_visible(win) ?? 0);
-			const behavior = Number(shim().symbols.shim_window_collection_behavior(win) ?? -1);
-			console.log(
-				`  window    ${label} number ${number}, visible ${visible}, on active space ${Number(shim().symbols.shim_window_is_on_active_space(win) ?? -1)}, collection behavior ${behavior}, fullscreen ${(S.q0(win, "styleMask") & (1 << 14)) !== 0}`,
-			);
-		} catch {
-			// Diagnostics only.
-		}
+		reportWindowState(label, win);
 		return { win, web, url };
 	});
 }
