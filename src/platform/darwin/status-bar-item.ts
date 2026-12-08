@@ -1,6 +1,7 @@
 /**
  * The live status item: create, drive, route clicks, destroy. Limits enforced rather than hidden (full contract in `status-bar.ts`): one live status bar per process, because the runtime class holds a single click IMP and target so every row of every live item would share one handler set, destroying frees the slot and reuses the trampoline, so create/destroy does not allocate per cycle.
  * The click trampoline is never closed: freeing it while an AppKit menu row still points at the target is a SIGABRT with no JavaScript error, so it lives for the process.
+ * `createStatusBar()` is a lazy handle: the C unit compiles and `NSStatusItem` is built on the first command, never at plugin build, because most apps never touch a tray.
  */
 
 import { JSCallback } from "bun:ffi";
@@ -12,7 +13,7 @@ import type { StatusBar, StatusBarMenuItem } from "./status-bar-types";
 
 let live: StatusBar | undefined;
 
-/** The status item this process already has, if any. A second one cannot exist. */
+/** The status bar this process already has, if any. The handle exists before the item does. */
 export function currentStatusBar(): StatusBar | undefined {
 	return live;
 }
@@ -50,17 +51,10 @@ function callbackPointer(callback: JSCallback): number {
 }
 
 /**
- * Build a status item. Throws when another one is alive: the runtime class has
- * one click IMP and one target instance, so two live items would share a
- * handler set and clicks would fire the wrong menu's callbacks.
+ * Build the real item and its adapter. Only the lazy handle below calls this,
+ * on the first command; it assumes the process slot is already claimed.
  */
-export function createStatusBar(): StatusBar {
-	if (live !== undefined) {
-		throw new Error(
-			"crust: one status bar per process; call destroy() on the live one before creating another",
-		);
-	}
-
+function createLive(): StatusBar {
 	const native = statusBar();
 	const imp = clickChannel(native);
 	const item = ptrValue(native.symbols.tray_create(callbackPointer(imp)), "tray_create");
@@ -138,7 +132,6 @@ export function createStatusBar(): StatusBar {
 			entries = [];
 			clickRoute = undefined;
 			native.symbols.tray_destroy(item);
-			live = undefined;
 		},
 
 		activateRow(index: number): boolean {
@@ -159,6 +152,44 @@ export function createStatusBar(): StatusBar {
 		entry.onClick?.();
 	};
 
+	return bar;
+}
+
+/**
+ * The tray adapter as a lazy handle. Nothing touches AppKit until the first
+ * command: the C unit compiles and `NSStatusItem` is created then, so an app
+ * that never uses a tray pays none of the ~53 ms. The handle claims the process
+ * slot immediately, so the one-live-bar rule is unchanged, and `destroy()`
+ * before any command is a no-op that frees the slot without compiling.
+ */
+export function createStatusBar(): StatusBar {
+	if (live !== undefined) {
+		throw new Error(
+			"crust: one status bar per process; call destroy() on the live one before creating another",
+		);
+	}
+	let inner: StatusBar | undefined;
+	let destroyed = false;
+	const requireInner = (what: string): StatusBar => {
+		if (destroyed) throw new Error(`crust: status bar was destroyed; ${what} needs a live item`);
+		return (inner ??= createLive());
+	};
+	const bar: StatusBar = {
+		setTitle: (text) => requireInner("setTitle").setTitle(text),
+		setTooltip: (text) => requireInner("setTooltip").setTooltip(text),
+		show: () => requireInner("show").show(),
+		hide: () => requireInner("hide").hide(),
+		setMenu: (items) => requireInner("setMenu").setMenu(items),
+		destroy: () => {
+			if (destroyed) return;
+			destroyed = true;
+			inner?.destroy();
+			inner = undefined;
+			live = undefined;
+		},
+		readback: () => requireInner("readback").readback(),
+		activateRow: (index) => requireInner("activateRow").activateRow(index),
+	};
 	live = bar;
 	return bar;
 }
