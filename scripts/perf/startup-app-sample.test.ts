@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Conditions, RunConditions } from "./conditions.ts";
-import { appSample, type AppSample } from "./startup-app-sample.ts";
+import { appSample, type AppSample, paintedFrames } from "./startup-app-sample.ts";
 import { shimRoute } from "./startup-budget-arms.ts";
 import { unshippedArms } from "./startup-budget.ts";
 
@@ -30,6 +30,7 @@ const sample = (overrides: Partial<Parameters<typeof appSample>[0]> = {}): AppSa
 		marks: { processStart: 0, conditionsDone: 40, firstRafAt: 100 },
 		totalMs: 100,
 		painted: true,
+		framesDrawn: 4,
 		shim: SHIM,
 		conditions: conditions(),
 		...overrides,
@@ -75,6 +76,7 @@ describe("the app arm record", () => {
 		expect(Object.keys(sample()).sort()).toEqual([
 			"afterSnapshotMs",
 			"conditions",
+			"framesDrawn",
 			"label",
 			"marks",
 			"mode",
@@ -82,5 +84,17 @@ describe("the app arm record", () => {
 			"shim",
 			"totalMs",
 		]);
+	});
+});
+
+describe("paintedFrames", () => {
+	test("returns the count a painted page reported", () => {
+		expect(paintedFrames({ framesDrawn: 2 })).toBe(2);
+	});
+
+	test("refuses zero, missing and negative counts as a suspended window", () => {
+		expect(() => paintedFrames({ framesDrawn: 0 })).toThrow(/zero frames drawn/);
+		expect(() => paintedFrames({})).toThrow(/zero frames drawn/);
+		expect(() => paintedFrames({ framesDrawn: -1 })).toThrow(/zero frames drawn/);
 	});
 });

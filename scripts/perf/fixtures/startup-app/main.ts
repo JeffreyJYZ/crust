@@ -16,7 +16,9 @@ import { app } from "crust";
 import { definePlugin } from "crust/plugin";
 import { shimOrigin } from "../../../../src/platform/darwin/shim-loader.ts";
 import { snapshot } from "../../conditions.ts";
-import { mark, probeMarks, report } from "./probe.ts";
+import { mark, occlusionViews, probeMarks, report } from "./probe.ts";
+import { disableProbeOcclusion, restoreProbeOcclusion } from "./probe-occlusion.ts";
+import { paintedFrames } from "../../startup-app-sample.ts";
 
 const shippedOut = process.env.CRUST_STARTUP_OUT;
 if (shippedOut !== undefined) {
@@ -47,18 +49,33 @@ app.on("ready", () => mark("readyEvent"));
 await app.run();
 mark("runReturned");
 
+// Probe only, behind the launcher env flags (probe-occlusion.ts): this app never
+// activates, so with another app frontmost WebKit occludes the window and
+// suspends rAF. Occlusion detection off lets the window paint in place; the
+// shipped branch restores it after the report, the dev driver restores it too.
+for (const view of disableProbeOcclusion()) occlusionViews.push(view);
+if (occlusionViews.length > 0) mark("occlusionDisabled");
+
 if (shippedOut !== undefined) {
 	const anchors = await Promise.race([
 		report.promise,
 		new Promise<never>((_, reject) =>
-			setTimeout(() => reject(new Error("no first-frame report in 20000 ms")), 20_000),
+			setTimeout(
+				() =>
+					reject(
+						new Error("no first-frame report in 20000 ms: zero frames drawn, rAF never ran"),
+					),
+				20_000,
+			),
 		),
-	]);
+	]).finally(() => restoreProbeOcclusion(occlusionViews));
+	const framesDrawn = paintedFrames(anchors);
 	const processStart = Date.now() - process.uptime() * 1000;
 	const stamps = probeMarks();
 	const marks: Record<string, number> = { processStart: 0 };
 	for (const [name, at] of Object.entries({ ...stamps, ...anchors })) {
-		marks[name] = at - processStart;
+		// framesDrawn is a count, not a stamp: it rides beside the marks, not in them.
+		if (name !== "framesDrawn") marks[name] = at - processStart;
 	}
 	const totalMs = (anchors.firstRafAt ?? 0) - processStart;
 	const afterSnapshotMs = (anchors.firstRafAt ?? 0) - (stamps.conditionsDone ?? processStart);
@@ -70,7 +87,8 @@ if (shippedOut !== undefined) {
 			marks,
 			totalMs,
 			afterSnapshotMs,
-			painted: anchors.firstRafAt !== undefined,
+			painted: framesDrawn >= 1,
+			framesDrawn,
 			app: process.execPath,
 			shim: shimOrigin(),
 		})}\n`,

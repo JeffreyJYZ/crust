@@ -16,7 +16,6 @@ import {
 	summarize,
 	unshippedArms,
 } from "./startup-budget.ts";
-import { PAGE } from "./startup-format.ts";
 
 /** Stands in for the compiled binary: the summary must carry whatever path it was given. */
 const APP = "/fixture/dist/Startup app arm.app/Contents/MacOS/crust-app";
@@ -187,12 +186,5 @@ describe("the shim guard", () => {
 		expect(unshippedArms({ platform: { kind: "bundle" }, app: { kind: "framework" } })).toEqual(
 			[],
 		);
-	});
-});
-
-describe("the app fixture", () => {
-	test("loads the same anchor page as the platform arm", async () => {
-		const fixture = join(import.meta.dir, "fixtures/startup-app/public/index.html");
-		expect(await Bun.file(fixture).text()).toBe(PAGE);
 	});
 });

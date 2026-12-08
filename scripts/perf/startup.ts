@@ -122,7 +122,7 @@ export async function measure(label: string, blank = false): Promise<number> {
 		if (!blank) {
 			const deadline = performance.now() + DEADLINE_MS;
 			while (!done && performance.now() < deadline) await sleep(25);
-			if (!done) throw new Error(`no report within ${DEADLINE_MS} ms`);
+			if (!done) throw new Error(`no report within ${DEADLINE_MS} ms: zero frames drawn`);
 		}
 	} finally {
 		if (web !== undefined) occlusionOwner.release(web, perfHolder);
