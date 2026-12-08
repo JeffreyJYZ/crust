@@ -4,7 +4,7 @@
  */
 import type { LifecycleSource, Platform, WindowHandle, WindowOptions } from "@/app.ts";
 import { testingSpace } from "@/plugins/space-policy";
-import { type Activation, activateAppOnce } from "./activation.ts";
+import { type Activation, activateAppOnce, effectiveActivateMode } from "./activation.ts";
 import { startAppKit } from "./appkit.ts";
 import { applyDockIcon } from "./dock-icon.ts";
 import { shim } from "./shim-instance.ts";
@@ -107,7 +107,7 @@ export class DarwinPlatform implements Platform {
 
 		const handle: WindowHandle = { label };
 		const activation: Activation = {
-			mode: this.#activateMode,
+			mode: this.activateMode,
 			once: () => this.activateOnce(),
 		};
 		const pointers = createNativeWindow(label, options, activation, this.#microphone);
@@ -118,9 +118,9 @@ export class DarwinPlatform implements Platform {
 		return handle;
 	}
 
-	/** The `app.activate` policy this platform runs under; `always` when the config omits it. */
+	/** The policy this platform runs under: `always` by default, `never` in a test run. */
 	get activateMode(): Activation["mode"] {
-		return this.#activateMode;
+		return effectiveActivateMode(this.#activateMode);
 	}
 
 	/** The absolute URL a tracked window was asked to load. */

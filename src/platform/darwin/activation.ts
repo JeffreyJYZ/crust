@@ -7,6 +7,7 @@
  * call that steals the front from another app, which is why `app.activate` exists.
  */
 import type { ActivateMode } from "@/config";
+import { isTestRun } from "@/test-run.ts";
 import { cls, S } from "./objc.ts";
 
 export type { ActivateMode };
@@ -48,6 +49,8 @@ export function resetActivation(): void {
  * to the front while the human was in another app.
  */
 export function raiseApp(send: RaiseSends): void {
+	// A test run never activates (`isTestRun`), so neither the read nor the send happens.
+	if (isTestRun()) return;
 	try {
 		const app = send.sharedApp();
 		if (!app || send.isActive(app)) return;
@@ -66,6 +69,8 @@ export function raiseApp(send: RaiseSends): void {
  * focus, measured, not assumed. `never` sends nothing at all.
  */
 export function activateForWindow(mode: ActivateMode, once: () => void, send: RaiseSends): boolean {
+	// Whatever the mode or the config says, a test run sends nothing and does not consume `first`.
+	if (isTestRun()) return false;
 	if (mode === "never") return false;
 	if (mode === "first") {
 		if (activatedOnce) return false;
@@ -77,12 +82,22 @@ export function activateForWindow(mode: ActivateMode, once: () => void, send: Ra
 }
 
 /**
+ * The `app.activate` a platform actually runs under. A test run is `never` whatever the config
+ * says, including `testing.activation: "auto"` which otherwise leaves the app's mode alone; a
+ * shipped app keeps its configured mode exactly.
+ */
+export function effectiveActivateMode(mode: ActivateMode): ActivateMode {
+	return isTestRun() ? "never" : mode;
+}
+
+/**
  * `-activateIgnoringOtherApps:` at most once per process, for a read that needs the app active now
  * (`testing.activation: "on-demand"`). Unlike `activateAppOnce` this skips `-activate`, which a
  * directly-exec'd process, `crust dev`, has silently refused since macOS 14. It shares the
  * `appActivated` flag, because "the app was activated once" is one fact whichever call did it.
  */
 export function raiseAppOnce(): boolean {
+	if (isTestRun()) return false;
 	if (appActivated) return false;
 	appActivated = true;
 	raiseApp(appkitRaiseSends());
@@ -104,7 +119,7 @@ export function appkitRaiseSends(): RaiseSends {
  * window activates it, so the refusal is not a dead end. Never throws.
  */
 export function activateApp(app: number): void {
-	if (!app) return;
+	if (!app || isTestRun()) return;
 	try {
 		S.v0(app, "activate");
 	} catch {
@@ -121,6 +136,7 @@ export function activateApp(app: number): void {
  * was doing, so repeating it per window create or `window.focus` makes the Dock icon jump.
  */
 export function activateAppOnce(app: number): void {
+	if (isTestRun()) return;
 	if (appActivated) return;
 	appActivated = true;
 	activateApp(app);
