@@ -260,19 +260,33 @@ jobs:
                   echo "::notice title=e2e skipped::This runner has no Aqua session, so a built app cannot open a window. Run 'bun run e2e' on a Mac with a desktop session to prove the bundle."
                   echo "skipped: no window session (see the 'window session' step above)"
 
-    # Startup budget: crust's launch overhead over the bare AppKit floor, p95 under
-    # 10 ms (`scripts/perf/startup-budget.ts`). It launches real windows, so it cannot
-    # live in the unit suite, and it is report-only for now: the measured overhead is
-    # far above the budget until the optimisation lands, so a blocking job would turn
-    # every PR red on day one. Flip the step's `continue-on-error` off in the PR that
-    # gets under the budget, and it becomes the gate it is meant to be.
+    # Startup budget: crust's launch overhead over the bare AppKit floor
+    # (`scripts/perf/startup-budget.ts`). It launches real windows, so it cannot
+    # live in the unit suite. This job gates, narrowly:
+    #
+    # - A REFUSED run fails the job. Contamination (load over the ceiling before
+    #   the first arm) and the shim guard are instrument failures, and a silent
+    #   pass over them reports a green run that measured nothing.
+    # - App overhead p50 over `APP_OVERHEAD_P50_CEILING_MS` fails. That ceiling
+    #   (50 ms, in `startup-budget-gate.ts`) is the first ratchet, set from the
+    #   quiet 13.08 ms and loaded 37.31 ms readings of one tree, not from the
+    #   10 ms objective. The p95 never gates: its spread on a loaded runner is
+    #   the load, so it is reported in the job summary only.
+    # - A run that cannot paint, and a runner with no window session, skip: one
+    #   named line in the log, the reason in the job summary, and the job passes
+    #   as skipped, never as measured. Painting needs a compositor and a
+    #   drawable window, neither of which a shell runner owes us.
+    #
+    # Numbers land in the job summary: `startup-budget-ci-summary.ts` renders
+    # the captured log, so a reader sees app overhead p50/p95, the bare floor
+    # p50, and each crust arm's shim origin without opening the log.
     startup-budget:
-        name: startup budget (macOS, report only)
+        name: startup budget (macOS)
         runs-on: macos-latest
         timeout-minutes: 15
-        # A shared runner is never quiet, so 8 is the honest ceiling there instead of the
-        # local default of 2. At that load a reading is a trend, not a gate, which is
-        # already why this job is report-only.
+        # A shared runner is never quiet, so 8 is the ceiling there instead of
+        # the local default of 2. Over it the run refuses and this job fails:
+        # that is the instrument saying it cannot measure, out loud.
         env:
             STARTUP_BUDGET_MAX_LOAD: "8"
         steps:
@@ -295,18 +309,33 @@ jobs:
                     echo "No Aqua session (gui/$uid) or no WindowServer, so a Cocoa window cannot open."
                   fi
 
-            # The script prints its JSON line before it fails, so the number is in the
-            # log either way; `continue-on-error` keeps the failure visible as an
-            # annotation without reddening the PR.
+            # Captured to a file because the exit code is the verdict and the log
+            # is the summary renderer's input: 0 pass, 1 over the app ceiling,
+            # 2 refused (fails here, no continue-on-error), 3 paint skip (mapped
+            # to a passing step, with the skip rendered in the job summary).
+            # 11 runs per arm matches the sample behind the ceiling readings;
+            # the script default stays 5 for a quick local run.
             - name: startup budget
               if: steps.window.outputs.available == 'true'
-              continue-on-error: true
-              run: bun run perf:startup-budget
+              run: |
+                  code=0
+                  bun run perf:startup-budget --runs 11 > startup-budget.log 2>&1 || code=$?
+                  cat startup-budget.log
+                  bun scripts/perf/startup-budget-ci-summary.ts --log startup-budget.log --code "$code" >> "$GITHUB_STEP_SUMMARY"
+                  if [ "$code" -eq 3 ]; then
+                    exit 0
+                  fi
+                  exit "$code"
 
             - name: startup budget skipped
               if: steps.window.outputs.available != 'true'
               run: |
-                  echo "skipped: no Aqua session or WindowServer on this runner, so a real window cannot open"
+                  echo "startup-budget: SKIPPED no-window-session: no Aqua session or WindowServer on this runner, so a real window cannot open"
+                  {
+                    echo "## Startup budget"
+                    echo ""
+                    echo "SKIPPED (no-window-session, environmental, not a pass): no Aqua session or WindowServer on this runner, so a real window cannot open. The budget did not run."
+                  } >> "$GITHUB_STEP_SUMMARY"
 
     # The Linux platform layer, on the only OS where its two libraries exist. It has never
     # run against real GTK before this job: every test injects a fake backend, so `bun test`

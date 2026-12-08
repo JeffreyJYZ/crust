@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:
 import { dirname, join, resolve } from "node:path";
 import { shimName } from "../../src/platform/darwin/shim-loader.ts";
 import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
+import { paintSkipReason } from "./startup-budget-gate.ts";
 import { appArmEnv, launch, tail } from "./startup-budget-launch.ts";
 import type { ShimRoute } from "./startup-budget-summary.ts";
 
@@ -152,7 +153,16 @@ export async function measureArm(
 						...(arm === "bare" ? ["--arm", floor] : BUDGET_ARMS[arm].extra),
 					]);
 		if (run.code !== 0) {
-			const why = tail(run.stderr || run.stdout);
+			// A paint timeout arrives as a stack whose last line is a frame, not
+			// the refusal. Keep the paint line when one is present so the caller
+			// can skip by name instead of failing on the environment.
+			const output = `${run.stderr}\n${run.stdout}`;
+			const paint = output
+				.split("\n")
+				.find((line) => paintSkipReason(line) !== undefined)
+				?.trim()
+				.slice(0, 200);
+			const why = paint ?? tail(run.stderr || run.stdout);
 			throw new Error(`${arm} run ${round} exited ${run.code}: ${why}`);
 		}
 		const sample = JSON.parse(readFileSync(path, "utf8")) as Sample;

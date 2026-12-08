@@ -31,7 +31,14 @@
  * both arms pay are removed from the difference.
  *
  * Prints one JSON line with each arm's p50 and its overhead over bare, and exits 1
- * when any arm's overhead p95 exceeds the budget, naming that arm.
+ * when app overhead p50 exceeds the first ceiling (`APP_OVERHEAD_P50_CEILING_MS` in
+ * startup-budget-gate.ts, a ratchet from the current reading, not the 10 ms objective).
+ * The p95 is printed and reported, never gated: its spread on a loaded runner is the
+ * load, and the contamination refusal below covers a run that load makes meaningless.
+ * A run whose arms cannot paint (zero frames, no first paint) skips instead, exit 3
+ * (`SKIPPED_EXIT`), one named line: painting needs a compositor and a drawable window,
+ * so that says the runner cannot measure, not that crust regressed. CI maps exit 3
+ * to a pass with the skip in the job summary; every other exit keeps its meaning.
  *
  * A run is refused, with exit 2 and no budget verdict, when the 1-minute load average
  * is over MAX_LOAD before the first arm runs, or when a crust arm compiled the shim:
@@ -54,10 +61,14 @@ import {
 } from "./startup-budget-arms.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
 import {
-	BUDGET_MS,
+	APP_OVERHEAD_P50_CEILING_MS,
+	exceedsAppCeiling,
+	SKIPPED_EXIT,
+	skipLine,
+} from "./startup-budget-gate.ts";
+import {
 	contaminated,
 	contaminationLine,
-	exceededArms,
 	MAX_LOAD,
 	maxLoad,
 	MIN_RUNS,
@@ -125,15 +136,24 @@ export async function measure(runs: number, floor: string = BARE_ARM): Promise<n
 		console.error(contaminationLine(startLoad, ceiling));
 		return REFUSED_EXIT;
 	}
-	for (let round = 0; round < runs; round++) {
-		for (const arm of ROTATION[round % ROTATION.length] ?? []) {
-			const sample = await measureArm(arm, round, stamp, floor);
-			samples[arm].push({
-				totalMs: sample.totalMs,
-				afterSnapshotMs: sample.afterSnapshotMs,
-			});
-			if (arm !== "bare") shims[arm] = shimRoute(sample);
+	try {
+		for (let round = 0; round < runs; round++) {
+			for (const arm of ROTATION[round % ROTATION.length] ?? []) {
+				const sample = await measureArm(arm, round, stamp, floor);
+				samples[arm].push({
+					totalMs: sample.totalMs,
+					afterSnapshotMs: sample.afterSnapshotMs,
+				});
+				if (arm !== "bare") shims[arm] = shimRoute(sample);
+			}
 		}
+	} catch (error) {
+		// Cannot paint is the environment, not a regression: skip by name.
+		// Anything else keeps propagating to the caller's FAIL.
+		const skipped = skipLine(error);
+		if (skipped === undefined) throw error;
+		console.error(skipped);
+		return SKIPPED_EXIT;
 	}
 	const endLoad = loadavg()[0] ?? 0;
 	const result = summarize(samples, reportedLoad(startLoad, endLoad), APP_BINARY, shims);
@@ -148,11 +168,10 @@ export async function measure(runs: number, floor: string = BARE_ARM): Promise<n
 		);
 		return REFUSED_EXIT;
 	}
-	const over = exceededArms(result);
-	if (over.length > 0) {
-		const named = over.map(({ arm, p95 }) => `${arm} overhead p95 ${p95} ms`).join(" and ");
-		const verb = over.length === 1 ? "exceeds" : "exceed";
-		console.error(`startup-budget: FAIL ${named} ${verb} the ${BUDGET_MS} ms budget`);
+	if (exceedsAppCeiling(result)) {
+		console.error(
+			`startup-budget: FAIL app overhead p50 ${result.appOverheadP50} ms exceeds the ${APP_OVERHEAD_P50_CEILING_MS} ms ceiling`,
+		);
 		return 1;
 	}
 	return 0;
