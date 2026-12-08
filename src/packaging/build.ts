@@ -1,8 +1,8 @@
 /**
  * Compile the app's entry with Bun, then assemble the bundle around it. Measured (the design page (`site/app/docs/design/page.mdx`), `research/packaging.md` §1): stable 1.4.4 accepts `--trim` and strips nothing (byte-identical output), and 161 KiB of extra entry functions moved it that much, so the honest claim is "no bundled Chromium", not "small": the floor is Bun plus JavaScriptCore, roughly ten times Tauri's.
  *
- * `--aot` is a `bun build` flag, not a `bun compile` subcommand; stable 1.4.4 accepts it but
- * produces a byte-identical binary (examples/hello: 89,820,386 B both ways), so it is kept free.
+ * The compile itself (`build-compile.ts`) tries `--bytecode` first and falls back to a plain
+ * compile, named in the output, when the entry uses top-level await.
  */
 
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
