@@ -4,6 +4,12 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.45] - 2026-12-08
+
+### Added
+
+- **`testing.scroll` drives a page's scroll without an input event.** The namespace could click, type, hover and evaluate, but not scroll, so a probe had no way to check that a page scrolls without moving the pointer. It takes exactly one of `by: { x, y }` for a relative move, `to: "top" | "bottom"`, or `selector` to bring an element into view, and answers the position it landed on, so a call that did not move the page cannot look successful. There is no smooth mode on purpose: a smooth scroll returns before it finishes, and the position read back would be the page before the move.
+
 ## [0.2.44] - 2026-12-06
 
 ### Added
