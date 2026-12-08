@@ -38,6 +38,14 @@ export const SINGLE_INSTANCE =
 export const AUTOSTART_ENABLE =
 	"writes a RunAtLoad plist into the user's real ~/Library/LaunchAgents, which would add a login item on this machine; e2e:parity proves the write against a temp home";
 
+/** Whether this run may activate the app. Off unless CI opts in: activation is what `AXWindows` needs. */
+export const sweepActivates = (env: Record<string, string | undefined> = process.env): boolean =>
+	env.CRUST_SWEEP_ACTIVATE === "1";
+
+/** The AX row's skip when the run does not activate: a named reason, never a silent pass. */
+export const AX_NEEDS_ACTIVATION =
+	"needs the app active on its Space for AXWindows to list its window; set CRUST_SWEEP_ACTIVATE=1 to opt in (the macOS CI gate does)";
+
 /** Where the sweep writes its i18n catalogue; the runner creates it beside the case table. */
 export const LOCALES_DIR = ".sweep-tmp/locales";
 
@@ -89,10 +97,13 @@ const isRefusal = (answer) => {
   if (typeof answer.code === "string" && REFUSAL_CODES.has(answer.code)) return true;
   return answer.code === undefined && typeof answer.message === "string" && answer.requires !== undefined;
 };
-// AppKit answers AXWindows only for a window on the active Space: with activate "never" the app
-// stays inactive, AX lists no windows and elementCount refuses, a real answer, but it would read as
-// a gap in the sweep. A human switching apps mid-run has the same effect, so activate "always".
-const platform = new DarwinPlatform({ appName: "crust-butter-sweep", activate: "always" });
+const ACTIVATE = process.env.CRUST_SWEEP_ACTIVATE === "1";
+// AppKit answers AXWindows only for a window on the active Space, so an inactive app lists none.
+// CRUST_SWEEP_ACTIVATE=1 opts into the activation that makes the tree readable; the default never does.
+const platform = new DarwinPlatform({
+  appName: "crust-butter-sweep",
+  activate: ACTIVATE ? "always" : "never",
+});
 await platform.start();
 platform.createWindow({ label: "main", title: "sweep", url: "about:blank", width: 480, height: 320 });
 platform.pump(16);
@@ -153,7 +164,7 @@ for (const entry of cases) {
 
   let answer;
   try {
-    if (entry.command === "accessibility.elementCount") {
+    if (entry.command === "accessibility.elementCount" && ACTIVATE) {
       // A focus switch mid-sweep empties AXWindows. Re-raise and retry once before calling it an
       // environment condition, so the parity row still has a real count when the app comes back.
       for (let attempt = 0; attempt < 2; attempt++) {
