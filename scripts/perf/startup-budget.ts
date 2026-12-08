@@ -10,9 +10,10 @@
  * arm per process and startup-bare.ts runs its CLI at module evaluation:
  *   bare     stock AppKit and an inline page (startup-bare.ts)
  *   platform the old crust scaffold: platform, bridge, window, page (startup.ts)
- *   app      the real path, startApp with a config file (startup-app.ts), so
- *            config load, plugin mount, the crash guard and the runtime are inside
- *            the number the objective is supposed to hold
+ *   app      the fixture built by the repo's own `crust build` and its binary started
+ *            directly, so the arm measures the artefact a user starts, never the
+ *            dev-mode TypeScript entry. The build runs once before sampling, so its
+ *            cost is never inside a sample, and a failed build refuses the run.
  *
  *   bun scripts/perf/startup-budget.ts --runs 5
  *
@@ -28,7 +29,13 @@
 import { loadavg } from "node:os";
 import { cac } from "cac";
 import { ARMS as BARE_ARMS } from "./startup-bare-arms.ts";
-import { BARE_ARM, type BudgetArm, measureArm } from "./startup-budget-arms.ts";
+import {
+	APP_BINARY,
+	BARE_ARM,
+	type BudgetArm,
+	buildAppArm,
+	measureArm,
+} from "./startup-budget-arms.ts";
 import {
 	BUDGET_MS,
 	CONTAMINATED_EXIT,
@@ -68,6 +75,16 @@ export async function measure(runs: number): Promise<number> {
 		console.error(`startup-budget: FAIL unknown bare arm ${BARE_ARM}`);
 		return 1;
 	}
+	// Preflight: build the artefact the app arm starts before any sample exists, so
+	// the build's seconds are never inside a measurement. A build that cannot run
+	// refuses the run by name instead of measuring the dev entry in its place.
+	try {
+		await buildAppArm();
+	} catch (error) {
+		const why = error instanceof Error ? error.message : String(error);
+		console.error(`startup-budget: REFUSED app build failed, ${why}`);
+		return 1;
+	}
 	const stamp = Date.now().toString(36);
 	const samples: Record<BudgetArm, number[]> = { bare: [], platform: [], app: [] };
 	const ceiling = maxLoad();
@@ -82,7 +99,7 @@ export async function measure(runs: number): Promise<number> {
 		}
 	}
 	const endLoad = loadavg()[0] ?? 0;
-	const result = summarize(samples, reportedLoad(startLoad, endLoad));
+	const result = summarize(samples, reportedLoad(startLoad, endLoad), APP_BINARY);
 	console.log(JSON.stringify(result));
 	const over = exceededArms(result);
 	if (over.length > 0) {

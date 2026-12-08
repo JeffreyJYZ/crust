@@ -56,6 +56,7 @@ if (shippedOut !== undefined) {
 			marks,
 			totalMs,
 			painted: anchors.firstRafAt !== undefined,
+			app: process.execPath,
 		})}\n`,
 	);
 	process.exit(anchors.firstRafAt === undefined ? 1 : 0);

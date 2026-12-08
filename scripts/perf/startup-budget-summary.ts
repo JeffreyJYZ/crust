@@ -60,6 +60,11 @@ export interface Budget {
 	overheadP95: number;
 	appOverheadP50: number;
 	appOverheadP95: number;
+	/**
+	 * The exact app artefact the app arm launched. It sits beside the shim provenance
+	 * the per-arm samples carry, so a reading can never silently be a dev start again.
+	 */
+	appPath: string;
 	runs: number;
 	load: number;
 }
@@ -91,7 +96,7 @@ function overhead(name: string, arm: readonly number[], bare: readonly number[])
 	return arm.map((value, index) => value - (bare[index] ?? 0));
 }
 
-export function summarize(samples: BudgetSamples, load: number): Budget {
+export function summarize(samples: BudgetSamples, load: number, appPath: string): Budget {
 	const { bare, platform, app } = samples;
 	if (bare.length < MIN_RUNS) {
 		throw new RangeError(
@@ -109,6 +114,7 @@ export function summarize(samples: BudgetSamples, load: number): Budget {
 		overheadP95: percentile(platformOverhead, 0.95),
 		appOverheadP50: percentile(appOverhead, 0.5),
 		appOverheadP95: percentile(appOverhead, 0.95),
+		appPath,
 		runs: bare.length,
 		load: Math.round(load * 100) / 100,
 	};

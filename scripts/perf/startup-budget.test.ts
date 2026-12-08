@@ -16,6 +16,9 @@ import {
 } from "./startup-budget.ts";
 import { PAGE } from "./startup-format.ts";
 
+/** Stands in for the compiled binary: the summary must carry whatever path it was given. */
+const APP = "/fixture/dist/Startup app arm.app/Contents/MacOS/crust-app";
+
 const repeat = (value: number, count = MIN_RUNS): number[] =>
 	Array.from({ length: count }, () => value);
 
@@ -39,7 +42,7 @@ describe("percentile", () => {
 
 describe("summarize", () => {
 	test("pairs the runs and computes one overhead per crust arm", () => {
-		const result = summarize(flat(), 1.234);
+		const result = summarize(flat(), 1.234, APP);
 		expect(result).toEqual({
 			bareP50: 100,
 			crustP50: 110,
@@ -49,31 +52,37 @@ describe("summarize", () => {
 			overheadP95: 10,
 			appOverheadP50: 20,
 			appOverheadP95: 20,
+			appPath: APP,
 			runs: 5,
 			load: 1.23,
 		});
 	});
 
+	test("carries the app path, so a reading names the artefact it measured", () => {
+		const result = summarize(flat(), 0, APP);
+		expect(result.appPath).toBe(APP);
+	});
+
 	test("refuses a sample too small to be meaningful", () => {
 		const small = flat();
 		small.bare = repeat(100, MIN_RUNS - 1);
-		expect(() => summarize(small, 0)).toThrow(RangeError);
-		expect(() => summarize(small, 0)).toThrow(String(MIN_RUNS));
+		expect(() => summarize(small, 0, APP)).toThrow(RangeError);
+		expect(() => summarize(small, 0, APP)).toThrow(String(MIN_RUNS));
 	});
 
 	test("refuses an unpaired arm", () => {
 		const short = flat();
 		short.platform = repeat(110, MIN_RUNS + 1);
-		expect(() => summarize(short, 0)).toThrow(/platform/);
+		expect(() => summarize(short, 0, APP)).toThrow(/platform/);
 		const missing = flat();
 		missing.app = [];
-		expect(() => summarize(missing, 0)).toThrow(/app/);
+		expect(() => summarize(missing, 0, APP)).toThrow(/app/);
 	});
 });
 
 describe("failsBudget", () => {
 	test("passes exactly at the threshold", () => {
-		const result = summarize(flat(100, BUDGET_MS, BUDGET_MS), 0);
+		const result = summarize(flat(100, BUDGET_MS, BUDGET_MS), 0, APP);
 		expect(result.overheadP95).toBe(BUDGET_MS);
 		expect(result.appOverheadP95).toBe(BUDGET_MS);
 		expect(failsBudget(result)).toBe(false);
@@ -82,21 +91,21 @@ describe("failsBudget", () => {
 	test("fails above the threshold, judged on the tail not the median", () => {
 		const samples = flat();
 		samples.platform = [100, 100, 100, 100, 100 + BUDGET_MS + 20];
-		const result = summarize(samples, 0);
+		const result = summarize(samples, 0, APP);
 		expect(result.overheadP50).toBe(0);
 		expect(result.overheadP95).toBe(BUDGET_MS + 20);
 		expect(failsBudget(result)).toBe(true);
 	});
 
 	test("fails on the app arm alone, and names it", () => {
-		const result = summarize(flat(100, 0, BUDGET_MS + 5), 0);
+		const result = summarize(flat(100, 0, BUDGET_MS + 5), 0, APP);
 		expect(result.overheadP95).toBe(0);
 		expect(failsBudget(result)).toBe(true);
 		expect(exceededArms(result).map(({ arm }) => arm)).toEqual(["app"]);
 	});
 
 	test("names every arm over the threshold", () => {
-		const result = summarize(flat(100, BUDGET_MS + 1, BUDGET_MS + 2), 0);
+		const result = summarize(flat(100, BUDGET_MS + 1, BUDGET_MS + 2), 0, APP);
 		expect(exceededArms(result).map(({ arm }) => arm)).toEqual(["platform", "app"]);
 	});
 });

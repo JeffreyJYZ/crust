@@ -1,15 +1,33 @@
 /** One arm of the startup budget per process: each driver is single-shot and writes one sample. */
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
 
 const root = resolve(import.meta.dir, "../..");
+const fixture = join(root, "scripts/perf/fixtures/startup-app");
 const samples = join(root, "docs/reviews/perf/startup");
+/** The CLI entry the repo's own build path runs: `bun src/cli/index.ts build`. */
+const CLI = "src/cli/index.ts";
 const CHILD_TIMEOUT_MS = 30_000;
+/** A cold `bun build --compile` is seconds, so the build gets its own budget, never a sample's. */
+const BUILD_TIMEOUT_MS = 180_000;
 
 export type BudgetArm = "bare" | "platform" | "app";
 
 /** The bare arm the budget pairs everything against: stock AppKit with an inline page. */
 export const BARE_ARM = "bare-inline";
+
+/**
+ * The compiled binary the app arm launches: the artefact a user starts, never the
+ * dev-mode TypeScript entry. Derived from the fixture's own config so a rename cannot
+ * leave a stale path behind.
+ */
+export const APP_BINARY = join(
+	fixture,
+	"dist",
+	`${fixtureApp.app.name}.app`,
+	"Contents/MacOS/crust-app",
+);
 
 interface ArmSpec {
 	/** The driver under `scripts/perf/` that measures this arm. */
@@ -19,19 +37,25 @@ interface ArmSpec {
 }
 
 /**
- * `bare` is the AppKit floor, `platform` the old crust scaffold (platform, bridge,
- * window, page), and `app` the real path through `startApp` with a config file.
+ * The dev-mode arms: `bare` is the AppKit floor, `platform` the old crust scaffold
+ * (platform, bridge, window, page). `app` has no driver because it launches the
+ * compiled binary above.
  */
-export const BUDGET_ARMS: Record<BudgetArm, ArmSpec> = {
+export const BUDGET_ARMS = {
 	bare: { driver: "startup-bare.ts", extra: ["--arm", BARE_ARM] },
 	platform: { driver: "startup.ts", extra: [] },
-	app: { driver: "startup-app.ts", extra: [] },
-};
+} satisfies Record<Exclude<BudgetArm, "app">, ArmSpec>;
 
 interface Launch {
 	code: number;
 	stdout: string;
 	stderr: string;
+}
+
+interface LaunchOptions {
+	cwd?: string;
+	env?: Record<string, string>;
+	timeoutMs?: number;
 }
 
 interface Sample {
@@ -47,9 +71,15 @@ const tail = (text: string): string => {
 	return (lines.at(-1) ?? "").trim().slice(0, 200);
 };
 
-async function launch(cmd: string[]): Promise<Launch> {
-	const child = Bun.spawn({ cmd, cwd: root, stdout: "pipe", stderr: "pipe" });
-	const timer = setTimeout(() => child.kill("SIGTERM"), CHILD_TIMEOUT_MS);
+async function launch(cmd: string[], options: LaunchOptions = {}): Promise<Launch> {
+	const child = Bun.spawn({
+		cmd,
+		cwd: options.cwd ?? root,
+		env: { ...process.env, ...options.env },
+		stdout: "pipe",
+		stderr: "pipe",
+	});
+	const timer = setTimeout(() => child.kill("SIGTERM"), options.timeoutMs ?? CHILD_TIMEOUT_MS);
 	try {
 		const [stdout, stderr, code] = await Promise.all([
 			new Response(child.stdout).text(),
@@ -62,21 +92,45 @@ async function launch(cmd: string[]): Promise<Launch> {
 	}
 }
 
+/**
+ * Build the app fixture with the repo's own build path, once, before any sample is
+ * taken: the build is preflight, so its seconds never land inside the arm's number.
+ * A refusal here is a named error, never a quiet return to the dev entry.
+ */
+export async function buildAppArm(): Promise<void> {
+	const run = await launch([process.execPath, CLI, "build", "--dir", fixture], {
+		timeoutMs: BUILD_TIMEOUT_MS,
+	});
+	if (run.code !== 0) {
+		throw new Error(`crust build exited ${run.code}: ${tail(run.stderr || run.stdout)}`);
+	}
+	if (!existsSync(APP_BINARY)) {
+		throw new Error(`crust build reported success but wrote no binary at ${APP_BINARY}`);
+	}
+}
+
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
 export async function measureArm(arm: BudgetArm, round: number, stamp: string): Promise<number> {
 	const label = `startup-budget-${arm}-${stamp}-${round}`;
 	const path = join(samples, `${label}.json`);
-	const spec = BUDGET_ARMS[arm];
-	const cmd = [
-		process.execPath,
-		join("scripts/perf", spec.driver),
-		"measure",
-		"--label",
-		label,
-		...spec.extra,
-	];
-	const run = await launch(cmd);
+	mkdirSync(samples, { recursive: true });
 	try {
+		const run =
+			arm === "app"
+				? // The shipped binary, started directly: no `open`, no LaunchServices, and the
+					// fixture config keeps it non-activating. The entry writes the sample itself.
+					await launch([APP_BINARY], {
+						cwd: fixture,
+						env: { CRUST_STARTUP_OUT: path, CRUST_STARTUP_LABEL: label },
+					})
+				: await launch([
+						process.execPath,
+						join("scripts/perf", BUDGET_ARMS[arm].driver),
+						"measure",
+						"--label",
+						label,
+						...BUDGET_ARMS[arm].extra,
+					]);
 		if (run.code !== 0) {
 			const why = tail(run.stderr || run.stdout);
 			throw new Error(`${arm} run ${round} exited ${run.code}: ${why}`);
