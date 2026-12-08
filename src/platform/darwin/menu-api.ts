@@ -6,6 +6,7 @@ import { FFIType, JSCallback } from "bun:ffi";
 
 import type { MenuAdapter, MenuItemPlan, MenuModifier } from "@/plugins/menu";
 import { shim } from "./shim-instance.ts";
+import { defaultBar, liveMainMenu, recordDefaultBar } from "./menu-default.ts";
 import { type MenuUnit, menuUnit } from "./menu-ffi.ts";
 import { popContextMenu } from "./menu-context.ts";
 import { isDefaultMenu, readMenu } from "./menu-readback.ts";
@@ -152,10 +153,17 @@ export function darwinMenuAdapter(
 			appIds = [];
 			// The default bar is menu.c's, so it is reused rather than rebuilt here.
 			checked(shim().symbols.shim_menu_install(cstr(appName)), "restore the default menu");
+			recordDefaultBar(liveMainMenu());
 			unit().symbols.menu_api_mark_default();
 		},
 		read: () => readMenu(unit()),
-		isDefault: () => isDefaultMenu(unit(), appName),
+		isDefault: () => {
+			// The mark names the live bar, so it is written only while the live bar is the one
+			// crust installed: marking a caller-built bar would let it claim the default name.
+			const live = liveMainMenu();
+			if (live !== 0 && live === defaultBar()) unit().symbols.menu_api_mark_default();
+			return isDefaultMenu(unit(), appName);
+		},
 		onSelect(handler: (id: string) => void): () => void {
 			route = handler;
 			return () => {

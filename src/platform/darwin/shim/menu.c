@@ -194,6 +194,5 @@ int shim_menu_install(const char *app_name) {
 
 	((void (*)(void *, void *, obj_t))objc_msgSend)(app, sel_registerName("setMainMenu:"),
 	                                                main_menu);
-	menu_mark_default(main_menu);
 	return shim_menu_ready();
 }
