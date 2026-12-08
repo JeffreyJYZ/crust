@@ -71,6 +71,8 @@ export class FakeElement {
 	readonly listeners = new Map<string, Listener[]>();
 	readonly style: Record<string, string> = {};
 	rect = { left: 0, top: 0, width: 100, height: 20 };
+	/** The content height a page-level scroll clamps against; only the document root sets it. */
+	scrollHeight = 0;
 	textContent = "";
 	focused = false;
 	clicks = 0;
@@ -140,6 +142,11 @@ export class FakeElement {
 
 	scrollIntoView(): void {
 		this.scrolls += 1;
+		// A real page moves the window to the element; the fake records the jump so a suite can
+		// prove `testing.scroll`'s selector mode answered the position it claimed.
+		if (this.owner) {
+			this.owner.scroll.y = this.rect.top;
+		}
 	}
 
 	focus(): void {
