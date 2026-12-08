@@ -40,6 +40,17 @@ much. The honest reading is the floor lane's: the reachable floor is a few milli
 machine's noise is larger than the effect. A version-alternating pair, the way `startup-floor.ts
 pair` alternates arms, is what would separate them.
 
+Correction (2026-12-09): the app arm in both runs above used the startup fixture with
+`testing.space: "own"` and the harness hold, so `appOverheadP50` 218.99 included probe-only Space
+placement, a SkyLight unit compile, Space reads and a move that a default app never pays. The
+validity experiment measured that at 118.3 ms of the 209.5 ms app overhead over twelve pairs; the
+same hold with no Space placement was 109.1 ms, and a visible, never-activated window with no hold
+was 91.3 ms, with the frontmost app unchanged in 12 of 12. The fixture now leaves the window on the
+current Space with no hold, and `bun scripts/perf/startup-budget.ts --runs 11` on it reports
+`appOverheadP50` 106.58 and `appOverheadP95` 135.13 (start load 1.97, end 6.52 from the run's own
+launches). Read 218.99 as the Space-inclusive figure, not as the app's cost. The Space arm stays
+measurable with `bun scripts/perf/startup-app.ts measure --space`.
+
 ## The menu-visible and pixel proof
 
 `probe-run -c 'timeout 40 bun scripts/perf/startup-first-show.ts'`, one process, the real
