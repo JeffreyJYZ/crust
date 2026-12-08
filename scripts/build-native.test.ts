@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { windowsShimSymbols } from "../src/platform/windows/ffi.ts";
+import { NATIVE_UNITS } from "../src/platform/darwin/native-units.ts";
+import { auditRenames, darwinCommand, unitSymbolNames } from "./build-native/darwin.ts";
 import {
 	ARTEFACTS,
 	artefactName,
@@ -59,6 +61,33 @@ test("a missing compiler says so by name, with the install step", () => {
 	const windows = planFor("bun-windows-x64", "win32", "x64");
 	expect(() => locateCompiler(windows, () => null)).toThrow("compiler not found: cl");
 	expect(locateCompiler(darwin, () => "/usr/bin/clang")).toBe("/usr/bin/clang");
+});
+
+test("the darwin library links the main shim and every launch unit in one command", () => {
+	const plan = planFor("bun-darwin-arm64", "darwin", "arm64");
+	const sources = {
+		main: "/b/main.c",
+		units: NATIVE_UNITS.map((unit) => ({ name: unit.name, file: `/b/${unit.name}.c` })),
+	};
+	const command = darwinCommand(plan, "clang", "/o/lib.dylib", sources);
+	expect(command).toContain("/b/main.c");
+	for (const unit of sources.units) expect(command).toContain(unit.file);
+	// The union is deduplicated: AppKit is linked once however many units declare it.
+	expect(command.filter((flag) => flag === "AppKit").length).toBe(1);
+	expect(command.filter((flag) => flag === "-framework").length).toBeGreaterThanOrEqual(4);
+	expect(unitSymbolNames().length).toBeGreaterThan(60);
+});
+
+test("each unit's audit exports are renamed to a unique C identifier", () => {
+	const names = NATIVE_UNITS.map((unit) => auditRenames(unit.name));
+	expect(new Set(names).size).toBe(names.length);
+	for (const text of names) {
+		expect(text).toMatch(
+			/^#define shim_audit_balance crust_[A-Za-z0-9_]+_shim_audit_balance$/m,
+		);
+	}
+	// A report label may carry a hyphen; a C identifier may not.
+	expect(auditRenames("status-bar")).toContain("crust_status_bar_shim_audit_balance");
 });
 
 test("expected symbols come from the runtime declarations", () => {

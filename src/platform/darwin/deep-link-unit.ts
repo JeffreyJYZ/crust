@@ -1,19 +1,16 @@
 /**
- * The compiled deep-link C unit. Split out of `deep-link.ts` when that file hit
+ * The deep-link C unit. Split out of `deep-link.ts` when that file hit
  * the 200-line cap: compilation, content hashing and the FFI symbol table are a
  * responsibility of their own, and only the adapter/argv code stays behind.
  * The lifecycle callbacks live in the same unit (`shim/lifecycle.c`
  * concatenated after `shim/deeplink.c`), so there is one delegate and one
  * compile, not two.
  */
-import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { FFIType } from "bun:ffi";
 
 import deepLinkSource from "./shim/deeplink.c" with { type: "text" };
 import lifecycleSource from "./shim/lifecycle.c" with { type: "text" };
+import { loadUnit, nativeUnit } from "./native-unit.ts";
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;
@@ -32,37 +29,28 @@ export interface DeepLinkUnit {
 	};
 }
 
-function compile(): DeepLinkUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	function sourcePath(): string {
-		const source = `${deepLinkSource}\n${lifecycleSource}`;
-		const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-deeplink-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, source);
-		return file;
-	}
-
-	return cc({
-		source: sourcePath(),
-		flags: ["-framework", "AppKit", "-framework", "Foundation"],
-		symbols: {
-			crust_deeplink_install: { args: [], returns: I32 },
-			crust_deeplink_last: { args: [P, I64], returns: I64 },
-			crust_deeplink_clear: { args: [], returns: V },
-			crust_deeplink_argv: { args: [I32, P], returns: I32 },
-			crust_lifecycle_take: { args: [], returns: I32 },
-			crust_lifecycle_settle: { args: [], returns: I32 },
-			crust_lifecycle_immediate: { args: [], returns: V },
-		},
-	}) as unknown as DeepLinkUnit;
-}
+/** The source, flags and symbols both routes share: the build compiles it, the fallback too. */
+export const DEEP_LINK_UNIT = nativeUnit({
+	name: "deep-link",
+	source: `${deepLinkSource}\n${lifecycleSource}`,
+	flags: ["-framework", "AppKit", "-framework", "Foundation"],
+	symbols: {
+		crust_deeplink_install: { args: [], returns: I32 },
+		crust_deeplink_last: { args: [P, I64], returns: I64 },
+		crust_deeplink_clear: { args: [], returns: V },
+		crust_deeplink_argv: { args: [I32, P], returns: I32 },
+		crust_lifecycle_take: { args: [], returns: I32 },
+		crust_lifecycle_settle: { args: [], returns: I32 },
+		crust_lifecycle_immediate: { args: [], returns: V },
+	},
+});
 
 let unitOnce: DeepLinkUnit | undefined;
 
-/** Compile at most once per process; `cc()` costs 3–30 ms. */
+/** Load at most once per process; a prebuilt library when one is present, else `cc()`. */
 export function deepLinkUnit(): DeepLinkUnit {
 	if (process.platform !== "darwin") {
 		throw new Error(`crust: deep links need AppKit, and this is ${process.platform}`);
 	}
-	return (unitOnce ??= compile());
+	return (unitOnce ??= loadUnit<DeepLinkUnit>(DEEP_LINK_UNIT));
 }

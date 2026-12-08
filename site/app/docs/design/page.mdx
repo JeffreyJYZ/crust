@@ -16,10 +16,15 @@ becomes native code has three paths, in lookup order:
    architecture token (`arm64` or `x64`). CI compiles it once with the platform compiler, `clang -dynamiclib -O2` with AppKit, Foundation, WebKit and CoreFoundation on darwin,
    `cc -shared -fPIC -O2` with the GTK/WebKitGTK flags on linux, and signs it nested with the app.
    Its exported symbols are exactly the ones the FFI declarations already name.
-2. **A checkout that ran the build step.** The same library at `dist/native/<name>` wins next.
+2. **A checkout or installed copy that carries the built library.** The same library at
+   `dist/native/<name>` wins next, in the project's own directory or in the crust package this
+   code runs from, so `crust dev` finds it whatever directory the app is in. `bun run build:native`
+   writes it; a compiled crust binary embeds it and materialises it beside its framework sources.
+   One library carries the main shim and every C unit the launch path loads: menu, status bar, find,
+   navigation, media capture, network, deep link and crash.
 3. **Otherwise, TinyCC inside Bun compiles the audited source at launch, as before.** No error and
    no warning spam, at most one debug line. This is why a checkout needs no SDK and no per-arch
-   build step, and why `bun add -g`, `brew` and `bunx` keep working with no library shipped.
+   build step, and why `bunx` keeps working with no library shipped.
 
 The first candidate that loads wins. A file that exists but fails to `dlopen` is a hard error
 naming its path, never a silent fall back, a broken shipped artefact must be loud, the `0.2.14`

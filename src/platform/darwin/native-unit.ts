@@ -1,0 +1,101 @@
+/**
+ * One loader for the darwin C units beside the main shim. Each unit used to be
+ * compiled by TinyCC on first use; this lets the same prebuilt library the main
+ * shim loads serve every unit, and keeps that compile as the fallback.
+ *
+ * A unit is one translation unit with its own static state, so each binds its own
+ * symbol table from the shared library. `dlopen` on an already-loaded path is
+ * cheap, the expensive part is the first load, which the main shim already paid.
+ */
+import { cc, dlopen } from "bun:ffi";
+import { materialiseNativeSource } from "@/native-source.ts";
+import { auditFlags, shimAuditEnabled } from "./shim-audit.ts";
+import {
+	locateShim,
+	runtimeEnv,
+	shimExists,
+	type ShimEnv,
+	type ShimOriginReport,
+} from "./shim-loader.ts";
+
+type Symbols = Parameters<typeof dlopen>[1];
+
+export interface NativeUnitSpec {
+	/** Report label and source-cache name, e.g. `menu`. */
+	name: string;
+	/** The audited C source, exactly what TinyCC compiles. */
+	source: string;
+	/** TinyCC flags, frameworks included; the audit define is added per call. */
+	flags: string[];
+	/** What the unit binds; every name must exist in a prebuilt library. */
+	symbols: Symbols;
+}
+
+const origins = new Map<string, ShimOriginReport>();
+
+/** Route and duration of every unit loaded so far in this process. */
+export function unitOrigins(): Record<string, ShimOriginReport> {
+	return Object.fromEntries(origins);
+}
+
+/** Identity helper that keeps every exported spec checked against the interface. */
+export function nativeUnit(spec: NativeUnitSpec): NativeUnitSpec {
+	return spec;
+}
+
+export interface UnitLoadOptions {
+	/** Substitute the machine values in a test. */
+	env?: ShimEnv;
+	/** Substitute the filesystem check in a test. */
+	exists?: (path: string) => boolean;
+}
+
+/**
+ * The prebuilt library when one exists and audit mode is off, TinyCC otherwise.
+ * Audit mode needs per-unit counters, which only a fresh compile of that unit has.
+ */
+export function loadUnit<T>(spec: NativeUnitSpec, options: UnitLoadOptions = {}): T {
+	if (!shimAuditEnabled()) {
+		const candidate = locateShim(
+			{ exists: options.exists ?? shimExists },
+			options.env ?? runtimeEnv(),
+		);
+		if (candidate !== undefined) {
+			const started = performance.now();
+			let library: ReturnType<typeof dlopen>;
+			try {
+				library = dlopen(candidate.path, spec.symbols);
+			} catch (cause) {
+				const detail = cause instanceof Error ? cause.message : String(cause);
+				throw new Error(
+					`crust: native unit ${spec.name} could not load ${candidate.path}: ${detail}; ` +
+						"run `bun run build:native` to rebuild it",
+					{ cause },
+				);
+			}
+			const bound = library.symbols as Record<string, unknown>;
+			for (const name of Object.keys(spec.symbols)) {
+				if (typeof bound[name] !== "function") {
+					throw new Error(
+						`crust: native unit ${spec.name} is missing ${name} in ${candidate.path}; ` +
+							"run `bun run build:native` to rebuild it",
+					);
+				}
+			}
+			origins.set(spec.name, {
+				kind: candidate.source,
+				path: candidate.path,
+				durationMs: performance.now() - started,
+			});
+			return library as unknown as T;
+		}
+	}
+	const started = performance.now();
+	const library = cc({
+		source: materialiseNativeSource(`crust-${spec.name}`, spec.source),
+		flags: [...spec.flags, ...auditFlags()],
+		symbols: spec.symbols,
+	});
+	origins.set(spec.name, { kind: "compiled", durationMs: performance.now() - started });
+	return library as unknown as T;
+}

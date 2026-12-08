@@ -18,15 +18,18 @@ const DARWIN: ShimEnv = {
 	platform: "darwin",
 	arch: "arm64",
 	cwd: "/work/demo",
+	packageRoot: "/pkg/crust",
 };
 const LINUX: ShimEnv = {
 	execPath: "/opt/demo/crust-app",
 	platform: "linux",
 	arch: "x64",
 	cwd: "/work/demo",
+	packageRoot: "/pkg/crust",
 };
 const BUNDLE = "/Applications/Demo.app/Contents/Frameworks/libcrust-shim-darwin-arm64.dylib";
 const DIST = "/work/demo/dist/native/libcrust-shim-darwin-arm64.dylib";
+const FRAMEWORK = "/pkg/crust/dist/native/libcrust-shim-darwin-arm64.dylib";
 const STUB = { symbols: {} } as unknown as Shim;
 
 interface Recorder {
@@ -67,6 +70,7 @@ test("bundle Frameworks path is probed before dist/native", () => {
 	expect(shimCandidates(DARWIN)).toEqual([
 		{ path: BUNDLE, source: "bundle" },
 		{ path: DIST, source: "dist" },
+		{ path: FRAMEWORK, source: "framework" },
 	]);
 });
 
@@ -74,6 +78,7 @@ test("a flat linux binary looks for the .so beside itself", () => {
 	expect(shimCandidates(LINUX)).toEqual([
 		{ path: "/opt/demo/libcrust-shim-linux-x64.so", source: "bundle" },
 		{ path: "/work/demo/dist/native/libcrust-shim-linux-x64.so", source: "dist" },
+		{ path: "/pkg/crust/dist/native/libcrust-shim-linux-x64.so", source: "framework" },
 	]);
 });
 
@@ -94,13 +99,31 @@ test("dist/native is used when no bundle file exists", () => {
 	expect(recorder.calls).toEqual([`exists ${BUNDLE}`, `exists ${DIST}`, `open ${DIST}`]);
 });
 
+test("the framework's own library is used when neither bundle nor dist has one", () => {
+	const recorder = fake((path) => path === FRAMEWORK);
+	const result = loadShim(recorder.loader, DARWIN);
+	expect(result.origin).toBe("framework");
+	expect(result.path).toBe(FRAMEWORK);
+	expect(recorder.calls).toEqual([
+		`exists ${BUNDLE}`,
+		`exists ${DIST}`,
+		`exists ${FRAMEWORK}`,
+		`open ${FRAMEWORK}`,
+	]);
+});
+
 test("no artefact anywhere takes the TinyCC path", () => {
 	const recorder = fake(() => false);
 	const result = loadShim(recorder.loader, DARWIN);
 	expect(result.origin).toBe("compile");
 	expect(result.path).toBeUndefined();
 	expect(result.shim).toBe(STUB);
-	expect(recorder.calls).toEqual([`exists ${BUNDLE}`, `exists ${DIST}`, "compile"]);
+	expect(recorder.calls).toEqual([
+		`exists ${BUNDLE}`,
+		`exists ${DIST}`,
+		`exists ${FRAMEWORK}`,
+		"compile",
+	]);
 });
 
 test("present-but-broken bundle throws naming the path, never compiles", () => {

@@ -6,7 +6,7 @@
  * loudly with its path, not be masked by a fresh TinyCC compile.
  */
 import { existsSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Shim } from "./shim-symbols.ts";
 
 export interface ShimEnv {
@@ -14,6 +14,25 @@ export interface ShimEnv {
 	platform: string;
 	arch: string;
 	cwd: string;
+	/** The crust package this code runs from; the real one unless a test substitutes it. */
+	packageRoot?: string;
+}
+
+/**
+ * The crust package root this module lives in: a checkout, an installed copy, the
+ * framework cache a compiled binary materialised, or the embedded tree itself.
+ * Found by the `package.json` every one of those carries, six ancestors at most.
+ */
+export function packageRoot(start: string = import.meta.dir): string {
+	let dir = start;
+	for (let depth = 0; depth < 6; depth++) {
+		if (existsSync(join(dir, "package.json"))) return dir;
+		const parent = dirname(dir);
+		if (parent === dir) break;
+		dir = parent;
+	}
+	// src/platform/darwin is three levels below the root when nothing is found.
+	return resolve(start, "..", "..", "..");
 }
 
 /** The real machine values, read at load time so tests can substitute them. */
@@ -23,6 +42,7 @@ export function runtimeEnv(): ShimEnv {
 		platform: process.platform,
 		arch: process.arch,
 		cwd: process.cwd(),
+		packageRoot: packageRoot(),
 	};
 }
 
@@ -33,18 +53,25 @@ export function shimName(platform: string, arch: string): string {
 
 export interface ShimCandidate {
 	path: string;
-	source: "bundle" | "dist";
+	source: "bundle" | "dist" | "framework";
 }
 
-/** Bundle layout beside the binary first, then a built artefact in the checkout. */
+/**
+ * Bundle layout beside the executable first, then a built artefact in the
+ * project, then the one this crust package carries. The last is what makes dev
+ * from an installed crust or a compiled binary find the same library the build
+ * shipped, instead of compiling one because the working directory is the app.
+ */
 export function shimCandidates(env: ShimEnv): ShimCandidate[] {
 	const name = shimName(env.platform, env.arch);
 	const folder = dirname(env.execPath);
 	const bundle =
 		env.platform === "darwin" ? join(folder, "..", "Frameworks", name) : join(folder, name);
+	const root = env.packageRoot ?? packageRoot();
 	return [
 		{ path: bundle, source: "bundle" },
 		{ path: join(env.cwd, "dist", "native", name), source: "dist" },
+		{ path: join(root, "dist", "native", name), source: "framework" },
 	];
 }
 
@@ -54,7 +81,7 @@ export interface ShimLoader {
 	compile(): Shim;
 }
 
-export type ShimOrigin = "bundle" | "dist" | "compile";
+export type ShimOrigin = "bundle" | "dist" | "framework" | "compile";
 
 export interface ShimResolution {
 	shim: Shim;
@@ -64,7 +91,7 @@ export interface ShimResolution {
 
 /** What the process actually used, recorded where the branch is taken. */
 export interface ShimOriginReport {
-	kind: "bundle" | "dist" | "compiled";
+	kind: "bundle" | "dist" | "framework" | "compiled";
 	path?: string;
 	bytes?: number;
 	durationMs?: number;
@@ -75,6 +102,14 @@ let lastOrigin: ShimOriginReport | undefined;
 /** Route of the most recent load in this process; call after `shim()`. */
 export function shimOrigin(): ShimOriginReport {
 	return lastOrigin ?? { kind: "compiled" };
+}
+
+/** The first candidate that exists, in contract order. Never opens it. */
+export function locateShim(
+	loader: Pick<ShimLoader, "exists">,
+	env: ShimEnv = runtimeEnv(),
+): ShimCandidate | undefined {
+	return shimCandidates(env).find((candidate) => loader.exists(candidate.path));
 }
 
 function fileSize(path: string): number | undefined {
@@ -90,8 +125,9 @@ function fileSize(path: string): number | undefined {
  * error naming that path; only the absence of every file reaches TinyCC.
  */
 export function loadShim(loader: ShimLoader, env: ShimEnv = runtimeEnv()): ShimResolution {
-	for (const candidate of shimCandidates(env)) {
-		if (!loader.exists(candidate.path)) continue;
+	const candidate = locateShim(loader, env);
+	if (candidate !== undefined) {
+		const started = performance.now();
 		let shim: Shim;
 		try {
 			shim = loader.open(candidate.path);
@@ -109,6 +145,7 @@ export function loadShim(loader: ShimLoader, env: ShimEnv = runtimeEnv()): ShimR
 			kind: candidate.source,
 			path: candidate.path,
 			...(bytes === undefined ? {} : { bytes }),
+			durationMs: performance.now() - started,
 		};
 		return { shim, origin: candidate.source, path: candidate.path };
 	}

@@ -1,7 +1,8 @@
 /**
  * The darwin disarm adapter's honesty, pinned without arming real signal handlers.
  * `unit()` is module-level and not injectable, so the C answer is replaced on the compiled unit
- * that exported seam returns; the compile refusal runs in a child with an isolated `TMPDIR`.
+ * that exported seam returns; the compile refusal runs in a child with an isolated
+ * `XDG_CACHE_HOME`, where the source cache lives.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -15,13 +16,13 @@ const CRASH_MODULE = join(import.meta.dir, "crash.ts");
 const CHILD = [
 	`import { createHash } from "node:crypto";`,
 	`import { mkdirSync } from "node:fs";`,
-	`import { tmpdir } from "node:os";`,
 	`import { join } from "node:path";`,
 	`const mod = await import(${JSON.stringify(CRASH_MODULE)});`,
 	`const mode = process.argv[2];`,
 	`if (mode === "compile") {`,
+	`  const base = process.env.XDG_CACHE_HOME ?? join(process.env.HOME ?? ".", ".cache");`,
 	`  const hash = createHash("sha256").update(mod.crashSource).digest("hex").slice(0, 16);`,
-	`  mkdirSync(join(tmpdir(), "crust-crash-" + hash + ".c"), { recursive: true });`,
+	`  mkdirSync(join(base, "crust", "native", "crust-crash-" + hash + ".c"), { recursive: true, mode: 0o700 });`,
 	`} else {`,
 	`  const u = mod.unit();`,
 	`  u.symbols.crust_crash_disarm = function () { return mode === "refused" ? 11 : 0; };`,
@@ -44,7 +45,13 @@ async function run(mode: "zero" | "refused" | "compile"): Promise<CrashArm> {
 	await writeFile(script, CHILD, "utf8");
 	const child = Bun.spawn({
 		cmd: [process.execPath, script, mode],
-		env: mode === "compile" ? { ...process.env, TMPDIR: root } : { ...process.env },
+		env:
+			mode === "compile"
+				? // Audit mode is the documented reason a unit compiles instead of loading a
+					// prebuilt library, so it is also how this child reaches TinyCC on a machine
+					// that has one built.
+					{ ...process.env, XDG_CACHE_HOME: root, CRUST_SHIM_AUDIT: "1" }
+				: { ...process.env },
 		stdout: "pipe",
 		stderr: "pipe",
 	});
