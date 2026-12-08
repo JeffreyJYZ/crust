@@ -1,6 +1,6 @@
 # Page-driving commands
 
-One namespace, `testing`, that drives and observes a running window's page from inside that page: a click, typed text, one key, a query, a wait and the page's console. The macOS runtime installs the evaluator once its platform exists, so an app that names no plugin still reaches it; a platform whose webview cannot evaluate a script answers `not-implemented`, never a silent no-op.
+One namespace, `testing`, that drives and observes a running window's page from inside that page: a click, typed text, one key, a scroll, a query, a wait and the page's console. The macOS runtime installs the evaluator once its platform exists, so an app that names no plugin still reaches it; a platform whose webview cannot evaluate a script answers `not-implemented`, never a silent no-op.
 
 Every command except `hold` and `release` is one JavaScript expression run through `-[WKWebView evaluateJavaScript:completionHandler:]` in the named window's page, and answers what the page returned. `label` names the window; omitted, it means the app's first open window, and a label that names no open window is `unknown-window` rather than a fall back to that first one. `hold` and `release` use `label` as a hold registry key instead, so it is required and never defaults.
 
@@ -38,7 +38,7 @@ In all three, `testing.*` and `window.capture` keep working: they touch the page
 
 ## What it drives
 
-Input here is ordinary DOM, not the operating system. `click` calls `element.click()`, `key` dispatches a `KeyboardEvent`, `hover` dispatches `mouseover` and `mousemove`. Nothing posts a `CGEvent`, nothing moves the human's cursor, and no Accessibility or Screen Recording grant is ever asked for, because nothing leaves the webview.
+Input here is ordinary DOM, not the operating system. `click` calls `element.click()`, `key` dispatches a `KeyboardEvent`, `hover` dispatches `mouseover` and `mousemove`, `scroll` calls the page's own scroll methods. Nothing posts a `CGEvent`, nothing moves the human's cursor, and no Accessibility or Screen Recording grant is ever asked for, because nothing leaves the webview.
 
 The consequence a reader must plan around: a synthetic `key` does not trigger the browser defaults a real key press would. `Enter` submits no form, `Tab` moves no focus, and a command chord navigates nowhere, the page's own `keydown`/`keyup` listeners run and that is all. Drive the page's handler directly when a test needs the effect a default would have produced.
 
@@ -51,6 +51,7 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 | `type`    | `{ selector, text, label? }`     | `{ ok: true, value }`                                                    |
 | `key`     | `{ key, modifiers?, label? }`    | `{ ok: true, key, modifiers, target }`                                   |
 | `hover`   | `{ selector, label? }`           | `{ ok: true, hovered: true }`                                            |
+| `scroll`  | `{ by?, to?, selector?, label? }` | `{ ok: true, x, y }`                                                    |
 | `query`   | `{ selector, label? }`           | `{ ok: true, exists, visible, rect, text, value, attributes }`           |
 | `waitFor` | `{ selector, timeoutMs?, label? }` | `{ ok: true, found: true, waitedMs }`                                  |
 | `console` | `{ since?, label? }`             | `{ ok: true, hooked, entries: [{ level, args, at }] }`                   |
@@ -60,6 +61,14 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 `click` scrolls the element to the centre of its scroll container, focuses it, then clicks it. `clickAt` reads the page's own `document.elementFromPoint(x, y)` and clicks whatever is painted there, refusing `not-found` when nothing is. Both answer only that a click was dispatched, a handler that throws, navigates or opens a dialog is the page's business, so assert the result with `query`.
 
 `hover` scrolls the element into view and dispatches `mouseover` then `mousemove`, both bubbling, with the page coordinates of the element's centre. CSS `:hover` does not apply to a synthetic event; a `mouseover` listener does.
+
+`scroll` moves the page without any input event, so a probe can verify that a page scrolls, or drive a scroll itself, without moving the pointer or taking focus. It takes exactly one of three shapes, and answers `{ ok: true, x, y }` with the scroll position the page ends at:
+
+- `{ by: { x?, y? } }` scrolls the window by that many CSS pixels on either axis, negative allowed; one axis may be omitted.
+- `{ to: "top" }` or `{ to: "bottom" }` jumps to that end of the page.
+- `{ selector }` scrolls the first match into view, and answers `not-found` when nothing matches.
+
+None of the three, or more than one, is `bad-request`. The answers are the resulting `x` and `y`, so a caller asserts the position rather than assuming the move happened. The scroll is instant, never smooth: a smooth scroll resolves before it finishes, so the position read back would be a frame on the way rather than the destination.
 
 `query` never refuses for a selector that matches nothing: it answers `exists: false` with an empty rect, empty text, `value: null` and no attributes. `visible` is the element's own rectangle being non-zero *and* its computed style having `display` other than `none`, `visibility` other than `hidden`/`collapse`, and `opacity` other than `0`, it does not walk ancestors, so a child of a `display: none` parent can still read `visible: true`. `text` is `textContent` trimmed, `value` is the element's value as a string and `null` when it has none (so an empty field stays distinguishable from a field that cannot hold text), and `attributes` is every attribute name to value.
 
@@ -98,8 +107,8 @@ The value is set through the prototype's own setter, `HTMLInputElement.prototype
 
 ## Refusals
 
-Malformed arguments are rejected with the bridge's `bad-request` rather than answered as a value: an empty or non-string `selector`, an empty `label`, a `text` that is not a string, `x`/`y` that are not finite numbers, an empty `key`, a negative `timeoutMs`, a non-numeric `since`, and a `hold` label that is empty or a `ttlMs` outside `1..600000`.
+Malformed arguments are rejected with the bridge's `bad-request` rather than answered as a value: an empty or non-string `selector`, an empty `label`, a `text` that is not a string, `x`/`y` that are not finite numbers, an empty `key`, a negative `timeoutMs`, a non-numeric `since`, a `scroll` with none or more than one of `by`, `to` and `selector`, and a `hold` label that is empty or a `ttlMs` outside `1..600000`.
 
-Commands answer a typed failure for everything else: `unknown-window` (a `label` naming no open window, or a window with no webview), `not-found` (a selector that matches nothing for `click`, `hover` and `clickAt`, a `waitFor` that timed out, or a `release` of an unknown or expired hold), `not-implemented` (no evaluator installed, or no console tap), `handler-error` (the page threw, or answered something other than its JSON envelope). `hold` adds `occlusion-unavailable` (production bundle, or WebKit's occlusion selector absent), `prime-unavailable` (AppKit's composited-bit selector absent) and `duplicate-label` (an active hold already owns that label); a platform without the hold/release pair is `not-implemented`, and with the gate off every command is `unknown-plugin`. The first two spellings are the same codes the [`window`](/docs/reference/api-window) namespace uses, so a caller branches once across both.
+Commands answer a typed failure for everything else: `unknown-window` (a `label` naming no open window, or a window with no webview), `not-found` (a selector that matches nothing for `click`, `hover`, `clickAt` and `scroll`, a `waitFor` that timed out, or a `release` of an unknown or expired hold), `not-implemented` (no evaluator installed, or no console tap), `handler-error` (the page threw, or answered something other than its JSON envelope). `hold` adds `occlusion-unavailable` (production bundle, or WebKit's occlusion selector absent), `prime-unavailable` (AppKit's composited-bit selector absent) and `duplicate-label` (an active hold already owns that label); a platform without the hold/release pair is `not-implemented`, and with the gate off every command is `unknown-plugin`. The first two spellings are the same codes the [`window`](/docs/reference/api-window) namespace uses, so a caller branches once across both.
 
 Without an evaluator every command answers `not-implemented` with `requires: "WKWebView -evaluateJavaScript:completionHandler:"`, the API the platform must supply, instead of pretending. `modifiers` is `{ alt?, ctrl?, meta?, shift? }`, each defaulting to `false`, and `key` echoes all four back with the tag it dispatched on: the focused element, or `body` when nothing has focus.
