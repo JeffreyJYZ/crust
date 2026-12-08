@@ -1,0 +1,43 @@
+{
+  "label": "startup-budget-app-mxei4stt-1",
+  "mode": "app",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 5.23828125,
+    "conditionsDone": 22.23828125,
+    "entryRan": 79.23828125,
+    "readyEvent": 335.23828125,
+    "runReturned": 353.23828125,
+    "startAppReturned": 353.23828125,
+    "held": 356.23828125,
+    "reportAt": 479.23828125,
+    "navAt": 471.23828125,
+    "readyAt": 471.23828125,
+    "firstRafAt": 472.23828125
+  },
+  "totalMs": 472.23828125,
+  "painted": true,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T09:33:32.832Z",
+      "load": {
+        "one": 3.88,
+        "five": 3.41,
+        "fifteen": 3.21
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T09:33:33.305Z",
+      "load": {
+        "one": 3.88,
+        "five": 3.41,
+        "fifteen": 3.21
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

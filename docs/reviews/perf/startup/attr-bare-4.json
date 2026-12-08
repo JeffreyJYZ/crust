@@ -1,0 +1,53 @@
+{
+  "label": "attr-bare-4",
+  "arm": "bare-inline",
+  "mode": "bare-inline",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 7.15380859375,
+    "cliParsed": 8.15380859375,
+    "conditionsDone": 23.15380859375,
+    "bridgeDone": 23.15380859375,
+    "nativeReady": 37.15380859375,
+    "windowCreated": 125.15380859375,
+    "loadIssued": 149.15380859375,
+    "pump1.begin": 149.15380859375,
+    "pump1.end": 172.15380859375,
+    "firstRaf": 300.15380859375
+  },
+  "segments": {
+    "prelude": 7.15380859375,
+    "conditions": 16,
+    "bridge": 0,
+    "cc": 14,
+    "window": 88,
+    "loadIssue": 24,
+    "firstRaf": 151
+  },
+  "totalMs": 300.15380859375,
+  "painted": true,
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T09:38:33.953Z",
+      "load": {
+        "one": 3.24,
+        "five": 3.32,
+        "fifteen": 3.2
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T09:38:34.251Z",
+      "load": {
+        "one": 3.24,
+        "five": 3.32,
+        "fifteen": 3.2
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}
