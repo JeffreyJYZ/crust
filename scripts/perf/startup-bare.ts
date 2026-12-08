@@ -4,7 +4,7 @@
  *   bun scripts/perf/startup-bare.ts summary --arm bare-inline
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { cac } from "cac";
@@ -14,7 +14,9 @@ import {
 	CONTENT_WORLD_SOURCE,
 	PAGE_BRIDGE_SOURCE,
 } from "../../src/platform/darwin/content-world-source.ts";
-import { ARMS, PAGE } from "./startup-bare-arms.ts";
+import { ARMS } from "./startup-bare-arms.ts";
+import { barePage, type BarePixels, capturePixels, type MeasureOptions } from "./startup-bare-capture.ts";
+import { summary } from "./startup-bare-summary.ts";
 import { runConditions, snapshot } from "./conditions.ts";
 import { bareNative } from "./startup-bare-native.ts";
 
@@ -31,7 +33,11 @@ const samples = resolve(root, "docs/reviews/perf/startup");
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const cstr = (text: string): Uint8Array => new TextEncoder().encode(`${text}\0`);
 
-export async function measure(armName: string, label: string): Promise<number> {
+export async function measure(
+	armName: string,
+	label: string,
+	options: MeasureOptions = {},
+): Promise<number> {
 	const arm = ARMS[armName];
 	if (process.platform !== "darwin" || arm === undefined) {
 		console.log(`startup-bare: FAIL unknown arm ${armName}`);
@@ -43,9 +49,10 @@ export async function measure(armName: string, label: string): Promise<number> {
 	}
 	const start = await snapshot();
 	mark("conditionsDone");
+	const page = barePage(options.styled);
 	let bridge: Awaited<ReturnType<typeof startBridge>> | undefined;
 	const publicDir = mkdtempSync(join(tmpdir(), "crust-bare-page-"));
-	writeFileSync(join(publicDir, "index.html"), PAGE, "utf8");
+	writeFileSync(join(publicDir, "index.html"), page, "utf8");
 	const openBridge = (): void => {
 		bridge = startBridge({
 			handlers: [definePlugin({ name: "bare", commands: { ping: () => true } })],
@@ -62,6 +69,8 @@ export async function measure(armName: string, label: string): Promise<number> {
 	const native = bareNative();
 	mark("nativeReady");
 	let done = false;
+	let menuItems = -1;
+	let pixels: BarePixels;
 	const cleanup = (): void => {
 		try {
 			native.bare_destroy();
@@ -92,7 +101,7 @@ export async function measure(armName: string, label: string): Promise<number> {
 		}
 		if (arm.load === "html") {
 			if (armName === "bare-sync") native.bare_load_sync();
-			else native.bare_load_html(cstr(PAGE));
+			else native.bare_load_html(cstr(page));
 		} else {
 			// A document route needs a token; the negative arm points at a closed port.
 			const url =
@@ -110,6 +119,18 @@ export async function measure(armName: string, label: string): Promise<number> {
 			if (!done) await sleep(5);
 		}
 		mark(done ? "firstRaf" : "timedOut");
+		// What the first frame was drawn under: the live bar, and on request the
+		// window server's own pixels. Both are read after the paint mark, so the
+		// timing is the arm's and these are only the visibility evidence.
+		menuItems = native.bare_menu_items();
+		mark("menuRead");
+		if (options.capture && done) {
+			// The rAF fires before the window server holds the frame: measured white at
+			// 0 and 2 drains, the page's own colours at 4. Settle six before the copy.
+			for (let i = 0; i < 6; i++) native.bare_pump();
+			pixels = capturePixels(native.bare_window_handle());
+			mark("captured");
+		}
 		if (arm.after && done) {
 			openBridge();
 			mark("bridgeAfterPaint");
@@ -137,6 +158,9 @@ export async function measure(armName: string, label: string): Promise<number> {
 		},
 		totalMs: marks.firstRaf ?? marks.timedOut ?? 0,
 		painted: done,
+		menuItems,
+		page: options.styled ? "styled" : "plain",
+		pixels,
 		scriptBytes: CONTENT_WORLD_SOURCE.length + PAGE_BRIDGE_SOURCE.length,
 		conditions: runConditions(start, end),
 	};
@@ -152,7 +176,9 @@ export async function measure(armName: string, label: string): Promise<number> {
 const cli = cac("startup-bare");
 cli.command("measure", "run one arm")
 	.option("--arm <name>", Object.keys(ARMS).join(" | "), { default: "bare-inline" })
-	.option("--label <name>", "sample label", { default: "bare-inline" });
+	.option("--label <name>", "sample label", { default: "bare-inline" })
+	.option("--capture", "copy the window server's pixels after first paint")
+	.option("--styled", "load the styled page, so a white capture is a failure");
 cli.command("summary", "p50/p95 for one arm").option("--arm <name>", "arm name", {
 	default: "bare-inline",
 });
@@ -162,26 +188,10 @@ if (process.argv[2] === "measure") {
 	process.exitCode = await measure(
 		String(parsed.options.arm ?? "bare-inline"),
 		String(parsed.options.label ?? "bare-inline"),
+		{ capture: parsed.options.capture === true, styled: parsed.options.styled === true },
 	);
 } else if (process.argv[2] === "summary") {
-	const arm = String(parsed.options.arm ?? "bare-inline");
-	const names = (await readdir(samples).catch(() => []))
-		.filter((name) => name.startsWith(`${arm}-`) && name.endsWith(".json"))
-		.sort();
-	const records = await Promise.all(
-		names.map(async (name) => JSON.parse(await readFile(join(samples, name), "utf8"))),
-	);
-	const totals = records.map((record) => record.totalMs as number).sort((a, b) => a - b);
-	if (totals.length === 0) {
-		console.log("startup-bare: no samples");
-		process.exitCode = 1;
-	} else {
-		const p = (q: number): number =>
-			totals[Math.min(totals.length - 1, Math.ceil(q * totals.length) - 1)] ?? 0;
-		console.log(
-			`${arm}: n=${totals.length} p50=${p(0.5)} p95=${p(0.95)} max=${totals.at(-1)} min=${totals[0]}`,
-		);
-	}
+	process.exitCode = await summary(samples, String(parsed.options.arm ?? "bare-inline"));
 } else {
 	cli.outputHelp();
 	process.exitCode = 1;

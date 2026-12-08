@@ -16,8 +16,17 @@ const BUILD_TIMEOUT_MS = 180_000;
 
 export type BudgetArm = "bare" | "platform" | "app";
 
-/** The bare arm the budget pairs everything against: stock AppKit with an inline page. */
-export const BARE_ARM = "bare-inline";
+/**
+ * The floor the budget pairs everything against by default: stock AppKit with an
+ * inline page that has finished launching under a main menu, the state every real
+ * app is in when its first window is ordered front. A floor that skips the launch
+ * cannot show crust reaching the 10 ms budget, because the launch finish is work
+ * crust must do and the old floor did not.
+ */
+export const BARE_ARM = "bare-launch";
+
+/** The floor before 2026-12-09: ordered front without -finishLaunching or a menu. */
+export const LEGACY_BARE_ARM = "bare-inline";
 
 /**
  * The compiled binary the app arm launches: the artefact a user starts, never the
@@ -44,7 +53,7 @@ interface ArmSpec {
  * compiled binary above.
  */
 export const BUDGET_ARMS = {
-	bare: { driver: "startup-bare.ts", extra: ["--arm", BARE_ARM] },
+	bare: { driver: "startup-bare.ts", extra: [] },
 	platform: { driver: "startup.ts", extra: [] },
 } satisfies Record<Exclude<BudgetArm, "app">, ArmSpec>;
 
@@ -148,7 +157,12 @@ function afterSnapshot(sample: Sample): number | undefined {
 }
 
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
-export async function measureArm(arm: BudgetArm, round: number, stamp: string): Promise<ArmSample> {
+export async function measureArm(
+	arm: BudgetArm,
+	round: number,
+	stamp: string,
+	floor: string = BARE_ARM,
+): Promise<ArmSample> {
 	const label = `startup-budget-${arm}-${stamp}-${round}`;
 	const path = join(samples, `${label}.json`);
 	mkdirSync(samples, { recursive: true });
@@ -167,7 +181,7 @@ export async function measureArm(arm: BudgetArm, round: number, stamp: string): 
 						"measure",
 						"--label",
 						label,
-						...BUDGET_ARMS[arm].extra,
+						...(arm === "bare" ? ["--arm", floor] : BUDGET_ARMS[arm].extra),
 					]);
 		if (run.code !== 0) {
 			const why = tail(run.stderr || run.stdout);

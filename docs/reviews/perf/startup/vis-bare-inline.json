@@ -1,0 +1,92 @@
+{
+  "label": "vis-bare-inline",
+  "arm": "bare-inline",
+  "mode": "bare-inline",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 8.311767578125,
+    "cliParsed": 9.311767578125,
+    "conditionsDone": 30.311767578125,
+    "bridgeDone": 31.311767578125,
+    "nativeReady": 45.311767578125,
+    "windowCreated": 141.311767578125,
+    "loadIssued": 165.311767578125,
+    "firstRaf": 322.311767578125,
+    "menuRead": 322.311767578125,
+    "captured": 373.311767578125
+  },
+  "segments": {
+    "prelude": 8.311767578125,
+    "conditions": 22,
+    "bridge": 1,
+    "cc": 14,
+    "window": 96,
+    "loadIssue": 24,
+    "firstRaf": 157
+  },
+  "totalMs": 322.311767578125,
+  "painted": true,
+  "menuItems": -1,
+  "page": "styled",
+  "pixels": {
+    "width": 480,
+    "height": 384,
+    "centre": "#f2e8d5",
+    "colours": [
+      {
+        "hex": "#1f8cbe",
+        "share": 61.7
+      },
+      {
+        "hex": "#f2e8d5",
+        "share": 20.8
+      },
+      {
+        "hex": "#2d2b29",
+        "share": 15.2
+      },
+      {
+        "hex": "#489ac6",
+        "share": 0.5
+      },
+      {
+        "hex": "#555452",
+        "share": 0.4
+      },
+      {
+        "hex": "#4e4d4c",
+        "share": 0.2
+      }
+    ],
+    "distinct": 69,
+    "transparent": 0.4,
+    "expected": {
+      "page": true,
+      "block": true
+    }
+  },
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T18:59:18.071Z",
+      "load": {
+        "one": 4.05,
+        "five": 3.28,
+        "fifteen": 3.13
+      },
+      "bunProcesses": 2,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T18:59:18.433Z",
+      "load": {
+        "one": 4.05,
+        "five": 3.28,
+        "fifteen": 3.13
+      },
+      "bunProcesses": 2,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

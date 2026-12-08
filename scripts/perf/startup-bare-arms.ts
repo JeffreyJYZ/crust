@@ -19,12 +19,15 @@ export interface Arm {
 
 /**
  * Flags are cumulative: 1 fresh pool, 2 content-world scripts, 4 config flag,
- * 8 crust-net scheme handler, 16 crust's regular activation policy. The floor
- * is bare-inline; every later arm is a delta over it.
+ * 8 crust-net scheme handler, 16 crust's regular activation policy, 32 the
+ * launch finish plus a main menu before the raise. The floor is bare-inline;
+ * every later arm is a delta over it, and bare-launch is the honest floor
+ * because a window ordered before the launch finish is not a real app's window.
  */
 export const ARMS: Record<string, Arm> = {
 	"bare-sync": { flags: 0, bridge: false, load: "html" },
 	"bare-inline": { flags: 0, bridge: false, load: "html" },
+	"bare-launch": { flags: 32, bridge: false, load: "html" },
 	"bare-activation": { flags: 16, bridge: false, load: "html" },
 	// Crust's WKWebViewConfiguration has no flags beyond stock; control row.
 	"bare-config": { flags: 16, bridge: false, load: "html" },
