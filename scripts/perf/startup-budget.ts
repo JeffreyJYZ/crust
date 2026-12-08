@@ -8,13 +8,15 @@
  *
  * Three arms run as child processes of the existing drivers, because each is one
  * arm per process and startup-bare.ts runs its CLI at module evaluation:
- *   bare     stock AppKit and an inline page (startup-bare.ts)
+ *   bare     stock AppKit and an inline page (startup-bare.ts), by default the
+ *            arm that finishes the launch under a main menu (bare-launch); the
+ *            old launch-skipping floor is still selectable (bare-inline)
  *   platform the old crust scaffold: platform, bridge, window, page (startup.ts)
  *   app      the real path, startApp with a config file (startup-app.ts), so
  *            config load, plugin mount, the crash guard and the runtime are inside
  *            the number the objective is supposed to hold
  *
- *   bun scripts/perf/startup-budget.ts --runs 5
+ *   bun scripts/perf/startup-budget.ts --runs 5 [--floor bare-launch|bare-inline]
  *
  * Prints one JSON line with each arm's p50 and its overhead over bare, and exits 1
  * when any arm's overhead p95 exceeds the budget, naming that arm.
@@ -28,7 +30,12 @@
 import { loadavg } from "node:os";
 import { cac } from "cac";
 import { ARMS as BARE_ARMS } from "./startup-bare-arms.ts";
-import { BARE_ARM, type BudgetArm, measureArm } from "./startup-budget-arms.ts";
+import {
+	BARE_ARM,
+	type BudgetArm,
+	LEGACY_BARE_ARM,
+	measureArm,
+} from "./startup-budget-arms.ts";
 import {
 	BUDGET_MS,
 	CONTAMINATED_EXIT,
@@ -55,7 +62,7 @@ const ROTATION: readonly (readonly BudgetArm[])[] = [
 	["platform", "app", "bare"],
 ];
 
-export async function measure(runs: number): Promise<number> {
+export async function measure(runs: number, floor: string = BARE_ARM): Promise<number> {
 	if (process.platform !== "darwin") {
 		console.error("startup-budget: FAIL needs macOS/WebKit");
 		return 1;
@@ -64,8 +71,8 @@ export async function measure(runs: number): Promise<number> {
 		console.error(`startup-budget: FAIL --runs must be an integer >= ${MIN_RUNS}`);
 		return 1;
 	}
-	if (BARE_ARMS[BARE_ARM] === undefined) {
-		console.error(`startup-budget: FAIL unknown bare arm ${BARE_ARM}`);
+	if (BARE_ARMS[floor] === undefined) {
+		console.error(`startup-budget: FAIL unknown bare arm ${floor}`);
 		return 1;
 	}
 	const stamp = Date.now().toString(36);
@@ -78,12 +85,12 @@ export async function measure(runs: number): Promise<number> {
 	}
 	for (let round = 0; round < runs; round++) {
 		for (const arm of ROTATION[round % ROTATION.length] ?? []) {
-			samples[arm].push(await measureArm(arm, round, stamp));
+			samples[arm].push(await measureArm(arm, round, stamp, floor));
 		}
 	}
 	const endLoad = loadavg()[0] ?? 0;
 	const result = summarize(samples, reportedLoad(startLoad, endLoad));
-	console.log(JSON.stringify(result));
+	console.log(JSON.stringify({ floor, ...result }));
 	const over = exceededArms(result);
 	if (over.length > 0) {
 		const named = over.map(({ arm, p95 }) => `${arm} overhead p95 ${p95} ms`).join(" and ");
@@ -97,10 +104,16 @@ export async function measure(runs: number): Promise<number> {
 if (import.meta.main) {
 	const cli = cac("startup-budget");
 	cli.option("--runs <n>", `runs per arm (min ${MIN_RUNS})`, { default: String(MIN_RUNS) });
+	cli.option("--floor <arm>", `bare floor arm (default ${BARE_ARM}, legacy ${LEGACY_BARE_ARM})`, {
+		default: BARE_ARM,
+	});
 	cli.help();
 	const parsed = cli.parse();
 	try {
-		process.exitCode = await measure(Number(parsed.options.runs));
+		process.exitCode = await measure(
+			Number(parsed.options.runs),
+			String(parsed.options.floor ?? BARE_ARM),
+		);
 	} catch (error) {
 		const why = error instanceof Error ? error.message : String(error);
 		console.error(`startup-budget: FAIL ${why}`);

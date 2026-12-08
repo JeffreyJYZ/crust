@@ -8,8 +8,17 @@ const CHILD_TIMEOUT_MS = 30_000;
 
 export type BudgetArm = "bare" | "platform" | "app";
 
-/** The bare arm the budget pairs everything against: stock AppKit with an inline page. */
-export const BARE_ARM = "bare-inline";
+/**
+ * The floor the budget pairs everything against by default: stock AppKit with an
+ * inline page that has finished launching under a main menu, the state every real
+ * app is in when its first window is ordered front. A floor that skips the launch
+ * cannot show crust reaching the 10 ms budget, because the launch finish is work
+ * crust must do and the old floor did not.
+ */
+export const BARE_ARM = "bare-launch";
+
+/** The floor before 2026-12-09: ordered front without -finishLaunching or a menu. */
+export const LEGACY_BARE_ARM = "bare-inline";
 
 interface ArmSpec {
 	/** The driver under `scripts/perf/` that measures this arm. */
@@ -23,7 +32,7 @@ interface ArmSpec {
  * window, page), and `app` the real path through `startApp` with a config file.
  */
 export const BUDGET_ARMS: Record<BudgetArm, ArmSpec> = {
-	bare: { driver: "startup-bare.ts", extra: ["--arm", BARE_ARM] },
+	bare: { driver: "startup-bare.ts", extra: [] },
 	platform: { driver: "startup.ts", extra: [] },
 	app: { driver: "startup-app.ts", extra: [] },
 };
@@ -63,17 +72,23 @@ async function launch(cmd: string[]): Promise<Launch> {
 }
 
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
-export async function measureArm(arm: BudgetArm, round: number, stamp: string): Promise<number> {
+export async function measureArm(
+	arm: BudgetArm,
+	round: number,
+	stamp: string,
+	floor: string = BARE_ARM,
+): Promise<number> {
 	const label = `startup-budget-${arm}-${stamp}-${round}`;
 	const path = join(samples, `${label}.json`);
 	const spec = BUDGET_ARMS[arm];
+	const extra = arm === "bare" ? ["--arm", floor] : spec.extra;
 	const cmd = [
 		process.execPath,
 		join("scripts/perf", spec.driver),
 		"measure",
 		"--label",
 		label,
-		...spec.extra,
+		...extra,
 	];
 	const run = await launch(cmd);
 	try {
