@@ -5,35 +5,37 @@
  * number is the compositor's cadence rather than the reporter's opinion.
  *
  *     bun run scripts/probe-scroll-frames.ts [htmlFile] [ms]
+ *     bun run scripts/probe-scroll-frames.ts [htmlFile] --hitch [ms] [--force-gc]
+ *
+ * The default reports the frame summary. `--hitch` runs the same page for a long window (60 s unless
+ * told otherwise), lists every frame interval over 25 ms with the elapsed time it began at, and tests
+ * that list for a fixed period, because a stable period means a scheduled task rather than load.
  *
  * The window is offscreen at negative coordinates and is never ordered front, because a visible probe
  * window at 60,60 takes the owner's focus under his work even with mouse events ignored. The occlusion
  * hold in `scroll-frames-surface.ts` is what makes `evaluate` complete on a window nobody can see.
  *
- * An occluded WKWebView does not service `-evaluateJavaScript:`, so every evaluation is bounded and a
- * missing completion is a named refusal in seconds, never a hang. The draft run measured the failure
- * this prevents: it sat at its 900 s cap with no survivor process.
- *
- * It prints one JSON line per run. `verdict` is `measured` with the summary, `refused` with the fact
- * that was missing; a refusal exits 3 so a run cannot look green.
+ * Every evaluation is bounded, so a missing completion is a named refusal in seconds, never a hang.
+ * It prints one JSON line per run; a refusal exits 3 so a run cannot look green.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { cls, S } from "@/platform/darwin/objc.ts";
 import { shim } from "@/platform/darwin/index.ts";
-import { perfNative } from "@/cli/perf/perf-native.ts";
 import { DarwinPlatform } from "@/platform/darwin/platform.ts";
 import { darwinTestingAdapter } from "@/plugins/testing-darwin.ts";
 import { survivorsOf } from "./harness/process.ts";
-import { judge, readMeasurement } from "./scroll-frames.ts";
+import { armDrain } from "./scroll-frames-drain.ts";
+import type { DoneFlag } from "./scroll-frames-hitches.ts";
+import { measureHitches, measureShort } from "./scroll-frames-measure.ts";
 import { instrumented } from "./scroll-frames-page.ts";
 import { createProbeSurface, loadInto } from "./scroll-frames-surface.ts";
 
-const MEASURE_MS = Number(process.argv[3] ?? 3000);
+const EVAL_CAP_MS = 5000;
 const LOAD_CAP_MS = 15_000;
-const EVAL_CAP_MS = 5_000;
-const RESULT_CAP_MS = 15_000;
+const SHORT_MS = 3000;
+const HITCH_MS = 60_000;
 
 /** A refusal is a finding, not a crash: it exits 3 with the fact that was missing. */
 class Refusal extends Error {}
@@ -61,22 +63,53 @@ async function bounded<T>(work: Promise<T>, ms: number, what: string): Promise<T
 	}
 }
 
+/** The command line: a file, an optional duration, and the hitch mode with its arm flags. */
+function parseArgs(argv: readonly string[]): {
+	file: string;
+	hitch: boolean;
+	ms: number;
+	forceGc: boolean;
+	drain: boolean;
+	noScroll: boolean;
+} {
+	const rest = argv.filter((arg) => !arg.startsWith("--"));
+	const hitch = argv.includes("--hitch");
+	const file = resolve(rest[0] ?? `${process.env.HOME}/Downloads/hanoi-crust/hanoi-visual.html`);
+	const ms = Number(rest[1] ?? (hitch ? HITCH_MS : SHORT_MS));
+	return {
+		file,
+		hitch,
+		ms,
+		// The app loop's 16 ms deep-link drain, off by default so a plain run is the baseline.
+		drain: argv.includes("--drain"),
+		forceGc: argv.includes("--force-gc"),
+		// Leave the page's scrollTo out but keep its rAF loop: scroll work against WebKit's own.
+		noScroll: argv.includes("--no-scroll"),
+	};
+}
+
 async function main(): Promise<void> {
 	if (process.platform !== "darwin") refuse(`no WKWebView on ${process.platform}`);
-	if (!Number.isFinite(MEASURE_MS) || MEASURE_MS <= 0)
-		refuse(`measure window ${MEASURE_MS} is not positive`);
-	const file = resolve(
-		process.argv[2] ?? `${process.env.HOME}/Downloads/hanoi-crust/hanoi-visual.html`,
-	);
+	const options = parseArgs(process.argv.slice(2));
+	if (!Number.isFinite(options.ms) || options.ms <= 0)
+		refuse(`measure window ${options.ms} is not positive`);
 
-	const served = instrumented(readFileSync(file, "utf8"));
+	const served = instrumented(readFileSync(options.file, "utf8"));
 	let ready = false;
+	let finished = false;
+	const done: DoneFlag = { done: false };
 	const server = Bun.serve({
 		hostname: "127.0.0.1",
 		port: 0,
 		fetch: (request) => {
-			if (new URL(request.url).pathname === "/ready") {
+			const path = new URL(request.url).pathname;
+			if (path === "/ready") {
 				ready = true;
+				return new Response("ok");
+			}
+			if (path === "/done") {
+				finished = true;
+				done.done = true;
 				return new Response("ok");
 			}
 			return new Response(served, { headers: { "content-type": "text/html; charset=utf-8" } });
@@ -85,6 +118,7 @@ async function main(): Promise<void> {
 
 	const platform = new DarwinPlatform({ appName: "crust-scroll-probe", activate: "never" });
 	let surface: ReturnType<typeof createProbeSurface> | undefined;
+	let drain: ReturnType<typeof armDrain> | undefined;
 	const rows: Record<string, unknown>[] = [];
 	try {
 		await platform.start();
@@ -92,15 +126,14 @@ async function main(): Promise<void> {
 		// Accessory: no Dock tile and no menu-bar takeover, so a probe is not visible there.
 		S.vq1(S.p0(cls("NSApplication"), "sharedApplication", true), "setActivationPolicy:", 1);
 		surface = createProbeSurface(900, 640);
-
-		if (loadInto(surface.web, `http://127.0.0.1:${server.port}/`) !== 1)
+		const probe = surface;
+		if (loadInto(probe.web, `http://127.0.0.1:${server.port}/`) !== 1)
 			refuse("the webview refused to load the page");
 		const loadedAt = performance.now();
 		while (!ready && performance.now() - loadedAt < LOAD_CAP_MS) await Bun.sleep(20);
 		if (!ready) refuse(`the page did not signal ready within ${LOAD_CAP_MS} ms`);
 
-		const { web } = surface;
-		const adapter = darwinTestingAdapter(() => web);
+		const adapter = darwinTestingAdapter(() => probe.web);
 		const evaluate = (script: string, what: string): Promise<string> =>
 			bounded(
 				adapter.evaluate(undefined, script).then((answer) => String(answer)),
@@ -111,35 +144,18 @@ async function main(): Promise<void> {
 		const hook = await evaluate("String(typeof window.__scroll)", "typeof window.__scroll");
 		if (hook !== "function") refuse(`the page has no scroll hook: got ${JSON.stringify(hook)}`);
 
-		const started = performance.now();
-		await evaluate(`window.__scroll(${MEASURE_MS}); "started"`, "the scroll hook was not called");
-		let raw = "";
-		while (performance.now() - started < MEASURE_MS + RESULT_CAP_MS) {
-			raw = await evaluate("String(window.__scrollResult || '')", "the scroll result was never read");
-			if (raw !== "") break;
-			await Bun.sleep(100);
-		}
-		const measurement = readMeasurement(raw);
-		if (measurement === undefined) refuse(`the page posted no measurement: ${raw.slice(0, 120)}`);
+		// The app loop's own 16 ms drain is armed or not for this run, so "does that timer cost the
+		// page frames" is an arm rather than a theory.
+		if (options.hitch && options.drain) drain = armDrain(true);
 
-		const verdict = judge({ ...measurement, ms: MEASURE_MS });
-		rows.push({
-			verdict: verdict.ok ? "measured" : "refused",
-			...(verdict.ok ? verdict.summary : { refused: verdict.refused }),
-			ms: MEASURE_MS,
-			occHeld: surface.occlusionHeld,
-			primed: surface.primed,
-			// The window facts read from AppKit, not only the ones the page just reported.
-			occlusionState: Number(perfNative().perf_occlusion_state(surface.win) ?? -1n),
-			onActiveSpace: S.b0(surface.win, "isOnActiveSpace"),
-			scrollTop: measurement.last,
-			range: measurement.range,
-			movedFrames: measurement.movedFrames,
-		});
-		if (!verdict.ok) refuse(verdict.refused);
+		if (options.hitch) rows.push(...(await measureHitches(evaluate, { ...options, done })));
+		else rows.push(await measureShort(evaluate, options.ms, surface, done));
+		if (!finished) refuse("the page never signalled that it finished");
+		if (rows.some((row) => row.verdict === "refused")) process.exitCode = 3;
 	} finally {
 		// The surface takes the window down and clears the composited bit, on a refusal and on a
 		// timeout as well as on success.
+		drain?.stop();
 		surface?.teardown();
 		const leftVisible =
 			surface === undefined
@@ -156,6 +172,7 @@ async function main(): Promise<void> {
 				windowGone: leftVisible === 0,
 				leftVisible,
 				survivors: survivors.length,
+				drainTicks: drain?.ticks() ?? 0,
 			}),
 		);
 		if (leftVisible !== 0 || survivors.length > 0) {

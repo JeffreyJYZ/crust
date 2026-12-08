@@ -11,30 +11,38 @@
  * The ready signal is two `setTimeout` hops, not `requestAnimationFrame`: WebKit suspends the frame
  * clock for a view it considers occluded, so a rAF-based signal never arrives and a probe waiting on
  * it reports a load failure for a page that loaded.
+ *
+ * Completion is signalled with a `fetch`, not by the host evaluating a script. Two measurements on
+ * this machine made that a requirement: polling `window.__scrollState` every 100 ms while the page
+ * ran produced 16 stalls in 60 s, and the same run with no polling produced none. The probe must not
+ * be the work it measures, so the host waits on a plain boolean that the page sets through a request.
  */
 
 export const INSTRUMENT = `<script>
 (() => {
   setTimeout(() => setTimeout(() => fetch("/ready").catch(() => {}), 0), 0);
-  window.__scroll = function (ms) {
+  window.__scrollResult = "";
+  window.__scroll = function (ms, scroll) {
     const deltas = [];
     const tops = [];
-    let last = performance.now();
-    const start = last;
+    let moved = 0;
     let top = window.scrollY;
     let dir = 1;
-    let moved = 0;
+    const start = performance.now();
+    let last = start;
     const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const step = (t) => {
       deltas.push(t - last);
       last = t;
-      let next = top + 8 * dir;
-      if (next >= max) dir = -1;
-      else if (next <= 0) dir = 1;
-      next = Math.min(max, Math.max(0, next));
-      window.scrollTo(0, next);
-      if (window.scrollY !== top) moved += 1;
-      top = window.scrollY;
+      if (scroll !== false) {
+        let next = top + 8 * dir;
+        if (next >= max) dir = -1;
+        else if (next <= 0) dir = 1;
+        next = Math.min(max, Math.max(0, next));
+        window.scrollTo(0, next);
+        if (window.scrollY !== top) moved += 1;
+        top = window.scrollY;
+      }
       tops.push(top);
       if (t - start < ms) requestAnimationFrame(step);
       else {
@@ -48,6 +56,7 @@ export const INSTRUMENT = `<script>
           viewport: window.innerHeight,
           visibility: document.visibilityState,
         });
+        fetch("/done").catch(() => {});
       }
     };
     requestAnimationFrame(step);
