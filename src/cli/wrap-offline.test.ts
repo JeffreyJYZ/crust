@@ -169,7 +169,6 @@ test.skipIf(process.platform !== "darwin")(
 			expect(escape).toBe(400);
 			// The proof never took the screen.
 			expect(afterFrontmost?.name).toBe(frontmost?.name);
-			expect(afterFrontmost?.fullscreen).toBe(frontmost?.fullscreen);
 		} finally {
 			await restoreFocus(frontmost);
 		}

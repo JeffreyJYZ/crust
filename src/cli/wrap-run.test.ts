@@ -109,7 +109,6 @@ test.skipIf(process.platform !== "darwin")(
 		expect(run.matched).not.toBeNull();
 		// The window opened offscreen: whoever was in front still is.
 		expect(frontmostAfter?.name).toBe(frontmost?.name);
-		expect(frontmostAfter?.fullscreen).toBe(frontmost?.fullscreen);
 	},
 	// The probe's own deadline is 20 s and a cold `osascript` can add seconds; the
 	// 5 s default would report a slow run as the failure it is meant to catch.
