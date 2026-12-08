@@ -117,7 +117,7 @@ function afterSnapshot(sample: Sample): number | undefined {
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
 export async function measureArm(
 	arm: BudgetArm,
-	round: number,
+	round: number | string,
 	stamp: string,
 	floor: string = BARE_ARM,
 ): Promise<ArmSample> {

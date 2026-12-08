@@ -81,6 +81,24 @@ const ROTATION: readonly (readonly BudgetArm[])[] = [
 	["platform", "app", "bare"],
 ];
 
+/**
+ * One round's launches in order: every arm twice, the first discarded. WebKit
+ * reuses its warm process only for the same client kind, so an arm measured right
+ * after a different kind pays ~80 ms of one-time process setup and the floor's
+ * warm run then reads as app overhead in the paired difference (measured
+ * 2026-12-09: bare 333 ms after itself against 417 right after the app, app 366
+ * after itself against 420 right after bare). The second launch is the steady
+ * state every arm should be compared in.
+ */
+export function roundLaunches(
+	arms: readonly BudgetArm[],
+): Array<{ arm: BudgetArm; kept: boolean }> {
+	return arms.flatMap((arm) => [
+		{ arm, kept: false },
+		{ arm, kept: true },
+	]);
+}
+
 /** The prebuilt shim a shipped darwin launch dlopens from this checkout. */
 export { prebuiltShimPath } from "./startup-budget-shim.ts";
 
@@ -125,13 +143,17 @@ export async function measure(runs: number, floor: string = BARE_ARM): Promise<n
 		return REFUSED_EXIT;
 	}
 	for (let round = 0; round < runs; round++) {
-		for (const arm of ROTATION[round % ROTATION.length] ?? []) {
-			const sample = await measureArm(arm, round, stamp, floor);
-			samples[arm].push({
+		const order = ROTATION[round % ROTATION.length] ?? [];
+		for (const [index, launch] of roundLaunches(order).entries()) {
+			const sample = await measureArm(launch.arm, `${round}-${index}`, stamp, floor);
+			// The first launch of each kind is the discarded warm-up; only the
+			// steady-state one is a sample.
+			if (!launch.kept) continue;
+			samples[launch.arm].push({
 				totalMs: sample.totalMs,
 				afterSnapshotMs: sample.afterSnapshotMs,
 			});
-			if (arm !== "bare") shims[arm] = sample.shim ?? { kind: "unreported" };
+			if (launch.arm !== "bare") shims[launch.arm] = sample.shim ?? { kind: "unreported" };
 		}
 	}
 	const endLoad = loadavg()[0] ?? 0;
