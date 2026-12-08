@@ -16,7 +16,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { cac } from "cac";
-import { shimOrigin } from "../../src/platform/darwin/shim-loader.ts";
 import { runConditions, snapshot } from "./conditions.ts";
 import { mark, probeMarks, report } from "./fixtures/startup-app/probe.ts";
 
@@ -100,8 +99,8 @@ export async function measure(label: string, space = false): Promise<number> {
 		mode: "app",
 		marks,
 		totalMs,
+		afterSnapshotMs: totalMs - (marks.conditionsDone ?? 0),
 		painted: anchors.firstRafAt !== undefined,
-		shim: shimOrigin(),
 		conditions: runConditions(start, end),
 		shim,
 	};

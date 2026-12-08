@@ -4,16 +4,28 @@
  * page calls after its first frame, and `probe.ts` hands the anchors to the driver.
  *
  * A compiled arm has no driver around it, so with `CRUST_STARTUP_OUT` set this entry
- * writes the same sample shape itself and exits. Both arms run this one file, and the
- * writer runs only after the first frame, so the measured path is identical.
+ * takes the same conditions snapshot the dev drivers take, writes the same sample
+ * shape itself and exits. Both arms run this one file, and the writer runs only after
+ * the first frame, so the measured path is identical. The sample carries both origins:
+ * first frame from process start, and first frame from after the snapshot, so the
+ * harness rows every arm pays can be removed from a comparison instead of landing on
+ * one side of it.
  */
 import { writeFileSync } from "node:fs";
 import { app } from "crust";
 import { definePlugin } from "crust/plugin";
+import { shimOrigin } from "../../../../src/platform/darwin/shim-loader.ts";
+import { snapshot } from "../../conditions.ts";
 import { mark, probeMarks, report } from "./probe.ts";
 
 const shippedOut = process.env.CRUST_STARTUP_OUT;
-if (shippedOut !== undefined) mark("entryFirstLine");
+if (shippedOut !== undefined) {
+	mark("entryFirstLine");
+	// At this arm's first line, the earliest point its own code runs, like the
+	// drivers. Skipping it would leave ~21 ms of harness in the dev arm alone.
+	await snapshot();
+	mark("conditionsDone");
+}
 
 mark("entryRan");
 
@@ -43,11 +55,13 @@ if (shippedOut !== undefined) {
 		),
 	]);
 	const processStart = Date.now() - process.uptime() * 1000;
+	const stamps = probeMarks();
 	const marks: Record<string, number> = { processStart: 0 };
-	for (const [name, at] of Object.entries({ ...probeMarks(), ...anchors })) {
+	for (const [name, at] of Object.entries({ ...stamps, ...anchors })) {
 		marks[name] = at - processStart;
 	}
 	const totalMs = (anchors.firstRafAt ?? 0) - processStart;
+	const afterSnapshotMs = (anchors.firstRafAt ?? 0) - (stamps.conditionsDone ?? processStart);
 	writeFileSync(
 		shippedOut,
 		`${JSON.stringify({
@@ -55,8 +69,10 @@ if (shippedOut !== undefined) {
 			mode: "app-shipped",
 			marks,
 			totalMs,
+			afterSnapshotMs,
 			painted: anchors.firstRafAt !== undefined,
 			app: process.execPath,
+			shim: shimOrigin(),
 		})}\n`,
 	);
 	process.exit(anchors.firstRafAt === undefined ? 1 : 0);

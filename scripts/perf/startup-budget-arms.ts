@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:
 import { dirname, join, resolve } from "node:path";
 import { shimName } from "../../src/platform/darwin/shim-loader.ts";
 import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
+import { launch, tail } from "./startup-budget-launch.ts";
 import type { ShimRoute } from "./startup-budget-summary.ts";
 
 const root = resolve(import.meta.dir, "../..");
@@ -10,7 +11,6 @@ const fixture = join(root, "scripts/perf/fixtures/startup-app");
 const samples = join(root, "docs/reviews/perf/startup");
 /** The CLI entry the repo's own build path runs: `bun src/cli/index.ts build`. */
 const CLI = "src/cli/index.ts";
-const CHILD_TIMEOUT_MS = 30_000;
 /** A cold `bun build --compile` is seconds, so the build gets its own budget, never a sample's. */
 const BUILD_TIMEOUT_MS = 180_000;
 
@@ -57,18 +57,6 @@ export const BUDGET_ARMS = {
 	platform: { driver: "startup.ts", extra: [] },
 } satisfies Record<Exclude<BudgetArm, "app">, ArmSpec>;
 
-interface Launch {
-	code: number;
-	stdout: string;
-	stderr: string;
-}
-
-interface LaunchOptions {
-	cwd?: string;
-	env?: Record<string, string>;
-	timeoutMs?: number;
-}
-
 interface Sample {
 	totalMs: number;
 	painted?: boolean;
@@ -85,36 +73,6 @@ export interface ArmSample {
 	totalMs: number;
 	afterSnapshotMs: number;
 	shim?: ShimRoute;
-}
-
-/** The last non-empty line of a child's output, trimmed for an error message. */
-export function tail(text: string): string {
-	const lines = text
-		.trim()
-		.split("\n")
-		.filter((line) => line.trim().length > 0);
-	return (lines.at(-1) ?? "").trim().slice(0, 200);
-}
-
-async function launch(cmd: string[], options: LaunchOptions = {}): Promise<Launch> {
-	const child = Bun.spawn({
-		cmd,
-		cwd: options.cwd ?? root,
-		env: { ...process.env, ...options.env },
-		stdout: "pipe",
-		stderr: "pipe",
-	});
-	const timer = setTimeout(() => child.kill("SIGTERM"), options.timeoutMs ?? CHILD_TIMEOUT_MS);
-	try {
-		const [stdout, stderr, code] = await Promise.all([
-			new Response(child.stdout).text(),
-			new Response(child.stderr).text(),
-			child.exited,
-		]);
-		return { code, stdout, stderr };
-	} finally {
-		clearTimeout(timer);
-	}
 }
 
 /**

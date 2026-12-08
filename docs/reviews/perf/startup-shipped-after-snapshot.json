@@ -1,0 +1,494 @@
+[
+  {
+    "round": 0,
+    "order": "dev-first",
+    "loadDev": 2.46,
+    "loadShipped": 2.74,
+    "devMs": 417.211669921875,
+    "shippedMs": 403.128173828125,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 6.211669921875,
+      "conditionsDone": 27.211669921875,
+      "runtimeImported": 38.211669921875,
+      "entryRan": 49.211669921875,
+      "readyEvent": 262.211669921875,
+      "runReturned": 262.211669921875,
+      "startAppReturned": 262.211669921875,
+      "shimRead": 262.211669921875,
+      "reportAt": 424.211669921875,
+      "navAt": 416.211669921875,
+      "docServedAt": 398.211669921875,
+      "readyAt": 416.211669921875,
+      "firstRafAt": 417.211669921875
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 22.128173828125,
+      "conditionsDone": 44.128173828125,
+      "entryRan": 44.128173828125,
+      "readyEvent": 233.128173828125,
+      "runReturned": 233.128173828125,
+      "reportAt": 410.128173828125,
+      "navAt": 403.128173828125,
+      "docServedAt": 384.128173828125,
+      "readyAt": 403.128173828125,
+      "firstRafAt": 403.128173828125
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.051249999999996
+    }
+  },
+  {
+    "round": 1,
+    "order": "shipped-first",
+    "loadDev": 2.74,
+    "loadShipped": 2.74,
+    "devMs": 410.53076171875,
+    "shippedMs": 362.75634765625,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.53076171875,
+      "conditionsDone": 24.53076171875,
+      "runtimeImported": 40.53076171875,
+      "entryRan": 50.53076171875,
+      "readyEvent": 259.53076171875,
+      "runReturned": 259.53076171875,
+      "startAppReturned": 259.53076171875,
+      "shimRead": 259.53076171875,
+      "reportAt": 418.53076171875,
+      "navAt": 393.53076171875,
+      "docServedAt": 373.53076171875,
+      "readyAt": 393.53076171875,
+      "firstRafAt": 410.53076171875
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 20.75634765625,
+      "conditionsDone": 42.75634765625,
+      "entryRan": 42.75634765625,
+      "readyEvent": 221.75634765625,
+      "runReturned": 221.75634765625,
+      "reportAt": 369.75634765625,
+      "navAt": 361.75634765625,
+      "docServedAt": 324.75634765625,
+      "readyAt": 361.75634765625,
+      "firstRafAt": 362.75634765625
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 3.933499999999995
+    }
+  },
+  {
+    "round": 2,
+    "order": "dev-first",
+    "loadDev": 2.74,
+    "loadShipped": 2.74,
+    "devMs": 373.47021484375,
+    "shippedMs": 407.601806640625,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.47021484375,
+      "conditionsDone": 24.47021484375,
+      "runtimeImported": 42.47021484375,
+      "entryRan": 52.47021484375,
+      "readyEvent": 257.47021484375,
+      "runReturned": 257.47021484375,
+      "startAppReturned": 257.47021484375,
+      "shimRead": 257.47021484375,
+      "reportAt": 381.47021484375,
+      "navAt": 373.47021484375,
+      "docServedAt": 352.47021484375,
+      "readyAt": 373.47021484375,
+      "firstRafAt": 373.47021484375
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 22.601806640625,
+      "conditionsDone": 46.601806640625,
+      "entryRan": 46.601806640625,
+      "readyEvent": 234.601806640625,
+      "runReturned": 234.601806640625,
+      "reportAt": 414.601806640625,
+      "navAt": 406.601806640625,
+      "docServedAt": 387.601806640625,
+      "readyAt": 406.601806640625,
+      "firstRafAt": 407.601806640625
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.162374999999997
+    }
+  },
+  {
+    "round": 3,
+    "order": "shipped-first",
+    "loadDev": 2.74,
+    "loadShipped": 2.74,
+    "devMs": 403.540771484375,
+    "shippedMs": 364.343994140625,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.540771484375,
+      "conditionsDone": 23.540771484375,
+      "runtimeImported": 40.540771484375,
+      "entryRan": 50.540771484375,
+      "readyEvent": 269.540771484375,
+      "runReturned": 270.540771484375,
+      "startAppReturned": 270.540771484375,
+      "shimRead": 270.540771484375,
+      "reportAt": 410.540771484375,
+      "navAt": 402.540771484375,
+      "docServedAt": 383.540771484375,
+      "readyAt": 402.540771484375,
+      "firstRafAt": 403.540771484375
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 22.343994140625,
+      "conditionsDone": 44.343994140625,
+      "entryRan": 44.343994140625,
+      "readyEvent": 218.343994140625,
+      "runReturned": 219.343994140625,
+      "reportAt": 371.343994140625,
+      "navAt": 364.343994140625,
+      "docServedAt": 325.343994140625,
+      "readyAt": 364.343994140625,
+      "firstRafAt": 364.343994140625
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.137459
+    }
+  },
+  {
+    "round": 4,
+    "order": "dev-first",
+    "loadDev": 2.74,
+    "loadShipped": 2.74,
+    "devMs": 385.278564453125,
+    "shippedMs": 398.82568359375,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 5.278564453125,
+      "conditionsDone": 25.278564453125,
+      "runtimeImported": 43.278564453125,
+      "entryRan": 53.278564453125,
+      "readyEvent": 270.278564453125,
+      "runReturned": 270.278564453125,
+      "startAppReturned": 270.278564453125,
+      "shimRead": 270.278564453125,
+      "reportAt": 392.278564453125,
+      "navAt": 385.278564453125,
+      "docServedAt": 365.278564453125,
+      "readyAt": 385.278564453125,
+      "firstRafAt": 385.278564453125
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 22.82568359375,
+      "conditionsDone": 44.82568359375,
+      "entryRan": 44.82568359375,
+      "readyEvent": 244.82568359375,
+      "runReturned": 244.82568359375,
+      "reportAt": 406.82568359375,
+      "navAt": 398.82568359375,
+      "docServedAt": 377.82568359375,
+      "readyAt": 398.82568359375,
+      "firstRafAt": 398.82568359375
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.070334000000003
+    }
+  },
+  {
+    "round": 5,
+    "order": "shipped-first",
+    "loadDev": 2.74,
+    "loadShipped": 2.74,
+    "devMs": 418.467041015625,
+    "shippedMs": 347.541748046875,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.467041015625,
+      "conditionsDone": 24.467041015625,
+      "runtimeImported": 44.467041015625,
+      "entryRan": 54.467041015625,
+      "readyEvent": 280.467041015625,
+      "runReturned": 280.467041015625,
+      "startAppReturned": 280.467041015625,
+      "shimRead": 280.467041015625,
+      "reportAt": 425.467041015625,
+      "navAt": 417.467041015625,
+      "docServedAt": 397.467041015625,
+      "readyAt": 417.467041015625,
+      "firstRafAt": 418.467041015625
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 22.541748046875,
+      "conditionsDone": 44.541748046875,
+      "entryRan": 44.541748046875,
+      "readyEvent": 229.541748046875,
+      "runReturned": 229.541748046875,
+      "reportAt": 355.541748046875,
+      "navAt": 347.541748046875,
+      "docServedAt": 309.541748046875,
+      "readyAt": 347.541748046875,
+      "firstRafAt": 347.541748046875
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.496707999999998
+    }
+  },
+  {
+    "round": 6,
+    "order": "dev-first",
+    "loadDev": 2.74,
+    "loadShipped": 2.84,
+    "devMs": 393.476318359375,
+    "shippedMs": 397.10400390625,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.476318359375,
+      "conditionsDone": 23.476318359375,
+      "runtimeImported": 42.476318359375,
+      "entryRan": 52.476318359375,
+      "readyEvent": 261.476318359375,
+      "runReturned": 262.476318359375,
+      "startAppReturned": 262.476318359375,
+      "shimRead": 262.476318359375,
+      "reportAt": 398.476318359375,
+      "navAt": 378.476318359375,
+      "docServedAt": 358.476318359375,
+      "readyAt": 378.476318359375,
+      "firstRafAt": 393.476318359375
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 24.10400390625,
+      "conditionsDone": 46.10400390625,
+      "entryRan": 46.10400390625,
+      "readyEvent": 241.10400390625,
+      "runReturned": 241.10400390625,
+      "reportAt": 404.10400390625,
+      "navAt": 396.10400390625,
+      "docServedAt": 376.10400390625,
+      "readyAt": 396.10400390625,
+      "firstRafAt": 397.10400390625
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.274124999999998
+    }
+  },
+  {
+    "round": 7,
+    "order": "shipped-first",
+    "loadDev": 2.84,
+    "loadShipped": 2.84,
+    "devMs": 426.692138671875,
+    "shippedMs": 367.72998046875,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.692138671875,
+      "conditionsDone": 23.692138671875,
+      "runtimeImported": 41.692138671875,
+      "entryRan": 50.692138671875,
+      "readyEvent": 292.692138671875,
+      "runReturned": 292.692138671875,
+      "startAppReturned": 292.692138671875,
+      "shimRead": 292.692138671875,
+      "reportAt": 433.692138671875,
+      "navAt": 425.692138671875,
+      "docServedAt": 407.692138671875,
+      "readyAt": 426.692138671875,
+      "firstRafAt": 426.692138671875
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 21.72998046875,
+      "conditionsDone": 41.72998046875,
+      "entryRan": 41.72998046875,
+      "readyEvent": 246.72998046875,
+      "runReturned": 247.72998046875,
+      "reportAt": 375.72998046875,
+      "navAt": 367.72998046875,
+      "docServedAt": 329.72998046875,
+      "readyAt": 367.72998046875,
+      "firstRafAt": 367.72998046875
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.514625000000002
+    }
+  },
+  {
+    "round": 8,
+    "order": "dev-first",
+    "loadDev": 2.84,
+    "loadShipped": 2.84,
+    "devMs": 388.614990234375,
+    "shippedMs": 412.802978515625,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.614990234375,
+      "conditionsDone": 26.614990234375,
+      "runtimeImported": 41.614990234375,
+      "entryRan": 51.614990234375,
+      "readyEvent": 273.614990234375,
+      "runReturned": 274.614990234375,
+      "startAppReturned": 274.614990234375,
+      "shimRead": 274.614990234375,
+      "reportAt": 396.614990234375,
+      "navAt": 388.614990234375,
+      "docServedAt": 368.614990234375,
+      "readyAt": 388.614990234375,
+      "firstRafAt": 388.614990234375
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 22.802978515625,
+      "conditionsDone": 44.802978515625,
+      "entryRan": 44.802978515625,
+      "readyEvent": 218.802978515625,
+      "runReturned": 218.802978515625,
+      "reportAt": 419.802978515625,
+      "navAt": 412.802978515625,
+      "docServedAt": 391.802978515625,
+      "readyAt": 412.802978515625,
+      "firstRafAt": 412.802978515625
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.043665999999995
+    }
+  },
+  {
+    "round": 9,
+    "order": "shipped-first",
+    "loadDev": 2.84,
+    "loadShipped": 2.84,
+    "devMs": 416.52978515625,
+    "shippedMs": 365.110595703125,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.52978515625,
+      "conditionsDone": 23.52978515625,
+      "runtimeImported": 39.52978515625,
+      "entryRan": 49.52978515625,
+      "readyEvent": 277.52978515625,
+      "runReturned": 278.52978515625,
+      "startAppReturned": 278.52978515625,
+      "shimRead": 278.52978515625,
+      "reportAt": 424.52978515625,
+      "navAt": 416.52978515625,
+      "docServedAt": 397.52978515625,
+      "readyAt": 416.52978515625,
+      "firstRafAt": 416.52978515625
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 23.110595703125,
+      "conditionsDone": 43.110595703125,
+      "entryRan": 43.110595703125,
+      "readyEvent": 231.110595703125,
+      "runReturned": 231.110595703125,
+      "reportAt": 372.110595703125,
+      "navAt": 365.110595703125,
+      "docServedAt": 326.110595703125,
+      "readyAt": 365.110595703125,
+      "firstRafAt": 365.110595703125
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.124249999999996
+    }
+  },
+  {
+    "round": 10,
+    "order": "dev-first",
+    "loadDev": 2.84,
+    "loadShipped": 2.84,
+    "devMs": 371.396240234375,
+    "shippedMs": 418.53369140625,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.396240234375,
+      "conditionsDone": 22.396240234375,
+      "runtimeImported": 41.396240234375,
+      "entryRan": 51.396240234375,
+      "readyEvent": 257.396240234375,
+      "runReturned": 258.396240234375,
+      "startAppReturned": 258.396240234375,
+      "shimRead": 258.396240234375,
+      "reportAt": 379.396240234375,
+      "navAt": 371.396240234375,
+      "docServedAt": 332.396240234375,
+      "readyAt": 371.396240234375,
+      "firstRafAt": 371.396240234375
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 22.53369140625,
+      "conditionsDone": 45.53369140625,
+      "entryRan": 45.53369140625,
+      "readyEvent": 226.53369140625,
+      "runReturned": 226.53369140625,
+      "reportAt": 420.53369140625,
+      "navAt": 402.53369140625,
+      "docServedAt": 381.53369140625,
+      "readyAt": 402.53369140625,
+      "firstRafAt": 418.53369140625
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 3.9875829999999937
+    }
+  },
+  {
+    "round": 11,
+    "order": "shipped-first",
+    "loadDev": 2.84,
+    "loadShipped": 2.84,
+    "devMs": 412.711669921875,
+    "shippedMs": 369.55810546875,
+    "dev": {
+      "processStart": 0,
+      "firstLine": 4.711669921875,
+      "conditionsDone": 23.711669921875,
+      "runtimeImported": 40.711669921875,
+      "entryRan": 50.711669921875,
+      "readyEvent": 276.711669921875,
+      "runReturned": 276.711669921875,
+      "startAppReturned": 276.711669921875,
+      "shimRead": 276.711669921875,
+      "reportAt": 419.711669921875,
+      "navAt": 411.711669921875,
+      "docServedAt": 391.711669921875,
+      "readyAt": 411.711669921875,
+      "firstRafAt": 412.711669921875
+    },
+    "shipped": {
+      "processStart": 0,
+      "entryFirstLine": 22.55810546875,
+      "conditionsDone": 44.55810546875,
+      "entryRan": 44.55810546875,
+      "readyEvent": 231.55810546875,
+      "runReturned": 231.55810546875,
+      "reportAt": 376.55810546875,
+      "navAt": 368.55810546875,
+      "docServedAt": 348.55810546875,
+      "readyAt": 369.55810546875,
+      "firstRafAt": 369.55810546875
+    },
+    "devShim": {
+      "kind": "framework",
+      "durationMs": 4.042084000000003
+    }
+  }
+]

@@ -39,11 +39,9 @@
  * "over budget" from "could not measure". The end reading is recorded in the JSON but
  * never refuses a run, because the run's own launches raise it.
  */
-import { existsSync } from "node:fs";
 import { loadavg } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { cac } from "cac";
-import { shimName } from "../../src/platform/darwin/shim-loader.ts";
 import { ARMS as BARE_ARMS } from "./startup-bare-arms.ts";
 import {
 	APP_BINARY,
@@ -52,8 +50,8 @@ import {
 	buildAppArm,
 	LEGACY_BARE_ARM,
 	measureArm,
-	tail,
 } from "./startup-budget-arms.ts";
+import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
 import {
 	BUDGET_MS,
 	contaminated,
@@ -84,44 +82,7 @@ const ROTATION: readonly (readonly BudgetArm[])[] = [
 ];
 
 /** The prebuilt shim a shipped darwin launch dlopens from this checkout. */
-export function prebuiltShimPath(
-	root: string,
-	platform = process.platform,
-	arch = process.arch,
-): string {
-	return join(root, "dist", "native", shimName(platform, arch));
-}
-
-/**
- * Make the arms measure a shipped launch: build the shim once when dist/native is
- * absent, before any arm runs. Building rather than refusing because a checkout is
- * the one place that can compile, and a manual step before every run is what gets
- * forgotten, silently charging TinyCC's ~21.5 ms to crust again.
- */
-async function ensurePrebuiltShim(root: string): Promise<{ path: string; built: boolean }> {
-	const path = prebuiltShimPath(root);
-	if (existsSync(path)) return { path, built: false };
-	const child = Bun.spawn({
-		cmd: [process.execPath, "run", "build:native"],
-		cwd: root,
-		stdout: "pipe",
-		stderr: "pipe",
-	});
-	const [stdout, stderr, code] = await Promise.all([
-		new Response(child.stdout).text(),
-		new Response(child.stderr).text(),
-		child.exited,
-	]);
-	if (code !== 0)
-		throw new Error(`bun run build:native exited ${code}: ${tail(stderr || stdout)}`);
-	if (!existsSync(path)) {
-		throw new Error(
-			`dist/native has no ${shimName(process.platform, process.arch)} after the build: ` +
-				"the run would measure TinyCC, not a shipped launch",
-		);
-	}
-	return { path, built: true };
-}
+export { prebuiltShimPath } from "./startup-budget-shim.ts";
 
 export async function measure(runs: number, floor: string = BARE_ARM): Promise<number> {
 	if (process.platform !== "darwin") {
