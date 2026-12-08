@@ -22,9 +22,19 @@ export function maxLoad(env: Record<string, string | undefined> = process.env): 
 	return Number.isFinite(value) && value >= 0 ? value : MAX_LOAD;
 }
 
-/** Whether the measured load makes this run's numbers meaningless. */
+/**
+ * Whether the run must be refused. Only the load read before the first
+ * measurement process exists can decide this: once the run is spawning arms,
+ * its own processes raise the average, so an end reading cannot be told apart
+ * from ambient load.
+ */
 export function contaminated(load: number, ceiling = MAX_LOAD): boolean {
 	return load > ceiling;
+}
+
+/** The load a clean run reports: the worst reading it saw, end included, for provenance. */
+export function reportedLoad(start: number, end: number): number {
+	return Math.round(Math.max(start, end) * 100) / 100;
 }
 
 /**

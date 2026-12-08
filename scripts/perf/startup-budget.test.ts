@@ -11,6 +11,7 @@ import {
 	MAX_LOAD_ENV,
 	MIN_RUNS,
 	percentile,
+	reportedLoad,
 	summarize,
 } from "./startup-budget.ts";
 import { PAGE } from "./startup-format.ts";
@@ -105,6 +106,15 @@ describe("the load guard", () => {
 		expect(contaminated(MAX_LOAD + 0.01)).toBe(true);
 		expect(contaminated(MAX_LOAD)).toBe(false);
 		expect(contaminated(0.4)).toBe(false);
+	});
+
+	test("a quiet start with a raised end load still passes", () => {
+		// Eleven paired rounds launch 22 app processes, so the end average is the
+		// run's own load: it is reported, never judged.
+		const start = 1.98;
+		const end = 2.15;
+		expect(contaminated(start)).toBe(false);
+		expect(reportedLoad(start, end)).toBe(2.15);
 	});
 
 	test("names the measured load and contaminated in the refusal line", () => {
