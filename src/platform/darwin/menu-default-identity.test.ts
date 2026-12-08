@@ -37,4 +37,10 @@ describe("isDefault identity", () => {
 		);
 		expect(showContext).not.toContain("menu_api_mark_default");
 	});
+
+	test("only the live main menu read tolerates a nil pointer", () => {
+		// No bar yet is a real answer, and bun:ffi returns a nil pointer as null, which
+		// ptrValue refuses; every other send keeps the strict check.
+		expect(read("menu-default.ts")).toContain('S.p0Or0(target, "mainMenu")');
+	});
 });

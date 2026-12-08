@@ -12,7 +12,9 @@ let installed = 0;
 export function liveMainMenu(app?: number): number {
 	const target = app ?? S.p0(cls("NSApplication"), "sharedApplication", true);
 	if (!target) return 0;
-	return S.p0(target, "mainMenu");
+	// No bar yet is a real answer here, and a nil pointer arrives as null, so this one
+	// read uses the lenient accessor instead of the strict ptrValue.
+	return S.p0Or0(target, "mainMenu");
 }
 
 /** Remember the bar an install just set; only a successful install records. */

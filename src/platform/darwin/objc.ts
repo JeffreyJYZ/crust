@@ -102,6 +102,13 @@ export const S = {
 		must(r, n, c),
 		ptrValue(shim().symbols.shim_send_p0(r, SEL(n)), n)
 	),
+	// A pointer return that may legitimately be nil: bun:ffi hands a nil pointer back as
+	// null, which ptrValue refuses by design. Only for a call site where "no object" is a
+	// real answer, never as a general escape from the strict check.
+	p0Or0: (r: number, n: string, c = false): number => (
+		must(r, n, c),
+		ptrValueZero(shim().symbols.shim_send_p0(r, SEL(n)))
+	),
 	p1: (r: number, n: string, a: number) => (
 		must(r, n),
 		ptrValue(shim().symbols.shim_send_p1(r, SEL(n), a), n)
