@@ -114,6 +114,14 @@ function afterSnapshot(sample: Sample): number | undefined {
 	return done === undefined ? undefined : sample.totalMs - done;
 }
 
+/**
+ * The route one crust sample proves. A record that lost its shim cannot prove a
+ * shipped launch, so it reads as `unreported` rather than silently passing.
+ */
+export function shimRoute(sample: Pick<Sample, "shim">): ShimRoute {
+	return sample.shim ?? { kind: "unreported" };
+}
+
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
 export async function measureArm(
 	arm: BudgetArm,

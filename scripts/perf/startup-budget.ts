@@ -50,6 +50,7 @@ import {
 	buildAppArm,
 	LEGACY_BARE_ARM,
 	measureArm,
+	shimRoute,
 } from "./startup-budget-arms.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
 import {
@@ -131,7 +132,7 @@ export async function measure(runs: number, floor: string = BARE_ARM): Promise<n
 				totalMs: sample.totalMs,
 				afterSnapshotMs: sample.afterSnapshotMs,
 			});
-			if (arm !== "bare") shims[arm] = sample.shim ?? { kind: "unreported" };
+			if (arm !== "bare") shims[arm] = shimRoute(sample);
 		}
 	}
 	const endLoad = loadavg()[0] ?? 0;
