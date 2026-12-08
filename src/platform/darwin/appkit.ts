@@ -20,6 +20,10 @@ export function startAppKit(appName: string): number {
 
 	const app = S.p0(cls("NSApplication"), "sharedApplication", true);
 	if (!app) throw new Error("+[NSApplication sharedApplication] returned null");
+	// Regular policy, and that alone does not bring the process forward: measured 2026-12-08,
+	// `-[NSApplication isActive]` stayed false after NSApplicationLoad, sharedApplication, this
+	// call and finishLaunching. The activate selector is the only thief, and activation.ts
+	// refuses it under a test run.
 	S.vq1(app, "setActivationPolicy:", 0);
 	// A real app finishes launching before it runs; without this the process sits
 	// half-launched, macOS never considers it properly running, and WebKit drops the
