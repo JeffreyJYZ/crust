@@ -68,14 +68,35 @@ describe("window liveness", () => {
 	});
 });
 
+/** Read what a shipped app would get: the runner itself is a test run, so the guard is cleared. */
+function outsideTestRun<T>(read: () => T): T {
+	const saved = process.env.NODE_ENV;
+	delete process.env.NODE_ENV;
+	try {
+		return read();
+	} finally {
+		if (saved !== undefined) process.env.NODE_ENV = saved;
+	}
+}
+
 describe("app.activate policy", () => {
 	test("defaults to always when the config omits the key", () => {
-		expect(new DarwinPlatform().activateMode).toBe("always");
+		expect(outsideTestRun(() => new DarwinPlatform().activateMode)).toBe("always");
 	});
 
 	test("carries the configured mode, and an unknown one never reaches here", () => {
-		expect(new DarwinPlatform({ activate: "first" }).activateMode).toBe("first");
-		expect(new DarwinPlatform({ activate: "never" }).activateMode).toBe("never");
+		expect(outsideTestRun(() => new DarwinPlatform({ activate: "first" }).activateMode)).toBe(
+			"first",
+		);
+		expect(outsideTestRun(() => new DarwinPlatform({ activate: "never" }).activateMode)).toBe(
+			"never",
+		);
+	});
+
+	test("inside a test run every mode is never", () => {
+		for (const activate of ["always", "first", "never"] as const) {
+			expect(new DarwinPlatform({ activate }).activateMode).toBe("never");
+		}
 	});
 });
 
