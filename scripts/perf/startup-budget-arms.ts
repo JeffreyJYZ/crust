@@ -1,16 +1,44 @@
 /** One arm of the startup budget per process: each driver is single-shot and writes one sample. */
-import { readFileSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { shimName } from "../../src/platform/darwin/shim-loader.ts";
+import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
+import { launch, tail } from "./startup-budget-launch.ts";
 import type { ShimRoute } from "./startup-budget-summary.ts";
 
 const root = resolve(import.meta.dir, "../..");
+const fixture = join(root, "scripts/perf/fixtures/startup-app");
 const samples = join(root, "docs/reviews/perf/startup");
-const CHILD_TIMEOUT_MS = 30_000;
+/** The CLI entry the repo's own build path runs: `bun src/cli/index.ts build`. */
+const CLI = "src/cli/index.ts";
+/** A cold `bun build --compile` is seconds, so the build gets its own budget, never a sample's. */
+const BUILD_TIMEOUT_MS = 180_000;
 
 export type BudgetArm = "bare" | "platform" | "app";
 
-/** The bare arm the budget pairs everything against: stock AppKit with an inline page. */
-export const BARE_ARM = "bare-inline";
+/**
+ * The floor the budget pairs everything against by default: stock AppKit with an
+ * inline page that has finished launching under a main menu, the state every real
+ * app is in when its first window is ordered front. A floor that skips the launch
+ * cannot show crust reaching the 10 ms budget, because the launch finish is work
+ * crust must do and the old floor did not.
+ */
+export const BARE_ARM = "bare-launch";
+
+/** The floor before 2026-12-09: ordered front without -finishLaunching or a menu. */
+export const LEGACY_BARE_ARM = "bare-inline";
+
+/**
+ * The compiled binary the app arm launches: the artefact a user starts, never the
+ * dev-mode TypeScript entry. Derived from the fixture's own config so a rename cannot
+ * leave a stale path behind.
+ */
+export const APP_BINARY = join(
+	fixture,
+	"dist",
+	`${fixtureApp.app.name}.app`,
+	"Contents/MacOS/crust-app",
+);
 
 interface ArmSpec {
 	/** The driver under `scripts/perf/` that measures this arm. */
@@ -20,73 +48,99 @@ interface ArmSpec {
 }
 
 /**
- * `bare` is the AppKit floor, `platform` the old crust scaffold (platform, bridge,
- * window, page), and `app` the real path through `startApp` with a config file.
+ * The dev-mode arms: `bare` is the AppKit floor, `platform` the old crust scaffold
+ * (platform, bridge, window, page). `app` has no driver because it launches the
+ * compiled binary above.
  */
-export const BUDGET_ARMS: Record<BudgetArm, ArmSpec> = {
-	bare: { driver: "startup-bare.ts", extra: ["--arm", BARE_ARM] },
+export const BUDGET_ARMS = {
+	bare: { driver: "startup-bare.ts", extra: [] },
 	platform: { driver: "startup.ts", extra: [] },
-	app: { driver: "startup-app.ts", extra: [] },
-};
-
-interface Launch {
-	code: number;
-	stdout: string;
-	stderr: string;
-}
+} satisfies Record<Exclude<BudgetArm, "app">, ArmSpec>;
 
 interface Sample {
 	totalMs: number;
 	painted?: boolean;
+	/** Stage stamps relative to process start, written by every driver and by the shipped entry. */
+	marks?: Record<string, number>;
+	/** First frame from after the arm's conditions snapshot, when the sample recorded it. */
+	afterSnapshotMs?: number;
 	/** The shim the arm's own process loaded; absent on the bare arm, which loads none. */
 	shim?: ShimRoute;
 }
 
-/** What one arm run contributed: its total and the shim route it took. */
+/** What one arm run contributed: both origins, and the shim route it took. */
 export interface ArmSample {
 	totalMs: number;
+	afterSnapshotMs: number;
 	shim?: ShimRoute;
 }
 
-/** The last non-empty line of a child's output, trimmed for an error message. */
-export function tail(text: string): string {
-	const lines = text
-		.trim()
-		.split("\n")
-		.filter((line) => line.trim().length > 0);
-	return (lines.at(-1) ?? "").trim().slice(0, 200);
-}
-
-async function launch(cmd: string[]): Promise<Launch> {
-	const child = Bun.spawn({ cmd, cwd: root, stdout: "pipe", stderr: "pipe" });
-	const timer = setTimeout(() => child.kill("SIGTERM"), CHILD_TIMEOUT_MS);
+/**
+ * Build the app fixture with the repo's own build path, once, before any sample is
+ * taken: the build is preflight, so its seconds never land inside the arm's number.
+ * The prebuilt shim is copied in for the build only, so the bundle carries the same
+ * library the platform arm loads instead of a stale cache entry, and it is removed
+ * afterwards so a dev run in the same tree still sees a fresh checkout.
+ * A refusal here is a named error, never a quiet return to the dev entry.
+ */
+export async function buildAppArm(prebuiltShim?: string): Promise<void> {
+	const override =
+		prebuiltShim === undefined
+			? undefined
+			: join(fixture, "dist", "native", shimName(process.platform, process.arch));
 	try {
-		const [stdout, stderr, code] = await Promise.all([
-			new Response(child.stdout).text(),
-			new Response(child.stderr).text(),
-			child.exited,
-		]);
-		return { code, stdout, stderr };
+		if (override !== undefined && prebuiltShim !== undefined) {
+			mkdirSync(dirname(override), { recursive: true });
+			copyFileSync(prebuiltShim, override);
+		}
+		const run = await launch([process.execPath, CLI, "build", "--dir", fixture], {
+			timeoutMs: BUILD_TIMEOUT_MS,
+		});
+		if (run.code !== 0) {
+			throw new Error(`crust build exited ${run.code}: ${tail(run.stderr || run.stdout)}`);
+		}
+		if (!existsSync(APP_BINARY)) {
+			throw new Error(`crust build reported success but wrote no binary at ${APP_BINARY}`);
+		}
 	} finally {
-		clearTimeout(timer);
+		if (override !== undefined) rmSync(override, { force: true });
 	}
 }
 
+/** First frame from after the arm's own conditions snapshot, falling back to its marks. */
+function afterSnapshot(sample: Sample): number | undefined {
+	if (sample.afterSnapshotMs !== undefined) return sample.afterSnapshotMs;
+	const done = sample.marks?.conditionsDone;
+	return done === undefined ? undefined : sample.totalMs - done;
+}
+
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
-export async function measureArm(arm: BudgetArm, round: number, stamp: string): Promise<ArmSample> {
+export async function measureArm(
+	arm: BudgetArm,
+	round: number,
+	stamp: string,
+	floor: string = BARE_ARM,
+): Promise<ArmSample> {
 	const label = `startup-budget-${arm}-${stamp}-${round}`;
 	const path = join(samples, `${label}.json`);
-	const spec = BUDGET_ARMS[arm];
-	const cmd = [
-		process.execPath,
-		join("scripts/perf", spec.driver),
-		"measure",
-		"--label",
-		label,
-		...spec.extra,
-	];
-	const run = await launch(cmd);
+	mkdirSync(samples, { recursive: true });
 	try {
+		const run =
+			arm === "app"
+				? // The shipped binary, started directly: no `open`, no LaunchServices, and the
+					// fixture config keeps it non-activating. The entry writes the sample itself.
+					await launch([APP_BINARY], {
+						cwd: fixture,
+						env: { CRUST_STARTUP_OUT: path, CRUST_STARTUP_LABEL: label },
+					})
+				: await launch([
+						process.execPath,
+						join("scripts/perf", BUDGET_ARMS[arm].driver),
+						"measure",
+						"--label",
+						label,
+						...(arm === "bare" ? ["--arm", floor] : BUDGET_ARMS[arm].extra),
+					]);
 		if (run.code !== 0) {
 			const why = tail(run.stderr || run.stdout);
 			throw new Error(`${arm} run ${round} exited ${run.code}: ${why}`);
@@ -97,8 +151,13 @@ export async function measureArm(arm: BudgetArm, round: number, stamp: string): 
 		if (!Number.isFinite(sample.totalMs) || sample.totalMs <= 0) {
 			throw new Error(`${arm} run ${round} reported ${sample.totalMs} ms`);
 		}
+		const afterSnapshotMs = afterSnapshot(sample);
+		if (afterSnapshotMs === undefined) {
+			throw new Error(`${arm} run ${round} recorded no conditions snapshot`);
+		}
 		return {
 			totalMs: sample.totalMs,
+			afterSnapshotMs,
 			...(sample.shim === undefined ? {} : { shim: sample.shim }),
 		};
 	} finally {

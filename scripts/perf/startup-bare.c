@@ -32,6 +32,9 @@ static obj_t bare_number_bool(int value) {
 static void bare_noop(obj_t self, void *sel, obj_t view, obj_t task) {
 }
 
+// Defined in startup-bare-launch.c, concatenated after this file into one unit.
+void bare_finish_launch(void);
+
 static obj_t bare_window;
 static obj_t bare_web;
 static obj_t bare_config;
@@ -41,7 +44,8 @@ static obj_t bare_activity;
 
 /**
  * flags: 1 fresh WKProcessPool, 2 injected content-world scripts, 4 config
- * flag, 8 crust-net scheme handler, 16 crust's regular activation policy.
+ * flag, 8 crust-net scheme handler, 16 crust's regular activation policy,
+ * 32 finish the launch and install a main menu before the raise.
  * Scripts arrive from the
  * harness so their byte count is the one crust actually ships.
  */
@@ -131,6 +135,7 @@ long bare_create(int width, int height, int flags, const char *scriptA, const ch
 	    bare_web, sel_registerName("setFrame:"), frame.x, frame.y, frame.width, frame.height);
 	((void (*)(void *, void *, unsigned long long))objc_msgSend)(
 	    bare_web, sel_registerName("setAutoresizingMask:"), 18ULL);
+	if (flags & 32) bare_finish_launch();
 	((void (*)(void *, void *, obj_t))objc_msgSend)(
 	    bare_window, sel_registerName("orderFront:"), (obj_t)0);
 	void *occlusion = sel_registerName("_setWindowOcclusionDetectionEnabled:");

@@ -46,6 +46,7 @@ const SEGMENTS = [
 	["run returned -> report", "runReturned", "reportAt"],
 	["first rAF -> report", "firstRafAt", "reportAt"],
 	["process start -> first rAF", "processStart", "firstRafAt"],
+	["conditions done -> first rAF", "conditionsDone", "firstRafAt"],
 ] as const;
 
 /** Median absolute difference between consecutive runs of one arm: the same-arm noise. */
@@ -54,10 +55,28 @@ function spread(values: readonly number[]): number {
 	return percentile(steps, 0.5);
 }
 
+/** First frame from after the arm's conditions snapshot, when both marks exist. */
+function afterSnapshot(marks: Marks): number | undefined {
+	const start = marks.conditionsDone;
+	const end = marks.firstRafAt;
+	return start === undefined || end === undefined ? undefined : end - start;
+}
+
 export function print(records: readonly Pair[]): void {
 	const dev = records.map((record) => record.devMs);
 	const shipped = records.map((record) => record.shippedMs);
 	const deltas = records.map((record) => record.shippedMs - record.devMs);
+	// The same pairs with each arm's harness rows removed: the delta a reader sees
+	// when the instrument is subtracted instead of charged to one arm.
+	const afterDeltas = records
+		.map((record) => {
+			const devAfter = afterSnapshot(record.dev);
+			const shippedAfter = afterSnapshot(record.shipped);
+			return devAfter === undefined || shippedAfter === undefined
+				? undefined
+				: shippedAfter - devAfter;
+		})
+		.filter((value): value is number => value !== undefined);
 	const loads = records.flatMap((record) => [record.loadDev, record.loadShipped]);
 	const cell = (value: number | undefined): string =>
 		value === undefined ? "n/a" : value.toFixed(1);
@@ -72,6 +91,13 @@ export function print(records: readonly Pair[]): void {
 			`min ${Math.min(...deltas).toFixed(1)} max ${Math.max(...deltas).toFixed(1)} ` +
 			`shippedFaster ${deltas.filter((value) => value < 0).length}/${deltas.length}`,
 	);
+	if (afterDeltas.length > 0) {
+		console.log(
+			`after snapshot (shipped - dev) p50 ${percentile(afterDeltas, 0.5).toFixed(1)} ms ` +
+				`min ${Math.min(...afterDeltas).toFixed(1)} max ${Math.max(...afterDeltas).toFixed(1)} ` +
+				`shippedFaster ${afterDeltas.filter((value) => value < 0).length}/${afterDeltas.length}`,
+		);
+	}
 	console.log(
 		`same-arm noise dev ${spread(dev).toFixed(1)} shipped ${spread(shipped).toFixed(1)} ms`,
 	);
