@@ -38,6 +38,7 @@ import { driveCommands } from "./testing-drive";
 import type { HoldMethods } from "./testing-hold-types.ts";
 import { observeCommands } from "./testing-observe";
 import { createRunner } from "./testing-run";
+import { scrollCommands } from "./testing-scroll-commands";
 import { windowCommands } from "./testing-window";
 import type {
 	TestingAdapter,
@@ -162,6 +163,7 @@ export function createTestingPlugin(
 		commands: {
 			...driveCommands(run),
 			...observeCommands(run),
+			...scrollCommands(run),
 			...windowCommands(native),
 			...holdCommands(native),
 		},
