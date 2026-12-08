@@ -7,6 +7,34 @@
 export const BUDGET_MS = 10;
 /** Below this, a p95 is one sample wearing a percentile's name. */
 export const MIN_RUNS = 5;
+/** Above this 1-minute load average the timings are noise, not measurement. */
+export const MAX_LOAD = 2;
+/** Raises the ceiling where the machine is shared, as it is on a CI runner. */
+export const MAX_LOAD_ENV = "STARTUP_BUDGET_MAX_LOAD";
+/** Distinct from a budget failure (1): a contaminated run measured nothing. */
+export const CONTAMINATED_EXIT = 2;
+
+/** The configured ceiling, or MAX_LOAD when the variable is unset or unreadable. */
+export function maxLoad(env: Record<string, string | undefined> = process.env): number {
+	const raw = env[MAX_LOAD_ENV];
+	if (raw === undefined || raw.trim() === "") return MAX_LOAD;
+	const value = Number(raw);
+	return Number.isFinite(value) && value >= 0 ? value : MAX_LOAD;
+}
+
+/** Whether the measured load makes this run's numbers meaningless. */
+export function contaminated(load: number, ceiling = MAX_LOAD): boolean {
+	return load > ceiling;
+}
+
+/**
+ * The one line a refused run prints. It names the measured load and the word
+ * contaminated, and it is never followed by a budget verdict.
+ */
+export function contaminationLine(load: number, ceiling = MAX_LOAD): string {
+	const measured = Math.round(load * 100) / 100;
+	return `startup-budget: REFUSED load ${measured} exceeds ${ceiling}, contaminated`;
+}
 
 /**
  * The one JSON shape the script prints, and the whole verdict surface. The legacy

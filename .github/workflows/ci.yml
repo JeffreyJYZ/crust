@@ -270,6 +270,11 @@ jobs:
         name: startup budget (macOS, report only)
         runs-on: macos-latest
         timeout-minutes: 15
+        # A shared runner is never quiet, so 8 is the honest ceiling there instead of the
+        # local default of 2. At that load a reading is a trend, not a gate, which is
+        # already why this job is report-only.
+        env:
+            STARTUP_BUDGET_MAX_LOAD: "8"
         steps:
             - uses: actions/checkout@v7
             - uses: oven-sh/setup-bun@v2
