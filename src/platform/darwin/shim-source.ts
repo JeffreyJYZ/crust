@@ -10,7 +10,6 @@ import sends from "./shim/sends.c" with { type: "text" };
 import webview from "./shim/webview.c" with { type: "text" };
 import window from "./shim/window.c" with { type: "text" };
 import app from "./shim/app.c" with { type: "text" };
-import menuMark from "./shim/menu_mark.c" with { type: "text" };
 import menu from "./shim/menu.c" with { type: "text" };
 import panels from "./shim/panels.c" with { type: "text" };
 import sheetBlock from "./shim/sheet_block.c" with { type: "text" };
@@ -29,7 +28,6 @@ export const SHIM_PARTS = [
 	webview,
 	window,
 	app,
-	menuMark,
 	menu,
 	panels,
 	sheetBlock,
@@ -55,7 +53,6 @@ export const SHIM_PART_PATHS = [
 	"src/platform/darwin/shim/webview.c",
 	"src/platform/darwin/shim/window.c",
 	"src/platform/darwin/shim/app.c",
-	"src/platform/darwin/shim/menu_mark.c",
 	"src/platform/darwin/shim/menu.c",
 	"src/platform/darwin/shim/panels.c",
 	"src/platform/darwin/shim/sheet_block.c",
