@@ -113,27 +113,32 @@ function channel(unit: MenuUnit): number {
 }
 
 /**
- * Build the menu adapter. The unit compiles on the first command, not at import, and `appName` names the bar `reset()` restores, the same name `startAppKit` installed, so pass the configured one when it is not `crust`. `read` and `isDefault` answer from the live bar, which is the only proof a rebuild landed.
+ * Build the menu adapter. Nothing here compiles the unit: it resolves on the first command (or read), and `menuUnit()` keeps the per-process memo so a second command never builds a second image. `appName` names the bar `reset()` restores, the same name `startAppKit` installed, so pass the configured one when it is not `crust`. `read` and `isDefault` answer from the live bar, which is the only proof a rebuild landed.
  */
 export function darwinMenuAdapter(
 	options: { appName?: string; unit?: MenuUnit } = {},
 ): MenuAdapter {
 	const appName = options.appName ?? "crust";
-	const unit = options.unit ?? menuUnit();
+	// Deferred on purpose: every launch builds this adapter, and compiling the C unit
+	// for a menu no command touches dominated it (10 to 15 ms measured here). The memo
+	// is `menuUnit()`'s own, so the first use compiles one image and later calls reuse it.
+	let resolved = options.unit;
+	const unit = (): MenuUnit => (resolved ??= menuUnit());
 
 	/** Build rows into a local table; a throw mid-build leaves the installed bar's table untouched. */
 	const build = (items: readonly MenuItemPlan[], base: number): string[] => {
-		checked(unit.symbols.menu_api_target(channel(unit)), "menu click target");
-		checked(unit.symbols.menu_api_begin(), "begin");
+		const native = unit();
+		checked(native.symbols.menu_api_target(channel(native)), "menu click target");
+		checked(native.symbols.menu_api_begin(), "begin");
 		const table: string[] = [];
-		addRows(unit, items, table, base);
+		addRows(native, items, table, base);
 		return table;
 	};
 
 	return {
 		setAppMenu(items: readonly MenuItemPlan[]): void {
 			const table = build(items, APP_TAG_BASE);
-			checked(unit.symbols.menu_api_install(), "setMainMenu:");
+			checked(unit().symbols.menu_api_install(), "setMainMenu:");
 			appIds = table;
 		},
 		showContext(items: readonly MenuItemPlan[], at: { x: number; y: number }): void {
@@ -141,16 +146,16 @@ export function darwinMenuAdapter(
 			// The popup blocks inside AppKit's tracking loop and a click can fire during it, so the
 			// table the new rows carry must be live before the menu is shown.
 			contextIds = table;
-			popContextMenu(unit, at.x, at.y);
+			popContextMenu(unit(), at.x, at.y);
 		},
 		reset(): void {
 			appIds = [];
 			// The default bar is menu.c's, so it is reused rather than rebuilt here.
 			checked(shim().symbols.shim_menu_install(cstr(appName)), "restore the default menu");
-			unit.symbols.menu_api_mark_default();
+			unit().symbols.menu_api_mark_default();
 		},
-		read: () => readMenu(unit),
-		isDefault: () => isDefaultMenu(unit, appName),
+		read: () => readMenu(unit()),
+		isDefault: () => isDefaultMenu(unit(), appName),
 		onSelect(handler: (id: string) => void): () => void {
 			route = handler;
 			return () => {

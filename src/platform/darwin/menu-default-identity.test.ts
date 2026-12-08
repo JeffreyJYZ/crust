@@ -21,7 +21,7 @@ describe("isDefault identity", () => {
 		const appkit = read("appkit.ts");
 		const adapter = read("menu-api.ts");
 		expect(appkit).toContain("menuUnit().symbols.menu_api_mark_default()");
-		expect(adapter).toContain("unit.symbols.menu_api_mark_default()");
+		expect(adapter).toContain("unit().symbols.menu_api_mark_default()");
 		const showContext = adapter.slice(
 			adapter.indexOf("showContext("),
 			adapter.indexOf("reset("),
