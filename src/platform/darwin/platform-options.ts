@@ -11,4 +11,11 @@ export interface DarwinOptions {
 	icon?: string;
 	/** `security.microphone`: grant the microphone to every window's `getUserMedia`. */
 	microphone?: boolean;
+	/**
+	 * Run `finishLaunching` and the default menu install at the first window's show instead of in
+	 * `start()`, so the first navigation is issued before them. A window created before both
+	 * composites exactly like one created after (measured 2026-12-08), but an empty bar on a
+	 * visible window is visible, so the pair runs before the window is ordered front.
+	 */
+	finishAtFirstWindow?: boolean;
 }

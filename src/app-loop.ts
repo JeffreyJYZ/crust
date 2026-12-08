@@ -39,6 +39,9 @@ export async function loadPlatform(config: CrustConfig): Promise<Platform> {
 				activate: launchActivateMode(config.app.activate),
 				icon: config.app.icon,
 				microphone: config.security?.microphone !== undefined,
+				// Issue the first navigation before finishLaunching and the bar install; the first
+				// window runs them before it is ordered front, so the bar is never empty on screen.
+				finishAtFirstWindow: true,
 			});
 		}
 		case "linux":
@@ -52,7 +55,7 @@ export async function loadPlatform(config: CrustConfig): Promise<Platform> {
 				return linux.createPlatform(config);
 			}
 			// `WindowsPlatformConfig` is `{ appName, userDataDir }`, so the whole config
-			// rides along and the name their window class reads is added beside it  - 
+			// rides along and the name their window class reads is added beside it  -
 			// passing the bare config would register every app as "crust".
 			// `userDataDir` is derived, not configured: WebView2 keeps cookies and profile state
 			// there, and two crust apps launched from one machine would otherwise share one folder
@@ -88,6 +91,8 @@ export async function loadDarwinPlatform(config: CrustConfig): Promise<DarwinPla
 		activate: launchActivateMode(config.app.activate),
 		icon: config.app.icon,
 		microphone: config.security?.microphone !== undefined,
+		// Same deferral as `loadPlatform`: the first window finishes the launch before showing.
+		finishAtFirstWindow: true,
 	});
 }
 
@@ -109,10 +114,7 @@ export async function emit(
 export type MountTask = (config: CrustConfig) => Promise<void>;
 
 /** Run every deferred mount in order; a throw is closed-windows-and-rethrow by `run()`. */
-export async function runMounts(
-	mounts: readonly MountTask[],
-	config: CrustConfig,
-): Promise<void> {
+export async function runMounts(mounts: readonly MountTask[], config: CrustConfig): Promise<void> {
 	for (const mount of mounts) await mount(config);
 }
 
