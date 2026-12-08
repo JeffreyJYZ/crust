@@ -71,18 +71,23 @@ describe("native unit loader", () => {
 	});
 
 	test.skipIf(clang.exitCode !== 0)(
-		"a prebuilt missing a symbol names the path and the fix",
+		"a prebuilt missing a unit falls back to TinyCC, not a crash",
 		() => {
 			const root = mkdtempSync(join(tmpdir(), "crust-unit-"));
+			const said: string[] = [];
+			const original = console.error;
+			console.error = (...parts: unknown[]) => said.push(parts.join(" "));
 			try {
 				plantedLibrary(root, "int unrelated(void) { return 1; }\n");
-				expect(() =>
-					loadUnit<Probe>(probeUnit("not C at all"), {
-						env: env(root),
-						exists: existsSync,
-					}),
-				).toThrow(/bun run build:native/);
+				const unit = loadUnit<Probe>(probeUnit("int shim_probe(void) { return 7; }\n"), {
+					env: env(root),
+					exists: existsSync,
+				});
+				expect(unit.symbols.shim_probe()).toBe(7);
+				expect(unitOrigins().probe?.kind).toBe("compiled");
+				expect(said.join("\n")).toContain("compiling it with TinyCC");
 			} finally {
+				console.error = original;
 				rmSync(root, { recursive: true, force: true });
 			}
 		},
