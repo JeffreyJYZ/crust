@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import {
+	type ArmRun,
 	BUDGET_MS,
 	contaminated,
 	contaminationLine,
@@ -13,14 +14,18 @@ import {
 	percentile,
 	reportedLoad,
 	summarize,
+	unshippedArms,
 } from "./startup-budget.ts";
 import { PAGE } from "./startup-format.ts";
 
 /** Stands in for the compiled binary: the summary must carry whatever path it was given. */
 const APP = "/fixture/dist/Startup app arm.app/Contents/MacOS/crust-app";
 
-const repeat = (value: number, count = MIN_RUNS): number[] =>
-	Array.from({ length: count }, () => value);
+/** One run with both origins; the same number unless a test separates them. */
+const run = (totalMs: number, afterSnapshotMs = totalMs): ArmRun => ({ totalMs, afterSnapshotMs });
+
+const repeat = (value: number, count = MIN_RUNS): ArmRun[] =>
+	Array.from({ length: count }, () => run(value));
 
 /** Five rounds of flat samples, every arm offset from bare by its own amount. */
 const flat = (bare = 100, platform = 10, app = 20) => ({
@@ -52,6 +57,10 @@ describe("summarize", () => {
 			overheadP95: 10,
 			appOverheadP50: 20,
 			appOverheadP95: 20,
+			appAfterSnapshotP50: 120,
+			appAfterSnapshotOverheadP50: 20,
+			appAfterSnapshotOverheadP95: 20,
+			shim: {},
 			appPath: APP,
 			runs: 5,
 			load: 1.23,
@@ -61,6 +70,20 @@ describe("summarize", () => {
 	test("carries the app path, so a reading names the artefact it measured", () => {
 		const result = summarize(flat(), 0, APP);
 		expect(result.appPath).toBe(APP);
+	});
+
+	test("the after-snapshot origin drops the harness rows from the overhead", () => {
+		// Both arms pay 15 ms of harness before their snapshot; only the app arm is
+		// slower after it. The old origin shows 25 ms, the symmetric origin shows 10.
+		const samples = {
+			bare: repeat(100).map(() => run(115, 100)),
+			platform: repeat(110).map(() => run(125, 110)),
+			app: repeat(140).map(() => run(140, 110)),
+		};
+		const result = summarize(samples, 0, APP);
+		expect(result.appOverheadP50).toBe(25);
+		expect(result.appAfterSnapshotOverheadP50).toBe(10);
+		expect(result.appAfterSnapshotP50).toBe(110);
 	});
 
 	test("refuses a sample too small to be meaningful", () => {
@@ -90,7 +113,7 @@ describe("failsBudget", () => {
 
 	test("fails above the threshold, judged on the tail not the median", () => {
 		const samples = flat();
-		samples.platform = [100, 100, 100, 100, 100 + BUDGET_MS + 20];
+		samples.platform = [100, 100, 100, 100, 100 + BUDGET_MS + 20].map((value) => run(value));
 		const result = summarize(samples, 0, APP);
 		expect(result.overheadP50).toBe(0);
 		expect(result.overheadP95).toBe(BUDGET_MS + 20);
@@ -137,6 +160,33 @@ describe("the load guard", () => {
 		expect(maxLoad({})).toBe(MAX_LOAD);
 		expect(maxLoad({ [MAX_LOAD_ENV]: "8" })).toBe(8);
 		expect(maxLoad({ [MAX_LOAD_ENV]: "nope" })).toBe(MAX_LOAD);
+	});
+});
+
+describe("the shim guard", () => {
+	test("records the route each crust arm reported", () => {
+		const result = summarize(flat(), 0, APP, {
+			platform: { kind: "dist", path: "/repo/dist/native/libcrust-shim-darwin-arm64.dylib" },
+			app: { kind: "framework", path: "/repo/dist/native/libcrust-shim-darwin-arm64.dylib" },
+		});
+		expect(result.shim.platform?.kind).toBe("dist");
+		expect(result.shim.app?.kind).toBe("framework");
+		expect(unshippedArms(result.shim)).toEqual([]);
+	});
+
+	test("names a crust arm that compiled at launch", () => {
+		expect(unshippedArms({ platform: { kind: "compiled" }, app: { kind: "dist" } })).toEqual([
+			"platform",
+		]);
+	});
+
+	test("an unreported arm cannot prove a shipped launch", () => {
+		expect(
+			unshippedArms({ platform: { kind: "compiled" }, app: { kind: "unreported" } }),
+		).toEqual(["platform", "app"]);
+		expect(unshippedArms({ platform: { kind: "bundle" }, app: { kind: "framework" } })).toEqual(
+			[],
+		);
 	});
 });
 

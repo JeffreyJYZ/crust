@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createLineRing, createQuiet, drain } from "./shell-stream";
+import { createLineRing, createQuiet, drain, keepReading } from "./shell-stream";
 
 describe("the quiet bound", () => {
 	test("arriving chunks restart the window; no chunk before the window elapses does not settle", async () => {
@@ -63,5 +63,52 @@ describe("the quiet bound", () => {
 		expect(ring.lines().length).toBeGreaterThan(0);
 		expect(cancelled).toBe(true);
 		expect(Date.now() - started).toBeLessThan(1000);
+	});
+
+	test("a window settle ends the wait, not the stream, when the drain keeps reading", async () => {
+		const quiet = createQuiet(20);
+		let controller!: ReadableStreamDefaultController<Uint8Array<ArrayBufferLike>>;
+		let cancelled = false;
+		const stream = new ReadableStream<Uint8Array>({
+			start(c) {
+				controller = c;
+			},
+			cancel() {
+				cancelled = true;
+			},
+		});
+		const ring = createLineRing();
+		const encoder = new TextEncoder();
+		void drain(stream, ring, undefined, keepReading(quiet));
+		quiet.exited();
+		// A row written after the window settled is still the caller's output: a stalled consumer
+		// is not a silent writer, so only a ceiling may cancel the reader.
+		await quiet.wait();
+		controller.enqueue(encoder.encode("late\n"));
+		await Bun.sleep(20);
+		expect(ring.lines()).toEqual(["late"]);
+		expect(cancelled).toBe(false);
+		controller.close();
+	});
+
+	test("a line flushed at the settle is finished, not split, when its rest arrives", async () => {
+		const quiet = createQuiet(20);
+		let controller!: ReadableStreamDefaultController<Uint8Array<ArrayBufferLike>>;
+		const stream = new ReadableStream<Uint8Array>({
+			start(c) {
+				controller = c;
+			},
+		});
+		const ring = createLineRing();
+		const encoder = new TextEncoder();
+		void drain(stream, ring, undefined, keepReading(quiet));
+		quiet.exited();
+		controller.enqueue(encoder.encode("row-"));
+		await quiet.wait();
+		expect(ring.lines()).toEqual(["row-"]);
+		controller.enqueue(encoder.encode("4\n"));
+		await Bun.sleep(20);
+		expect(ring.lines()).toEqual(["row-4"]);
+		controller.close();
 	});
 });

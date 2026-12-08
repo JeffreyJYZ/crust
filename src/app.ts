@@ -7,11 +7,12 @@ import { closeConfiguredWindows } from "./app-cleanup.ts";
 import { createQuitter, finishQuit } from "./app-quit.ts";
 import { CrustError } from "@/bridge/errors";
 import type { BridgeTarget } from "@/bridge/server.ts";
-import { type CrustConfig, loadConfig } from "@/config";
+import { loadConfig } from "@/config/load.ts";
+import type { CrustConfig } from "@/config/types.ts";
 import { frameQuitListener, quitAfterSaving } from "./app-frames.ts";
 import { type AppInfo, appInfo } from "./app-info.ts";
 import {
-	installLaunchDeepLink,
+	beginLaunch,
 	type MountTask,
 	loadPlatform,
 	mountable,
@@ -26,7 +27,6 @@ import {
 	type BridgeFactory,
 	type CommandHandler,
 	type Platform,
-	PUMP_INTERVAL_MS,
 } from "./app-types.ts";
 import { invokeCommand, type PluginDefinition } from "./plugins/define.ts";
 import { frameMemory } from "./plugins/window-frame-memory.ts";
@@ -138,7 +138,7 @@ export class App {
 		return await invokeCommand(handler, args);
 	}
 
-	/** Start the platform, open the configured windows, emit `ready`, then hand the run loop to `pump`. */
+	/** Start the platform and the run loop, open the configured windows, emit `ready`, keep pumping. */
 	async run(): Promise<void> {
 		if (this.#started) throw new Error("crust: app.run() was already called");
 		const config = this.#config ?? (await loadConfig()).config;
@@ -154,8 +154,8 @@ export class App {
 		ensureAppLogger(config);
 		logAppStart(config, platform);
 		await platform.start();
+		const stopLaunch = await beginLaunch(platform);
 		try {
-			await installLaunchDeepLink();
 			await openWindows(platform, config, this.#bridge, frameMemory());
 			// The navigation is out; build what was deferred while the document loads.
 			await runMounts(this.#mounts, config);
@@ -165,7 +165,6 @@ export class App {
 			// A throwing `ready` listener used to reject `run()` after start, leaving a half-run app.
 			await emitGuarded(this.#listeners, "ready");
 			logAppReady(platform);
-			platform.pump(PUMP_INTERVAL_MS);
 			installLifecycleWatches(
 				this.#listeners,
 				platform,
@@ -176,6 +175,8 @@ export class App {
 				() => this.quit(),
 			);
 		} catch (error) {
+			// A pump started with the launch would outlive its closed windows, so it stops first.
+			stopLaunch();
 			// A failure here must not leave windows behind; `quit()` would exit(0) and hide the error.
 			closeConfiguredWindows(platform, config);
 			throw error;

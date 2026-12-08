@@ -11,7 +11,7 @@
  */
 import { APP_NAMESPACE, type AppInfo, app } from "@/app.ts";
 import { subscribePageEvents } from "@/app-watch.ts";
-import { definePlugin, type PluginDefinition } from "@/plugins";
+import { definePlugin, type PluginDefinition } from "@/plugins/define";
 
 export function createAppNamespacePlugin(): PluginDefinition {
 	return definePlugin({

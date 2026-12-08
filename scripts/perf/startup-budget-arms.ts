@@ -1,7 +1,9 @@
 /** One arm of the startup budget per process: each driver is single-shot and writes one sample. */
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { shimName } from "../../src/platform/darwin/shim-loader.ts";
 import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
+import type { ShimRoute } from "./startup-budget-summary.ts";
 
 const root = resolve(import.meta.dir, "../..");
 const fixture = join(root, "scripts/perf/fixtures/startup-app");
@@ -61,15 +63,29 @@ interface LaunchOptions {
 interface Sample {
 	totalMs: number;
 	painted?: boolean;
+	/** Stage stamps relative to process start, written by every driver and by the shipped entry. */
+	marks?: Record<string, number>;
+	/** First frame from after the arm's conditions snapshot, when the sample recorded it. */
+	afterSnapshotMs?: number;
+	/** The shim the arm's own process loaded; absent on the bare arm, which loads none. */
+	shim?: ShimRoute;
 }
 
-const tail = (text: string): string => {
+/** What one arm run contributed: both origins, and the shim route it took. */
+export interface ArmSample {
+	totalMs: number;
+	afterSnapshotMs: number;
+	shim?: ShimRoute;
+}
+
+/** The last non-empty line of a child's output, trimmed for an error message. */
+export function tail(text: string): string {
 	const lines = text
 		.trim()
 		.split("\n")
 		.filter((line) => line.trim().length > 0);
 	return (lines.at(-1) ?? "").trim().slice(0, 200);
-};
+}
 
 async function launch(cmd: string[], options: LaunchOptions = {}): Promise<Launch> {
 	const child = Bun.spawn({
@@ -95,22 +111,44 @@ async function launch(cmd: string[], options: LaunchOptions = {}): Promise<Launc
 /**
  * Build the app fixture with the repo's own build path, once, before any sample is
  * taken: the build is preflight, so its seconds never land inside the arm's number.
+ * The prebuilt shim is copied in for the build only, so the bundle carries the same
+ * library the platform arm loads instead of a stale cache entry, and it is removed
+ * afterwards so a dev run in the same tree still sees a fresh checkout.
  * A refusal here is a named error, never a quiet return to the dev entry.
  */
-export async function buildAppArm(): Promise<void> {
-	const run = await launch([process.execPath, CLI, "build", "--dir", fixture], {
-		timeoutMs: BUILD_TIMEOUT_MS,
-	});
-	if (run.code !== 0) {
-		throw new Error(`crust build exited ${run.code}: ${tail(run.stderr || run.stdout)}`);
-	}
-	if (!existsSync(APP_BINARY)) {
-		throw new Error(`crust build reported success but wrote no binary at ${APP_BINARY}`);
+export async function buildAppArm(prebuiltShim?: string): Promise<void> {
+	const override =
+		prebuiltShim === undefined
+			? undefined
+			: join(fixture, "dist", "native", shimName(process.platform, process.arch));
+	try {
+		if (override !== undefined && prebuiltShim !== undefined) {
+			mkdirSync(dirname(override), { recursive: true });
+			copyFileSync(prebuiltShim, override);
+		}
+		const run = await launch([process.execPath, CLI, "build", "--dir", fixture], {
+			timeoutMs: BUILD_TIMEOUT_MS,
+		});
+		if (run.code !== 0) {
+			throw new Error(`crust build exited ${run.code}: ${tail(run.stderr || run.stdout)}`);
+		}
+		if (!existsSync(APP_BINARY)) {
+			throw new Error(`crust build reported success but wrote no binary at ${APP_BINARY}`);
+		}
+	} finally {
+		if (override !== undefined) rmSync(override, { force: true });
 	}
 }
 
+/** First frame from after the arm's own conditions snapshot, falling back to its marks. */
+function afterSnapshot(sample: Sample): number | undefined {
+	if (sample.afterSnapshotMs !== undefined) return sample.afterSnapshotMs;
+	const done = sample.marks?.conditionsDone;
+	return done === undefined ? undefined : sample.totalMs - done;
+}
+
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
-export async function measureArm(arm: BudgetArm, round: number, stamp: string): Promise<number> {
+export async function measureArm(arm: BudgetArm, round: number, stamp: string): Promise<ArmSample> {
 	const label = `startup-budget-${arm}-${stamp}-${round}`;
 	const path = join(samples, `${label}.json`);
 	mkdirSync(samples, { recursive: true });
@@ -136,11 +174,20 @@ export async function measureArm(arm: BudgetArm, round: number, stamp: string): 
 			throw new Error(`${arm} run ${round} exited ${run.code}: ${why}`);
 		}
 		const sample = JSON.parse(readFileSync(path, "utf8")) as Sample;
-		if (sample.painted === false) throw new Error(`${arm} run ${round} never reached first paint`);
+		if (sample.painted === false)
+			throw new Error(`${arm} run ${round} never reached first paint`);
 		if (!Number.isFinite(sample.totalMs) || sample.totalMs <= 0) {
 			throw new Error(`${arm} run ${round} reported ${sample.totalMs} ms`);
 		}
-		return sample.totalMs;
+		const afterSnapshotMs = afterSnapshot(sample);
+		if (afterSnapshotMs === undefined) {
+			throw new Error(`${arm} run ${round} recorded no conditions snapshot`);
+		}
+		return {
+			totalMs: sample.totalMs,
+			afterSnapshotMs,
+			...(sample.shim === undefined ? {} : { shim: sample.shim }),
+		};
 	} finally {
 		// The drivers always write their sample into the repo; a budget run leaves none.
 		rmSync(path, { force: true });

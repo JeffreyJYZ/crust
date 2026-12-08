@@ -11,8 +11,8 @@ export const MIN_RUNS = 5;
 export const MAX_LOAD = 2;
 /** Raises the ceiling where the machine is shared, as it is on a CI runner. */
 export const MAX_LOAD_ENV = "STARTUP_BUDGET_MAX_LOAD";
-/** Distinct from a budget failure (1): a contaminated run measured nothing. */
-export const CONTAMINATED_EXIT = 2;
+/** Distinct from a budget failure (1): a refused run measured nothing valid. */
+export const REFUSED_EXIT = 2;
 
 /** The configured ceiling, or MAX_LOAD when the variable is unset or unreadable. */
 export function maxLoad(env: Record<string, string | undefined> = process.env): number {
@@ -46,10 +46,23 @@ export function contaminationLine(load: number, ceiling = MAX_LOAD): string {
 	return `startup-budget: REFUSED load ${measured} exceeds ${ceiling}, contaminated`;
 }
 
+/** One arm run's two origins: process start, and the first line after its conditions snapshot. */
+export interface ArmRun {
+	/** First frame from process start: the origin every arm has always used. */
+	totalMs: number;
+	/** First frame from after the arm's own conditions snapshot, so the harness rows drop out. */
+	afterSnapshotMs: number;
+}
+
 /**
  * The one JSON shape the script prints, and the whole verdict surface. The legacy
  * keys stay next to the new ones: `crustP50` is the platform arm under its old name,
- * and `overheadP50`/`overheadP95` are that arm's overhead over bare.
+ * and `overheadP50`/`overheadP95` are that arm's overhead over bare. `shim` is the
+ * guard that makes a reading self-describing: a compiled entry means the run charged
+ * TinyCC to crust and is refused, never reported as a budget. `appPath` names the
+ * exact artefact the app arm started, so a reading can never silently be a dev start.
+ * The `appAfterSnapshot*` keys repeat the app arm's p50 and overhead from after its
+ * conditions snapshot, where both arms carry the same harness rows.
  */
 export interface Budget {
 	bareP50: number;
@@ -60,20 +73,46 @@ export interface Budget {
 	overheadP95: number;
 	appOverheadP50: number;
 	appOverheadP95: number;
-	/**
-	 * The exact app artefact the app arm launched. It sits beside the shim provenance
-	 * the per-arm samples carry, so a reading can never silently be a dev start again.
-	 */
+	appAfterSnapshotP50: number;
+	appAfterSnapshotOverheadP50: number;
+	appAfterSnapshotOverheadP95: number;
+	shim: ShimRoutes;
 	appPath: string;
 	runs: number;
 	load: number;
 }
 
+/**
+ * The shim route one arm's process reported. `compiled` is TinyCC at launch, the
+ * measurement artefact the budget refuses; the rest name a prebuilt library.
+ */
+export interface ShimRoute {
+	kind: "bundle" | "dist" | "framework" | "compiled" | "unreported";
+	path?: string;
+}
+
+/** The crust arms that load a shim; bare is the AppKit floor and loads none. */
+export type ShimArm = "platform" | "app";
+
+/** What each crust arm measured, recorded so no reading can hide a compile. */
+export type ShimRoutes = Partial<Record<ShimArm, ShimRoute>>;
+
+/**
+ * The arm-level guard: every crust arm must have loaded a prebuilt library. An
+ * unreported arm counts too, because it cannot prove one; only `compiled` is worse.
+ */
+export function unshippedArms(routes: ShimRoutes): ShimArm[] {
+	return (["platform", "app"] as const).filter((arm) => {
+		const kind = routes[arm]?.kind;
+		return kind !== "bundle" && kind !== "dist" && kind !== "framework";
+	});
+}
+
 /** The paired samples: one bare run and one run of each crust arm per round. */
 export interface BudgetSamples {
-	bare: readonly number[];
-	platform: readonly number[];
-	app: readonly number[];
+	bare: readonly ArmRun[];
+	platform: readonly ArmRun[];
+	app: readonly ArmRun[];
 }
 
 /** Nearest-rank percentile, the same rule the existing startup summaries use. */
@@ -82,6 +121,10 @@ export function percentile(values: readonly number[], q: number): number {
 	const sorted = [...values].sort((a, b) => a - b);
 	return sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)] ?? 0;
 }
+
+/** One origin's values across runs, in order, so two arms pair index by index. */
+const origin = (runs: readonly ArmRun[], pick: (run: ArmRun) => number): number[] =>
+	runs.map((run) => pick(run));
 
 /**
  * Pair each run of one crust arm with the bare run of its round: the overhead is a
@@ -96,24 +139,36 @@ function overhead(name: string, arm: readonly number[], bare: readonly number[])
 	return arm.map((value, index) => value - (bare[index] ?? 0));
 }
 
-export function summarize(samples: BudgetSamples, load: number, appPath: string): Budget {
+export function summarize(
+	samples: BudgetSamples,
+	load: number,
+	appPath: string,
+	shim: ShimRoutes = {},
+): Budget {
 	const { bare, platform, app } = samples;
 	if (bare.length < MIN_RUNS) {
 		throw new RangeError(
 			`at least ${MIN_RUNS} runs are needed to mean anything: got ${bare.length}`,
 		);
 	}
-	const platformOverhead = overhead("platform", platform, bare);
-	const appOverhead = overhead("app", app, bare);
+	const total = (run: ArmRun): number => run.totalMs;
+	const after = (run: ArmRun): number => run.afterSnapshotMs;
+	const platformOverhead = overhead("platform", origin(platform, total), origin(bare, total));
+	const appOverhead = overhead("app", origin(app, total), origin(bare, total));
+	const appAfterOverhead = overhead("app", origin(app, after), origin(bare, after));
 	return {
-		bareP50: percentile(bare, 0.5),
-		crustP50: percentile(platform, 0.5),
-		platformP50: percentile(platform, 0.5),
-		appP50: percentile(app, 0.5),
+		bareP50: percentile(origin(bare, total), 0.5),
+		crustP50: percentile(origin(platform, total), 0.5),
+		platformP50: percentile(origin(platform, total), 0.5),
+		appP50: percentile(origin(app, total), 0.5),
 		overheadP50: percentile(platformOverhead, 0.5),
 		overheadP95: percentile(platformOverhead, 0.95),
 		appOverheadP50: percentile(appOverhead, 0.5),
 		appOverheadP95: percentile(appOverhead, 0.95),
+		appAfterSnapshotP50: percentile(origin(app, after), 0.5),
+		appAfterSnapshotOverheadP50: percentile(appAfterOverhead, 0.5),
+		appAfterSnapshotOverheadP95: percentile(appAfterOverhead, 0.95),
+		shim,
 		appPath,
 		runs: bare.length,
 		load: Math.round(load * 100) / 100,

@@ -5,7 +5,9 @@
  */
 
 import type { FsConfig } from "@/config";
-import { createFsPlugin, createI18nPlugin, i18nPlugin, type PluginDefinition } from "@/plugins";
+import type { PluginDefinition } from "@/plugins/define";
+import { createFsPlugin } from "@/plugins/fs";
+import { createI18nPlugin, i18nPlugin } from "@/plugins/i18n";
 import { createFsScope } from "@/plugins/fs-scope.ts";
 import type { ScopeCheck } from "@/plugins/fs-scope-in-force.ts";
 import type { I18nAdapter } from "@/plugins/i18n-types.ts";

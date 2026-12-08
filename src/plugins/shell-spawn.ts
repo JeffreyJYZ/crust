@@ -19,6 +19,7 @@ import {
 	createQuiet,
 	drain,
 	type Emit,
+	keepReading,
 	lineSink,
 	OUTPUT_MAX_MS,
 	OUTPUT_QUIET_MS,
@@ -87,6 +88,9 @@ export function spawnShell(
 	// One idle signal for both drains: a chunk on either stream restarts the quiet window, so a
 	// large buffer still arriving keeps `output()` open. EOF on both releases it now.
 	const quiet = createQuiet(OUTPUT_QUIET_MS, options.drainCeilingMs ?? OUTPUT_MAX_MS);
+	// The drains keep reading past a window settle, so a loaded runner that stalls the consumer
+	// cannot discard rows the writer already produced; only a ceiling stops the stream.
+	const drainQuiet = keepReading(quiet);
 	void Promise.all([
 		// `emitEvicted`, so a streaming subscriber sees the lines the ring had to drop for rather than
 		// stopping at line 500, and `truncatedSink`, so outrunning the emit budget is announced.
@@ -94,7 +98,7 @@ export function spawnShell(
 			child.stdout,
 			stdout,
 			lineSink(emit, id, "stdout"),
-			quiet,
+			drainQuiet,
 			true,
 			truncatedSink(emit, id, "stdout"),
 		),
@@ -102,7 +106,7 @@ export function spawnShell(
 			child.stderr,
 			stderr,
 			lineSink(emit, id, "stderr"),
-			quiet,
+			drainQuiet,
 			true,
 			truncatedSink(emit, id, "stderr"),
 		),

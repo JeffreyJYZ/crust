@@ -12,7 +12,9 @@
  */
 import type { BrowserConfig, PreviewConfig, PtyConfig } from "@/config";
 import { createBrowserPlugin } from "@/plugins/browser";
-import { createPreviewPlugin, createPtyPlugin, type PluginDefinition } from "@/plugins";
+import type { PluginDefinition } from "@/plugins/define";
+import { createPreviewPlugin } from "@/plugins/preview";
+import { createPtyPlugin } from "@/plugins/pty";
 
 /** The config sections that opt a feature in. Each is optional; only `pty` gates registration. */
 export interface FeatureSections {

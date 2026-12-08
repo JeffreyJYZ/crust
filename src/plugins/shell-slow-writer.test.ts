@@ -10,12 +10,50 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { OutputOutcome } from "./shell";
-import { ALLOW, shellHarness } from "./shell-fixture";
+import { ALLOW, type ShellHarness, shellHarness } from "./shell-fixture";
 
-const sleep = (ms: number): Promise<void> => Bun.sleep(ms);
-
-// Ten rows keeps the slowest gap (200 ms) inside the harness's own 4 s exit budget.
+// Ten rows at 200 ms keeps the writer under 2 s, so the deadline below is several times the work.
 const rowCount = 10;
+
+/**
+ * Poll `output` until it holds every expected row, and answer the last ring either way. A window
+ * settle ends only the wait, not the stream, so a runner that stalls the consumer past the quiet
+ * window delays these rows instead of losing them; asserting on the first answer would read a
+ * partial buffer. The deadline is the only bound, and the happy path returns as soon as the rows
+ * exist, so no fixed delay is paid on a healthy run.
+ */
+async function rowsOf(
+	h: ShellHarness,
+	id: string,
+	expected: number,
+	deadlineMs: number,
+): Promise<string[]> {
+	const deadline = Date.now() + deadlineMs;
+	let kept: string[] = [];
+	while (Date.now() < deadline) {
+		const out = await h.call<OutputOutcome>("output", { id, timeoutMs: 100 });
+		if (!out.ok) throw new Error(out.message);
+		kept = out.stdout === "" ? [] : out.stdout.split("\n");
+		if (kept.length >= expected) break;
+		await Bun.sleep(10);
+	}
+	return kept;
+}
+
+/** Kill the writer a failed iteration left behind, then drop the harness root. */
+async function cleanup(pidFile: string, h: ShellHarness): Promise<void> {
+	if (existsSync(pidFile)) {
+		const pid = Number((await readFile(pidFile, "utf8")).trim());
+		if (Number.isInteger(pid) && pid > 0) {
+			try {
+				process.kill(pid, "SIGKILL");
+			} catch {
+				// Already gone.
+			}
+		}
+	}
+	await h.stop();
+}
 
 describe("a descendant writing slower than the quiet window", () => {
 	test("keeps every row at 50, 150 and 200 ms gaps", async () => {
@@ -34,24 +72,12 @@ describe("a descendant writing slower than the quiet window", () => {
 						`(for i in $(seq 1 ${rowCount}); do echo row-$i; sleep ${gap / 1000}; done) & echo $! > ${JSON.stringify(pidFile)}; exit 0`,
 					],
 				});
-				const out = await Promise.race([h.settled(id), sleep(8000).then(() => undefined)]);
-				expect(out).not.toBeUndefined();
-				const kept = (out as Extract<OutputOutcome, { ok: true }>).stdout.split("\n");
+				const kept = await rowsOf(h, id, rowCount, 8000);
 				expect(kept).toHaveLength(rowCount);
 				expect(kept[0]).toBe("row-1");
 				expect(kept.at(-1)).toBe(`row-${rowCount}`);
 			} finally {
-				if (existsSync(pidFile)) {
-					const pid = Number((await readFile(pidFile, "utf8")).trim());
-					if (Number.isInteger(pid) && pid > 0) {
-						try {
-							process.kill(pid, "SIGKILL");
-						} catch {
-							// Already gone.
-						}
-					}
-				}
-				await h.stop();
+				await cleanup(pidFile, h);
 			}
 		}
 	}, 30000);
@@ -62,7 +88,7 @@ describe("a descendant writing slower than the quiet window", () => {
 		// any run that keeps all 14 rows proves the ceiling no longer decides. 14 rows is the
 		// smallest count that still exceeds 2 s at this flush interval, so the case stays short
 		// without weakening what it proves.
-		const h = await shellHarness({ allow: [...ALLOW, "/bin/sh"], outputTimeoutMs: 10000 });
+		const h = await shellHarness({ allow: [...ALLOW, "/bin/sh"] });
 		const pidFile = join(h.root, "long-writer.pid");
 		try {
 			const id = await h.id({
@@ -72,23 +98,11 @@ describe("a descendant writing slower than the quiet window", () => {
 					`(for i in $(seq 1 14); do echo l-$i; sleep 0.15; done) & echo $! > ${JSON.stringify(pidFile)}; exit 0`,
 				],
 			});
-			const out = await Promise.race([h.settled(id), sleep(6000).then(() => undefined)]);
-			expect(out).not.toBeUndefined();
-			const kept = (out as Extract<OutputOutcome, { ok: true }>).stdout.split("\n");
+			const kept = await rowsOf(h, id, 14, 8000);
 			expect(kept).toHaveLength(14);
 			expect(kept.at(-1)).toBe("l-14");
 		} finally {
-			if (existsSync(pidFile)) {
-				const pid = Number((await readFile(pidFile, "utf8")).trim());
-				if (Number.isInteger(pid) && pid > 0) {
-					try {
-						process.kill(pid, "SIGKILL");
-					} catch {
-						// Already gone.
-					}
-				}
-			}
-			await h.stop();
+			await cleanup(pidFile, h);
 		}
 	}, 30000);
 });
