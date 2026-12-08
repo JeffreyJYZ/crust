@@ -34,6 +34,17 @@ export interface WindowHandle {
 export interface Platform {
 	start(): Promise<void>;
 	pump(intervalMs: number): void;
+	/**
+	 * Stop the pump a launch started. Optional because a platform may have no timer to stop;
+	 * darwin's pump is a self-rearming timer, and a launch that fails must not leave it running.
+	 */
+	stopPump?(): void;
+	/**
+	 * Report the first painted frame: `listener` runs once, after the platform's first display
+	 * turn with a visible window. Returns whether this platform can report paint at all; one
+	 * that cannot omits this, and the caller proceeds without waiting.
+	 */
+	afterFirstPaint?(listener: () => void): boolean;
 	createWindow(options: WindowOptions): WindowHandle;
 	window(label: string): WindowHandle | undefined;
 	/**

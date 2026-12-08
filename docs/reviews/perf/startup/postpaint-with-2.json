@@ -1,0 +1,42 @@
+{
+  "label": "postpaint-with-2",
+  "mode": "app",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 5.855224609375,
+    "conditionsDone": 26.855224609375,
+    "entryRan": 57.855224609375,
+    "readyEvent": 281.855224609375,
+    "runReturned": 281.855224609375,
+    "startAppReturned": 281.855224609375,
+    "reportAt": 421.855224609375,
+    "navAt": 413.855224609375,
+    "readyAt": 413.855224609375,
+    "firstRafAt": 414.855224609375
+  },
+  "totalMs": 414.855224609375,
+  "painted": true,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T18:43:13.048Z",
+      "load": {
+        "one": 3.85,
+        "five": 3.73,
+        "fifteen": 3.2
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T18:43:13.462Z",
+      "load": {
+        "one": 3.85,
+        "five": 3.73,
+        "fifteen": 3.2
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

@@ -138,6 +138,19 @@ export async function runMounts(mounts: readonly MountTask[], config: CrustConfi
 }
 
 /**
+ * Start the pump ahead of the mounts and resolve on the first painted frame, so the frame is
+ * not gated behind them. Returns false, starting nothing, when the platform cannot report
+ * paint: that launch keeps the old order, mounts, ready, then the pump.
+ */
+export async function pumpForFirstPaint(platform: Platform): Promise<boolean> {
+	const firstPaint = Promise.withResolvers<void>();
+	if (platform.afterFirstPaint?.(() => firstPaint.resolve()) !== true) return false;
+	platform.pump(PUMP_INTERVAL_MS);
+	await firstPaint.promise;
+	return true;
+}
+
+/**
  * A deep link arrives before any page exists: the launch URL is claimed here, and the plugin's
  * `url()` answers it once a page asks. Nothing on a platform without the concept.
  */

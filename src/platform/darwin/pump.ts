@@ -18,6 +18,12 @@ export const pumpProgressMs = (): number => progressMs;
 export interface Pump {
 	start(intervalMs: number, tick: () => unknown, slowMs?: number): void;
 	stop(): void;
+	/**
+	 * Run `listener` once, on the first tick that reports a painting window (now, if one already
+	 * has). The app starts its deferred mounts from this, so the first frame is not gated behind
+	 * them.
+	 */
+	onFirstPaint(listener: () => void): void;
 	readonly pumping: boolean;
 	readonly ticks: number;
 }
@@ -40,6 +46,8 @@ export function createPump(options: PumpOptions = {}): Pump {
 	let running = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let count = 0;
+	let painted = false;
+	const paintListeners: Array<() => void> = [];
 	const samples = STATS ? new Float64Array(SAMPLE_CAP) : undefined;
 	let filled = 0;
 	let total = 0;
@@ -50,6 +58,20 @@ export function createPump(options: PumpOptions = {}): Pump {
 		running = false;
 		if (timer !== undefined) clearTimeout(timer);
 		timer = undefined;
+	};
+
+	const reportPaint = (): void => {
+		if (painted) return;
+		painted = true;
+		for (const listener of paintListeners.splice(0)) listener();
+	};
+
+	const onFirstPaint = (listener: () => void): void => {
+		if (painted) {
+			listener();
+			return;
+		}
+		paintListeners.push(listener);
 	};
 
 	const start = (
@@ -73,6 +95,11 @@ export function createPump(options: PumpOptions = {}): Pump {
 			// A null from an unbound shim symbol is a normal tick; only -1 means occluded.
 			const status = Number(tick() ?? 0);
 			count++;
+			// -1 is the shim's "no window painting" backoff; every other status is a turn
+			// with a visible window, so it is the first turn a frame can have been
+			// committed on. The page's own rAF is not visible from here, so this is the
+			// app side's best paint evidence, not a pixel proof.
+			if (status !== -1) reportPaint();
 			const interval = status === -1 ? slowMs : intervalMs;
 			progressMs += interval;
 			if (samples) {
@@ -99,6 +126,7 @@ export function createPump(options: PumpOptions = {}): Pump {
 	return {
 		start,
 		stop,
+		onFirstPaint,
 		get pumping() {
 			return running;
 		},

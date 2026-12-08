@@ -29,6 +29,35 @@ function fakePlatform(events: string[]): Platform {
 	};
 }
 
+/** A platform that reports paint on demand: the pump starts, nothing mounts until `paint()`. */
+function paintPlatform(events: string[]): Platform & { paint: () => void } {
+	let listener: (() => void) | undefined;
+	return {
+		start: async () => void events.push("platform.start"),
+		pump: () => void events.push("pump"),
+		stopPump: () => void events.push("stopPump"),
+		afterFirstPaint: (listen) => {
+			listener = listen;
+			return true;
+		},
+		createWindow: (options) => {
+			events.push(`createWindow:${options.label}`);
+			return { label: options.label };
+		},
+		window: (label) => ({ label }),
+		destroy: (label) => void events.push(`destroy:${label}`),
+		quit: () => {},
+		paint: () => listener?.(),
+	};
+}
+
+/** Let the launch reach `event`; the fake schedules no timer, so a real turn is the only wait. */
+async function flushUntil(events: string[], event: string): Promise<void> {
+	for (let i = 0; i < 50 && !events.includes(event); i++) {
+		await new Promise((done) => setImmediate(done));
+	}
+}
+
 describe("deferMount", () => {
 	test("runs after the windows exist and before ready", async () => {
 		const events: string[] = [];
@@ -109,5 +138,53 @@ describe("deferMount", () => {
 
 		// The window setup is in the same log; only the mount's turn and ready matter here.
 		expect(events.filter((event) => event === "turn" || event === "ready")).toEqual(["ready"]);
+	});
+
+	test("mounts wait for the first painted frame, and ready follows them", async () => {
+		const events: string[] = [];
+		const platform = paintPlatform(events);
+		const app = createApp(platform, CONFIG, { url: "http://127.0.0.1:1", token: "t" });
+		app.deferMount(async () => void events.push("mount"));
+		app.on("ready", () => void events.push("ready"));
+
+		const running = app.run();
+		await flushUntil(events, "pump");
+		// The pump has started and the frame has not been painted: nothing mounts yet.
+		expect(events).toEqual(["platform.start", "createWindow:main", "pump"]);
+
+		platform.paint();
+		await running;
+		expect(events).toEqual(["platform.start", "createWindow:main", "pump", "mount", "ready"]);
+		app.quit();
+	});
+
+	test("a mount that throws after the frame rejects with its reason, closes the window and stops the pump", async () => {
+		const events: string[] = [];
+		const platform = paintPlatform(events);
+		const app = createApp(platform, CONFIG, { url: "http://127.0.0.1:1", token: "t" });
+		app.deferMount(async () => {
+			throw new Error("mount failed");
+		});
+		app.on("ready", () => void events.push("ready"));
+
+		const running = app.run();
+		await flushUntil(events, "pump");
+		platform.paint();
+		await expect(running).rejects.toThrow("mount failed");
+		expect(events).toContain("stopPump");
+		expect(events).toContain("destroy:main");
+		expect(events).not.toContain("ready");
+	});
+
+	test("without a paint hook the old order holds: mount, ready, then the pump", async () => {
+		const events: string[] = [];
+		const platform = { ...fakePlatform(events), pump: () => void events.push("pump") };
+		const app = createApp(platform, CONFIG, { url: "http://127.0.0.1:1", token: "t" });
+		app.deferMount(async () => void events.push("mount"));
+		app.on("ready", () => void events.push("ready"));
+
+		await app.run();
+		expect(events).toEqual(["platform.start", "createWindow:main", "mount", "ready", "pump"]);
+		app.quit();
 	});
 });

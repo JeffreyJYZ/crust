@@ -84,6 +84,12 @@ export class DarwinPlatform implements Platform {
 		this.#pump.start(intervalMs, () => shim().symbols.shim_pump(runLoopMode()));
 	}
 
+	/** Arm the pump's first-paint hook: its first tick with a painting window reports it. */
+	afterFirstPaint(listener: () => void): boolean {
+		this.#pump.onFirstPaint(listener);
+		return true;
+	}
+
 	/** Stop the pump timer. `quit()` calls this; tests call it directly. */
 	stopPump(): void {
 		this.#pump.stop();

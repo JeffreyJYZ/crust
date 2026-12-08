@@ -16,8 +16,8 @@ import {
 	loadPlatform,
 	mountable,
 	openWindows,
-	runMounts,
 } from "./app-loop.ts";
+import { mountAfterFirstPaint } from "./app-launch.ts";
 import { emitGuarded } from "./app-watch.ts";
 import {
 	APP_NAMESPACE,
@@ -26,7 +26,6 @@ import {
 	type BridgeFactory,
 	type CommandHandler,
 	type Platform,
-	PUMP_INTERVAL_MS,
 } from "./app-types.ts";
 import { invokeCommand, type PluginDefinition } from "./plugins/define.ts";
 import { frameMemory } from "./plugins/window-frame-memory.ts";
@@ -138,7 +137,7 @@ export class App {
 		return await invokeCommand(handler, args);
 	}
 
-	/** Start the platform, open the configured windows, emit `ready`, then hand the run loop to `pump`. */
+	/** Start the platform, open the windows, pump to the first frame, mount, emit `ready`, keep pumping. */
 	async run(): Promise<void> {
 		if (this.#started) throw new Error("crust: app.run() was already called");
 		const config = this.#config ?? (await loadConfig()).config;
@@ -157,15 +156,14 @@ export class App {
 		try {
 			await installLaunchDeepLink();
 			await openWindows(platform, config, this.#bridge, frameMemory());
-			// The navigation is out; build what was deferred while the document loads.
-			await runMounts(this.#mounts, config);
 			// A signal restart never reaches a clean shutdown, so the frame is also saved on ⌘Q here.
 			const frameQuit = frameQuitListener();
 			if (frameQuit !== undefined) this.on("before-quit", frameQuit);
-			// A throwing `ready` listener used to reject `run()` after start, leaving a half-run app.
-			await emitGuarded(this.#listeners, "ready");
+			// Pump to the first frame, then mount behind it; `ready` still comes after every mount.
+			await mountAfterFirstPaint(platform, this.#mounts, config, () =>
+				emitGuarded(this.#listeners, "ready"),
+			);
 			logAppReady(platform);
-			platform.pump(PUMP_INTERVAL_MS);
 			installLifecycleWatches(
 				this.#listeners,
 				platform,
@@ -176,6 +174,8 @@ export class App {
 				() => this.quit(),
 			);
 		} catch (error) {
+			// A pump started before the mounts would outlive the windows closed below.
+			platform.stopPump?.();
 			// A failure here must not leave windows behind; `quit()` would exit(0) and hide the error.
 			closeConfiguredWindows(platform, config);
 			throw error;
