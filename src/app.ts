@@ -31,14 +31,19 @@ import {
 import { invokeCommand, type PluginDefinition } from "./plugins/define.ts";
 import { frameMemory } from "./plugins/window-frame-memory.ts";
 import { installLifecycleWatches } from "./app-watches.ts";
+import { PluginHost } from "./app-plugins.ts";
 
 export type { AppInfo } from "./app-info.ts";
 export type { MountTask } from "./app-loop.ts";
 export * from "./app-types.ts";
 
-export class App {
+export class App extends PluginHost {
+	constructor() {
+		super();
+		this.bindStarted(() => this.#started);
+	}
+
 	readonly #commands = new Map<string, CommandHandler>();
-	readonly #plugins = new Map<string, PluginDefinition>();
 	readonly #listeners = new Map<AppEvent, Set<AppListener>>();
 	readonly #mounts: MountTask[] = [];
 	#platform?: Platform;
@@ -97,20 +102,6 @@ export class App {
 		// The whole command surface at `debug`, so a built app at `info` stays quiet.
 		logCommandRegistered(name);
 		return this;
-	}
-
-	/** Mount a plugin of your own; `mountable` refuses a duplicate, a built-in or `app`. */
-	use(plugin: PluginDefinition): this {
-		if (this.#started)
-			throw new Error("crust: cannot mount a plugin after app.run() has started");
-		const definition = mountable(plugin, this.#plugins);
-		this.#plugins.set(definition.name, definition);
-		return this;
-	}
-
-	/** Every mounted plugin, in mount order. The bridge registers these as it starts. */
-	plugins(): readonly PluginDefinition[] {
-		return [...this.#plugins.values()];
 	}
 
 	/** True once `run()` has started the platform; the runtime's error path uses it to clean up. */
