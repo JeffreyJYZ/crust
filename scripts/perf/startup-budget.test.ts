@@ -2,8 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import {
 	BUDGET_MS,
+	contaminated,
+	contaminationLine,
 	exceededArms,
 	failsBudget,
+	MAX_LOAD,
+	maxLoad,
+	MAX_LOAD_ENV,
 	MIN_RUNS,
 	percentile,
 	summarize,
@@ -92,6 +97,27 @@ describe("failsBudget", () => {
 	test("names every arm over the threshold", () => {
 		const result = summarize(flat(100, BUDGET_MS + 1, BUDGET_MS + 2), 0);
 		expect(exceededArms(result).map(({ arm }) => arm)).toEqual(["platform", "app"]);
+	});
+});
+
+describe("the load guard", () => {
+	test("refuses a load over the ceiling and proceeds under it", () => {
+		expect(contaminated(MAX_LOAD + 0.01)).toBe(true);
+		expect(contaminated(MAX_LOAD)).toBe(false);
+		expect(contaminated(0.4)).toBe(false);
+	});
+
+	test("names the measured load and contaminated in the refusal line", () => {
+		const line = contaminationLine(8.126, MAX_LOAD);
+		expect(line).toContain("8.13");
+		expect(line).toContain("contaminated");
+		expect(line).not.toContain("\n");
+	});
+
+	test("reads the ceiling from the environment, defaulting when absent or bad", () => {
+		expect(maxLoad({})).toBe(MAX_LOAD);
+		expect(maxLoad({ [MAX_LOAD_ENV]: "8" })).toBe(8);
+		expect(maxLoad({ [MAX_LOAD_ENV]: "nope" })).toBe(MAX_LOAD);
 	});
 });
 

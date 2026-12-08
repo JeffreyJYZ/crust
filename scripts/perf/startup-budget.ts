@@ -18,6 +18,10 @@
  *
  * Prints one JSON line with each arm's p50 and its overhead over bare, and exits 1
  * when any arm's overhead p95 exceeds the budget, naming that arm.
+ *
+ * A run is refused, with exit 2 and no JSON, when the 1-minute load average is over
+ * MAX_LOAD at the start or at the end: at that load the numbers cannot be trusted,
+ * and a caller must be able to tell "over budget" from "could not measure".
  */
 import { loadavg } from "node:os";
 import { cac } from "cac";
@@ -25,7 +29,12 @@ import { ARMS as BARE_ARMS } from "./startup-bare-arms.ts";
 import { BARE_ARM, type BudgetArm, measureArm } from "./startup-budget-arms.ts";
 import {
 	BUDGET_MS,
+	CONTAMINATED_EXIT,
+	contaminated,
+	contaminationLine,
 	exceededArms,
+	MAX_LOAD,
+	maxLoad,
 	MIN_RUNS,
 	summarize,
 } from "./startup-budget-summary.ts";
@@ -58,13 +67,23 @@ export async function measure(runs: number): Promise<number> {
 	}
 	const stamp = Date.now().toString(36);
 	const samples: Record<BudgetArm, number[]> = { bare: [], platform: [], app: [] };
+	const ceiling = maxLoad();
 	const startLoad = loadavg()[0] ?? 0;
+	if (contaminated(startLoad, ceiling)) {
+		console.error(contaminationLine(startLoad, ceiling));
+		return CONTAMINATED_EXIT;
+	}
 	for (let round = 0; round < runs; round++) {
 		for (const arm of ROTATION[round % ROTATION.length] ?? []) {
 			samples[arm].push(await measureArm(arm, round, stamp));
 		}
 	}
-	const result = summarize(samples, Math.max(startLoad, loadavg()[0] ?? 0));
+	const endLoad = loadavg()[0] ?? 0;
+	if (contaminated(endLoad, ceiling)) {
+		console.error(contaminationLine(endLoad, ceiling));
+		return CONTAMINATED_EXIT;
+	}
+	const result = summarize(samples, Math.max(startLoad, endLoad));
 	console.log(JSON.stringify(result));
 	const over = exceededArms(result);
 	if (over.length > 0) {
