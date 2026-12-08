@@ -1,6 +1,7 @@
 /** One arm of the startup budget per process: each driver is single-shot and writes one sample. */
 import { readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
+import type { ShimRoute } from "./startup-budget-summary.ts";
 
 const root = resolve(import.meta.dir, "../..");
 const samples = join(root, "docs/reviews/perf/startup");
@@ -37,15 +38,24 @@ interface Launch {
 interface Sample {
 	totalMs: number;
 	painted?: boolean;
+	/** The shim the arm's own process loaded; absent on the bare arm, which loads none. */
+	shim?: ShimRoute;
 }
 
-const tail = (text: string): string => {
+/** What one arm run contributed: its total and the shim route it took. */
+export interface ArmSample {
+	totalMs: number;
+	shim?: ShimRoute;
+}
+
+/** The last non-empty line of a child's output, trimmed for an error message. */
+export function tail(text: string): string {
 	const lines = text
 		.trim()
 		.split("\n")
 		.filter((line) => line.trim().length > 0);
 	return (lines.at(-1) ?? "").trim().slice(0, 200);
-};
+}
 
 async function launch(cmd: string[]): Promise<Launch> {
 	const child = Bun.spawn({ cmd, cwd: root, stdout: "pipe", stderr: "pipe" });
@@ -63,7 +73,7 @@ async function launch(cmd: string[]): Promise<Launch> {
 }
 
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
-export async function measureArm(arm: BudgetArm, round: number, stamp: string): Promise<number> {
+export async function measureArm(arm: BudgetArm, round: number, stamp: string): Promise<ArmSample> {
 	const label = `startup-budget-${arm}-${stamp}-${round}`;
 	const path = join(samples, `${label}.json`);
 	const spec = BUDGET_ARMS[arm];
@@ -82,11 +92,15 @@ export async function measureArm(arm: BudgetArm, round: number, stamp: string): 
 			throw new Error(`${arm} run ${round} exited ${run.code}: ${why}`);
 		}
 		const sample = JSON.parse(readFileSync(path, "utf8")) as Sample;
-		if (sample.painted === false) throw new Error(`${arm} run ${round} never reached first paint`);
+		if (sample.painted === false)
+			throw new Error(`${arm} run ${round} never reached first paint`);
 		if (!Number.isFinite(sample.totalMs) || sample.totalMs <= 0) {
 			throw new Error(`${arm} run ${round} reported ${sample.totalMs} ms`);
 		}
-		return sample.totalMs;
+		return {
+			totalMs: sample.totalMs,
+			...(sample.shim === undefined ? {} : { shim: sample.shim }),
+		};
 	} finally {
 		// The drivers always write their sample into the repo; a budget run leaves none.
 		rmSync(path, { force: true });
