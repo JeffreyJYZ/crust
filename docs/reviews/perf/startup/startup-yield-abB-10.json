@@ -1,0 +1,43 @@
+{
+  "label": "startup-yield-abB-10",
+  "mode": "app",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 4.2421875,
+    "conditionsDone": 20.2421875,
+    "entryRan": 52.2421875,
+    "readyEvent": 332.2421875,
+    "runReturned": 348.2421875,
+    "startAppReturned": 348.2421875,
+    "held": 351.2421875,
+    "reportAt": 483.2421875,
+    "navAt": 465.2421875,
+    "readyAt": 465.2421875,
+    "firstRafAt": 480.2421875
+  },
+  "totalMs": 480.2421875,
+  "painted": true,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T13:00:56.384Z",
+      "load": {
+        "one": 1.78,
+        "five": 1.76,
+        "fifteen": 1.73
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T13:00:56.865Z",
+      "load": {
+        "one": 1.78,
+        "five": 1.76,
+        "fifteen": 1.73
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "contaminated": false
+  }
+}
