@@ -87,7 +87,9 @@ export const MENU_UNIT = nativeUnit({
 	},
 });
 
+let unitOnce: MenuUnit | undefined;
+
 /** Load at most once per process; a prebuilt library when one is present, else `cc()`. */
 export function menuUnit(): MenuUnit {
-	return loadUnit<MenuUnit>(MENU_UNIT);
+	return (unitOnce ??= loadUnit<MenuUnit>(MENU_UNIT));
 }

@@ -64,6 +64,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 			"build-native/pe-exports.ts",
 			"build-native/plan.ts",
 			"build-native/verify.ts",
+			"probe-shim-units.ts",
 		],
 	},
 	{
