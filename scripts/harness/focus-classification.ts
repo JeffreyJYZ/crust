@@ -111,7 +111,19 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	},
 	{
 		reason: "builds its window straight from the shim and never activates or orders it through LaunchServices, so the app it measures stays in the background; `guardFocus()` would activate one at exit, which is the focus theft this probe exists to avoid",
-		files: ["probe-capture-window-state.ts", "probe-capture-fullscreen.ts", "probe-space-render.ts"],
+		files: [
+			"probe-capture-window-state.ts",
+			"probe-capture-fullscreen.ts",
+			"probe-space-render.ts",
+			"probe-scroll-frames.ts",
+			"scroll-frames-page.ts",
+			"scroll-frames-surface.ts",
+			"scroll-frames.ts",
+		],
+	},
+	{
+		reason: "a unit test of pure arithmetic and parsing: it launches nothing, opens no window and touches no AppKit surface",
+		files: ["scroll-frames.test.ts"],
 	},
 	{
 		reason: "enumerates test files and runs the suite with bun test: it never launches a GUI app",
