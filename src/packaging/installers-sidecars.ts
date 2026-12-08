@@ -7,7 +7,7 @@
 
 import { readdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { declaredSidecars, SIDECAR_MANIFEST } from "@/plugins/sidecar";
+import { declaredSidecars, SIDECAR_MANIFEST } from "@/plugins/sidecar-locate.ts";
 import { copySidecars } from "./build";
 import { runOrThrow } from "./exec";
 
