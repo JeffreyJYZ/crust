@@ -3,7 +3,7 @@
  * reached only the packaged `.app`'s `Info.plist`, so a built app showed its icon and the same app
  * under `crust dev` showed the generic one, the one place the two launches disagreed on appearance.
  */
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { cstr } from "./objc.ts";
 
 /**

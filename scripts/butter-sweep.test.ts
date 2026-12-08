@@ -61,6 +61,11 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 				stderr: "pipe",
 				env: {
 					...process.env,
+					// A real app process, not a test process: AppKit lists a window in AXWindows
+					// only while the app is active, and this sweep exists to read that tree. The
+					// parent restores the owner's focus after it exits, and activation.ts's
+					// test-run guard reads NODE_ENV, so the launch declares itself a shipped run.
+					NODE_ENV: "production",
 					CRUST_TEST_CHILD: "1",
 					CRUST_DATA_DIR: dir,
 					CRUST_SIDECARS_DIR: dir,

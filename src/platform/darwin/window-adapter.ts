@@ -3,14 +3,21 @@ import { WindowAdapterError, type WindowNative } from "@/plugins/window";
 import { releaseBrowserOwner } from "../browser-owner-registry.ts";
 import { bridgeDocumentBase, resolveBridgeDocument } from "../document-base.ts";
 import { holdRegistry } from "./occlusion.ts";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { cstr, S } from "./objc.ts";
 import type { DarwinPlatform } from "./platform.ts";
-import { windowCaptureAdapter } from "./window-capture-adapter.ts";
 import { windowChromeAdapter } from "./window-chrome-adapter.ts";
 import { windowStateAdapter } from "./window-state-adapter.ts";
 
 // --- window adapter --------------------------------------------------------
+
+/**
+ * The snapshot unit, resolved on the first capture: it carries the page-render table and its
+ * readback, none of which a window needs while it is merely open.
+ */
+function captureSnapshot(): typeof import("./snapshot.ts") {
+	return require("./snapshot.ts") as typeof import("./snapshot.ts");
+}
 
 /**
  * The native half of `crust:window` on macOS, built on the `DarwinPlatform` the runtime attached because the labels and `NSWindow *` pointers already live there. `close` sends `-close` and the object stays addressable via `setReleasedWhenClosed: 0`; `isOpen` reads the measured liveness rule, never raw `-windowNumber` (a closed window keeps its device number and a minimised one is open but not visible).
@@ -62,8 +69,10 @@ export function darwinWindowAdapter(platform: DarwinPlatform): WindowNative {
 		// The title bar, the opacity and the pointer, on the same `require`.
 		...windowChromeAdapter(require),
 		// The page's own render, as base64 PNG: async because WebKit answers through a
-		// completion handler, and never a screenshot of the display.
-		...windowCaptureAdapter(webview),
+		// completion handler, and never a screenshot of the display. The snapshot unit loads on
+		// the first capture rather than at launch, since no window needs it to open.
+		capture: (label, options) =>
+			captureSnapshot().takeSnapshot(webview(label), undefined, undefined, options),
 		/**
 		 * One `platform.window(label)` answers both questions: a handle means a live window and is refused, `undefined` means absent *or* closed and the call has already pruned the closed entry, which stops `createWindow` refusing a label nobody can see in `list`. The live case throws before any release.
 		 */

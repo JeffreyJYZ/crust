@@ -4,7 +4,7 @@
 
 import type { WindowCursor } from "@/plugins/window";
 import { cls, S } from "./objc.ts";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { type WindowFrame, windowStateSends } from "./window-state.ts";
 
 /** The seam `windowChromeAdapter` reads, so its rules run without a window. */

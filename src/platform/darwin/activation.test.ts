@@ -1,6 +1,30 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import { activateForWindow, type RaiseSends, raiseApp, resetActivation } from "./activation.ts";
+import {
+	activateForWindow,
+	effectiveActivateMode,
+	type RaiseSends,
+	raiseApp,
+	raiseAppOnce,
+	resetActivation,
+} from "./activation.ts";
+
+/**
+ * The runner sets NODE_ENV=test, and the guard under test reads it. The shipped-path tests clear
+ * both variables so they present an ordinary process, and the suppression tests set one back.
+ */
+const savedEnv = { NODE_ENV: process.env.NODE_ENV, CRUST_TEST: process.env.CRUST_TEST };
+function restoreEnv(): void {
+	if (savedEnv.NODE_ENV === undefined) delete process.env.NODE_ENV;
+	else process.env.NODE_ENV = savedEnv.NODE_ENV;
+	if (savedEnv.CRUST_TEST === undefined) delete process.env.CRUST_TEST;
+	else process.env.CRUST_TEST = savedEnv.CRUST_TEST;
+}
+beforeEach(() => {
+	delete process.env.NODE_ENV;
+	delete process.env.CRUST_TEST;
+});
+afterEach(restoreEnv);
 
 /** A fake AppKit that records every selector sent through it. */
 function fakeSends(options: { active?: boolean; app?: number } = {}) {
@@ -97,5 +121,46 @@ describe("app.activate", () => {
 			},
 		};
 		expect(() => raiseApp(sends)).not.toThrow();
+	});
+});
+
+describe("a test run", () => {
+	beforeEach(() => {
+		process.env.NODE_ENV = "test";
+		resetActivation();
+	});
+
+	test("sends no activation selector, whatever the mode", () => {
+		for (const mode of ["always", "first"] as const) {
+			const { sends, sent } = fakeSends();
+			const spy = onceSpy();
+			expect(activateForWindow(mode, spy.once, sends)).toBe(false);
+			expect(sent).toEqual([]);
+			expect(spy.calls).toEqual([]);
+		}
+	});
+
+	test("raiseApp and raiseAppOnce read and send nothing", () => {
+		const { sends, sent } = fakeSends();
+		raiseApp(sends);
+		expect(raiseAppOnce()).toBe(false);
+		expect(sent).toEqual([]);
+	});
+
+	test("CRUST_TEST=1 is the same rule", () => {
+		delete process.env.NODE_ENV;
+		process.env.CRUST_TEST = "1";
+		const { sends, sent } = fakeSends();
+		expect(activateForWindow("always", () => {}, sends)).toBe(false);
+		expect(sent).toEqual([]);
+	});
+
+	test("effectiveActivateMode is never inside a run and unchanged outside one", () => {
+		expect(effectiveActivateMode("always")).toBe("never");
+		expect(effectiveActivateMode("first")).toBe("never");
+		delete process.env.NODE_ENV;
+		expect(effectiveActivateMode("always")).toBe("always");
+		expect(effectiveActivateMode("first")).toBe("first");
+		expect(effectiveActivateMode("never")).toBe("never");
 	});
 });

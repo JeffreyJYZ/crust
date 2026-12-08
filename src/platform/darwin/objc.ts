@@ -1,5 +1,5 @@
 import { ptr } from "bun:ffi";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 
 // --- arguments -------------------------------------------------------------
 

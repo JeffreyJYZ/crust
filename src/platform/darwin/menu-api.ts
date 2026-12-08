@@ -5,7 +5,7 @@
 import { FFIType, JSCallback } from "bun:ffi";
 
 import type { MenuAdapter, MenuItemPlan, MenuModifier } from "@/plugins/menu";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { defaultBar, liveMainMenu, recordDefaultBar } from "./menu-default.ts";
 import { type MenuUnit, menuUnit } from "./menu-ffi.ts";
 import { popContextMenu } from "./menu-context.ts";

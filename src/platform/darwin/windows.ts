@@ -2,7 +2,7 @@
  * The windows a platform tracks, and the one measured rule answering whether one is still open. The registry owns nothing but the map: the AppKit object, its webview and the URL it loaded all arrive from `createNativeWindow`.
  */
 import type { WindowHandle } from "@/app.ts";
-import { shim } from "./index.ts";
+import { shim } from "./shim-instance.ts";
 import { S } from "./objc.ts";
 import { windowLiveness } from "./liveness.ts";
 

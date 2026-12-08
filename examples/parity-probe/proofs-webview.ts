@@ -12,7 +12,7 @@ import {
 } from "../../src/platform/darwin/navigation.ts";
 import { createFindInPagePlugin } from "../../src/plugins/findinpage.ts";
 import { createNavigationPlugin } from "../../src/plugins/navigation.ts";
-import { createPlatform } from "../../src/platform/darwin/platform.ts";
+import { createPlatform } from "../../src/platform/darwin/platform-factory.ts";
 import { darwinWindowAdapter } from "../../src/platform/darwin/window-adapter.ts";
 import { mark, reason } from "./proofs.ts";
 

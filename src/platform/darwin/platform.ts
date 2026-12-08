@@ -3,19 +3,16 @@
  * construction and tracking in their own modules.
  */
 import type { LifecycleSource, Platform, WindowHandle, WindowOptions } from "@/app.ts";
-import { type Activation, activateAppOnce } from "./activation.ts";
+import { testingSpace } from "@/plugins/space-policy";
+import { type Activation, activateAppOnce, effectiveActivateMode } from "./activation.ts";
 import { startAppKit } from "./appkit.ts";
 import { applyDockIcon } from "./dock-icon.ts";
-import { shim } from "./index.ts";
-import { darwinLifecycleSource } from "./lifecycle.ts";
+import { shim } from "./shim-instance.ts";
 import { ptrValue, S } from "./objc.ts";
 import { bindPlatformWindows } from "./platform-bindings.ts";
 import type { DarwinOptions } from "./platform-options.ts";
-import { previewOwnerCheck, setPreviewOwnerResolver } from "./preview.ts";
+import { previewPending, setPreviewOwnerResolver } from "./preview-state.ts";
 import { createPump } from "./pump.ts";
-import { runQuit } from "./quit.ts";
-import { CLOSE_DRAINS, QUIT_DRAINS } from "./quit-drains.ts";
-import { placeProbeWindow } from "./space-window.ts";
 import { createNativeWindow } from "./window-create.ts";
 import { createWindowStore, type DarwinWindowStore } from "./window-store.ts";
 
@@ -31,7 +28,12 @@ export class DarwinPlatform implements Platform {
 	#mode = 0;
 	#started = false;
 	/** The pump timer and its per-tick preview poll; `pump.ts` owns the re-arming chain. */
-	readonly #pump = createPump({ beforeTick: previewOwnerCheck });
+	readonly #pump = createPump({
+		beforeTick: () => {
+			// The gate is a boolean until a panel is up, so an app without preview pays nothing.
+			if (previewPending()) require("./preview-lifetime.ts").previewOwnerCheck();
+		},
+	});
 	readonly #windows: DarwinWindowStore;
 
 	constructor(options: DarwinOptions = {}, windows?: DarwinWindowStore) {
@@ -39,7 +41,7 @@ export class DarwinPlatform implements Platform {
 		this.#activateMode = options.activate ?? "always";
 		this.#icon = options.icon;
 		this.#microphone = options.microphone === true;
-		this.#windows = windows ?? createWindowStore(() => this.#app, CLOSE_DRAINS);
+		this.#windows = windows ?? createWindowStore(() => this.#app);
 		// `featurePlugins` builds the browser plugin before the darwin arm of `runtime-plugins.ts`
 		// is reached, so surfaces and native navigation look their host up through this binding.
 		bindPlatformWindows(this);
@@ -105,19 +107,20 @@ export class DarwinPlatform implements Platform {
 
 		const handle: WindowHandle = { label };
 		const activation: Activation = {
-			mode: this.#activateMode,
+			mode: this.activateMode,
 			once: () => this.activateOnce(),
 		};
 		const pointers = createNativeWindow(label, options, activation, this.#microphone);
 		this.#windows.track(handle, pointers);
 		// `testing.space`: tracked first, so a throw here still has a label the error path closes.
-		placeProbeWindow(pointers.win);
+		// The Space unit compiles SkyLight, so it is loaded only when the config asked for it.
+		if (testingSpace() === "own") require("./space-window.ts").placeProbeWindow(pointers.win);
 		return handle;
 	}
 
-	/** The `app.activate` policy this platform runs under; `always` when the config omits it. */
+	/** The policy this platform runs under: `always` by default, `never` in a test run. */
 	get activateMode(): Activation["mode"] {
-		return this.#activateMode;
+		return effectiveActivateMode(this.#activateMode);
 	}
 
 	/** The absolute URL a tracked window was asked to load. */
@@ -141,7 +144,7 @@ export class DarwinPlatform implements Platform {
 
 	/** Lifecycle events recorded by the app delegate deep-link already installs. */
 	lifecycle(): LifecycleSource {
-		return darwinLifecycleSource();
+		return (require("./lifecycle.ts") as typeof import("./lifecycle.ts")).darwinLifecycleSource();
 	}
 
 	/** The native `NSWindow *` behind a tracked label; undefined when never created. */
@@ -170,6 +173,8 @@ export class DarwinPlatform implements Platform {
 
 	/** Stop the pump, close every window through `destroy`, mark the quit deliberate, then leave. */
 	quit(): void {
+		const { runQuit } = require("./quit.ts") as typeof import("./quit.ts");
+		const { QUIT_DRAINS } = require("./quit-drains.ts") as typeof import("./quit-drains.ts");
 		runQuit({
 			stop: () => this.stopPump(),
 			labels: () => this.#windows.labels(),
@@ -190,6 +195,3 @@ export class DarwinPlatform implements Platform {
 		this.#mode = mode;
 	}
 }
-
-/** `createPlatform` lives in `platform-factory.ts`; re-exported so every caller keeps its import. */
-export { createPlatform } from "./platform-factory.ts";

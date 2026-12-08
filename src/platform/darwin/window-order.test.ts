@@ -4,7 +4,7 @@
  * sends the selector that steals the front, so the assertion is on an empty recording, which a
  * test that merely restated a constant could not see.
  */
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	activateForWindow,
@@ -44,10 +44,22 @@ function raising(): { sent: string[]; sends: RaiseSends } {
 	};
 }
 
+/** The runner sets NODE_ENV=test; the shipped-path control needs an ordinary process. */
+const savedEnv = { NODE_ENV: process.env.NODE_ENV, CRUST_TEST: process.env.CRUST_TEST };
+function restoreEnv(): void {
+	if (savedEnv.NODE_ENV === undefined) delete process.env.NODE_ENV;
+	else process.env.NODE_ENV = savedEnv.NODE_ENV;
+	if (savedEnv.CRUST_TEST === undefined) delete process.env.CRUST_TEST;
+	else process.env.CRUST_TEST = savedEnv.CRUST_TEST;
+}
+
 describe("window.create activate: false", () => {
 	beforeEach(() => {
+		delete process.env.NODE_ENV;
+		delete process.env.CRUST_TEST;
 		resetActivation();
 	});
+	afterEach(restoreEnv);
 
 	test("orders the window front without taking key", () => {
 		const { sent, sends } = ordering();
@@ -93,5 +105,12 @@ describe("window.create activate: false", () => {
 			isActive: expect.any(Function),
 			activateIgnoringOtherApps: expect.any(Function),
 		});
+	});
+
+	test("under a test run the same control sends nothing", () => {
+		process.env.NODE_ENV = "test";
+		const { sent, sends } = raising();
+		expect(activateForWindow("always", () => {}, sends)).toBe(false);
+		expect(sent).toEqual([]);
 	});
 });
