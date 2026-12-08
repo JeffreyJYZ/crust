@@ -45,9 +45,16 @@ the already-loaded path, so one `dlopen` covers all nine `cc()` sites. Audit mod
 (`CRUST_SHIM_AUDIT=1`) deliberately skips the prebuilt and compiles each unit, because only a fresh
 compile carries that unit's own ownership counters.
 
-The first candidate that exists and loads wins. A candidate that exists but fails to `dlopen` is a
-**hard error naming the path**, never a silent fall back to TinyCC, because a broken shipped
-artefact must be loud (this is the `0.2.14` lesson: the tree was green and the artefact was broken).
+The first candidate that exists and loads wins. For the main shim, a candidate that exists but
+fails to `dlopen` is a **hard error naming the path**, never a silent fall back to TinyCC, because a
+broken shipped artefact must be loud (this is the `0.2.14` lesson: the tree was green and the
+artefact was broken).
+
+A unit that the chosen library cannot serve is different: it prints one line naming the library and
+the missing symbol, then compiles with TinyCC. The library for a tag can be older than the units the
+code reads from it (the tag's asset is immutable, and the cache keeps what it published), and a
+broken or partial cache must never be fatal. The main shim still refuses that same library loudly
+when it cannot load it at all.
 
 ## Resolution at build time
 

@@ -51,8 +51,13 @@ export interface UnitLoadOptions {
 }
 
 /**
- * The prebuilt library when one exists and audit mode is off, TinyCC otherwise.
+ * The prebuilt library when one exists and can serve this unit, TinyCC otherwise.
  * Audit mode needs per-unit counters, which only a fresh compile of that unit has.
+ *
+ * A library that lacks this unit is not fatal: the release asset for a tag can be
+ * older than the code that reads it, and the cache keeps whatever that tag published.
+ * The main shim still refuses a present-but-broken library loudly; a unit is an
+ * accelerator, so it says one line and compiles instead.
  */
 export function loadUnit<T>(spec: NativeUnitSpec, options: UnitLoadOptions = {}): T {
 	if (!shimAuditEnabled()) {
@@ -62,32 +67,15 @@ export function loadUnit<T>(spec: NativeUnitSpec, options: UnitLoadOptions = {})
 		);
 		if (candidate !== undefined) {
 			const started = performance.now();
-			let library: ReturnType<typeof dlopen>;
-			try {
-				library = dlopen(candidate.path, spec.symbols);
-			} catch (cause) {
-				const detail = cause instanceof Error ? cause.message : String(cause);
-				throw new Error(
-					`crust: native unit ${spec.name} could not load ${candidate.path}: ${detail}; ` +
-						"run `bun run build:native` to rebuild it",
-					{ cause },
-				);
+			const loaded = openPrebuilt(spec, candidate.path);
+			if (loaded !== undefined) {
+				origins.set(spec.name, {
+					kind: candidate.source,
+					path: candidate.path,
+					durationMs: performance.now() - started,
+				});
+				return loaded as T;
 			}
-			const bound = library.symbols as Record<string, unknown>;
-			for (const name of Object.keys(spec.symbols)) {
-				if (typeof bound[name] !== "function") {
-					throw new Error(
-						`crust: native unit ${spec.name} is missing ${name} in ${candidate.path}; ` +
-							"run `bun run build:native` to rebuild it",
-					);
-				}
-			}
-			origins.set(spec.name, {
-				kind: candidate.source,
-				path: candidate.path,
-				durationMs: performance.now() - started,
-			});
-			return library as unknown as T;
 		}
 	}
 	const started = performance.now();
@@ -98,4 +86,30 @@ export function loadUnit<T>(spec: NativeUnitSpec, options: UnitLoadOptions = {})
 	});
 	origins.set(spec.name, { kind: "compiled", durationMs: performance.now() - started });
 	return library as unknown as T;
+}
+
+/** The unit bound from `path`, or undefined when that library cannot serve it. */
+function openPrebuilt(spec: NativeUnitSpec, path: string): unknown {
+	let library: ReturnType<typeof dlopen>;
+	try {
+		library = dlopen(path, spec.symbols);
+	} catch (cause) {
+		noteUnavailable(spec, path, cause instanceof Error ? cause.message : String(cause));
+		return undefined;
+	}
+	const bound = library.symbols as Record<string, unknown>;
+	const missing = Object.keys(spec.symbols).filter((name) => typeof bound[name] !== "function");
+	if (missing.length > 0) {
+		noteUnavailable(spec, path, `missing ${missing.join(", ")}`);
+		return undefined;
+	}
+	return library;
+}
+
+/** One line, naming the library and the reason, never a silent skip. */
+function noteUnavailable(spec: NativeUnitSpec, path: string, detail: string): void {
+	console.error(
+		`crust: native unit ${spec.name} unavailable in ${path} (${detail}); ` +
+			"compiling it with TinyCC",
+	);
 }
