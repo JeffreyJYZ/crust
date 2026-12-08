@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:
 import { dirname, join, resolve } from "node:path";
 import { shimName } from "../../src/platform/darwin/shim-loader.ts";
 import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
-import { launch, tail } from "./startup-budget-launch.ts";
+import { appArmEnv, launch, tail } from "./startup-budget-launch.ts";
 import type { ShimRoute } from "./startup-budget-summary.ts";
 
 const root = resolve(import.meta.dir, "../..");
@@ -15,6 +15,9 @@ const CLI = "src/cli/index.ts";
 const BUILD_TIMEOUT_MS = 180_000;
 
 export type BudgetArm = "bare" | "platform" | "app";
+
+/** Round planning lives in `startup-budget-plan.ts`; re-exported so the budget's surface is unchanged. */
+export { roundLaunches } from "./startup-budget-plan.ts";
 
 /**
  * The floor the budget pairs everything against by default: stock AppKit with an
@@ -64,6 +67,8 @@ interface Sample {
 	marks?: Record<string, number>;
 	/** First frame from after the arm's conditions snapshot, when the sample recorded it. */
 	afterSnapshotMs?: number;
+	/** rAF callbacks the page counted; the app arm refuses a sample under 1. */
+	framesDrawn?: number;
 	/** The shim the arm's own process loaded; absent on the bare arm, which loads none. */
 	shim?: ShimRoute;
 }
@@ -114,10 +119,18 @@ function afterSnapshot(sample: Sample): number | undefined {
 	return done === undefined ? undefined : sample.totalMs - done;
 }
 
+/**
+ * The route one crust sample proves. A record that lost its shim cannot prove a
+ * shipped launch, so it reads as `unreported` rather than silently passing.
+ */
+export function shimRoute(sample: Pick<Sample, "shim">): ShimRoute {
+	return sample.shim ?? { kind: "unreported" };
+}
+
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
 export async function measureArm(
 	arm: BudgetArm,
-	round: number,
+	round: number | string,
 	stamp: string,
 	floor: string = BARE_ARM,
 ): Promise<ArmSample> {
@@ -131,7 +144,7 @@ export async function measureArm(
 					// fixture config keeps it non-activating. The entry writes the sample itself.
 					await launch([APP_BINARY], {
 						cwd: fixture,
-						env: { CRUST_STARTUP_OUT: path, CRUST_STARTUP_LABEL: label },
+						env: appArmEnv(path, label),
 					})
 				: await launch([
 						process.execPath,
@@ -148,6 +161,14 @@ export async function measureArm(
 		const sample = JSON.parse(readFileSync(path, "utf8")) as Sample;
 		if (sample.painted === false)
 			throw new Error(`${arm} run ${round} never reached first paint`);
+		if (
+			arm === "app" &&
+			(!Number.isFinite(sample.framesDrawn) || (sample.framesDrawn ?? 0) < 1)
+		) {
+			throw new Error(
+				`${arm} run ${round} refused: zero frames drawn (framesDrawn=${String(sample.framesDrawn)})`,
+			);
+		}
 		if (!Number.isFinite(sample.totalMs) || sample.totalMs <= 0) {
 			throw new Error(`${arm} run ${round} reported ${sample.totalMs} ms`);
 		}

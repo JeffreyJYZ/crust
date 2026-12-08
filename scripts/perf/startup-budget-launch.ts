@@ -37,6 +37,22 @@ export async function launch(cmd: string[], options: LaunchOptions = {}): Promis
 	}
 }
 
+/**
+ * The environment the shipped app arm launches under. The two probe flags are
+ * the fixture entry's occlusion gate (`probe-occlusion.ts`): set only here, by
+ * the launcher that spawns the binary, never written into the bundle or the
+ * config, so a normal user launch of a shipped app cannot turn the private
+ * occlusion selector on.
+ */
+export function appArmEnv(path: string, label: string): Record<string, string> {
+	return {
+		CRUST_STARTUP_OUT: path,
+		CRUST_STARTUP_LABEL: label,
+		CRUST_TEST: "1",
+		CRUST_STARTUP_PROBE_OCCLUSION: "1",
+	};
+}
+
 /** The last non-empty line of a child's output, trimmed for an error message. */
 export function tail(text: string): string {
 	const lines = text
