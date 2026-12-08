@@ -6,7 +6,6 @@
 
 import { mkdtemp, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { supportsAot } from "./aot";
 import { runOrThrow } from "./exec";
 
 /** The compiled binary, already at `binaryPath`. */
@@ -18,33 +17,37 @@ export interface CompiledBinary {
 
 /**
  * `--trim` always; whether it bites depends on the interpreter. Stable 1.4.4 strips nothing
- * (byte-identical, measured). Canary bought 85.27 MiB -> 53.10 MiB on examples/hello, but stable
- * 1.4.4 accepts `--aot` with no size change at all, so the flag is free future-proofing, not a
- * claimed win. AOT is not faster (215.2 ms vs 211.9 ms on a 300M loop), so it buys size alone,
- * and `--aot-allow-code-from-disk` costs 4.14 MiB so it is added only on the retry after AOT
- * refuses a dynamic `import()`, the one case it exists for. AOT is a `bun build --compile` flag,
- * not a `bun compile` subcommand; the latter does not exist on stable 1.4.4.
+ * (byte-identical, measured). On top of that, `--bytecode` is tried first: it compiles the
+ * bundle to JavaScriptCore bytecode at build time, and measured on the plugin-barrel graph
+ * it cut module evaluation from 9.54 ms to 3.65 ms and process boot from 8.32 ms to 3.04 ms.
+ * `--aot` measured no gain (9.14 ms on the same graph) and stays out.
+ *
+ * Bytecode refuses top-level await anywhere in the graph ("Unexpected ." from Bun's parser),
+ * and a user entry may legally use it (`await app.run()` is the template shape). Refusing
+ * the build would break every such app, so that one failure retries as a plain compile and
+ * says so in the build output: the app still builds, it just launches without the bytecode
+ * win. Any other bytecode failure is named and thrown, never retried blind.
  */
+const TOP_LEVEL_AWAIT = /Unexpected \.|"await" can only be used inside an "async" function/;
+
 async function compileTo(entry: string, staging: string): Promise<void> {
-	const aot = supportsAot();
-	const args = ["bun", "build", "--compile", "--trim", ...(aot ? ["--aot"] : [])];
+	const args = ["bun", "build", "--compile", "--trim"];
 	const out = ["--outfile", staging, entry];
-	if (!aot) {
+	const first = Bun.spawnSync([...args, "--bytecode", ...out], {
+		stdout: "inherit",
+		stderr: "pipe",
+	});
+	if (first.exitCode === 0) return;
+	const complaint = first.stderr ? new TextDecoder().decode(first.stderr) : "";
+	if (TOP_LEVEL_AWAIT.test(complaint)) {
+		console.log(
+			"  bytecode  the entry uses top-level await, which bytecode cannot compile, so this build is a plain compile (slower first launch)",
+		);
 		await runOrThrow([...args, ...out]);
 		return;
 	}
-	const first = Bun.spawnSync([...args, ...out], { stdout: "inherit", stderr: "pipe" });
-	const complaint = first.stderr ? new TextDecoder().decode(first.stderr) : "";
-	if (first.exitCode === 0) return;
-	if (/dynamic (import|path)|aot-allow-code-from-disk/.test(complaint)) {
-		console.log(
-			"  aot       the entry imports code at run time, so this build allows it from disk (+4.1 MiB)",
-		);
-		await runOrThrow([...args, "--aot-allow-code-from-disk", ...out]);
-		return;
-	}
 	throw new Error(
-		`bun build --compile --aot failed (exit ${first.exitCode}):\n${complaint.trim()}`,
+		`bun build --compile --bytecode failed (exit ${first.exitCode}):\n${complaint.trim()}`,
 	);
 }
 

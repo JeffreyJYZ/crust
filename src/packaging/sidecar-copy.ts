@@ -5,7 +5,7 @@
  */
 import { chmod, copyFile, mkdir, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
-import { resolveSidecar, SIDECAR_MANIFEST } from "@/plugins/sidecar";
+import { resolveSidecar, SIDECAR_MANIFEST } from "@/plugins/sidecar-locate.ts";
 
 /** Copy each declared sidecar into the directory holding the executable, mode 0755. */
 export async function copySidecars(options: {

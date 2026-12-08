@@ -17,6 +17,9 @@ const BUILD_TIMEOUT_MS = 180_000;
 
 export type BudgetArm = "bare" | "platform" | "app";
 
+/** Round planning lives in `startup-budget-plan.ts`; re-exported so the budget's surface is unchanged. */
+export { roundLaunches } from "./startup-budget-plan.ts";
+
 /**
  * The floor the budget pairs everything against by default: stock AppKit with an
  * inline page that has finished launching under a main menu, the state every real
@@ -84,9 +87,8 @@ export interface ArmSample {
  * The prebuilt shim is copied in for the build only, so the bundle carries the same
  * library the platform arm loads instead of a stale cache entry, and it is removed
  * afterwards so a dev run in the same tree still sees a fresh checkout.
- * A refusal here is a named error, never a quiet return to the dev entry.
- * Returns the build's combined output so a caller can gate on what the build
- * said (the bytecode fallback line) without rebuilding to hear it again.
+ * A refusal here is a named error, never a quiet return to the dev entry. Returns the
+ * build output so a caller can gate on it (the bytecode fallback line) without rebuilding.
  */
 export async function buildAppArm(prebuiltShim?: string): Promise<string> {
 	const override =
@@ -131,7 +133,7 @@ export function shimRoute(sample: Pick<Sample, "shim">): ShimRoute {
 /** Measure one arm once, read its sample, and leave none behind in the repo. */
 export async function measureArm(
 	arm: BudgetArm,
-	round: number,
+	round: number | string,
 	stamp: string,
 	floor: string = BARE_ARM,
 ): Promise<ArmSample> {
@@ -156,9 +158,8 @@ export async function measureArm(
 						...(arm === "bare" ? ["--arm", floor] : BUDGET_ARMS[arm].extra),
 					]);
 		if (run.code !== 0) {
-			// A paint timeout arrives as a stack whose last line is a frame, not
-			// the refusal. Keep the paint line when one is present so the caller
-			// can skip by name instead of failing on the environment.
+			// A paint timeout arrives as a stack whose last line is a frame, not the refusal:
+			// keep the paint line so the caller can skip by name, not fail on the environment.
 			const output = `${run.stderr}\n${run.stdout}`;
 			const paint = output
 				.split("\n")

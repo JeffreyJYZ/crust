@@ -280,9 +280,9 @@ jobs:
     #   the build output, and the built binary starts. A template or wrapper
     #   regression to top-level await is the 14 ms class this catches.
     # - modules evaluated before the entry's first line under
-    #   `MODULE_COUNT_CEILING` (100, ratchet from perf/startup-eval's stamped
-    #   87), counted statically with no launch. That count is the 10.5 ms
-    #   module-evaluation row the objective was about.
+    #   `MODULE_COUNT_CEILING` (110, ratchet from this counter's 89 on current
+    #   main; #218 stamped 100), counted statically with no launch. That count
+    #   is the 10.5 ms module-evaluation row the objective was about.
     # - a non-contamination REFUSED (shim guard, build) still fails the job.
     #   Those are instrument failures, and they stay proven as tests too.
     # - paint: zero frames is a named SKIPPED in the summary, never pass/fail.

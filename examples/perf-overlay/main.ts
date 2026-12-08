@@ -5,8 +5,15 @@
 import { app } from "crust";
 import { createPerfPlugin } from "../../src/plugins/perf.ts";
 
-app.use(createPerfPlugin());
-app.on("window-all-closed", () => {
-	console.log("  window    closed; quitting");
+async function main(): Promise<void> {
+	app.use(createPerfPlugin());
+	app.on("window-all-closed", () => {
+		console.log("  window    closed; quitting");
+	});
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
 });
-await app.run();

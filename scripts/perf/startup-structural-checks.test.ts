@@ -30,10 +30,12 @@ describe("the bytecode check", () => {
 });
 
 describe("the module ceiling", () => {
-	test("sits over the perf/startup-eval stamped count with headroom", () => {
-		// 87 is the compiled-entry stamp after the entry-graph fixes on
-		// perf/startup-eval (2e393204); 261 was before them.
-		expect(MODULE_COUNT_CEILING).toBe(100);
+	test("sits over the current-main count with headroom", () => {
+		// The static counter reads 89 on current main; #218 stamped 100 on the
+		// compiled entry (87 before the occlusion probe modules, 261 before
+		// the entry fixes). The ceiling sits over both readings.
+		expect(MODULE_COUNT_CEILING).toBe(110);
+		expect(exceedsModuleCeiling(89)).toBe(false);
 		expect(exceedsModuleCeiling(87)).toBe(false);
 		expect(exceedsModuleCeiling(261)).toBe(true);
 	});
@@ -146,7 +148,7 @@ describe("formatStructuralSummary", () => {
 		expect(summary).toContain("## Startup structural checks");
 		expect(summary).toContain("PASS (structural checks)");
 		expect(summary).toContain("bytecode fallback line: absent");
-		expect(summary).toContain("module count before entry first line: 87 (ceiling 100)");
+		expect(summary).toContain("module count before entry first line: 87 (ceiling 110)");
 		expect(summary).toContain("built binary starts: yes");
 		expect(summary).toContain("paint: drawn");
 	});

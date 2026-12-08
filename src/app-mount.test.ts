@@ -8,6 +8,7 @@ import { describe, expect, test } from "bun:test";
 
 import { createApp } from "@/app.ts";
 import type { CrustConfig } from "@/config";
+import { definePlugin, type PluginDefinition } from "@/plugins/define.ts";
 import type { Platform } from "./app-types.ts";
 
 const CONFIG: CrustConfig = {
@@ -139,5 +140,27 @@ describe("the launch pump", () => {
 
 		await expect(app.run()).rejects.toThrow("mount failed");
 		expect(stops).toBe(1);
+	});
+});
+
+/**
+ * The live plugin sink: the bridge snapshots `plugins()` when it starts, so a plugin an entry
+ * mounts after an await (a floating `main()`, the shape `--bytecode` builds require) missed
+ * the table and answered `unknown-command` in a shipped app that never painted. Mounts after
+ * the sink is set register live; mounts before it ride the snapshot, as before.
+ */
+describe("setPluginSink", () => {
+	test("a mount after the sink is set reaches it; one before does not", () => {
+		const app = createApp(fakePlatform([]), CONFIG, { url: "http://127.0.0.1:1", token: "t" });
+		const early = definePlugin({ name: "early", commands: { ping: () => true } });
+		const late = definePlugin({ name: "late", commands: { ping: () => true } });
+		app.use(early);
+
+		const sunk: PluginDefinition[] = [];
+		app.setPluginSink((plugin) => sunk.push(plugin));
+		app.use(late);
+
+		expect(sunk).toEqual([late]);
+		expect(app.plugins().map((plugin) => plugin.name)).toEqual(["early", "late"]);
 	});
 });

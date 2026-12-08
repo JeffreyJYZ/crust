@@ -46,7 +46,7 @@ bun run dev        # crust dev
 | file | role |
 | --- | --- |
 | `crust.config.ts` | app identity, windows, security. The only required file. |
-| `main.ts` | the backend: `app.command(...)`, `app.on(...)`, `await app.run()` |
+| `main.ts` | the backend: `app.command(...)`, `app.on(...)`, then `await app.run()` inside an async `main()` |
 | `public/` | what the window loads. `index.html` required. Served by the bridge itself. |
 
 `--react` / `--svelte` / `--vue` / `--solid` / `--next` replace `public/` with a Vite or Next frontend
@@ -169,12 +169,19 @@ beyond `security.microphone`.
 ```ts
 import { app } from "crust";
 
-app.command("greet", ({ name }) => `hello ${typeof name === "string" ? name : "there"}`);
+async function main(): Promise<void> {
+	app.command("greet", ({ name }) => `hello ${typeof name === "string" ? name : "there"}`);
 
-app.on("ready", () => console.log("window open"));
-app.on("window-all-closed", () => app.quit());
+	app.on("ready", () => console.log("window open"));
+	app.on("window-all-closed", () => app.quit());
 
-await app.run();
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});
 ```
 
 | export | signature |

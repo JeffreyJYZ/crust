@@ -193,5 +193,6 @@ export async function guardWatchExit(
 if (import.meta.main) {
 	const target = guardTarget(process.env, process.argv.slice(2));
 	if (target === null) process.exit(2);
-	await guardWatchExit(target);
+	// No top-level await: this module is the entry's one static import, so its graph must stay `--bytecode`-compilable.
+	guardWatchExit(target).catch((error: unknown) => { console.error(error); process.exit(1); });
 }

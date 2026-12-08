@@ -80,6 +80,13 @@ const perf = definePlugin({
 	},
 });
 
-app.use(perf);
-app.on("window-all-closed", () => void app.quit());
-await app.run();
+async function main(): Promise<void> {
+	app.use(perf);
+	app.on("window-all-closed", () => void app.quit());
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});

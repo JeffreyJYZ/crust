@@ -13,11 +13,18 @@ import { app } from "crust";
 import * as rust from "./extensions/generated/rustclock.ts";
 import * as zig from "./extensions/generated/zigclock.ts";
 
-// Both numbers are epoch milliseconds from the dylib itself, so a real dlopen happened twice.
-console.log(`  direct zig   ${zig.now_ms()}`);
-console.log(`  direct rust  ${rust.now_ms()}`);
-// One arithmetic call each, so the exported symbols beyond the clock reading are exercised too.
-console.log(`  zig ticks    ${zig.ticks_between(0, 1000, 3500)}`);
-console.log(`  rust ticks   ${rust.ticks_between(0, 1000, 3500)}`);
+async function main(): Promise<void> {
+	// Both numbers are epoch milliseconds from the dylib itself, so a real dlopen happened twice.
+	console.log(`  direct zig   ${zig.now_ms()}`);
+	console.log(`  direct rust  ${rust.now_ms()}`);
+	// One arithmetic call each, so the exported symbols beyond the clock reading are exercised too.
+	console.log(`  zig ticks    ${zig.ticks_between(0, 1000, 3500)}`);
+	console.log(`  rust ticks   ${rust.ticks_between(0, 1000, 3500)}`);
 
-await app.run();
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});

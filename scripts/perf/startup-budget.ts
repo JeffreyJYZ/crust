@@ -30,15 +30,14 @@
  * keys are the app arm's p50 and overhead on the second origin, where the harness rows
  * both arms pay are removed from the difference.
  *
- * Prints one JSON line with each arm's p50 and its overhead over bare, and exits 1
- * when app overhead p50 exceeds the first ceiling (`APP_OVERHEAD_P50_CEILING_MS` in
- * startup-budget-gate.ts, a ratchet from the current reading, not the 10 ms objective).
- * The p95 is printed and reported, never gated: its spread on a loaded runner is the
- * load, and the contamination refusal below covers a run that load makes meaningless.
- * A run whose arms cannot paint (zero frames, no first paint) skips instead, exit 3
- * (`SKIPPED_EXIT`), one named line: painting needs a compositor and a drawable window,
- * so that says the runner cannot measure, not that crust regressed. CI maps exit 3
- * to a pass with the skip in the job summary; every other exit keeps its meaning.
+ * Prints one JSON line with each arm's p50 and overhead over bare, and exits 1 when app
+ * overhead p50 exceeds the first ceiling (`APP_OVERHEAD_P50_CEILING_MS` in startup-budget-gate.ts,
+ * a ratchet from the current reading, not the 10 ms objective). The p95 is printed and reported,
+ * never gated: its spread on a loaded runner is the load, and the contamination refusal below
+ * covers a run that load makes meaningless. A run whose arms cannot paint (zero frames, no first
+ * paint) skips instead, exit 3 (`SKIPPED_EXIT`), one named line: painting needs a compositor and
+ * a drawable window, so that says the runner cannot measure, not that crust regressed. CI maps
+ * exit 3 to a pass with the skip in the job summary; every other exit keeps its meaning.
  *
  * A run is refused, with exit 2 and no budget verdict, when the 1-minute load average
  * is over MAX_LOAD before the first arm runs, or when a crust arm compiled the shim:
@@ -57,6 +56,7 @@ import {
 	buildAppArm,
 	LEGACY_BARE_ARM,
 	measureArm,
+	roundLaunches,
 	shimRoute,
 } from "./startup-budget-arms.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
@@ -83,9 +83,8 @@ import {
 export * from "./startup-budget-summary.ts";
 
 /**
- * Rotate the arms so each one is first, middle and last over three rounds: with
- * drifting machine load an arm fixed to one position is measured against a
- * different machine every round.
+ * Rotate arms so each is first, middle and last over three rounds: with drifting load an
+ * arm fixed to one position is measured against a different machine every round.
  */
 const ROTATION: readonly (readonly BudgetArm[])[] = [
 	["app", "bare", "platform"],
@@ -138,18 +137,21 @@ export async function measure(runs: number, floor: string = BARE_ARM): Promise<n
 	}
 	try {
 		for (let round = 0; round < runs; round++) {
-			for (const arm of ROTATION[round % ROTATION.length] ?? []) {
-				const sample = await measureArm(arm, round, stamp, floor);
-				samples[arm].push({
+			const order = ROTATION[round % ROTATION.length] ?? [];
+			for (const [index, launch] of roundLaunches(order).entries()) {
+				const sample = await measureArm(launch.arm, `${round}-${index}`, stamp, floor);
+				// The first launch of each kind is the discarded warm-up; only the
+				// steady-state one is a sample.
+				if (!launch.kept) continue;
+				samples[launch.arm].push({
 					totalMs: sample.totalMs,
 					afterSnapshotMs: sample.afterSnapshotMs,
 				});
-				if (arm !== "bare") shims[arm] = shimRoute(sample);
+				if (launch.arm !== "bare") shims[launch.arm] = shimRoute(sample);
 			}
 		}
 	} catch (error) {
-		// Cannot paint is the environment, not a regression: skip by name.
-		// Anything else keeps propagating to the caller's FAIL.
+		// Cannot paint is the environment, not a regression: skip by name; anything else propagates.
 		const skipped = skipLine(error);
 		if (skipped === undefined) throw error;
 		console.error(skipped);

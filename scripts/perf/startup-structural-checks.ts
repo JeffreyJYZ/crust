@@ -8,8 +8,8 @@ import { budgetResultFromLog, paintSkipReason } from "./startup-budget-gate.ts";
 
 /**
  * The line a shipped build prints when bytecode refused the entry graph for
- * top-level await and it fell back to a plain compile (`perf/startup-eval`
- * `a6323c89`, `src/packaging/build-compile.ts`). Its presence in the fixture
+ * top-level await and it fell back to a plain compile (`a6323c89`, in #218,
+ * `src/packaging/build-compile.ts`). Its presence in the fixture
  * build output is the regression: the entry gain the objective paid for is
  * gone and first launch pays source evaluation again.
  */
@@ -23,13 +23,13 @@ export function bytecodeFellBack(buildOutput: string): boolean {
 /**
  * Ceiling for modules evaluated before the fixture entry's first line,
  * counted by `startup-module-count.ts`. A ratchet to be lowered as the graph
- * improves, like `APP_OVERHEAD_P50_CEILING_MS`. Basis: `perf/startup-eval`
- * stamped 87 modules on the compiled entry after its entry-graph fixes
- * (`2e393204`, down from 261); the static counter reads 81 on that tree.
- * 100 is the stamped count plus 13 of headroom for the occlusion probe
- * modules this branch adds and for ordinary graph growth.
+ * improves, like `APP_OVERHEAD_P50_CEILING_MS`. Basis, re-measured on current
+ * main after #218/#220 landed: the static counter reads 89 modules for the
+ * fixture entry; #218 stamped 100 on the compiled entry (87 before the
+ * occlusion probe modules joined the graph, 261 before the entry fixes).
+ * 110 sits over both readings: +21 over the counter, +10 over the stamp.
  */
-export const MODULE_COUNT_CEILING = 100;
+export const MODULE_COUNT_CEILING = 110;
 
 /** Whether a module count is over the ceiling. Exactly at it passes. */
 export function exceedsModuleCeiling(count: number, ceiling = MODULE_COUNT_CEILING): boolean {

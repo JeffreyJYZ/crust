@@ -7,7 +7,7 @@ A crust app is a config, a backend entry, and a page. Everything else is optiona
 | file              | what it is                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------- |
 | `crust.config.ts` | app identity, the `windows` array, and optional `dev`, `build`, `plugins`. `crust.json` is the same object |
-| `main.ts`         | the backend entry: register commands, mount plugins, then `await app.run()`. `src/main.ts` resolves too    |
+| `main.ts`         | the backend entry: register commands, mount plugins, then `await app.run()` inside an async `main()`. `src/main.ts` resolves too    |
 | the page          | `public/index.html` by default, or a frontend's output when `build.assets` names it                        |
 
 The page may be anything a browser renders. Without `dev.url` the bridge serves the asset directory itself and injects `window.crust`; with `dev.url` the window loads that URL verbatim and `crust/vite` supplies the client.
@@ -28,9 +28,16 @@ export default {
 // main.ts
 import { app } from "crust";
 
-app.command("greet", ({ name }) => `hello ${name}`);
+async function main(): Promise<void> {
+	app.command("greet", ({ name }) => `hello ${name}`);
 
-await app.run();
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});
 ```
 
 ## What each scaffold adds
