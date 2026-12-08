@@ -6,6 +6,11 @@
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+/** The variable `crust dev` sets to the bridge's absolute URL. */
+export const BRIDGE_URL_VAR = "CRUST_BRIDGE_URL";
+/** The variable `crust dev` sets to the page's document token (never the seed). */
+export const BRIDGE_TOKEN_VAR = "CRUST_BRIDGE_TOKEN";
+
 /** The variable that points a consumer at the handshake when the cwd differs. */
 export const DEV_HANDSHAKE_FILE_VAR = "CRUST_DEV_FILE";
 

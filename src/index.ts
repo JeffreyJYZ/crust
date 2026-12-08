@@ -9,11 +9,11 @@ export type {
 } from "./app.ts";
 export {
 	CONFIG_FILES,
-	ConfigError,
 	findConfig,
 	loadConfig,
-	validateConfig,
-} from "./config/index.ts";
+} from "./config/load.ts";
+export { ConfigError } from "./config/issues.ts";
+export { validateConfig } from "./config/schema.ts";
 export type {
 	AppConfig,
 	BuildConfig,
@@ -30,7 +30,7 @@ export {
 	isNotImplemented,
 	notImplemented,
 	NotImplementedError,
-} from "./plugins/index.ts";
+} from "./plugins/define.ts";
 export { typedClient, typedHost } from "./bridge/typed.ts";
 export { createLog, log, type AppLogger } from "./logging/app.ts";
 export type { LogLevel, LogRecord, LogSource } from "./logging/types.ts";

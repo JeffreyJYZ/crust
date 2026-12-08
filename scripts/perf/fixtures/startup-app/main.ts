@@ -12,8 +12,7 @@
  * one side of it.
  */
 import { writeFileSync } from "node:fs";
-import { app } from "crust";
-import { definePlugin } from "crust/plugin";
+import { app, definePlugin } from "crust";
 import { shimOrigin } from "../../../../src/platform/darwin/shim-loader.ts";
 import { snapshot } from "../../conditions.ts";
 import { mark, probeMarks, report } from "./probe.ts";

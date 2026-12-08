@@ -6,8 +6,7 @@ import { chmodSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { AssetTable, BridgeHandle } from "@/bridge/server.ts";
 import { DEFAULT_WINDOW_LABEL } from "@/bridge/window-identity.ts";
-import { devHandshakePath } from "./dev-handshake-path.ts";
-import { BRIDGE_TOKEN_VAR, BRIDGE_URL_VAR } from "@/vite.ts";
+import { BRIDGE_TOKEN_VAR, BRIDGE_URL_VAR, devHandshakePath } from "./dev-handshake-path.ts";
 
 /** The origin a dev server serves from, or undefined when the URL is unusable. */
 export function originOf(url: string): string | undefined {
