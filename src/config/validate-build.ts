@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import { resolveSidecar } from "@/plugins/sidecar";
+import { resolveSidecar } from "@/plugins/sidecar-locate.ts";
 import { isContainedRelative } from "./path-rule.ts";
 import type { Validator } from "./validator.ts";
 

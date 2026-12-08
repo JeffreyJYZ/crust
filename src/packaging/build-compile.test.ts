@@ -67,4 +67,29 @@ describe("compileApp", () => {
 		expect(names.filter((name) => name.startsWith(".crust-app-build-"))).toEqual([]);
 		expect(await stat(join(dir, "crust-app")).then((info) => info.isFile())).toBe(true);
 	});
+
+	/**
+	 * The bytecode path, exercised for real: a plain entry compiles with `--bytecode`, and an
+	 * entry with top-level await (the template shape, `await app.run()`) still builds, via the
+	 * named plain-compile fallback, instead of failing the build.
+	 */
+	test("a plain entry and a top-level-await entry both build and run", async () => {
+		const dir = await outDir();
+		const plain = join(dir, "plain.ts");
+		const tla = join(dir, "tla.ts");
+		await writeFile(plain, 'console.log("plain-ok");\n');
+		await writeFile(tla, 'await Promise.resolve();\nconsole.log("tla-ok");\n');
+
+		const plainBuilt = await compileApp(plain, dir, "plain-app");
+		const tlaBuilt = await compileApp(tla, dir, "tla-app");
+		expect((await stat(plainBuilt.path)).size).toBeGreaterThan(0);
+		expect((await stat(tlaBuilt.path)).size).toBeGreaterThan(0);
+
+		const runPlain = Bun.spawnSync([plainBuilt.path], { stdout: "pipe", stderr: "pipe" });
+		expect(runPlain.exitCode).toBe(0);
+		expect(new TextDecoder().decode(runPlain.stdout)).toContain("plain-ok");
+		const runTla = Bun.spawnSync([tlaBuilt.path], { stdout: "pipe", stderr: "pipe" });
+		expect(runTla.exitCode).toBe(0);
+		expect(new TextDecoder().decode(runTla.stdout)).toContain("tla-ok");
+	}, 60_000);
 });

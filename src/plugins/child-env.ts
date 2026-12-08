@@ -7,7 +7,7 @@
 
 import { DEV_HANDSHAKE_FILE_VAR } from "../dev-handshake-path.ts";
 import { GUARD_TOKEN_VAR } from "../runtime-crash-guard-token.ts";
-import { BRIDGE_TOKEN_VAR } from "../vite.ts";
+import { BRIDGE_TOKEN_VAR } from "../dev-handshake-path.ts";
 
 /**
  * One removal list for every secret a child must never see. Scrubbed after the overlay and the

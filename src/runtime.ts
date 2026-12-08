@@ -36,10 +36,9 @@ import type { StartAppOptions } from "./runtime-options.ts";
 export const PLUGIN_MOUNT_WAIT_MS = 5_000;
 
 /**
- * Start a crust app. Resolves once the user's entry has run and `app.run()`
- * has opened its windows; the process then stays alive on the pump and the
- * bridge, which is the intended shape (there is no `run()` return to await).
- * The returned handle is the bridge that was started, so a test can stop it.
+ * Start a crust app. Resolves once the user's entry has run and `app.run()` has opened its
+ * windows; the process then stays alive on the pump and the bridge (there is no `run()` return
+ * to await). The returned handle is the bridge that was started, so a test can stop it.
  */
 export async function startApp(options: StartAppOptions = {}): Promise<BridgeHandle> {
 	// The guard is this executable launched a second time: read the marker before the lock and
@@ -63,17 +62,13 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 		dev: process.env.CRUST_DEV === "1",
 	});
 	const attachPlatform = options.attachPlatform !== false;
-	// The lock is claimed before the platform exists, so a second launch raises the running
-	// copy and never builds AppKit, imports the entry or opens a window.
+	// The lock is claimed before the platform exists, so a second launch raises the running copy and never builds AppKit, imports the entry or opens a window.
 	const single = await claimForLaunch(config, attachPlatform, projectDir);
 	if (!single.acquired) {
 		await quitSecondInstance(single.pid, { activate: single.activate });
 		process.exit(0);
 	}
-	// The platform is built before the entry because the window adapter reads labels and
-	// native pointers from the instance `app.attach` receives; constructing it starts
-	// nothing (`app.run()` calls `start()`). Darwin is selected first because
-	// `nativePlugins` reads Darwin-only members; every other OS takes `loadPlatform`.
+	// The platform is built before the entry because the window adapter reads labels and native pointers from the instance `app.attach` receives; constructing it starts nothing (`app.run()` calls `start()`). Darwin is selected first because `nativePlugins` reads Darwin-only members; every other OS takes `loadPlatform`.
 	const darwinPlatform: DarwinPlatform | undefined =
 		attachPlatform && process.platform === "darwin"
 			? await loadDarwinPlatform(config)
@@ -84,9 +79,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 	const frontendRoot = (await isDirectory(root)) ? root : undefined;
 	const indexHtml = await readIndex(frontendRoot, options.assets);
 
-	// The bridge starts as soon as `run()` does, with only what exists by then: the entry's
-	// own plugins and the `app` namespace. Native plugins mount after the windows are created
-	// (`mountPlugins`), and the live handler table lets a first-script invoke wait for them.
+	// The bridge starts as soon as `run()` does, with only what exists by then: the entry's own plugins and the `app` namespace. Native plugins mount after the windows are created (`mountPlugins`), and the live handler table lets a first-script invoke wait for them.
 	const registry = options.registry ?? new PluginRegistry();
 	let bridge: BridgeHandle | undefined;
 	const startBridgeFor = (runConfig: CrustConfig): BridgeHandle => {
@@ -103,13 +96,11 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 					root: frontendRoot,
 					indexHtml: indexHtml ? injectShim(indexHtml) : undefined,
 					csp: runConfig.security?.csp,
-					// The capability table is compiled once inside `startBridge`; the config section
-					// goes in whole so the bridge itself decides what "absent" means.
+					// The capability table is compiled once inside `startBridge`; the config section goes in whole so the bridge itself decides what "absent" means.
 					security: runConfig.security,
 					windows: runConfig.windows,
 					devOrigin: runConfig.dev?.url ? originOf(runConfig.dev.url) : undefined,
-					// Walk upward from the app's stable port; the last attempt lets the
-					// OS pick, so a machine with no free port still starts.
+					// Walk upward from the app's stable port; the last attempt lets the OS pick, so a machine with no free port still starts.
 					port: offset === 20 ? 0 : preferred + offset,
 				});
 				bindError = undefined;
@@ -119,8 +110,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 			}
 		}
 		if (!bridge) throw bridgeBindFailure(preferred, bindError);
-		// The handshake only exists for a dev server: mint while the handle is in scope and
-		// publish the document token, never the seed. A built app never writes it.
+		// The handshake only exists for a dev server: mint while the handle is in scope and publish the document token, never the seed. A built app never writes it.
 		if (runConfig.dev?.url) {
 			publishDevHandshake(
 				projectDir,
@@ -141,19 +131,26 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 			runConfig.dev?.url === undefined ? stopped : withHandshakeCleanup(stopped, projectDir));
 	};
 
-	/** Build and register the late plugins, once; `run()` takes this after the windows exist. */
-	const mountPlugins = async (runConfig: CrustConfig): Promise<void> => {
+	/**
+	 * Build and register the late plugins, once; `run()` takes this after the windows exist.
+	 * Memoized as a promise: a floating entry `main()` lets the fallback mount while `run()`
+	 * is in flight, and the deferred mount must join that mount, not build a second set.
+	 */
+	let mounting: Promise<void> | undefined;
+	const mountPlugins = (runConfig: CrustConfig): Promise<void> => {
 		const live = bridge;
-		if (live === undefined) return;
+		if (live === undefined) return Promise.resolve();
 		// Its graph loads after the window, not with the import a launch pays for.
-		const { mountNativePlugins } = await import("./runtime-plugins.ts");
-		await mountNativePlugins({
-			config: runConfig,
-			platform: darwinPlatform,
-			registry,
-			bridge: live,
-			extra: [single.plugin],
-		});
+		mounting ??= import("./runtime-plugins.ts").then(({ mountNativePlugins }) =>
+			mountNativePlugins({
+				config: runConfig,
+				platform: darwinPlatform,
+				registry,
+				bridge: live,
+				extra: [single.plugin],
+			}),
+		);
+		return mounting;
 	};
 
 	app.deferBridge((runConfig) => {

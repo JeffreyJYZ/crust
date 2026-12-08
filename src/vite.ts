@@ -6,15 +6,14 @@ import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 import { pageClientSource } from "./bridge/client.ts";
 import {
+	BRIDGE_TOKEN_VAR,
+	BRIDGE_URL_VAR,
 	devHandshakePath,
 	DEV_HANDSHAKE_DENY,
 	DEV_HANDSHAKE_FILE_VAR,
 } from "./dev-handshake-path.ts";
 
-/** The variable `crust dev` sets to the bridge's absolute URL. */
-export const BRIDGE_URL_VAR = "CRUST_BRIDGE_URL";
-/** The variable `crust dev` sets to the page's document token (never the seed). */
-export const BRIDGE_TOKEN_VAR = "CRUST_BRIDGE_TOKEN";
+export { BRIDGE_TOKEN_VAR, BRIDGE_URL_VAR } from "./dev-handshake-path.ts";
 
 export interface CrustOptions {
 	/** Environment variable holding the bridge URL. */
