@@ -171,9 +171,10 @@ configuration, its content world and injected scripts, its scheme handler, its p
 bridge one at a time moved that by no more than the 21 ms control spread, except the injected scripts
 which were inside it after one contaminated run was excluded (`10-startup-bare.md:57-58`).
 
-Like for like, crust adds about **72 ms** end to end: the harness-corrected 608 ms launch minus the
-536 ms corrected bare floor (`10-startup.md:4-6,58`). The rest is WebKit bringing up its services and
-producing the first frame. Two consequences worth knowing:
+Like for like, crust adds about **72 ms** end to end, the harness-corrected 608 ms launch minus the 536 ms corrected bare floor (`10-startup.md:4-6,58`); a newer paired baseline puts the same overhead at **51.8 ms p50** (`11-startup-baseline.md`).
+The startup budget holds that overhead to **p95 under 10 ms** (`scripts/perf/startup-budget.ts`), measured as crust's first frame minus bare AppKit's first frame on one machine in paired, interleaved runs, so machine drift shared by both arms cancels out.
+It is deliberately not total launch time: a bare AppKit window with a stock WKWebView already needs roughly 300 to 570 ms to reach its first frame, so "startup under 10 ms" can only honestly mean what crust adds on top of that floor.
+The rest is WebKit bringing up its services and producing the first frame. Two consequences worth knowing:
 
 - **A build-time fix does not exist here.** The JavaScript prelude is 15 ms (`10-startup.md:120`), there
   is no synchronous log or store read on the launch path (`10-startup.md:123-128`), and the embedded

@@ -255,6 +255,49 @@ jobs:
                   echo "::notice title=e2e skipped::This runner has no Aqua session, so a built app cannot open a window. Run 'bun run e2e' on a Mac with a desktop session to prove the bundle."
                   echo "skipped: no window session (see the 'window session' step above)"
 
+    # Startup budget: crust's launch overhead over the bare AppKit floor, p95 under
+    # 10 ms (`scripts/perf/startup-budget.ts`). It launches real windows, so it cannot
+    # live in the unit suite, and it is report-only for now: the measured overhead is
+    # far above the budget until the optimisation lands, so a blocking job would turn
+    # every PR red on day one. Flip the step's `continue-on-error` off in the PR that
+    # gets under the budget, and it becomes the gate it is meant to be.
+    startup-budget:
+        name: startup budget (macOS, report only)
+        runs-on: macos-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v7
+            - uses: oven-sh/setup-bun@v2
+            - run: bun install --frozen-lockfile
+
+            # Launches a real window, so it needs the same Aqua session and
+            # WindowServer the e2e steps probe for; without them a failure would
+            # say nothing about the budget.
+            - name: window session
+              id: window
+              run: |
+                  uid="$(id -u)"
+                  if launchctl print "gui/$uid" >/dev/null 2>&1 && pgrep -x WindowServer >/dev/null 2>&1; then
+                    echo "available=true" >> "$GITHUB_OUTPUT"
+                    echo "Aqua session and WindowServer are present; the budget can launch a window."
+                  else
+                    echo "available=false" >> "$GITHUB_OUTPUT"
+                    echo "No Aqua session (gui/$uid) or no WindowServer, so a Cocoa window cannot open."
+                  fi
+
+            # The script prints its JSON line before it fails, so the number is in the
+            # log either way; `continue-on-error` keeps the failure visible as an
+            # annotation without reddening the PR.
+            - name: startup budget
+              if: steps.window.outputs.available == 'true'
+              continue-on-error: true
+              run: bun run perf:startup-budget
+
+            - name: startup budget skipped
+              if: steps.window.outputs.available != 'true'
+              run: |
+                  echo "skipped: no Aqua session or WindowServer on this runner, so a real window cannot open"
+
     # The Linux platform layer, on the only OS where its two libraries exist. It has never
     # run against real GTK before this job: every test injects a fake backend, so `bun test`
     # proves the shape and this proves the calls.
