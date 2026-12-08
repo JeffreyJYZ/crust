@@ -6,8 +6,9 @@
 
 import { APP_NAMESPACE } from "../app-types.ts";
 import { CrustError } from "../bridge/errors";
+import { corePlugins } from "./core.ts";
 import { definePlugin, type PluginDefinition } from "./define.ts";
-import { corePlugins, windowPlugin } from "./index.ts";
+import { windowPlugin } from "./window.ts";
 
 /**
  * Every name `startApp` may register before a project's own plugins, not just the core four. The

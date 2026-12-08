@@ -8,15 +8,8 @@
  * which answer `not-implemented` by name instead of throwing at the first command.
  */
 import type { FsConfig, SecurityConfig, ShellConfig, SidecarConfig, UpdaterConfig } from "@/config";
+import type { PluginDefinition } from "@/plugins/define";
 import type { FeatureSections } from "@/runtime-feature-plugins.ts";
-import {
-	createPositionerPlugin,
-	createWindowPlugin,
-	createWindowStatePlugin,
-	type PluginDefinition,
-} from "@/plugins";
-import { coreNamespacePlugins, replacesCoreNamespace } from "@/runtime-adapters-other.ts";
-import { nonDarwinPlugins, nonDarwinScreenPlugin } from "@/runtime-non-darwin";
 
 /** The config sections that change which plugin an app gets. */
 export interface NativePluginOptions extends FeatureSections {
@@ -91,12 +84,19 @@ interface WindowWiring {
 }
 
 /** No adapter: the bare plugin, and nothing replaced. */
-function bare(): WindowWiring {
+async function bare(): Promise<WindowWiring> {
+	const { createWindowPlugin } = await import("@/plugins/window");
 	return { plugins: [createWindowPlugin()], replaced: new Set() };
 }
 
 export async function otherPlatformPlugins(parts: OtherPlatformParts): Promise<PluginDefinition[]> {
 	const { core, scoped, os, app, root } = parts;
+	// Only this non-darwin arm reads these two, after the window exists, so they load here instead
+	// of with the runtime graph a darwin launch imports.
+	const [
+		{ coreNamespacePlugins, replacesCoreNamespace },
+		{ nonDarwinPlugins, nonDarwinScreenPlugin },
+	] = await Promise.all([import("@/runtime-adapters-other.ts"), import("@/runtime-non-darwin")]);
 	const window = await windowPlugins(os, app, root);
 	return [
 		...core
@@ -146,6 +146,8 @@ async function windowPlugins(
 		if (wiring === undefined) return bare();
 		const { linuxWindowAdapter } = await import("@/platform/linux/window-adapter");
 		const { linuxWindowWorkAreas } = await import("@/platform/linux/screen");
+		const { createWindowPlugin } = await import("@/plugins/window");
+		const { createWindowStatePlugin } = await import("@/plugins/window-persist");
 		const native = linuxWindowAdapter(wiring.platform, wiring.native);
 		return {
 			plugins: [
@@ -164,6 +166,9 @@ async function windowPlugins(
 	const { windowsWindowAdapter } = await import("@/platform/windows/window-adapter");
 	const { windowsWindowWorkAreas } = await import("@/platform/windows/screen");
 	const { windowsPositioner } = await import("@/platform/windows/window-positioner");
+	const { createPositionerPlugin } = await import("@/plugins/positioner");
+	const { createWindowPlugin } = await import("@/plugins/window");
+	const { createWindowStatePlugin } = await import("@/plugins/window-persist");
 	const native = windowsWindowAdapter();
 	return {
 		plugins: [

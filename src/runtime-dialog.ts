@@ -7,8 +7,7 @@
  * `nonDarwinScreenPlugin`'s are: the selection is what is proved on a machine with neither Win32 nor
  * GTK, and no test here reaches comdlg32 or a display server.
  */
-import { createDialogPlugin, dialogPlugin } from "@/plugins";
-import type { DialogNative } from "@/plugins/dialog";
+import { createDialogPlugin, dialogPlugin, type DialogNative } from "@/plugins/dialog";
 
 /** One adapter per OS, injectable so the choice is testable without a native library. */
 export interface DialogAdapters {
@@ -22,8 +21,7 @@ export async function nonDarwinDialogPlugin(
 ): Promise<ReturnType<typeof createDialogPlugin>> {
 	if (os === "win32") {
 		const native =
-			adapters.windows ??
-			(await import("@/platform/windows/dialog")).windowsDialogAdapter();
+			adapters.windows ?? (await import("@/platform/windows/dialog")).windowsDialogAdapter();
 		return createDialogPlugin(native);
 	}
 	if (os === "linux") {

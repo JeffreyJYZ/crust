@@ -6,8 +6,7 @@
  */
 
 import type { CrustConfig } from "@/config";
-import { deepLink as defaultLink, type DeepLink } from "@/plugins";
-import { parseDeepLink } from "@/plugins/deep-link.ts";
+import { deepLink as defaultLink, type DeepLink, parseDeepLink } from "@/plugins/deep-link.ts";
 import type { PluginContext } from "./plugins/define.ts";
 
 /** Page sinks armed by a live `ctx.emit`; a Set because one page may invoke several commands. */

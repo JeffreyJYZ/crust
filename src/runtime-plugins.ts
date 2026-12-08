@@ -157,7 +157,7 @@ export async function mountNativePlugins(input: {
 	// does is hand it back: a request that arrives while the plugins build is answered at the
 	// next turn instead of waiting for the whole mount.
 	await yieldToEventLoop();
-	const core = (await import("@/plugins")).corePlugins;
+	const core = (await import("@/plugins/core")).corePlugins;
 	const built = [
 		...(await nativePlugins(
 			core,
