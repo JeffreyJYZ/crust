@@ -156,6 +156,8 @@ A green gate is the only proof a landing is safe.
 
 - **A Space is "current" per display, so a probe comparing one id against `SLSGetActiveSpace` picked the other display's visible Space and measured a window the owner could see**, and the fix is to read every display from `SLSCopyManagedDisplaySpaces` and refuse any Space that appears as a current one, plus an on-screen guard that aborts when `CGWindowListCopyWindowInfo` lists the probe window (2026-12-05); an on-screen check before a move is useless because a fresh window is always on a current Space.
 
+- **A measurement probe window is created offscreen at negative coordinates and never calls `orderFrontRegardless`** (2026-12-08: a scroll probe ordered a 900x640 window front at 60,60 and took the owner's focus twice, because "visible but not activated" still puts a window over his work); the occlusion hold plus `prime` is what makes `evaluate` complete on such a window, so visibility is never needed.
+
 ## Demo apps
 
 - **Bun's site is `bun.com`, never `bun.sh`**, `bun.sh` redirects to it, so an offline `crust wrap` of `bun.sh` logs a cross-origin hop and leaves every `https://bun.com/` asset out of the bundle; wrap `https://bun.com` directly (user, 2026-12-04).
