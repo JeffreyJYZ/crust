@@ -92,10 +92,22 @@ arm already isolates the change.
 - The window: still ordered and shown by `createWindow`, never by the pump.
 - `pump.ts`: untouched. The pump is started once, with the same timer chain and cadence.
 
+## The process still ends
+
+The pump's timer is the only handle that keeps the process alive (it is deliberately not
+unref'd: a live app stays alive on it), so a pump that is never stopped hangs the process.
+Measured 2026-12-09: the same child that exits in 0.26 s after 7 window-less ticks runs until
+killed when its stop is removed. The normal quit path stops the pump before `process.exit`
+(`quit.ts`), and `run()`'s catch stops it before closing windows. `pump-exit.test.ts` pins it
+with a child that starts the real platform and the early pump, ticks with no window, stops,
+and calls no `process.exit`.
+
 ## Gates
 
 - `bun check`: PASS, no type errors in 1,764 files.
 - `bun run check:lines`: PASS, no file exceeds 200 lines.
-- Targeted tests, none starting AppKit: `app-mount` and `app-run` (13 pass), `pump-cadence`,
-  `pump-pool`, `pump-event-service`, `app-loop-platform` and `app-loop-space` (18 pass).
+- Targeted tests, none starting AppKit in the test process: `app-mount` and `app-run` (13
+  pass), `pump-cadence`, `pump-pool`, `pump-event-service`, `pump-exit`, `app-loop-platform`
+  and `app-loop-space` (19 pass). `pump-exit` starts AppKit in a child process only, never
+  activates it, and asserts that child exits by itself.
 - Not run, the owner is at the machine: the full suite and every e2e.
