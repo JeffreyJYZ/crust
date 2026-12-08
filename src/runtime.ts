@@ -41,8 +41,7 @@ export const PLUGIN_MOUNT_WAIT_MS = 5_000;
  * to await). The returned handle is the bridge that was started, so a test can stop it.
  */
 export async function startApp(options: StartAppOptions = {}): Promise<BridgeHandle> {
-	// The guard is this executable launched a second time: read the marker before the lock and
-	// any config, because a guard opens no window and binds no port.
+	// The guard is this executable launched a second time: read the marker before the lock and any config, because a guard opens no window and binds no port.
 	if (await runCrashGuardIfMarked()) process.exit(0);
 	registerShutdownSignals();
 	const config =
@@ -54,8 +53,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 
 	const appPlugin = createAppNamespacePlugin();
 
-	// The logger points at this app's data root before the entry runs, so a `main.ts` command
-	// registered a moment from now already logs to the right file (`crust dev` raises the level).
+	// The logger points at this app's data root before the entry runs, so a `main.ts` command registered a moment from now already logs to the right file (`crust dev` raises the level).
 	configureLogger({
 		appId: config.app.id,
 		...config.logging,
@@ -85,6 +83,16 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 	const startBridgeFor = (runConfig: CrustConfig): BridgeHandle => {
 		if (bridge !== undefined) return bridge;
 		registry.register(...app.plugins(), appPlugin);
+		// An entry still awaiting before its first `app.use` (a floating `main()`) mounts after
+		// this snapshot; the sink registers those into the live handler table, as the deferred
+		// native mount does, instead of answering `unknown-command` when the page calls.
+		app.setPluginSink((plugin) => {
+			registry.register(plugin);
+			if (bridge === undefined) return;
+			for (const [command, handler] of Object.entries(plugin.commands)) {
+				bridge.handlers.register(`${plugin.name}.${command}`, handler);
+			}
+		});
 		const preferred = preferredPortFor(runConfig.app.id);
 		let bindError: unknown;
 		for (let offset = 0; offset <= 20; offset++) {
@@ -121,9 +129,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 		console.log(
 			`  bridge    ${bridge.url}${runConfig.dev?.url ? `  (page from ${runConfig.dev.url})` : ""}`,
 		);
-		// `window.create` builds a document URL where no bridge handle is in scope, so record
-		// the token here for every start path. Under `crust dev` the Vite page injects its
-		// own `__CRUST__`, and publishing the token there would only put it in a log.
+		// `window.create` builds a document URL where no bridge handle is in scope, so record the token here for every start path. Under `crust dev` the Vite page injects its own `__CRUST__`, and publishing the token there would only put it in a log.
 		setBridgeToken(runConfig.dev?.url ? undefined : bridge.token, bridge.url);
 		// The handle clears what it recorded when it stops: no stale credential for the next window.
 		const stopped = tokenClearedOnStop(bridge);
@@ -157,8 +163,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 		const started = startBridgeFor(runConfig);
 		return { url: started.url, token: started.token };
 	});
-	// The build waits for the window on purpose: the page's first fetch is in flight, and a
-	// script that invokes before its plugin is built waits in the bridge.
+	// The build waits for the window on purpose: the page's first fetch is in flight, and a script that invokes before its plugin is built waits in the bridge.
 	app.deferMount(mountPlugins);
 	if (platform) app.attach(platform, config);
 	else app.configure(config);
@@ -174,9 +179,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 		else await import(entryPath as string);
 	} catch (error) {
 		await bridge?.stop();
-		// An entry that failed after `app.run()` started would otherwise leave a platform running
-		// with open windows and no bridge. `app.run()` closes its own windows on failure; this arm
-		// covers a throw after `await app.run()`, and `platform.quit()` would hide the real error.
+		// An entry that failed after `app.run()` started would otherwise leave a platform running with open windows and no bridge. `app.run()` closes its own windows on failure; this arm covers a throw after `await app.run()`, and `platform.quit()` would hide the real error.
 		if (app.started && platform !== undefined) {
 			closeConfiguredWindows(platform, config);
 		}
