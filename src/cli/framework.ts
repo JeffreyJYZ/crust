@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { sourceOwner } from "../native-source.ts";
+import { shimLibraryName } from "../packaging/native.ts";
 import { listAssets, readAsset } from "./assets.ts";
 import { FRAMEWORK_MARKER, frameworkStamp, type FrameworkEntry } from "./framework-stamp.ts";
 import { crustRoot, exists, VERSION } from "./util.ts";
@@ -89,6 +90,13 @@ async function frameworkEntries(): Promise<FrameworkEntry[]> {
 	for (const name of ["tsconfig.json", "package.json"]) {
 		const bytes = await readAsset(name);
 		if (bytes) entries.push({ relative: name, bytes: async () => bytes });
+	}
+	// The prebuilt shim travels with the sources so a compiled binary's runtime child
+	// finds it at the same package-relative path a checkout uses, instead of compiling.
+	const native = shimLibraryName();
+	if (native !== undefined) {
+		const bytes = await readAsset(`dist/native/${native}`);
+		if (bytes) entries.push({ relative: `dist/native/${native}`, bytes: async () => bytes });
 	}
 	return entries;
 }

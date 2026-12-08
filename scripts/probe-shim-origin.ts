@@ -14,6 +14,12 @@ const route = shimOrigin();
 const line =
 	route.kind === "compiled"
 		? { origin: route.kind, durationMs: route.durationMs, symbols }
-		: { origin: route.kind, path: route.path, bytes: route.bytes, symbols };
+		: {
+				origin: route.kind,
+				path: route.path,
+				bytes: route.bytes,
+				durationMs: route.durationMs,
+				symbols,
+			};
 
 console.log(JSON.stringify(line));
