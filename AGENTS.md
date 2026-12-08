@@ -148,6 +148,7 @@ A green gate is the only proof a landing is safe.
   harness independent of who is frontmost rather than tolerating a flaky local gate.
 
 - **`requestAnimationFrame` never fires on an occluded `WKWebView`, so a ready signal built on it never arrives and a capture taken on its cap can be a pre-paint white bitmap**, two `setTimeout` hops do fire and every window state then photographs in 148 to 186 ms (measured 2026-12-05); the rAF chain had hidden this behind a 1000 ms cap and three wrong theories.
+- **An offscreen window with the occlusion hold still reports `visibilityState: hidden`, so rAF fires once while `setInterval` keeps ticking and a frame probe measures a stalled page while looking healthy** (measured 2026-12-08); `-orderBack:` at negative coordinates is what starts the frame clock, `isVisible` 1 and `occlusionState` 8194, and it sits below every window and activates nothing, so it costs no focus.
 - **`SLSGetActiveSpace` answers for ONE display, so it can never pick a probe's target**, 2781 and 2698 showed at once, and comparing against that single id measured a window the owner could see (2026-12-05, withdrawn run).
 - **A target Space must fail every display's own `Current Space` read**, `SLSCopyManagedDisplaySpaces` carries one per display, and `pickTarget` only returns an id no display shows, preferring one holding no window.
 - **The off-Space render verdict is proven, not withdrawn**, a re-run with the per-display rule and the on-screen guard gave `space=1`, `displayCurrent=[2698]` unchanged before and after, `onScreenListed: 0`, and a real 960x640 picture at 4 to 8 colours in 34 to 44 ms with no `prime` and no occlusion hold (2026-12-06); the earlier withdrawn run compared one machine-wide id and measured a window the other display was showing.
@@ -157,6 +158,7 @@ A green gate is the only proof a landing is safe.
 - **A Space is "current" per display, so a probe comparing one id against `SLSGetActiveSpace` picked the other display's visible Space and measured a window the owner could see**, and the fix is to read every display from `SLSCopyManagedDisplaySpaces` and refuse any Space that appears as a current one, plus an on-screen guard that aborts when `CGWindowListCopyWindowInfo` lists the probe window (2026-12-05); an on-screen check before a move is useless because a fresh window is always on a current Space.
 
 - **A measurement probe window is created offscreen at negative coordinates and never calls `orderFrontRegardless`** (2026-12-08: a scroll probe ordered a 900x640 window front at 60,60 and took the owner's focus twice, because "visible but not activated" still puts a window over his work); the occlusion hold plus `prime` is what makes `evaluate` complete on such a window, so visibility is never needed.
+- **While the owner is at the machine, a lane gates with `bun check`, `check:lines` and targeted test files, never `bun run test`** (2026-12-08: the full suite launches GUI children, `scripts/butter-sweep.test.ts` among them, and it took his focus mid-task); the skipped suites are named in the lane's report, and a full green gate is run when he says he is away.
 
 ## Demo apps
 
