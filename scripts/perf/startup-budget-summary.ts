@@ -11,8 +11,8 @@ export const MIN_RUNS = 5;
 export const MAX_LOAD = 2;
 /** Raises the ceiling where the machine is shared, as it is on a CI runner. */
 export const MAX_LOAD_ENV = "STARTUP_BUDGET_MAX_LOAD";
-/** Distinct from a budget failure (1): a contaminated run measured nothing. */
-export const CONTAMINATED_EXIT = 2;
+/** Distinct from a budget failure (1): a refused run measured nothing valid. */
+export const REFUSED_EXIT = 2;
 
 /** The configured ceiling, or MAX_LOAD when the variable is unset or unreadable. */
 export function maxLoad(env: Record<string, string | undefined> = process.env): number {
@@ -49,7 +49,9 @@ export function contaminationLine(load: number, ceiling = MAX_LOAD): string {
 /**
  * The one JSON shape the script prints, and the whole verdict surface. The legacy
  * keys stay next to the new ones: `crustP50` is the platform arm under its old name,
- * and `overheadP50`/`overheadP95` are that arm's overhead over bare.
+ * and `overheadP50`/`overheadP95` are that arm's overhead over bare. `shim` is the
+ * guard that makes a reading self-describing: a compiled entry means the run charged
+ * TinyCC to crust and is refused, never reported as a budget.
  */
 export interface Budget {
 	bareP50: number;
@@ -60,8 +62,35 @@ export interface Budget {
 	overheadP95: number;
 	appOverheadP50: number;
 	appOverheadP95: number;
+	shim: ShimRoutes;
 	runs: number;
 	load: number;
+}
+
+/**
+ * The shim route one arm's process reported. `compiled` is TinyCC at launch, the
+ * measurement artefact the budget refuses; the rest name a prebuilt library.
+ */
+export interface ShimRoute {
+	kind: "bundle" | "dist" | "framework" | "compiled" | "unreported";
+	path?: string;
+}
+
+/** The crust arms that load a shim; bare is the AppKit floor and loads none. */
+export type ShimArm = "platform" | "app";
+
+/** What each crust arm measured, recorded so no reading can hide a compile. */
+export type ShimRoutes = Partial<Record<ShimArm, ShimRoute>>;
+
+/**
+ * The arm-level guard: every crust arm must have loaded a prebuilt library. An
+ * unreported arm counts too, because it cannot prove one; only `compiled` is worse.
+ */
+export function unshippedArms(routes: ShimRoutes): ShimArm[] {
+	return (["platform", "app"] as const).filter((arm) => {
+		const kind = routes[arm]?.kind;
+		return kind !== "bundle" && kind !== "dist" && kind !== "framework";
+	});
 }
 
 /** The paired samples: one bare run and one run of each crust arm per round. */
@@ -91,7 +120,7 @@ function overhead(name: string, arm: readonly number[], bare: readonly number[])
 	return arm.map((value, index) => value - (bare[index] ?? 0));
 }
 
-export function summarize(samples: BudgetSamples, load: number): Budget {
+export function summarize(samples: BudgetSamples, load: number, shim: ShimRoutes = {}): Budget {
 	const { bare, platform, app } = samples;
 	if (bare.length < MIN_RUNS) {
 		throw new RangeError(
@@ -109,6 +138,7 @@ export function summarize(samples: BudgetSamples, load: number): Budget {
 		overheadP95: percentile(platformOverhead, 0.95),
 		appOverheadP50: percentile(appOverhead, 0.5),
 		appOverheadP95: percentile(appOverhead, 0.95),
+		shim,
 		runs: bare.length,
 		load: Math.round(load * 100) / 100,
 	};

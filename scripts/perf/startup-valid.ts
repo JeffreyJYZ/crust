@@ -115,7 +115,8 @@ async function measure(pairs: number, out: string, ceiling: number): Promise<num
 		const bare = async (): Promise<void> => {
 			const load = await loadGate(ceiling);
 			pair.loadBare = load;
-			pair.bareMs = await measureArm("bare", round, stamp);
+			// The bare arm loads no shim, so only its total crosses this boundary.
+			pair.bareMs = (await measureArm("bare", round, stamp)).totalMs;
 			loads.push(load);
 		};
 		const app = async (): Promise<void> => {

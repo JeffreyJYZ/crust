@@ -18,8 +18,9 @@ import { setTestingActivation } from "../../src/plugins/activation-policy.ts";
 import { definePlugin } from "../../src/plugins/define.ts";
 import { createWindowPlugin } from "../../src/plugins/window.ts";
 import { occlusionOwner, type OcclusionSender } from "../../src/platform/darwin/occlusion.ts";
-import { darwinWindowAdapter } from "../../src/platform/darwin/window-adapter.ts";
 import { DarwinPlatform } from "../../src/platform/darwin/platform.ts";
+import { shimOrigin } from "../../src/platform/darwin/shim-loader.ts";
+import { darwinWindowAdapter } from "../../src/platform/darwin/window-adapter.ts";
 import { runConditions, snapshot } from "./conditions.ts";
 import { PAGE, stack, summarize } from "./startup-format.ts";
 import { perfNative } from "./perf-native.ts";
@@ -135,9 +136,7 @@ export async function measure(label: string, blank = false): Promise<number> {
 	// A blank control stops at window creation: rows 8-10 are zero by definition there.
 	if (blank) {
 		const created = marks.windowCreated ?? 0;
-		marks.navAt = created;
-		marks.readyAt = created;
-		marks.firstRafAt = created;
+		Object.assign(marks, { navAt: created, readyAt: created, firstRafAt: created });
 	} else {
 		Object.assign(marks, {
 			navAt: (anchors?.navAt ?? processStart) - processStart,
@@ -162,6 +161,7 @@ export async function measure(label: string, blank = false): Promise<number> {
 		marks,
 		segments: Object.fromEntries(rows),
 		totalMs: marks.firstRafAt,
+		shim: shimOrigin(),
 		conditions: runConditions(start, end),
 	};
 	await writeFile(join(samples, `${label}.json`), `${JSON.stringify(record, null, 2)}\n`, "utf8");

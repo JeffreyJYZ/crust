@@ -13,6 +13,7 @@ import {
 	percentile,
 	reportedLoad,
 	summarize,
+	unshippedArms,
 } from "./startup-budget.ts";
 import { PAGE } from "./startup-format.ts";
 
@@ -49,6 +50,7 @@ describe("summarize", () => {
 			overheadP95: 10,
 			appOverheadP50: 20,
 			appOverheadP95: 20,
+			shim: {},
 			runs: 5,
 			load: 1.23,
 		});
@@ -128,6 +130,33 @@ describe("the load guard", () => {
 		expect(maxLoad({})).toBe(MAX_LOAD);
 		expect(maxLoad({ [MAX_LOAD_ENV]: "8" })).toBe(8);
 		expect(maxLoad({ [MAX_LOAD_ENV]: "nope" })).toBe(MAX_LOAD);
+	});
+});
+
+describe("the shim guard", () => {
+	test("records the route each crust arm reported", () => {
+		const result = summarize(flat(), 0, {
+			platform: { kind: "dist", path: "/repo/dist/native/libcrust-shim-darwin-arm64.dylib" },
+			app: { kind: "framework", path: "/repo/dist/native/libcrust-shim-darwin-arm64.dylib" },
+		});
+		expect(result.shim.platform?.kind).toBe("dist");
+		expect(result.shim.app?.kind).toBe("framework");
+		expect(unshippedArms(result.shim)).toEqual([]);
+	});
+
+	test("names a crust arm that compiled at launch", () => {
+		expect(unshippedArms({ platform: { kind: "compiled" }, app: { kind: "dist" } })).toEqual([
+			"platform",
+		]);
+	});
+
+	test("an unreported arm cannot prove a shipped launch", () => {
+		expect(
+			unshippedArms({ platform: { kind: "compiled" }, app: { kind: "unreported" } }),
+		).toEqual(["platform", "app"]);
+		expect(unshippedArms({ platform: { kind: "bundle" }, app: { kind: "framework" } })).toEqual(
+			[],
+		);
 	});
 });
 
