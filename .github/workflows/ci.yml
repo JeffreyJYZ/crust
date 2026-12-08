@@ -57,7 +57,12 @@ jobs:
             # Type errors and formatting-independent checks over src/.
             - run: bun check
 
+            # The Butter sweep is the one child process that may activate its app: AppKit
+            # lists a window in AXWindows only on the active Space. Opt in here so CI keeps
+            # the AX rows; a local run leaves it off and never takes the owner's focus.
             - run: bun run test
+              env:
+                  CRUST_SWEEP_ACTIVATE: "1"
 
             # The 200-line cap and the docs site's internal links. Both are cheap file walks,
             # and both fail on a rule nothing else would notice: a file that grows past the cap
