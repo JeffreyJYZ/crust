@@ -20,8 +20,10 @@
  * when any arm's overhead p95 exceeds the budget, naming that arm.
  *
  * A run is refused, with exit 2 and no JSON, when the 1-minute load average is over
- * MAX_LOAD at the start or at the end: at that load the numbers cannot be trusted,
- * and a caller must be able to tell "over budget" from "could not measure".
+ * MAX_LOAD before the first arm runs: at that load the numbers cannot be trusted, and
+ * a caller must be able to tell "over budget" from "could not measure". The end
+ * reading is recorded in the JSON but never refuses a run, because the run's own
+ * launches raise it.
  */
 import { loadavg } from "node:os";
 import { cac } from "cac";
@@ -36,6 +38,7 @@ import {
 	MAX_LOAD,
 	maxLoad,
 	MIN_RUNS,
+	reportedLoad,
 	summarize,
 } from "./startup-budget-summary.ts";
 
@@ -79,11 +82,7 @@ export async function measure(runs: number): Promise<number> {
 		}
 	}
 	const endLoad = loadavg()[0] ?? 0;
-	if (contaminated(endLoad, ceiling)) {
-		console.error(contaminationLine(endLoad, ceiling));
-		return CONTAMINATED_EXIT;
-	}
-	const result = summarize(samples, Math.max(startLoad, endLoad));
+	const result = summarize(samples, reportedLoad(startLoad, endLoad));
 	console.log(JSON.stringify(result));
 	const over = exceededArms(result);
 	if (over.length > 0) {
