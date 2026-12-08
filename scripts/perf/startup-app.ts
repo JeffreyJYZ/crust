@@ -1,0 +1,118 @@
+/**
+ * The real-app arm of the startup budget: `startApp` with a real config file and
+ * entry, the same path a user's app takes, measured to first frame like the bare
+ * and platform arms. One arm per process, launched by startup-budget.ts.
+ *
+ * The fixture lives at `fixtures/startup-app/`: a minimal app whose page is the
+ * same anchor page the platform arm loads, so the endpoint is comparable. Its
+ * config places the window on a Space no display shows and never activates it.
+ *
+ *   bun scripts/perf/startup-app.ts measure --label startup-app-1
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { cac } from "cac";
+import { runConditions, snapshot } from "./conditions.ts";
+import { mark, probeMarks, report } from "./fixtures/startup-app/probe.ts";
+
+// The testing adapter is installed only behind this gate, and the core plugin set is
+// read at import time, so it must be set before the runtime is imported below.
+process.env.CRUST_TEST = "1";
+
+const processStart =
+	Date.now() - (typeof process.uptime === "function" ? process.uptime() * 1000 : 0);
+mark("firstLine");
+const root = resolve(import.meta.dir, "../..");
+const fixture = join(root, "scripts/perf/fixtures/startup-app");
+const samples = join(root, "docs/reviews/perf/startup");
+/** A window plus WebKit's web process measured ~1 s; the timeout is for a suspended page. */
+const DEADLINE_MS = 20_000;
+
+const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+/** One anchors round trip: the page reports after its first rAF, or this names the miss. */
+async function waitForReport(): Promise<Record<string, number>> {
+	const timeout = sleep(DEADLINE_MS).then(() => {
+		throw new Error(
+			`no first-frame report within ${DEADLINE_MS} ms: the page loaded but rAF never ran`,
+		);
+	});
+	return await Promise.race([report.promise, timeout]);
+}
+
+export async function measure(label: string): Promise<number> {
+	if (process.platform !== "darwin") {
+		console.log("startup-app: FAIL needs macOS/WebKit");
+		return 1;
+	}
+	if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(label)) {
+		console.log(`startup-app: FAIL bad label ${label}`);
+		return 1;
+	}
+	const start = await snapshot();
+	mark("conditionsDone");
+	// The fixture is a real project: run from its directory so the default entry
+	// resolution and the `public/` frontend root are the ones a user gets.
+	process.chdir(fixture);
+	let anchors: Record<string, number>;
+	try {
+		const { startApp } = await import("../../src/runtime.ts");
+		await startApp({ configPath: "crust.config.ts" });
+		mark("startAppReturned");
+		// The window is on a Space no display shows, so WebKit suspends rAF until the
+		// harness-only hold disables occlusion detection and sets the composited bit.
+		// The registered `testing` plugin is this same singleton, with the adapter the
+		// runtime installed; the public barrel does not export it.
+		const { testingPlugin } = await import("../../src/plugins/testing.ts");
+		const held = await testingPlugin.commands.hold({ label: "main", ttlMs: 30_000 });
+		if (typeof held !== "object" || held.ok !== true) {
+			throw new Error(`testing.hold refused: ${JSON.stringify(held)}`);
+		}
+		mark("held");
+		anchors = await waitForReport();
+	} catch (error) {
+		const why = error instanceof Error ? error.message : String(error);
+		console.log(`startup-app: FAIL ${why}`);
+		return 1;
+	}
+	const end = await snapshot();
+	const marks: Record<string, number> = { processStart: 0 };
+	for (const [name, at] of Object.entries({ ...probeMarks(), ...anchors })) {
+		marks[name] = at - processStart;
+	}
+	const totalMs = (anchors.firstRafAt ?? 0) - processStart;
+	const record = {
+		label,
+		mode: "app",
+		marks,
+		totalMs,
+		painted: anchors.firstRafAt !== undefined,
+		conditions: runConditions(start, end),
+	};
+	mkdirSync(samples, { recursive: true });
+	writeFileSync(join(samples, `${label}.json`), `${JSON.stringify(record, null, 2)}\n`, "utf8");
+	console.log(
+		`startup-app ${label}: ${record.totalMs} ms painted=${record.painted} ` +
+			`contaminated=${record.conditions.contaminated} ` +
+			`load ${record.conditions.start.load.one.toFixed(2)}` +
+			` -> ${record.conditions.end.load.one.toFixed(2)}`,
+	);
+	return record.painted ? 0 : 1;
+}
+
+if (import.meta.main) {
+	const cli = cac("startup-app");
+	cli.command("measure", "run the real-app arm once").option("--label <name>", "sample label", {
+		default: "startup-app",
+	});
+	cli.help();
+	const parsed = cli.parse(["bun", "startup-app", ...process.argv.slice(2)], { run: false });
+	if (process.argv[2] !== "measure") {
+		cli.outputHelp();
+		process.exit(1);
+	}
+	const code = await measure(String(parsed.options.label ?? "startup-app"));
+	// The app's pump and bridge keep the event loop alive by design; the sample is
+	// already on disk, and the exit hook releases the single-instance lock.
+	process.exit(code);
+}

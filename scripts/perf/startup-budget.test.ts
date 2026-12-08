@@ -1,0 +1,103 @@
+import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import {
+	BUDGET_MS,
+	exceededArms,
+	failsBudget,
+	MIN_RUNS,
+	percentile,
+	summarize,
+} from "./startup-budget.ts";
+import { PAGE } from "./startup-format.ts";
+
+const repeat = (value: number, count = MIN_RUNS): number[] =>
+	Array.from({ length: count }, () => value);
+
+/** Five rounds of flat samples, every arm offset from bare by its own amount. */
+const flat = (bare = 100, platform = 10, app = 20) => ({
+	bare: repeat(bare),
+	platform: repeat(bare + platform),
+	app: repeat(bare + app),
+});
+
+describe("percentile", () => {
+	test("uses nearest rank on an unsorted sample", () => {
+		expect(percentile([40, 10, 30, 20], 0.5)).toBe(20);
+		expect(percentile([40, 10, 30, 20], 0.95)).toBe(40);
+	});
+
+	test("refuses an empty sample", () => {
+		expect(() => percentile([], 0.5)).toThrow(RangeError);
+	});
+});
+
+describe("summarize", () => {
+	test("pairs the runs and computes one overhead per crust arm", () => {
+		const result = summarize(flat(), 1.234);
+		expect(result).toEqual({
+			bareP50: 100,
+			crustP50: 110,
+			platformP50: 110,
+			appP50: 120,
+			overheadP50: 10,
+			overheadP95: 10,
+			appOverheadP50: 20,
+			appOverheadP95: 20,
+			runs: 5,
+			load: 1.23,
+		});
+	});
+
+	test("refuses a sample too small to be meaningful", () => {
+		const small = flat();
+		small.bare = repeat(100, MIN_RUNS - 1);
+		expect(() => summarize(small, 0)).toThrow(RangeError);
+		expect(() => summarize(small, 0)).toThrow(String(MIN_RUNS));
+	});
+
+	test("refuses an unpaired arm", () => {
+		const short = flat();
+		short.platform = repeat(110, MIN_RUNS + 1);
+		expect(() => summarize(short, 0)).toThrow(/platform/);
+		const missing = flat();
+		missing.app = [];
+		expect(() => summarize(missing, 0)).toThrow(/app/);
+	});
+});
+
+describe("failsBudget", () => {
+	test("passes exactly at the threshold", () => {
+		const result = summarize(flat(100, BUDGET_MS, BUDGET_MS), 0);
+		expect(result.overheadP95).toBe(BUDGET_MS);
+		expect(result.appOverheadP95).toBe(BUDGET_MS);
+		expect(failsBudget(result)).toBe(false);
+	});
+
+	test("fails above the threshold, judged on the tail not the median", () => {
+		const samples = flat();
+		samples.platform = [100, 100, 100, 100, 100 + BUDGET_MS + 20];
+		const result = summarize(samples, 0);
+		expect(result.overheadP50).toBe(0);
+		expect(result.overheadP95).toBe(BUDGET_MS + 20);
+		expect(failsBudget(result)).toBe(true);
+	});
+
+	test("fails on the app arm alone, and names it", () => {
+		const result = summarize(flat(100, 0, BUDGET_MS + 5), 0);
+		expect(result.overheadP95).toBe(0);
+		expect(failsBudget(result)).toBe(true);
+		expect(exceededArms(result).map(({ arm }) => arm)).toEqual(["app"]);
+	});
+
+	test("names every arm over the threshold", () => {
+		const result = summarize(flat(100, BUDGET_MS + 1, BUDGET_MS + 2), 0);
+		expect(exceededArms(result).map(({ arm }) => arm)).toEqual(["platform", "app"]);
+	});
+});
+
+describe("the app fixture", () => {
+	test("loads the same anchor page as the platform arm", async () => {
+		const fixture = join(import.meta.dir, "fixtures/startup-app/public/index.html");
+		expect(await Bun.file(fixture).text()).toBe(PAGE);
+	});
+});
