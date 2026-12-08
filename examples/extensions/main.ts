@@ -21,12 +21,19 @@ function report(label: string, value: unknown): void {
 	console.log(`  ${label.padEnd(16)} ${JSON.stringify(value)}`);
 }
 
-await app.run();
+async function main(): Promise<void> {
+	await app.run();
 
-console.log("clock: driving the extension from main.ts");
-report("clock.now", await clock.commands.now({}, stdout));
-report("clock.startTimer", await clock.commands.startTimer({ everyMs: 300 }, stdout));
+	console.log("clock: driving the extension from main.ts");
+	report("clock.now", await clock.commands.now({}, stdout));
+	report("clock.startTimer", await clock.commands.startTimer({ everyMs: 300 }, stdout));
 
-// Three ticks of a 300ms timer, then stop: the interval is the extension's, not this file's.
-await Bun.sleep(950);
-report("clock.stopTimer", await clock.commands.stopTimer({}, stdout));
+	// Three ticks of a 300ms timer, then stop: the interval is the extension's, not this file's.
+	await Bun.sleep(950);
+	report("clock.stopTimer", await clock.commands.stopTimer({}, stdout));
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});

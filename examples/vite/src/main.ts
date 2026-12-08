@@ -7,11 +7,18 @@
  */
 import { app } from "crust";
 
-app.command("greet", ({ name }) => {
-	const who = typeof name === "string" && name.length > 0 ? name : "there";
-	const answer = `hello ${who}, from crust through Vite`;
-	console.log(`  greet     ${answer} (page call answered)`);
-	return answer;
-});
+async function main(): Promise<void> {
+	app.command("greet", ({ name }) => {
+		const who = typeof name === "string" && name.length > 0 ? name : "there";
+		const answer = `hello ${who}, from crust through Vite`;
+		console.log(`  greet     ${answer} (page call answered)`);
+		return answer;
+	});
 
-await app.run();
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});

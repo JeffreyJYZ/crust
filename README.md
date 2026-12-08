@@ -70,8 +70,15 @@ The backend is Bun. A command is a function in `main.ts`:
 ```ts
 import { app } from "crust";
 
-app.command("greet", ({ name }) => `hello ${name}`);
-await app.run();
+async function main(): Promise<void> {
+	app.command("greet", ({ name }) => `hello ${name}`);
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});
 ```
 
 The page calls it by name and gets the return value back:

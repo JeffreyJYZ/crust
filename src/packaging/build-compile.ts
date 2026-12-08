@@ -23,7 +23,7 @@ export interface CompiledBinary {
  * `--aot` measured no gain (9.14 ms on the same graph) and stays out.
  *
  * Bytecode refuses top-level await anywhere in the graph ("Unexpected ." from Bun's parser),
- * and a user entry may legally use it (`await app.run()` is the template shape). Refusing
+ * and a user entry may legally use it at the top level. Refusing
  * the build would break every such app, so that one failure retries as a plain compile and
  * says so in the build output: the app still builds, it just launches without the bytecode
  * win. Any other bytecode failure is named and thrown, never retried blind.

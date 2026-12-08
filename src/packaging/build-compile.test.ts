@@ -70,7 +70,7 @@ describe("compileApp", () => {
 
 	/**
 	 * The bytecode path, exercised for real: a plain entry compiles with `--bytecode`, and an
-	 * entry with top-level await (the template shape, `await app.run()`) still builds, via the
+	 * entry with top-level await still builds, via the
 	 * named plain-compile fallback, instead of failing the build.
 	 */
 	test("a plain entry and a top-level-await entry both build and run", async () => {
