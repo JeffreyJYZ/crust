@@ -56,7 +56,10 @@ export type Run = (
  * inherit the admin window's grants: those belong to the token the bridge gave that window's document.
  */
 export function createRunner(
-	handlers: Map<string, CommandHandler>,
+	handlers: { get(key: string): CommandHandler | undefined } & {
+		/** Holds an invoke for a late registration; a plain Map has none (see handlers.ts). */
+		resolve?: (key: string) => Promise<CommandHandler | undefined>;
+	},
 	ctx: BridgePluginContext,
 	capabilities: CompiledCapabilities = compileCapabilities(undefined),
 	windowPolicy?: WindowCreatePolicy,
@@ -71,8 +74,11 @@ export function createRunner(
 		const hint = routing !== undefined && routing !== window ? routing : undefined;
 		const sizeIn = bytesIn ?? byteLengthOf(args);
 		try {
-			const handler: CommandHandler | undefined = handlers.get(key);
-			if (!handler) {
+			// A handler registered after the bridge was built may still be on its way in: the
+			// bridge's table holds the call for a bounded time instead of refusing at once
+			// (handlers.ts). A plain Map has no `resolve`, so this is the same lookup as before.
+			const handler = handlers.get(key) ?? (await handlers.resolve?.(key));
+			if (handler === undefined) {
 				throw new CrustError("unknown-command", key);
 			}
 			// A dispatcher such as `app.invoke` names its real action in the arguments. Check every

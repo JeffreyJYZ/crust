@@ -13,11 +13,13 @@ import { compileCapabilities } from "./server/capabilities.ts";
 import { createRequestLimiter } from "./server/concurrency.ts";
 import { createRunner } from "./server/invoke.ts";
 import { createDocumentTokenLedger, mintDocumentToken } from "./server/document-tokens.ts";
+import { HandlerTable } from "./server/handlers.ts";
 import { createWindowCreatePolicy } from "./server/window-create-policy.ts";
 import type { BridgeHandle, StartBridgeOptions } from "./server/types.ts";
 import { DEFAULT_WINDOW_LABEL } from "./window-identity.ts";
 
 export { HOST, EVENTS_PATH, INVOKE_PATH };
+export { HandlerTable } from "./server/handlers.ts";
 export type { AssetTable, BridgeHandle, BridgeTarget, StartBridgeOptions } from "./server/types.ts";
 
 /**
@@ -35,7 +37,9 @@ export { DEFAULT_CSP, defaultCsp } from "./server/csp.ts";
  * Start the bridge. `port: 0` lets the OS choose, so two instances cannot collide, and the returned `port` is the real one. `stop()` closes every event stream and releases the port immediately (measured rebind 0.45 ms); a stopped bridge does not keep the process alive.
  */
 export function startBridge(options: StartBridgeOptions): BridgeHandle {
-	const handlers = handlerMap(options.handlers);
+	// The table stays live after start: a plugin mounted while the page loads registers into it,
+	// and an invoke that beats the mount waits `handlerWaitMs` instead of refusing (handlers.ts).
+	const handlers = new HandlerTable(handlerMap(options.handlers), options.handlerWaitMs);
 	if (handlers.size === 0) {
 		throw new CrustError("bad-request", "startBridge needs at least one handler");
 	}
@@ -108,6 +112,7 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 		url: `http://${HOST}:${port}`,
 		server,
 		emit,
+		handlers,
 		/**
 		 * One close path for every way a window can die. The title-bar button never runs
 		 * `window.close`, so revocation cannot live in that handler alone (8.5.1);
