@@ -133,19 +133,16 @@ swamps 2 to 4 ms deltas. Rejected: two optional members, a later `ready`, no evi
 **Inline document loading.** `15-startup-inline.md` (branch `perf/startup-inline`) served the
 first document from the bridge's own state instead of fetching it over loopback HTTP. Over ten
 clean pairs the document was served 31.7 ms earlier on mean (median -31), but first frame was
-18.2 ms later (median +21.5, sd 19.7, t 2.9, 9 of 10 positive). Per arm at p50: document 497.4
-inline against 529.7 HTTP, frame 554.3 against 529.7. The HTTP round trip was overlapping
-WebKit's compositor warm-up, not adding to it. Not a startup win: kept on the branch for the
-record, not merged.
+18.2 ms later (median +21.5, 9 of 10 positive): the HTTP round trip was overlapping WebKit's
+compositor warm-up, not adding to it. Not a startup win, kept on the branch for the record.
 
 **The first pump tick.** `15-startup-pumptick.md` (main) measured 22.6 ms p50 wall and 14.4 CPU
 over six clean runs. Of that, 20.3 ms wall (13.0 CPU) sits in the remainder after the painting
 check, and the dyld image count rises 1160 to 1162 on tick 0 with `ScreenTime.framework` and
 `FamilyControlsObjC.framework`, stays flat on tick 1, then rises 1162 to 1165 on tick 2 with
 `SafariSafeBrowsing`, `LinkSecurity` and `AccessibilityBundles`. An in-process probe with no
-window loaded 548 images on its first call (40.3 wall, 16.5 CPU), so this is AppKit's one-time
-event-service warm-up, not crust code. Nothing in it is avoidable, no code changed, and warming
-the stack earlier stays a follow-up that needs its own paired measurement.
+window loaded 548 images on its first call, so this is AppKit's one-time event-service warm-up,
+not crust code. Nothing in it is avoidable, and warming the stack earlier needs its own pair.
 
 **Deferring `finishLaunching`.** `15-startup-finish.md` (main): whichever of finish and the menu
 goes first pays 10 to 13 ms, the second 1.4 to 1.9; deferring both gives a white first frame and
@@ -163,39 +160,36 @@ The objective is not met, and it is closer than it has ever been. Two quiet read
 | earlier | 13.08 | 132.65 | 404.00 | 410.30 | 1.96 |
 | latest | 12.36 | 31.86 | 332.84 | 346.48 | 1.81 |
 
-Neither is archived: `measureArm` deletes each sample after reading it, so no run leaves JSON
-behind and every figure above is quoted from a run this doc cannot recheck. That is a defect in
-the instrument, not in the reading.
+Neither is archived: `measureArm` deletes each sample after reading it, so every figure above is
+quoted from a run this doc cannot recheck, a defect in the instrument rather than the reading.
 
 The p95 fell by a factor of four without the app changing, which is `roundLaunches`: each arm
 launches twice per round and only the second is kept, so a kept launch never follows a launch of
 a different client kind. WebKit warms per client kind and charges about 80 ms to the first launch
 after a switch, which is what made the earlier p95 the worst pair rather than the worst start.
 
-Bytecode landed (`#218`, `#220`) and did not move the number. Entry evaluation fell from 18.6 to
-4.6 ms over eight interleaved pairs, and the app overhead moved 13.08 to 12.36. The likely reason,
-stated as a hypothesis rather than a finding: the first frame is gated by WebKit's web process, so
-entry speed is hidden behind it, which is the same shape as the inline-document and paint-wait
-results, where removing work moved the wait instead of the frame.
+Bytecode landed (`#218`, `#220`) and did not move the number: entry evaluation fell from 18.6 to
+4.6 ms over eight interleaved pairs, and app overhead moved 13.08 to 12.36. Likely reason, stated
+as a hypothesis rather than a finding: the first frame is gated by WebKit's web process, so entry
+speed hides behind it, the same shape as the inline-document and paint-wait results.
 
-The floor itself read 404 in one quiet session and 333 in another, a swing larger than the metric.
-Only the within-run pair is comparable across sessions, which is why the table above reports the
-floor beside the overhead rather than the overhead alone.
+Between the two quiet sessions the floor moved 404 to 333 and the platform arm's overhead moved
+-4.95 to +34.51, swings larger than the metric, so neither figure is settled yet.
 
 The largest crust-owned row left is module evaluation of the runtime graph, now 100 modules for
 the fixture and 77 for the crust entry after `#218`, against 266 before. Still to be shown: whether
-any of it reaches the first frame, given that bytecode's 14 ms did not.
+any of it reaches the first frame, given bytecode's 14 ms did not.
 
 ## 7. What would make the number wrong again
 
-**The load gate.** Only the start reading gates: over 2.0 refuses with exit 2, the end reading
-is recorded but never refuses, since the run raises it. The same tree read 37.31 ms p50 loaded
-and 13.08 quiet (PR #214 comment), so a number without its start reading proves nothing.
+**The load gate.** Only the start reading gates: over 2.0 refuses with exit 2, the end reading is
+recorded but never refuses, since the run raises it. The same tree read 37.31 ms loaded and 12.36
+quiet, so a number without its start reading proves nothing.
 
-**The pairing.** Arms must be interleaved with alternating order. Unpaired p50s drift, and a
-5-run pair once disagreed in sign with the direct pairing (`16-startup-floor-launch.md`).
-WebKit's warm process is per client kind, so a warm floor against a cold app inflates the
-difference, and `roundLaunches` is what removes it.
+**The pairing.** Arms must be interleaved with alternating order. Unpaired p50s drift, and a 5-run
+pair once disagreed in sign with the direct pairing (`16-startup-floor-launch.md`). WebKit warms
+per client kind, so a warm floor against a cold app inflates the difference, and `roundLaunches`
+removes it.
 
 **The app arm being a compiled build.** A dev-mode TypeScript entry is not what a user starts:
 it imports the runtime graph, takes the harness snapshot and may TinyCC-compile the shim. The
