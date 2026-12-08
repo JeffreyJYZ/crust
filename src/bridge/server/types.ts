@@ -5,6 +5,7 @@
 
 import type { HandlerSource } from "../../plugins/registry";
 import type { SecurityConfig } from "../../config/types.ts";
+import type { HandlerTable } from "./handlers.ts";
 
 export type AssetTable = Record<string, string | Uint8Array | ArrayBuffer | Blob>;
 
@@ -24,6 +25,12 @@ export interface BridgeTarget {
 export interface StartBridgeOptions {
 	/** Plugins, a registry, or a flat `"plugin.command"` handler table. */
 	handlers: HandlerSource;
+	/**
+	 * How long an invoke may wait for a handler registered after start, in ms. `0` (the default)
+	 * waits not at all, so a bridge opts in only when plugins mount while the page loads.
+	 * Registration is absent-only, and expiry answers the same `unknown-command` as always.
+	 */
+	handlerWaitMs?: number;
 	/** Override the policy. Defaults to `DEFAULT_CSP` plus the response's own script nonce. */
 	csp?: string;
 	/** Origins allowed to call from another origin (`crust dev` / Vite). */
@@ -46,6 +53,11 @@ export interface BridgeHandle {
 	readonly port: number;
 	readonly token: string;
 	readonly url: string;
+	/**
+	 * The invoke handler table, still live after start. A command mounted later calls
+	 * `register`; it is absent-only, so it can never replace a command already registered.
+	 */
+	readonly handlers: HandlerTable;
 	/**
 	 * Issue a document token bound to `label` (main when omitted). The runtime calls this once,
 	 * at the moment the bridge is bound, to give the dev page a credential that can invoke but
