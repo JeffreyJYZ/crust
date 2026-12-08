@@ -1,27 +1,25 @@
 /**
  * The plugins `startApp` registers: the platform's adapted core four, the window plugin the platform owns, and the runtime's own `app` namespace. Split out of `runtime.ts` because each needs a different instance, AppKit adapters, the running platform, or the `app` singleton.
+ *
+ * Every plugin module is imported where its plugin is built, never through the whole barrel, so a namespace this launch does not register is never loaded. The darwin arm lives in `runtime-plugins-darwin.ts`; what stays here is the orchestration both arms share.
  */
 
 import type { ShellConfig } from "@/config";
-import { crashRecordPath } from "@/platform/darwin/crash-record";
-// Static, not part of the darwin-only dynamic import below: `scoped` runs on the non-darwin arm
-// before that import is reached, and a `const` binding there would be in its temporal dead zone.
-import { createWindowPlugin, type PluginDefinition } from "@/plugins";
-import { darwinI18n, scopedPlugins } from "@/runtime-i18n-scope.ts";
+import { warnStartupRisks } from "@/plugins/capability-warning.ts";
+import type { PluginDefinition } from "@/plugins/define";
 import { createSidecarPlugin } from "@/plugins/sidecar";
 import { defaultStateRoot } from "@/plugins/window-persist-store";
 import { dataPlugins } from "@/runtime-data-plugins.ts";
-import { startCrashPart } from "@/runtime-crash-start";
 import { featurePlugins } from "@/runtime-feature-plugins.ts";
+import { scopedPlugins } from "@/runtime-i18n-scope.ts";
 import { platformKeychainPlugin } from "@/runtime-keychain";
+import { shellPluginOptions, sidecarPluginOptions } from "@/runtime-plugin-options.ts";
 import {
 	type NativePluginOptions,
 	optionsOf,
 	otherPlatformPlugins,
 } from "@/runtime-plugins-other.ts";
-import { darwinWebviews, installTestingAdapter } from "@/runtime-testing.ts";
-import { shellPluginOptions, sidecarPluginOptions } from "@/runtime-plugin-options.ts";
-import { warnStartupRisks } from "@/plugins/capability-warning.ts";
+import { darwinPlugins } from "./runtime-plugins-darwin.ts";
 
 export type { NativePluginOptions } from "@/runtime-plugins-other.ts";
 /**
@@ -35,7 +33,7 @@ export { createAppNamespacePlugin } from "./runtime-app-deep-link.ts";
 /**
  * Swap in the platform's native plugins. `dialog` and `window` are the two with a native half; each default export answers `not-implemented` and the real answer arrives through that plugin's `create*Plugin` hook, with `window` appended here because it also needs the running platform.
  * `shell` has no native half but needs the config's allowlist, so it is built here too: with no `shell` section the allowlist is empty and every `spawn` is refused by name.
- * `updater` is registered only when the config has an `updater` section: an app with no update story then carries no download-and-replace surface, and naming it in `plugins` is the unknown-plugin error it should be.
+ * `updater` is registered only when the config has an `updater` section: an app with no update story then carries no download-and-replace surface, and naming it in `plugins` is the unknown-plugin error it should be. Its module loads on that same condition.
  * The updater self-gates `install` and `relaunch` on `process.platform`: off macOS they refuse with `unsupported-platform` rather than advertising an update path that cannot finish (`open -n` and the `.app` swap are macOS-shaped).
  * No platform, or not macOS, keeps the honest answers and still registers the plugin under its own name so `selectedPlugins` matches `config.plugins`.
  */
@@ -53,20 +51,17 @@ export async function nativePlugins(
 	// `fs` and `i18n.load` share the configured boundary and the app's own state root; with no
 	// scope both behave as before. The root keeps persisted grants per app (finding 10).
 	const { scope: fsScope, i18n, scoped } = scopedPlugins(fs, { root: appRoot, app: appId });
-	const {
-		createDialogPlugin,
-		createNotificationPlugin,
-		createShellPlugin,
-		createTrayPlugin,
-		createUpdaterPlugin,
-		powerPlugin,
-	} = await import("@/plugins");
+	const { createShellPlugin } = await import("@/plugins/shell");
 	const shellPlugin = createShellPlugin(shellPluginOptions(shell));
 	// The sidecar plugin reads its declared names from the manifest `crust build` copied
 	// beside the binary. It is always registered: with no manifest it declares no names and
 	// refuses every spawn, which is the same deny-by-default shape as shell with no allowlist.
 	const sidecarPlugin = createSidecarPlugin(sidecarPluginOptions(sidecar));
-	const updaterPlugins = updater === undefined ? [] : [createUpdaterPlugin(undefined, updater)];
+	const updaterPlugins: PluginDefinition[] = [];
+	if (updater !== undefined) {
+		const { createUpdaterPlugin } = await import("@/plugins/updater");
+		updaterPlugins.push(createUpdaterPlugin(undefined, updater));
+	}
 	// The two halves of the allow-all-beside-a-config-key pair, named once at startup.
 	warnStartupRisks(updater, security);
 	// `store`, `database` and `stronghold` all own a file; dataPlugins gives them one per-app root
@@ -76,6 +71,7 @@ export async function nativePlugins(
 	// `os` is a parameter so the win32 arm is provable on a machine that is not Windows: the
 	// registry picks the adapter by OS, and no adapter branches on `process.platform` itself.
 	if (!platform || os !== "darwin") {
+		const { powerPlugin } = await import("@/plugins/power");
 		const other = await otherPlatformPlugins({
 			core,
 			scoped,
@@ -94,107 +90,18 @@ export async function nativePlugins(
 		});
 		return [...other, ...features];
 	}
-	const darwin = await import("@/platform/darwin");
-	const notifications = await import("@/platform/darwin/notifications");
-	const statusBar = await import("@/platform/darwin/status-bar");
-	const clipboard = await import("@/platform/darwin/clipboard");
-	const opener = await import("@/platform/darwin/opener");
-	const osInfo = await import("@/platform/darwin/os-info");
-	const shortcuts = await import("@/platform/darwin/shortcuts");
-	const screen = await import("@/platform/darwin/screen");
-	const theme = await import("@/platform/darwin/theme");
-	const dock = await import("@/platform/darwin/dock");
-	const power = await import("@/platform/darwin/power");
-	const accessibility = await import("@/platform/darwin/accessibility");
-	const navigation = await import("@/platform/darwin/navigation");
-	const find = await import("@/platform/darwin/find");
-	const downloads = await import("@/platform/darwin/downloads");
-	const crash = await import("@/platform/darwin/crash");
-	const locale = await import("@/platform/darwin/locale");
-	const { startCrashGuard } = await import("@/runtime-crash-guard");
-	const { darwinNetworkPlugin } = await import("@/runtime-network");
-	const { createNavigationPlugin } = await import("@/plugins/navigation");
-	const { createFindInPagePlugin } = await import("@/plugins/findinpage");
-	const {
-		createClipboardPlugin,
-		createOpenerPlugin,
-		createOsPlugin,
-		createShortcutsPlugin,
-		createWindowStatePlugin,
-		createPositionerPlugin,
-		createScreenPlugin,
-		createMenuPlugin,
-		createThemePlugin,
-		createDockPlugin,
-		createPowerPlugin,
-		createAccessibilityPlugin,
-		createDownloadsPlugin,
-		createCrashReporterPlugin,
-		deepLink,
-	} = await import("@/plugins");
-	const deepLinkPlugin = deepLink.plugin;
-	const windowAdapter = darwin.darwinWindowAdapter(platform);
-	const webviewFor = darwinWebviews(platform);
-	await installTestingAdapter(webviewFor);
-	const crashNative = {
-		arm: (recordPath: string) => crash.armCrashHandlers(recordPath),
-		disarm: () => crash.disarmCrashHandlers(),
-	};
-	const crashPart = startCrashPart({
-		root: appRoot,
-		record: crashRecordPath(appRoot),
-		start: (input) => startCrashGuard(input),
-		native: crashNative,
-	});
-	const guard = crashPart.guard;
-	return [
-		...core.map(scoped).map((plugin) => {
-			switch (plugin.name) {
-				case "dialog":
-					return createDialogPlugin(darwin.darwinDialogAdapter());
-				case "tray":
-					return createTrayPlugin(statusBar.createStatusBar());
-				case "notification":
-					return createNotificationPlugin(notifications.darwinNotificationAdapter());
-				default:
-					return plugin;
-			}
-		}),
-		createWindowPlugin(windowAdapter),
-		createClipboardPlugin(clipboard.darwinClipboardAdapter()),
-		createOpenerPlugin(opener.darwinOpenerAdapter()),
-		createOsPlugin(osInfo.darwinOsAdapter()),
-		createShortcutsPlugin(shortcuts.darwinShortcutsAdapter()),
-		// A dev restart reads the frame back; the work areas keep a frame from a gone monitor off screen.
-		createWindowStatePlugin({
-			native: windowAdapter,
-			app: appId,
-			root: appRoot,
-			workAreas: screen.windowWorkAreas,
-		}),
-		createPositionerPlugin({ native: windowAdapter, screen: screen.mainScreenFrame }),
-		createScreenPlugin({ adapter: { list: screen.listScreens }, requires: "NSScreen screens" }),
-		createMenuPlugin(darwin.darwinMenuAdapter()),
-		createThemePlugin(theme.darwinThemeAdapter()),
-		createDockPlugin(dock.darwinDockAdapter()),
-		createPowerPlugin(power.darwinPowerAdapter()),
-		createAccessibilityPlugin(accessibility.darwinAccessibilityAdapter()),
-		createNavigationPlugin(navigation.darwinNavigationAdapter(webviewFor)),
-		createFindInPagePlugin(find.darwinFindAdapter(webviewFor)),
-		createDownloadsPlugin(downloads.darwinDownloadsAdapter({ webview: webviewFor }), {
-			app: appId,
-		}),
-		darwinNetworkPlugin({ configuration: darwin.webviewConfiguration }),
-		createCrashReporterPlugin({ root: appRoot, guard, native: crashNative }),
-		darwinI18n(fsScope, locale.darwinLocaleAdapter()),
-		keychainPlugin,
-		deepLinkPlugin,
-		data.store,
-		data.database,
-		data.stronghold,
+	return darwinPlugins({
+		core,
+		platform,
+		appRoot,
+		appId,
+		fsScope,
+		scoped,
+		features,
 		shellPlugin,
 		sidecarPlugin,
-		...updaterPlugins,
-		...features,
-	];
+		updaterPlugins,
+		keychainPlugin,
+		data,
+	});
 }

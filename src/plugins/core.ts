@@ -27,7 +27,6 @@ import { fsPlugin } from "./fs";
 import { loggingPlugin } from "./logging";
 import { notificationPlugin } from "./notification";
 import { PluginRegistry } from "./registry";
-import { testingPlugin } from "./testing";
 import { trayPlugin } from "./tray";
 
 /** What an environment says about this process, so the gate is provable without touching `process`. */
@@ -57,7 +56,20 @@ export function testingEnabled(env: PluginEnv = process.env): boolean {
  * but `unknown-plugin`, the same answer a typo in a namespace gets.
  */
 export function corePluginsFor(env: PluginEnv = process.env): readonly PluginDefinition[] {
-	return testingEnabled(env) ? [...ALWAYS, testingPlugin] : ALWAYS;
+	const testing = testingPluginFor(env);
+	return testing === undefined ? ALWAYS : [...ALWAYS, testing];
+}
+
+/**
+ * The testing namespace only exists in a test run, so its module, and the page driver behind it,
+ * must stay out of a normal app's startup graph: a static import would pay for it on every launch
+ * that can never register it. Bun's ESM has `require`, the one synchronous load, so the module is
+ * read exactly when the gate admits it.
+ */
+function testingPluginFor(env: PluginEnv): PluginDefinition | undefined {
+	if (!testingEnabled(env)) return undefined;
+	const { testingPlugin } = require("./testing") as typeof import("./testing");
+	return testingPlugin;
 }
 
 export const corePlugins = corePluginsFor(process.env);

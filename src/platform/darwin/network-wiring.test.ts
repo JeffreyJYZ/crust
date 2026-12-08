@@ -19,7 +19,7 @@ const notDarwin = process.platform !== "darwin";
 
 describe("the macOS runtime wires the interceptor", () => {
 	test("the runtime passes the window configuration to the network plugin", () => {
-		const runtime = read("../../runtime-plugins.ts");
+		const runtime = read("../../runtime-plugins-darwin.ts");
 		expect(runtime).toContain(
 			"darwinNetworkPlugin({ configuration: darwin.webviewConfiguration })",
 		);
