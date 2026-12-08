@@ -58,100 +58,116 @@ async function guardFile(path: string): Promise<Failure | undefined> {
 	}
 }
 
-app.command("notes.list", async (): Promise<Ok<{ names: string[] }> | Failure> => {
-	try {
-		const entries = await readdir(NOTES_DIR, { withFileTypes: true });
-		const names = entries
-			.filter((entry) => entry.isFile() && entry.name.endsWith(NOTE_EXTENSION))
-			.map((entry) => entry.name.slice(0, -NOTE_EXTENSION.length))
-			.sort((left, right) => left.localeCompare(right));
-		// The page calls this on load, so the line proves a built app served its
-		// own JS and the answer reached a window. It prints only past the readdir
-		// and the checks above: a failure below this point cannot look like this.
-		console.log(`  notes     listed ${names.length} (page call answered)`);
-		return { ok: true, value: { names } };
-	} catch (error) {
-		return fail(
-			"io-error",
-			`notes.list: ${error instanceof Error ? error.message : String(error)}`,
-		);
-	}
-});
-
-app.command("notes.read", async (args): Promise<Ok<{ name: string; text: string }> | Failure> => {
-	const target = resolveNotePath(args.name);
-	if (!target.ok) return target;
-
-	const blocked = await guardFile(target.path);
-	if (blocked) return blocked;
-
-	try {
-		// The fs plugin's own command, called from code. Its read is async, which
-		// matters: one blocking handler stalls every other invoke on the bridge.
-		const text = await fsPlugin.commands.readTextFile({ path: target.path });
-		return { ok: true, value: { name: target.name, text } };
-	} catch (error) {
-		return pluginFailure("notes.read", error);
-	}
-});
-
-app.command("notes.write", async (args): Promise<Ok<{ name: string; bytes: number }> | Failure> => {
-	const target = resolveNotePath(args.name);
-	if (!target.ok) return target;
-
-	const text = args.text;
-	if (typeof text !== "string") {
-		return fail("bad-text", 'notes.write: "text" must be a string');
-	}
-	if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
-		return fail("bad-text", `notes.write: the note is larger than ${MAX_BODY_BYTES} bytes`);
-	}
-
-	const blocked = await guardFile(target.path);
-	if (blocked) return blocked;
-
-	try {
-		const { bytes } = await fsPlugin.commands.writeTextFile({
-			path: target.path,
-			contents: text,
-		});
-		return { ok: true, value: { name: target.name, bytes } };
-	} catch (error) {
-		return pluginFailure("notes.write", error);
-	}
-});
-
-app.command("notes.remove", async (args): Promise<Ok<{ name: string }> | Failure> => {
-	const target = resolveNotePath(args.name);
-	if (!target.ok) return target;
-
-	const blocked = await guardFile(target.path);
-	if (blocked) return blocked;
-
-	try {
-		// `crust:fs` has no remove command in v1, and the plugin is the framework's
-		// file, not this example's. Node's `unlink` is the honest gap-filler; the
-		// name check above already ran, so the path is known to be inside notes/.
-		await unlink(target.path);
-		return { ok: true, value: { name: target.name } };
-	} catch (error) {
-		if ((error as { code?: unknown }).code === "ENOENT") {
-			return fail("not-found", `notes.remove: no note named ${JSON.stringify(target.name)}`);
+async function main(): Promise<void> {
+	app.command("notes.list", async (): Promise<Ok<{ names: string[] }> | Failure> => {
+		try {
+			const entries = await readdir(NOTES_DIR, { withFileTypes: true });
+			const names = entries
+				.filter((entry) => entry.isFile() && entry.name.endsWith(NOTE_EXTENSION))
+				.map((entry) => entry.name.slice(0, -NOTE_EXTENSION.length))
+				.sort((left, right) => left.localeCompare(right));
+			// The page calls this on load, so the line proves a built app served its
+			// own JS and the answer reached a window. It prints only past the readdir
+			// and the checks above: a failure below this point cannot look like this.
+			console.log(`  notes     listed ${names.length} (page call answered)`);
+			return { ok: true, value: { names } };
+		} catch (error) {
+			return fail(
+				"io-error",
+				`notes.list: ${error instanceof Error ? error.message : String(error)}`,
+			);
 		}
-		return fail(
-			"io-error",
-			`notes.remove: ${error instanceof Error ? error.message : String(error)}`,
-		);
-	}
-});
+	});
 
-app.on("ready", async () => {
-	await mkdir(NOTES_DIR, { recursive: true });
-	console.log(`  notes     ${NOTES_DIR}`);
-});
+	app.command(
+		"notes.read",
+		async (args): Promise<Ok<{ name: string; text: string }> | Failure> => {
+			const target = resolveNotePath(args.name);
+			if (!target.ok) return target;
 
-app.on("window-all-closed", () => {
-	console.log("  window    closed; quitting");
-});
+			const blocked = await guardFile(target.path);
+			if (blocked) return blocked;
 
-await app.run();
+			try {
+				// The fs plugin's own command, called from code. Its read is async, which
+				// matters: one blocking handler stalls every other invoke on the bridge.
+				const text = await fsPlugin.commands.readTextFile({ path: target.path });
+				return { ok: true, value: { name: target.name, text } };
+			} catch (error) {
+				return pluginFailure("notes.read", error);
+			}
+		},
+	);
+
+	app.command(
+		"notes.write",
+		async (args): Promise<Ok<{ name: string; bytes: number }> | Failure> => {
+			const target = resolveNotePath(args.name);
+			if (!target.ok) return target;
+
+			const text = args.text;
+			if (typeof text !== "string") {
+				return fail("bad-text", 'notes.write: "text" must be a string');
+			}
+			if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
+				return fail("bad-text", `notes.write: the note is larger than ${MAX_BODY_BYTES} bytes`);
+			}
+
+			const blocked = await guardFile(target.path);
+			if (blocked) return blocked;
+
+			try {
+				const { bytes } = await fsPlugin.commands.writeTextFile({
+					path: target.path,
+					contents: text,
+				});
+				return { ok: true, value: { name: target.name, bytes } };
+			} catch (error) {
+				return pluginFailure("notes.write", error);
+			}
+		},
+	);
+
+	app.command(
+		"notes.remove",
+		async (args): Promise<Ok<{ name: string }> | Failure> => {
+			const target = resolveNotePath(args.name);
+			if (!target.ok) return target;
+
+			const blocked = await guardFile(target.path);
+			if (blocked) return blocked;
+
+			try {
+				// `crust:fs` has no remove command in v1, and the plugin is the framework's
+				// file, not this example's. Node's `unlink` is the honest gap-filler; the
+				// name check above already ran, so the path is known to be inside notes/.
+				await unlink(target.path);
+				return { ok: true, value: { name: target.name } };
+			} catch (error) {
+				if ((error as { code?: unknown }).code === "ENOENT") {
+					return fail("not-found", `notes.remove: no note named ${JSON.stringify(target.name)}`);
+				}
+				return fail(
+					"io-error",
+					`notes.remove: ${error instanceof Error ? error.message : String(error)}`,
+				);
+			}
+		},
+	);
+
+	app.on("ready", async () => {
+		await mkdir(NOTES_DIR, { recursive: true });
+		console.log(`  notes     ${NOTES_DIR}`);
+	});
+
+	app.on("window-all-closed", () => {
+		console.log("  window    closed; quitting");
+	});
+
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});

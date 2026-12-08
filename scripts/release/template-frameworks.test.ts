@@ -105,3 +105,13 @@ test("every scaffold registers window-all-closed so closing its window ends the 
 		);
 	}
 });
+
+test("every scaffold entry runs inside main() so bytecode compiles it", async () => {
+	for (const name of ["default", "next", "react", "svelte", "vue", "solid", "wrap"]) {
+		const main = await file(name, "main.ts");
+		expect(main, `${name}/main.ts declares main`).toContain("async function main(): Promise<void> {");
+		expect(main, `${name}/main.ts awaits app.run() inside main`).toContain("\tawait app.run();");
+		expect(main, `${name}/main.ts exits 1 on failure`).toContain("process.exit(1);");
+		expect(main, `${name}/main.ts has no top-level await`).not.toMatch(/^await /m);
+	}
+});

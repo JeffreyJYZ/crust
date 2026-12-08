@@ -41,51 +41,58 @@ function notesDir(): string {
 	return join(homedir(), "Documents", "Dogear");
 }
 
-app.command("boot", async () => {
-	const dir = notesDir();
-	await mkdir(dir, { recursive: true });
-	// A click is the one thing no script can produce, so the app keeps its own log: a
-	// LaunchServices launch has no terminal, and shell redirection is lost the moment a
-	// second instance is already running. Every page line lands here as well as on stdout.
-	logFile = join(dir, "dogear.log");
-	// The seed goes through the same plugin the page uses, so a first run
-	// exercises the write path instead of a second filesystem implementation.
-	const { entries } = await fsPlugin.commands.list({ path: dir });
-	const first = entries.find((entry) => !entry.directory && entry.name.endsWith(".md"));
-	if (first === undefined) {
-		await fsPlugin.commands.writeTextFile({ path: join(dir, "welcome.md"), contents: SEED });
-	}
-	// `DOGEAR_SELFCHECK=1` tells the page to prove its own surfaces on load.
-	return { dir, selfcheck: process.env.DOGEAR_SELFCHECK === "1" };
-});
-
-/** The page's line reaches the terminal, which is where a scripted run reads it. */
-app.command("log", async (args) => {
-	const line = typeof args.line === "string" ? args.line : "";
-	console.log(`  page      ${line}`);
-	if (logFile !== undefined) {
-		// Append, never truncate: this file exists to prove what a human did, and a second
-		// click must not erase the first.
-		try {
-			const existing = await Bun.file(logFile)
-				.text()
-				.catch(() => "");
-			await Bun.write(logFile, `${existing}${new Date().toISOString()}  ${line}\n`);
-		} catch {
-			// A log that cannot be written must not break the app.
+async function main(): Promise<void> {
+	app.command("boot", async () => {
+		const dir = notesDir();
+		await mkdir(dir, { recursive: true });
+		// A click is the one thing no script can produce, so the app keeps its own log: a
+		// LaunchServices launch has no terminal, and shell redirection is lost the moment a
+		// second instance is already running. Every page line lands here as well as on stdout.
+		logFile = join(dir, "dogear.log");
+		// The seed goes through the same plugin the page uses, so a first run
+		// exercises the write path instead of a second filesystem implementation.
+		const { entries } = await fsPlugin.commands.list({ path: dir });
+		const first = entries.find((entry) => !entry.directory && entry.name.endsWith(".md"));
+		if (first === undefined) {
+			await fsPlugin.commands.writeTextFile({ path: join(dir, "welcome.md"), contents: SEED });
 		}
-	}
-	return "printed";
-});
+		// `DOGEAR_SELFCHECK=1` tells the page to prove its own surfaces on load.
+		return { dir, selfcheck: process.env.DOGEAR_SELFCHECK === "1" };
+	});
 
-app.command("quit", () => {
-	// The reply has to leave the bridge before quit() stops the run loop.
-	setTimeout(() => app.quit(), 80);
-	return "quitting";
-});
+	/** The page's line reaches the terminal, which is where a scripted run reads it. */
+	app.command("log", async (args) => {
+		const line = typeof args.line === "string" ? args.line : "";
+		console.log(`  page      ${line}`);
+		if (logFile !== undefined) {
+			// Append, never truncate: this file exists to prove what a human did, and a second
+			// click must not erase the first.
+			try {
+				const existing = await Bun.file(logFile)
+					.text()
+					.catch(() => "");
+				await Bun.write(logFile, `${existing}${new Date().toISOString()}  ${line}\n`);
+			} catch {
+				// A log that cannot be written must not break the app.
+			}
+		}
+		return "printed";
+	});
 
-app.on("ready", () => {
-	console.log(`  dogear    notes live in ${notesDir()}`);
-});
+	app.command("quit", () => {
+		// The reply has to leave the bridge before quit() stops the run loop.
+		setTimeout(() => app.quit(), 80);
+		return "quitting";
+	});
 
-await app.run();
+	app.on("ready", () => {
+		console.log(`  dogear    notes live in ${notesDir()}`);
+	});
+
+	await app.run();
+}
+
+main().catch((error: unknown) => {
+	console.error(error);
+	process.exit(1);
+});
