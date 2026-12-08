@@ -3,7 +3,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { menuUnit } from "./menu-api.ts";
+import { join } from "node:path";
+import { darwinMenuAdapter, menuUnit } from "./menu-api.ts";
+import { unitOrigins } from "./native-unit.ts";
 
 const SYMBOLS = [
 	"menu_api_begin",
@@ -52,5 +54,32 @@ describe("menu_api.c with menu_read.c and menu_context.c", () => {
 		expect(Number(symbols.menu_api_read_parent(-1))).toBe(-2);
 		expect(Number(symbols.menu_api_read_mask(99))).toBe(-1);
 		expect(Number(symbols.menu_api_is_default(0, 0))).toBe(0);
+	});
+
+	test("building the adapter resolves the unit on first use, not at construction", () => {
+		// A fresh process is the only place "not loaded yet" is observable: this suite
+		// shares one process, so an in-process check could see another file's load.
+		const script = [
+			'import { darwinMenuAdapter } from "./src/platform/darwin/menu-api.ts";',
+			'import { unitOrigins } from "./src/platform/darwin/native-unit.ts";',
+			"darwinMenuAdapter();",
+			'console.log(unitOrigins().menu === undefined ? "lazy" : "loaded");',
+		].join("\n");
+		const run = Bun.spawnSync([process.execPath, "-e", script], {
+			cwd: join(import.meta.dir, "../../.."),
+		});
+		expect(run.stdout.toString().trim(), run.stderr.toString()).toBe("lazy");
+	});
+
+	test("a second adapter reuses the loaded unit instead of compiling another", () => {
+		const first = darwinMenuAdapter();
+		first.isDefault?.();
+		const loaded = unitOrigins().menu;
+		expect(loaded).toBeDefined();
+		const second = darwinMenuAdapter();
+		second.isDefault?.();
+		// A reload writes a fresh origin record; identity proves loadUnit never ran again,
+		// which is what keeps a duplicate objc_allocateClassPair from answering nil.
+		expect(unitOrigins().menu).toBe(loaded);
 	});
 });

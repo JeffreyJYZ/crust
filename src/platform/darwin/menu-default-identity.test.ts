@@ -22,9 +22,9 @@ describe("isDefault identity", () => {
 		const install = read("shim/menu.c");
 		const appkit = read("appkit.ts");
 		const adapter = read("menu-api.ts");
-		expect(install).toContain("menu_mark_default(main_menu)");
+expect(install).toContain("menu_mark_default(main_menu)");
 		expect(appkit).not.toContain("menuUnit");
-		expect(adapter).toContain("unit.symbols.menu_api_mark_default()");
+		expect(adapter).toContain("unit().symbols.menu_api_mark_default()");
 		const showContext = adapter.slice(
 			adapter.indexOf("showContext("),
 			adapter.indexOf("reset("),
