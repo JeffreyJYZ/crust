@@ -3,6 +3,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:
 import { dirname, join, resolve } from "node:path";
 import { shimName } from "../../src/platform/darwin/shim-loader.ts";
 import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
+import { paintSkipReason } from "./startup-budget-gate.ts";
+import { keepSampleCopy } from "./startup-budget-keep.ts";
 import { appArmEnv, launch, tail } from "./startup-budget-launch.ts";
 import type { ShimRoute } from "./startup-budget-summary.ts";
 
@@ -81,14 +83,14 @@ export interface ArmSample {
 }
 
 /**
- * Build the app fixture with the repo's own build path, once, before any sample is
- * taken: the build is preflight, so its seconds never land inside the arm's number.
+ * Build the app fixture with the repo's own build path once before sampling: preflight, so
+ * its seconds never land inside the arm's number.
  * The prebuilt shim is copied in for the build only, so the bundle carries the same
  * library the platform arm loads instead of a stale cache entry, and it is removed
  * afterwards so a dev run in the same tree still sees a fresh checkout.
- * A refusal here is a named error, never a quiet return to the dev entry.
+ * A refusal here is a named error, never a quiet return to the dev entry. Returns build output.
  */
-export async function buildAppArm(prebuiltShim?: string): Promise<void> {
+export async function buildAppArm(prebuiltShim?: string): Promise<string> {
 	const override =
 		prebuiltShim === undefined
 			? undefined
@@ -107,6 +109,7 @@ export async function buildAppArm(prebuiltShim?: string): Promise<void> {
 		if (!existsSync(APP_BINARY)) {
 			throw new Error(`crust build reported success but wrote no binary at ${APP_BINARY}`);
 		}
+		return `${run.stdout}\n${run.stderr}`;
 	} finally {
 		if (override !== undefined) rmSync(override, { force: true });
 	}
@@ -127,26 +130,27 @@ export function shimRoute(sample: Pick<Sample, "shim">): ShimRoute {
 	return sample.shim ?? { kind: "unreported" };
 }
 
-/** Measure one arm once, read its sample, and leave none behind in the repo. */
+/** Measure one arm once, read its sample, and leave none behind unless `options.keepDir` copies it first. */
 export async function measureArm(
 	arm: BudgetArm,
 	round: number | string,
 	stamp: string,
 	floor: string = BARE_ARM,
+	options: { keepDir?: string; warmup?: boolean; launchFn?: typeof launch } = {},
 ): Promise<ArmSample> {
+	const launchChild = options.launchFn ?? launch;
 	const label = `startup-budget-${arm}-${stamp}-${round}`;
 	const path = join(samples, `${label}.json`);
 	mkdirSync(samples, { recursive: true });
 	try {
 		const run =
 			arm === "app"
-				? // The shipped binary, started directly: no `open`, no LaunchServices, and the
-					// fixture config keeps it non-activating. The entry writes the sample itself.
-					await launch([APP_BINARY], {
+				? // Shipped binary started directly (no `open`); its entry writes the sample itself.
+					await launchChild([APP_BINARY], {
 						cwd: fixture,
 						env: appArmEnv(path, label),
 					})
-				: await launch([
+				: await launchChild([
 						process.execPath,
 						join("scripts/perf", BUDGET_ARMS[arm].driver),
 						"measure",
@@ -155,7 +159,14 @@ export async function measureArm(
 						...(arm === "bare" ? ["--arm", floor] : BUDGET_ARMS[arm].extra),
 					]);
 		if (run.code !== 0) {
-			const why = tail(run.stderr || run.stdout);
+			// Paint timeouts arrive as stacks; keep the refusal line itself so the caller skips by name.
+			const output = `${run.stderr}\n${run.stdout}`;
+			const paint = output
+				.split("\n")
+				.find((line) => paintSkipReason(line) !== undefined)
+				?.trim()
+				.slice(0, 200);
+			const why = paint ?? tail(run.stderr || run.stdout);
 			throw new Error(`${arm} run ${round} exited ${run.code}: ${why}`);
 		}
 		const sample = JSON.parse(readFileSync(path, "utf8")) as Sample;
@@ -176,6 +187,7 @@ export async function measureArm(
 		if (afterSnapshotMs === undefined) {
 			throw new Error(`${arm} run ${round} recorded no conditions snapshot`);
 		}
+		keepSampleCopy(path, label, options.keepDir, options.warmup);
 		return {
 			totalMs: sample.totalMs,
 			afterSnapshotMs,
