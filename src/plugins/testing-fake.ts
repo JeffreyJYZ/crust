@@ -10,6 +10,7 @@
 import { PAGE_CONSOLE_SOURCE } from "../bridge/page-console.ts";
 import { FakeDocument } from "./testing-fake-document.ts";
 import { type FakeElement, FakeEvent, FakeInput, FakeTextArea } from "./testing-fake-dom.ts";
+import { fakeWindow } from "./testing-fake-window.ts";
 import type { TestingAdapter } from "./testing-types";
 
 export * from "./testing-fake-document.ts";
@@ -60,7 +61,7 @@ export function installConsoleHook(page: FakePage): void {
  * `unknown-window` refusal rather than assume it.
  */
 export function fakeAdapter(document = new FakeDocument(), label = "main"): FakePage {
-	const win: Record<string, unknown> = {};
+	const win = fakeWindow(document) as Record<string, unknown>;
 	const log = fakeConsole();
 	const adapter: TestingAdapter = {
 		async evaluate(windowLabel: string | undefined, source: string): Promise<unknown> {

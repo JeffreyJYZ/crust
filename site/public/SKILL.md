@@ -572,6 +572,7 @@ open window, except `hold` and `release`, where `label` is required as the hold'
 | `type` | `{ selector, text }` → `{ ok, value }`, the field read back |
 | `key` | `{ key, modifiers? }` → `{ ok, key, modifiers, target }`, `target` being the tag it reached |
 | `hover` | `{ selector }` → `{ ok, hovered }`, `mouseover` then `mousemove` at its centre |
+| `scroll` | `{ by?, to?, selector? }` → `{ ok, x, y }`, exactly one of `by: {x?,y?}`, `to: "top"\|"bottom"`, `selector` |
 | `query` | `{ selector }` → `{ ok, exists, visible, rect, text, value, attributes }` |
 | `waitFor` | `{ selector, timeoutMs? }` → `{ ok, found, waitedMs }`, 5000 ms by default |
 | `console` | `{ since? }` → `{ ok, hooked, entries }`, each entry `{ level, args, at }` |

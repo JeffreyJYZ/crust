@@ -17,6 +17,16 @@ import type {
 	TestingHoldArgs,
 	TestingReleaseArgs,
 } from "./testing-hold-types.ts";
+import type {
+	ClickedResult,
+	ConsoleResult,
+	HoveredResult,
+	KeyResult,
+	QueryResult,
+	TypedResult,
+	WaitResult,
+} from "./testing-result-types.ts";
+import type { ScrollResult, TestingScrollCommands } from "./testing-scroll-types.ts";
 export type * from "./testing-click-types.ts";
 export type {
 	HoldMethods,
@@ -25,6 +35,8 @@ export type {
 	TestingHoldArgs,
 	TestingReleaseArgs,
 } from "./testing-hold-types.ts";
+export type * from "./testing-result-types.ts";
+export type * from "./testing-scroll-types.ts";
 
 /** What the platform supplies: run one script in one window's page, and answer its result. */
 export interface TestingAdapter extends ClickTypes.ClickAdapter {
@@ -107,70 +119,6 @@ export interface TestingConsoleArgs extends TestingArgs {
 	since?: number;
 }
 
-/** The DOM test double marks every answer; a real page never sets this. */
-export interface FakeMarkedAnswer {
-	readonly fake?: true;
-}
-
-export interface ClickedResult extends FakeMarkedAnswer {
-	readonly ok: true;
-	/** True only when a listener on the element observed the dispatched click event. */
-	readonly clicked: boolean;
-	/** True only when an event was actually observed, so a click was never merely assumed. */
-	readonly verified: boolean;
-}
-
-export interface HoveredResult extends FakeMarkedAnswer {
-	readonly ok: true;
-	readonly hovered: true;
-}
-
-/** What the field holds after `type`, read back, never assumed. */
-export interface TypedResult extends FakeMarkedAnswer {
-	readonly ok: true;
-	readonly value: string;
-}
-
-export interface KeyResult extends FakeMarkedAnswer {
-	readonly ok: true;
-	readonly key: string;
-	readonly modifiers: Required<TestingModifiers>;
-	/** The tag the event was dispatched on: the focused element, or `body` when nothing is. */
-	readonly target: string;
-}
-
-/** The page as `query` reads it: presence, visibility, geometry, text, value and attributes. */
-export interface QueryResult extends FakeMarkedAnswer {
-	readonly ok: true;
-	readonly exists: boolean;
-	readonly visible: boolean;
-	readonly rect: { x: number; y: number; width: number; height: number };
-	readonly text: string;
-	/** `null` when the element has no value at all, so `""` stays distinguishable. */
-	readonly value: string | null;
-	readonly attributes: Record<string, string>;
-}
-
-export interface WaitResult extends FakeMarkedAnswer {
-	readonly ok: true;
-	readonly found: true;
-	readonly waitedMs: number;
-}
-
-/** One captured console line, as the page tap recorded it. */
-export interface ConsoleEntry {
-	readonly level: string;
-	readonly args: readonly string[];
-	readonly at: number;
-}
-
-export interface ConsoleResult extends FakeMarkedAnswer {
-	readonly ok: true;
-	/** False when the page-world tap is absent: the caller learns why instead of reading `[]`. */
-	readonly hooked: boolean;
-	readonly entries: readonly ConsoleEntry[];
-}
-
 /** What the page's own script answers. The test double marks every one of its answers `fake`. */
 export type PageAnswer = (
 	| ClickedResult
@@ -179,11 +127,13 @@ export type PageAnswer = (
 	| KeyResult
 	| QueryResult
 	| ConsoleResult
+	| ScrollResult
 	| TestingFailure
 ) & { readonly fake?: true };
 
 /** The namespace's command map, so a caller reads `commands.query` as a command rather than an index. */
-export interface TestingCommands extends CommandMap, ClickTypes.TestingWindowCommands {
+export interface TestingCommands
+	extends CommandMap, ClickTypes.TestingWindowCommands, TestingScrollCommands {
 	click: (args: TestingSelectorArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	clickAt: (args: TestingPointArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	type: (args: TestingTypeArgs) => Promise<TypedResult | TestingFailure | NotImplemented>;

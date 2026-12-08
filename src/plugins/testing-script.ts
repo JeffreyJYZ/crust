@@ -12,50 +12,8 @@
  */
 
 import { CONSOLE_STORE } from "../bridge/page-console.ts";
-
-/** The helpers every snippet shares; kept in one place so a fix lands in all of them. */
-const PRELUDE = `
-var fail = function (code, message) { throw { crustCode: code, message: message }; };
-var elementFor = function (selector) {
-	var element = document.querySelector(selector);
-	if (!element) fail("not-found", "no element matches " + selector);
-	return element;
-};
-var rectOf = function (element) {
-	var rect = element.getBoundingClientRect();
-	return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
-};
-var attributesOf = function (element) {
-	var attributes = {};
-	for (var index = 0; index < element.attributes.length; index++) {
-		var item = element.attributes[index];
-		attributes[item.name] = item.value;
-	}
-	return attributes;
-};
-var visible = function (element) {
-	var rect = element.getBoundingClientRect();
-	if (!(rect.width > 0 && rect.height > 0)) return false;
-	var style = getComputedStyle(element);
-	return style.display !== "none" && style.visibility !== "hidden" && style.visibility !== "collapse" && style.opacity !== "0";
-};
-`;
-
-/** One snippet: the shared helpers, the body, and one catch that preserves the failure code. */
-function wrap(body: string): string {
-	return `(function () {
-${PRELUDE}
-try {
-${body}
-} catch (error) {
-	return JSON.stringify({
-		ok: false,
-		code: (error && error.crustCode) || "handler-error",
-		message: String((error && error.message) || error)
-	});
-}
-})()`;
-}
+import { wrap } from "./testing-page-prelude.ts";
+import { scrollScript } from "./testing-scroll.ts";
 
 const json = (value: unknown): string => JSON.stringify(value);
 
@@ -66,13 +24,16 @@ export interface SelectorScriptArgs {
 }
 
 export type TestingScriptName =
-	"click" | "clickAt" | "type" | "key" | "hover" | "query" | "console";
+	"click" | "clickAt" | "type" | "key" | "hover" | "query" | "console" | "scroll";
+
+/** Every script name except `scroll`, which owns its own module and wrapper. */
+type InlineScriptName = Exclude<TestingScriptName, "scroll">;
 
 /**
  * The body of one command. Split from `pageScript` so each rule sits beside the snippet that
  * enforces it, the native-setter rule in particular is one line away from its comment.
  */
-function bodyOf(name: TestingScriptName, args: Record<string, unknown>): string {
+function bodyOf(name: InlineScriptName, args: Record<string, unknown>): string {
 	switch (name) {
 		case "click": {
 			const selector = json(args.selector);
@@ -195,5 +156,8 @@ return JSON.stringify({ ok: true, hooked: true, entries: kept });`;
 
 /** The expression one command evaluates in the page. */
 export function pageScript(name: TestingScriptName, args: Record<string, unknown>): string {
+	// `scroll` owns its own wrapper, in its own module, so its three modes stay beside the rules
+	// they enforce rather than growing this switch.
+	if (name === "scroll") return scrollScript(args);
 	return wrap(bodyOf(name, args));
 }
