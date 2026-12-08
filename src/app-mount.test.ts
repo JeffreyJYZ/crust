@@ -68,4 +68,46 @@ describe("deferMount", () => {
 		expect(() => app.deferMount(async () => {})).toThrow(/app\.run\(\)/);
 		app.quit();
 	});
+
+	test("a turn runs between mounts, so the second sees what the first scheduled", async () => {
+		const events: string[] = [];
+		let turned = false;
+		const app = createApp(fakePlatform(events), CONFIG, {
+			url: "http://127.0.0.1:1",
+			token: "t",
+		});
+		app.deferMount(async () => {
+			events.push("mount1");
+			setImmediate(() => {
+				turned = true;
+				events.push("turn");
+			});
+		});
+		app.deferMount(async () => {
+			events.push(turned ? "mount2:after-turn" : "mount2:same-turn");
+		});
+
+		await app.run();
+		app.quit();
+
+		expect(events).toContain("mount2:after-turn");
+	});
+
+	test("no turn after the last mount: ready does not wait on a timer", async () => {
+		const events: string[] = [];
+		const app = createApp(fakePlatform(events), CONFIG, {
+			url: "http://127.0.0.1:1",
+			token: "t",
+		});
+		app.deferMount(async () => {
+			setImmediate(() => events.push("turn"));
+		});
+		app.on("ready", () => void events.push("ready"));
+
+		await app.run();
+		app.quit();
+
+		// The window setup is in the same log; only the mount's turn and ready matter here.
+		expect(events.filter((event) => event === "turn" || event === "ready")).toEqual(["ready"]);
+	});
 });

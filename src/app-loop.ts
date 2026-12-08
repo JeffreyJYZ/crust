@@ -113,9 +113,28 @@ export async function emit(
  */
 export type MountTask = (config: CrustConfig) => Promise<void>;
 
-/** Run every deferred mount in order; a throw is closed-windows-and-rethrow by `run()`. */
+/**
+ * Two check-phase turns: the cheapest yield that lets a request queued during a
+ * synchronous stretch be served. Measured on Bun 1.4.4, one `setImmediate` never
+ * reached the poll phase that answers it (0 of 5) and two did (5 of 5), at 0.06 ms
+ * against 1.26 ms for `setTimeout(0)`. A due timer, the AppKit pump's next tick
+ * among them, also runs between two turns.
+ */
+export async function yieldToEventLoop(): Promise<void> {
+	await new Promise((resolve) => setImmediate(resolve));
+	await new Promise((resolve) => setImmediate(resolve));
+}
+
+/**
+ * Run every deferred mount in order; a throw is closed-windows-and-rethrow by `run()`.
+ * A turn between mounts, not after the last: whatever `ready` starts should not wait on
+ * a timer this loop added.
+ */
 export async function runMounts(mounts: readonly MountTask[], config: CrustConfig): Promise<void> {
-	for (const mount of mounts) await mount(config);
+	for (const [index, mount] of mounts.entries()) {
+		await mount(config);
+		if (index < mounts.length - 1) await yieldToEventLoop();
+	}
 }
 
 /**

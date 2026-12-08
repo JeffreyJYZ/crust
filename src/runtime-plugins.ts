@@ -4,6 +4,7 @@
  * Every plugin module is imported where its plugin is built, never through the whole barrel, so a namespace this launch does not register is never loaded. The darwin arm lives in `runtime-plugins-darwin.ts`; what stays here is the orchestration both arms share.
  */
 
+import { yieldToEventLoop } from "@/app-loop.ts";
 import type { BridgeHandle } from "@/bridge/server.ts";
 import type { CrustConfig, ShellConfig } from "@/config";
 import { warnStartupRisks } from "@/plugins/capability-warning.ts";
@@ -34,6 +35,16 @@ export type { NativePluginOptions } from "@/runtime-plugins-other.ts";
  */
 export { createAppNamespacePlugin } from "./runtime-app-deep-link.ts";
 
+/** The no-op hook: a plain test or tool call builds with no yields at all. */
+const noYield = async (): Promise<void> => {};
+
+/**
+ * A turn between build stages, so a mount that runs while the page loads never holds the
+ * bridge's document request for its whole duration. Default is no turn: only a caller
+ * that shares the thread with the bridge (`mountNativePlugins`) passes a real one.
+ */
+export type YieldBetween = () => Promise<void>;
+
 /**
  * Swap in the platform's native plugins. `dialog` and `window` are the two with a native half; each default export answers `not-implemented` and the real answer arrives through that plugin's `create*Plugin` hook, with `window` appended here because it also needs the running platform.
  * `shell` has no native half but needs the config's allowlist, so it is built here too: with no `shell` section the allowlist is empty and every `spawn` is refused by name.
@@ -46,10 +57,21 @@ export async function nativePlugins(
 	platform: import("@/platform/darwin").DarwinPlatform | undefined,
 	options: NativePluginOptions | ShellConfig = {},
 	os: string = process.platform,
+	yieldBetween: YieldBetween = noYield,
 ): Promise<PluginDefinition[]> {
-	const { shell, sidecar, updater, fs, app: appId, pty, preview, browser, security } =
-		optionsOf(options);
+	const {
+		shell,
+		sidecar,
+		updater,
+		fs,
+		app: appId,
+		pty,
+		preview,
+		browser,
+		security,
+	} = optionsOf(options);
 	const features = await featurePlugins({ pty, preview, browser });
+	await yieldBetween();
 	// One data directory per app id; a static import, because the store is built before any platform.
 	const appRoot = defaultStateRoot(appId ?? "crust");
 	// `fs` and `i18n.load` share the configured boundary and the app's own state root; with no
@@ -68,10 +90,12 @@ export async function nativePlugins(
 	}
 	// The two halves of the allow-all-beside-a-config-key pair, named once at startup.
 	warnStartupRisks(updater, security);
+	await yieldBetween();
 	// `store`, `database` and `stronghold` all own a file; dataPlugins gives them one per-app root
 	// rather than the machine-wide `crust/` path the bare registrations used.
 	const data = await dataPlugins(appRoot);
 	const keychainPlugin = await platformKeychainPlugin();
+	await yieldBetween();
 	// `os` is a parameter so the win32 arm is provable on a machine that is not Windows: the
 	// registry picks the adapter by OS, and no adapter branches on `process.platform` itself.
 	if (!platform || os !== "darwin") {
@@ -92,9 +116,10 @@ export async function nativePlugins(
 			updater: updaterPlugins,
 			os,
 		});
+		await yieldBetween();
 		return [...other, ...features];
 	}
-	return darwinPlugins({
+	const darwin = await darwinPlugins({
 		core,
 		platform,
 		appRoot,
@@ -108,6 +133,8 @@ export async function nativePlugins(
 		keychainPlugin,
 		data,
 	});
+	await yieldBetween();
+	return darwin;
 }
 
 /**
@@ -126,11 +153,24 @@ export async function mountNativePlugins(input: {
 	/** Plugins built outside `nativePlugins` that still belong to the same late set. */
 	extra?: readonly PluginDefinition[];
 }): Promise<void> {
+	// The bridge serves the document on this same thread, so the very first thing the mount
+	// does is hand it back: a request that arrives while the plugins build is answered at the
+	// next turn instead of waiting for the whole mount.
+	await yieldToEventLoop();
 	const core = (await import("@/plugins")).corePlugins;
 	const built = [
-		...(await nativePlugins(core, input.platform, nativePluginOptions(input.config))),
+		...(await nativePlugins(
+			core,
+			input.platform,
+			nativePluginOptions(input.config),
+			process.platform,
+			yieldToEventLoop,
+		)),
 		...(input.extra ?? []),
 	];
+	// A last turn before the registration loop: an invoke queued during the build is
+	// answered, and the handlers then land together rather than one page call at a time.
+	await yieldToEventLoop();
 	const late = selectedPlugins(input.config, built);
 	input.registry.register(...late);
 	for (const plugin of late) {
