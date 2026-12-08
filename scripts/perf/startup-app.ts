@@ -59,12 +59,17 @@ export async function measure(label: string, space = false): Promise<number> {
 	// resolution and the `public/` frontend root are the ones a user gets.
 	process.chdir(fixture);
 	let anchors: Record<string, number>;
+	let shim: { kind: string; path?: string; bytes?: number; durationMs?: number } | undefined;
 	try {
 		const { startApp } = await import("../../src/runtime.ts");
+		mark("runtimeImported");
 		await startApp({
 			configPath: space ? "crust.space.config.ts" : "crust.config.ts",
 		});
 		mark("startAppReturned");
+		const { shimOrigin } = await import("../../src/platform/darwin/shim-loader.ts");
+		shim = shimOrigin();
+		mark("shimRead");
 		if (space) {
 			// The window is on a Space no display shows, so WebKit suspends rAF until
 			// the harness-only hold disables occlusion detection and sets the composited
@@ -96,6 +101,7 @@ export async function measure(label: string, space = false): Promise<number> {
 		totalMs,
 		painted: anchors.firstRafAt !== undefined,
 		conditions: runConditions(start, end),
+		shim,
 	};
 	mkdirSync(samples, { recursive: true });
 	writeFileSync(join(samples, `${label}.json`), `${JSON.stringify(record, null, 2)}\n`, "utf8");
