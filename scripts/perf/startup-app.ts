@@ -103,7 +103,6 @@ export async function measure(label: string, space = false): Promise<number> {
 		painted: anchors.firstRafAt !== undefined,
 		shim: shimOrigin(),
 		conditions: runConditions(start, end),
-		shim,
 	};
 	mkdirSync(samples, { recursive: true });
 	writeFileSync(join(samples, `${label}.json`), `${JSON.stringify(record, null, 2)}\n`, "utf8");
