@@ -168,6 +168,24 @@ export async function installLaunchDeepLink(): Promise<void> {
 	drain.unref?.();
 }
 
+/**
+ * Install the deep-link delegate, then start the run loop before the launch tail. The first
+ * window issues its document request before it returns, and the bridge that answers it runs on
+ * this thread, so AppKit must already be pumping while `finishLaunching`, the menu install and
+ * the mounts run, or the fetch waits behind all of them. The returned stop is for a launch that
+ * fails after this point: the pump timer would keep the process alive with its windows closed.
+ * The `Platform` seam declares no stop, but every real platform has one, so a fake without it
+ * is simply skipped.
+ */
+export async function beginLaunch(platform: Platform): Promise<() => void> {
+	// The delegate first: the run loop must never turn before an opening URL can be recorded.
+	await installLaunchDeepLink();
+	platform.pump(PUMP_INTERVAL_MS);
+	return () => {
+		(platform as Platform & { stopPump?: () => void }).stopPump?.();
+	};
+}
+
 export { RESERVED_PLUGIN_NAMES, mountable } from "./plugins/mountable.ts";
 export { LIFECYCLE_CHECK_INTERVAL_MS, watchLifecycle } from "./app-watch.ts";
 export { watchWindows } from "./app-window-poll.ts";

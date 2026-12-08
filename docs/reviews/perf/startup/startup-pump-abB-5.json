@@ -1,0 +1,44 @@
+{
+  "label": "startup-pump-abB-5",
+  "mode": "app",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 3.82373046875,
+    "conditionsDone": 23.82373046875,
+    "entryRan": 51.82373046875,
+    "readyEvent": 381.82373046875,
+    "runReturned": 381.82373046875,
+    "startAppReturned": 381.82373046875,
+    "held": 384.82373046875,
+    "reportAt": 511.82373046875,
+    "navAt": 503.82373046875,
+    "docServedAt": 466.82373046875,
+    "readyAt": 503.82373046875,
+    "firstRafAt": 504.82373046875
+  },
+  "totalMs": 504.82373046875,
+  "painted": true,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T13:58:41.567Z",
+      "load": {
+        "one": 1.96,
+        "five": 2.02,
+        "fifteen": 2.03
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T13:58:42.072Z",
+      "load": {
+        "one": 1.96,
+        "five": 2.02,
+        "fifteen": 2.03
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "contaminated": false
+  }
+}
