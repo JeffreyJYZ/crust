@@ -10,14 +10,8 @@ import type { BridgeTarget } from "@/bridge/server.ts";
 import { type CrustConfig, loadConfig } from "@/config";
 import { frameQuitListener, quitAfterSaving } from "./app-frames.ts";
 import { type AppInfo, appInfo } from "./app-info.ts";
-import {
-	installLaunchDeepLink,
-	type MountTask,
-	loadPlatform,
-	mountable,
-	openWindows,
-} from "./app-loop.ts";
-import { mountAfterFirstPaint } from "./app-launch.ts";
+import { type MountTask, loadPlatform, mountable, openWindows } from "./app-loop.ts";
+import { beginLaunch, mountAfterFirstPaint } from "./app-launch.ts";
 import { emitGuarded } from "./app-watch.ts";
 import {
 	APP_NAMESPACE,
@@ -137,7 +131,7 @@ export class App {
 		return await invokeCommand(handler, args);
 	}
 
-	/** Start the platform, open the windows, pump to the first frame, mount, emit `ready`, keep pumping. */
+	/** Start the platform and the run loop, open the windows, wait for the first painted turn, mount, emit `ready`, keep pumping. */
 	async run(): Promise<void> {
 		if (this.#started) throw new Error("crust: app.run() was already called");
 		const config = this.#config ?? (await loadConfig()).config;
@@ -153,8 +147,8 @@ export class App {
 		ensureAppLogger(config);
 		logAppStart(config, platform);
 		await platform.start();
+		const stopLaunch = await beginLaunch(platform);
 		try {
-			await installLaunchDeepLink();
 			await openWindows(platform, config, this.#bridge, frameMemory());
 			// A signal restart never reaches a clean shutdown, so the frame is also saved on ⌘Q here.
 			const frameQuit = frameQuitListener();
@@ -174,8 +168,8 @@ export class App {
 				() => this.quit(),
 			);
 		} catch (error) {
-			// A pump started before the mounts would outlive the windows closed below.
-			platform.stopPump?.();
+			// A pump started with the launch would outlive its closed windows, so it stops first.
+			stopLaunch();
 			// A failure here must not leave windows behind; `quit()` would exit(0) and hide the error.
 			closeConfiguredWindows(platform, config);
 			throw error;

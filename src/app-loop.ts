@@ -4,14 +4,8 @@
 
 import type { CrustConfig } from "@/config";
 import type { DarwinPlatform } from "@/platform/darwin";
-import { attachDeepLinkDelivery, configureDeepLink, queueDeepLink } from "./app-deep-link.ts";
-import {
-	type AppEvent,
-	type AppListener,
-	type LifecycleSource,
-	PUMP_INTERVAL_MS,
-	type Platform,
-} from "./app-types.ts";
+import { configureDeepLink } from "./app-deep-link.ts";
+import type { AppEvent, AppListener, LifecycleSource, Platform } from "./app-types.ts";
 import {
 	launchActivateMode,
 	setActivationRaise,
@@ -138,47 +132,15 @@ export async function runMounts(mounts: readonly MountTask[], config: CrustConfi
 }
 
 /**
- * Start the pump ahead of the mounts and resolve on the first painted frame, so the frame is
- * not gated behind them. Returns false, starting nothing, when the platform cannot report
- * paint: that launch keeps the old order, mounts, ready, then the pump.
+ * Resolve on the first painted frame the pump reports, or return false at once when the platform
+ * cannot report paint. The pump is already running from `beginLaunch`, so this only arms the
+ * report; the mounts start from it, so the first frame is not gated behind them.
  */
 export async function pumpForFirstPaint(platform: Platform): Promise<boolean> {
 	const firstPaint = Promise.withResolvers<void>();
 	if (platform.afterFirstPaint?.(() => firstPaint.resolve()) !== true) return false;
-	platform.pump(PUMP_INTERVAL_MS);
 	await firstPaint.promise;
 	return true;
-}
-
-/**
- * A deep link arrives before any page exists: the launch URL is claimed here, and the plugin's
- * `url()` answers it once a page asks. Nothing on a platform without the concept.
- */
-export async function installLaunchDeepLink(): Promise<void> {
-	if (process.platform !== "darwin") return;
-	const link = await import("@/platform/darwin/deep-link");
-	link.installDeepLinkHandler();
-	attachDeepLinkDelivery();
-	const launched = link.takeLaunchUrl();
-	if (launched) queueDeepLink(launched);
-	// A later URL is only stored by the native delegate. The C buffer is process-wide, so a fresh
-	// adapter drains the same one the delegate filled; hand each URL to the app-wide sink on the
-	// pump tick rather than letting it age there. The timer is unref'd: watching must not keep a
-	// windowless app alive.
-	const pending = link.darwinDeepLinkAdapter();
-	const drain = setInterval(() => {
-		const url = pending.takePendingUrl();
-		if (!url) return;
-		// `queueDeepLink` refuses malformed and foreign URLs itself; this catch is for a custom
-		// link implementation that still throws, so one bad URL cannot kill the pump timer.
-		try {
-			queueDeepLink(url);
-		} catch (error) {
-			const text = error instanceof Error ? error.message : String(error);
-			console.warn(`  deep-link refused ${JSON.stringify(url)}: ${text}`);
-		}
-	}, PUMP_INTERVAL_MS);
-	drain.unref?.();
 }
 
 export { RESERVED_PLUGIN_NAMES, mountable } from "./plugins/mountable.ts";

@@ -1,70 +1,83 @@
-# Startup: mounts after the first pump turn
+# Startup: mounts after the first painted turn
 
 Measured 2026-12-09 in `~/dev/worktrees/crust/startup-postpaint` (branch
-`perf/startup-postpaint`, from `origin/main` `152a8f2d`) against a control worktree at the
-same commit, `~/dev/worktrees/crust/startup-postpaint-base`. Follows
-`15-startup-attribution.md`, where the deferred mounts are 11.0 ms of crust-owned work.
+`perf/startup-postpaint`), following `15-startup-attribution.md` (deferred mounts are 11.0 ms
+of crust-owned work) and `15-startup-pump.md` (the pump with the launch, PR #202).
 
-## The change
+## Resolved order
 
-`App.run()` used to finish every deferred mount and emit `ready` before it started the
-pump. It now asks the platform for the first painted frame first (`Platform.afterFirstPaint`,
-optional), starts the pump, and mounts once that frame is reported. `ready` stays after
-every mount, and the bridge's `handlerWaitMs` still answers an invoke that arrives before
-its plugin registers.
+The two changes touch the same launch order, so they landed as one:
 
-Darwin's report is the pump's first tick with a painting window (`pump.ts`). That is the
-first AppKit turn after the window exists, and the earliest turn a frame can be committed
-on. It is not a pixel proof: the backend cannot see the page's own `requestAnimationFrame`
-(`src/perf/sample.ts`), and the shim's paint flag is app visibility with a 120-tick startup
-grace (`shim/app.c`). The hook is therefore "one pump turn ran", not "the page painted".
+1. platform start: shim load, `NSApplicationLoad`, `sharedApplication`, activation policy
+2. deep-link delegate installed, **pump started** (`beginLaunch`, #202)
+3. first window built, `loadRequest` issued, `finishLaunching`, menu install, raise
+4. **first painted turn reported** (`pumpForFirstPaint`, this lane)
+5. deferred mounts, `ready`, lifecycle watches
 
-A platform that does not implement `afterFirstPaint` keeps the old order exactly: mounts,
-`ready`, then the pump. The pump is only started early when there is at least one mount.
+The pump no longer starts anywhere else: step 4 only arms the paint report on the already
+running pump. A platform that does not implement `afterFirstPaint` mounts at once after the
+window, which keeps #202's order for it.
 
-## Failure after the frame
-
-A mount that throws after the frame is drawn still rejects the launch with its own reason:
-`run()` stops the pump, closes the configured windows and rethrows, and `ready` is never
-emitted. That is the old behaviour plus the pump stop (a live timer would otherwise outlive
-the closed windows), and the honest choice: the app cannot run half-mounted, and leaving a
-window up would show a page whose backend never finished. `app-mount.test.ts` pins the
-rejection reason, the window close, the pump stop and the absent `ready`.
+Darwin's paint report is the pump's first tick with a painting window, the first AppKit turn
+after the window exists and the earliest turn a frame can be committed on. It is not a pixel
+proof: the backend cannot see the page's own `requestAnimationFrame` (`src/perf/sample.ts`),
+and the shim's paint flag is app visibility with a 120-tick startup grace (`shim/app.c`).
 
 ## Paired measurement
 
-`bun scripts/perf/startup-app.ts measure` in each worktree, ten pairs, arm order
-alternating per pair, load read before every run. Every sample is contaminated: a runaway
-`rg` from another session held one core at about 100% for the whole sweep. Loads were 3.85
-to 4.10 (1-minute average) and the fixture recorded `contaminated: true` on all 20 samples,
-committed as `startup/postpaint-{base,with}-<n>.json`. The pairing and the alternating
-order are what the deltas rely on, not the load.
+The fixture is `bun scripts/perf/startup-app.ts measure`, the real `startApp` app whose
+window is never activated. Load was read before every run and every sample is contaminated,
+so the deltas rely on the pairing and the alternating order, not on the load.
+
+First, this lane alone against `origin/main` (10 pairs, alternating, load 3.85 to 4.10 with a
+runaway `rg` from another session pinning a core, committed as `startup/postpaint-*`): first
+frame median -17.2 ms (9 of 10 pairs negative), `ready` median +24.5 ms (10 of 10 positive).
+
+After merging #202 the effect was no longer reproducible against the newer main, and two
+four-arm runs disagreed in sign. The deciding run is three arms in ABBA order (odd rounds
+main, pump, combined; even rounds reversed), 12 rounds, load 2.06 to 3.57, every sample
+contaminated. Samples are `startup/combo3-*.json`.
 
 | Arm | first frame p50 | ready p50 |
 |---|---:|---:|
-| base (`origin/main`) | 433.99 | 258.99 |
-| with (mounts after the first turn) | 416.81 | 283.81 |
+| main | 399.1 | 263.3 |
+| main + #202 (pump with launch) | 398.1 | 266.5 |
+| combined | 400.8 | 268.6 |
 
-Paired per-pair deltas, with minus base, in ms:
+Paired per-pair deltas, median (mean), negative or positive pairs out of 12:
 
-- first frame: -61.1, -12.9, -38.5, -17.2, +14.1, -19.7, -10.7, -30.6, -13.8, -20.1
-  (median -17.2, 9 of 10 negative)
-- ready: +4.9, +26.1, +24.5, +24.8, +42.1, +35.3, +7.3, +23.4, +20.2, +19.9
-  (median +24.5, 10 of 10 positive)
+| Comparison | first frame | ready |
+|---|---:|---:|
+| #202 vs main | +1.6 (+0.9), 5 negative | +3.2 (+4.0), 8 positive |
+| combined vs main | +1.8 (+3.6), 3 negative | +4.3 (+6.0), 9 positive |
+| combined vs #202 | +3.8 (+2.7), 5 negative | +4.5 (+2.0), 8 positive |
 
-**Verdict: the trade is real and it is the expected one.** The first frame moves about
-17 ms earlier because the pump runs one full AppKit turn before the mounts instead of after
-them, and `ready` moves about 24 ms later because it now waits for that turn (the measured
-first tick is 23.3 ms in `15-startup-attribution.md`). The frame win and the ready loss are
-the same turn seen from both ends. At a mount size this small the frame win is the only
-part that counts against the startup budget, and `ready` was never the budget's endpoint.
+**Verdict: no first-frame separation is measurable on this machine today, for either change
+or the combination.** The spread is the page's own vsync quantisation (about 16 ms), larger
+than every delta, and the newer main already issues the navigation before `finishLaunching`
+(#197), which shrinks the overlap #202 originally measured on an older base. The pump
+running before the window does make the paint wait nearly free: combined against #202 is
++2.7 ms mean on the frame and +2.0 ms on `ready`, inside the noise. What the combination
+adds over #202 is the guarantee that no mount runs before the first painted turn, not a
+measured frame win, and it costs a few ms on `ready`. If that guarantee is not wanted,
+#202 alone is the simpler mechanism, and #202 is contained in this branch either way.
+
+## Failure after the frame
+
+A mount that throws after the frame is drawn rejects the launch with its own reason:
+`run()` stops the pump (`stopLaunch`), closes the configured windows and rethrows, and
+`ready` is never emitted. The app cannot run half-mounted, and a window left up would show a
+page whose backend never finished. Two tests cover the two ends: `pump-exit.test.ts` (a
+child process proves a stopped launch pump lets the process exit) and
+`app-launch.test.ts` (a throwing mount after the paint report rejects, closes the window
+and stops the pump).
 
 ## Gates
 
 Owner at the machine, so no e2e and no full suite.
 
-- `bun check`: PASS, no type errors in 457 files (the changed set resolves the whole import
-  graph).
+- `bun check`: PASS, no type errors in 1,772 files (whole tree, no file list).
 - `bun run check:lines`: PASS, no file exceeds 200 lines.
-- Targeted tests: `app-mount`, `app-run`, `plugins-mount`, `app-windows`, `pump-first-paint`,
-  `pump-cadence`, `pump-pool`, `pump-event-service`: 40 pass, 0 fail.
+- Targeted tests: `app-mount`, `app-launch`, `app-run`, `plugins-mount`,
+  `pump-first-paint`, `pump-cadence`, `pump-pool`, `pump-event-service`, `pump-exit`,
+  darwin `platform`, `app-loop-platform`: 51 pass, 0 fail.
