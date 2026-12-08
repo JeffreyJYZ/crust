@@ -1,0 +1,47 @@
+{
+  "label": "combo3-main-3",
+  "mode": "app",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 4.98486328125,
+    "conditionsDone": 25.98486328125,
+    "entryRan": 51.98486328125,
+    "readyEvent": 262.98486328125,
+    "runReturned": 263.98486328125,
+    "startAppReturned": 263.98486328125,
+    "reportAt": 402.98486328125,
+    "navAt": 395.98486328125,
+    "docServedAt": 356.98486328125,
+    "readyAt": 395.98486328125,
+    "firstRafAt": 395.98486328125
+  },
+  "totalMs": 395.98486328125,
+  "painted": true,
+  "shim": {
+    "kind": "compiled",
+    "durationMs": 21.759082999999997
+  },
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T19:19:20.741Z",
+      "load": {
+        "one": 2.53,
+        "five": 3.15,
+        "fifteen": 3.27
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T19:19:21.136Z",
+      "load": {
+        "one": 2.53,
+        "five": 3.15,
+        "fifteen": 3.27
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

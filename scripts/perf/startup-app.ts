@@ -16,8 +16,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { cac } from "cac";
+import type { ShimOriginReport } from "../../src/platform/darwin/shim-loader.ts";
 import { runConditions, snapshot } from "./conditions.ts";
 import { mark, probeMarks, report } from "./fixtures/startup-app/probe.ts";
+import { appSample } from "./startup-app-sample.ts";
 
 // The testing adapter is installed only behind this gate, and the core plugin set is
 // read at import time, so it must be set before the runtime is imported below.
@@ -59,7 +61,7 @@ export async function measure(label: string, space = false): Promise<number> {
 	// resolution and the `public/` frontend root are the ones a user gets.
 	process.chdir(fixture);
 	let anchors: Record<string, number>;
-	let shim: { kind: string; path?: string; bytes?: number; durationMs?: number } | undefined;
+	let shim: ShimOriginReport | undefined;
 	try {
 		const { startApp } = await import("../../src/runtime.ts");
 		mark("runtimeImported");
@@ -94,16 +96,14 @@ export async function measure(label: string, space = false): Promise<number> {
 		marks[name] = at - processStart;
 	}
 	const totalMs = (anchors.firstRafAt ?? 0) - processStart;
-	const record = {
+	const record = appSample({
 		label,
-		mode: "app",
 		marks,
 		totalMs,
-		afterSnapshotMs: totalMs - (marks.conditionsDone ?? 0),
 		painted: anchors.firstRafAt !== undefined,
-		conditions: runConditions(start, end),
 		shim,
-	};
+		conditions: runConditions(start, end),
+	});
 	mkdirSync(samples, { recursive: true });
 	writeFileSync(join(samples, `${label}.json`), `${JSON.stringify(record, null, 2)}\n`, "utf8");
 	console.log(

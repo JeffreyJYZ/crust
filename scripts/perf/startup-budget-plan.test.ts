@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { roundLaunches } from "./startup-budget.ts";
+import { roundLaunches } from "./startup-budget-arms.ts";
 
 describe("the round launch plan", () => {
 	test("measures each arm only after a discarded launch of the same kind", () => {

@@ -1,0 +1,47 @@
+{
+  "label": "combo3-pump-9",
+  "mode": "app",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 5.15380859375,
+    "conditionsDone": 25.15380859375,
+    "entryRan": 53.15380859375,
+    "readyEvent": 286.15380859375,
+    "runReturned": 287.15380859375,
+    "startAppReturned": 287.15380859375,
+    "reportAt": 411.15380859375,
+    "navAt": 403.15380859375,
+    "docServedAt": 382.15380859375,
+    "readyAt": 403.15380859375,
+    "firstRafAt": 403.15380859375
+  },
+  "totalMs": 403.15380859375,
+  "painted": true,
+  "shim": {
+    "kind": "compiled",
+    "durationMs": 22.081832999999996
+  },
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T19:19:29.008Z",
+      "load": {
+        "one": 2.49,
+        "five": 3.13,
+        "fifteen": 3.26
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T19:19:29.412Z",
+      "load": {
+        "one": 3.57,
+        "five": 3.34,
+        "fifteen": 3.34
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}
