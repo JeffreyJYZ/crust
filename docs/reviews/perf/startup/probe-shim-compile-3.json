@@ -1,0 +1,58 @@
+{
+  "label": "probe-shim-compile-3",
+  "mode": "page",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 18.73388671875,
+    "cliParsed": 18.73388671875,
+    "conditionsDone": 35.73388671875,
+    "shimReady": 58.73388671875,
+    "nativeReady": 59.73388671875,
+    "platformStarted": 119.73388671875,
+    "bridgeReady": 120.73388671875,
+    "windowCreated": 245.73388671875,
+    "navAt": 433.73388671875,
+    "readyAt": 433.73388671875,
+    "firstRafAt": 449.73388671875
+  },
+  "segments": {
+    "process start → first crust line": 18.73388671875,
+    "module graph + CLI parse": 0,
+    "conditions snapshot (subprocesses)": 17,
+    "native shim cc compile": 24,
+    "platform.start()": 60,
+    "bridge bind": 1,
+    "window + WKWebView create": 125,
+    "navigation → first page script": 188,
+    "first page script → document complete": 0,
+    "document complete → first rAF": 16
+  },
+  "totalMs": 449.73388671875,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T06:30:10.198Z",
+      "load": {
+        "one": 7.29,
+        "five": 5.17,
+        "fifteen": 3.91
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T06:30:10.635Z",
+      "load": {
+        "one": 7.29,
+        "five": 5.17,
+        "fifteen": 3.91
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  },
+  "shim": {
+    "kind": "compiled",
+    "durationMs": 23.410375000000002
+  }
+}
