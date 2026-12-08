@@ -46,11 +46,13 @@ export function nativePorts(): SpacePorts {
 
 /**
  * Send `win` to its own Space when the config asked for one, and answer whether it moved. Absent is
- * today's behaviour, so this is a no-op for every app that never set the key.
+ * today's behaviour, so this is a no-op for every app that never set the key. The shipped ports are
+ * built only after that check: `nativePorts()` compiles the SkyLight unit on first call, and paying
+ * that for every window of every app that never asked for a Space is pure startup cost.
  */
-export function placeProbeWindow(win: number, ports: SpacePorts = nativePorts()): boolean {
+export function placeProbeWindow(win: number, ports?: SpacePorts): boolean {
 	if (testingSpace() !== "own") return false;
-	const target = placement(win, ports);
+	const target = placement(win, ports ?? nativePorts());
 	console.log(`  space     window ${win} on Space ${target.target}, which no display shows`);
 	return true;
 }
