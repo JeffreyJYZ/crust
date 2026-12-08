@@ -155,28 +155,36 @@ deltas were inside noise (p50 -14.59, MAD 13.26). Rejected, and pinned in
 
 ## 6. Where it stands
 
-The objective is not met. The quiet reading is `appOverheadP50` 13.08 ms against the 10 ms
-target, with `appOverheadP95` 132.65, platform overhead -4.95 (p95 41.02), floor 404.00, app
-410.30, 11 runs and a start load of 1.96. That run is a comment on PR #214, not a committed
-sample: no doc or JSON on main carries it, so it is quoted from there and cannot be rechecked
-from the tree.
+The objective is not met, and it is closer than it has ever been. Two quiet readings exist, both
+11 runs, both on the shipped arm against the launch floor:
 
-The p95 is the worst pair at 11 runs, and the warm/cold mismatch made it 104.3, with 67 of it
-the floor's own deviation. `roundLaunches` (commit
-`2f84fd83`, branch `perf/startup-tail`, open PR #215) launches each arm twice per round and keeps
-only the second, so every kept launch follows a discarded launch of the same kind. Its
-same-session run at load 5.4, contaminated, reports `appOverheadP95` 52.5, floor p50 334.6 and
-app p50 367.6; the app's own spread of about 60 ms from WebKit page-load variance is real and
-shared with the floor. The 132.65 and the 52.5 are not directly comparable: different load and
-pairing.
+| reading | p50 | p95 | floor p50 | app p50 | start load |
+|---|---:|---:|---:|---:|---:|
+| earlier | 13.08 | 132.65 | 404.00 | 410.30 | 1.96 |
+| latest | 12.36 | 31.86 | 332.84 | 346.48 | 1.81 |
 
-The largest crust-owned row the record leaves standing is module evaluation of the runtime
-graph. #206 halved it, 20.47 to 10.53, and the attribution on `perf/startup-attr2` had it at
-20.6 ms before that split, behind only the 21.5 ms shim compile, now a dlopen. The platform
-attribution on `perf/startup-platform-attr` reads module imports at 13.0 ms against a bare
-prelude of 7.8. Still to be shown: how much of the remaining import cost sits above bare's own
-prelude on the shipped arm at a quiet load, whether a further split can move it, and what p50
-reads once the pairing fix lands. No committed doc carries those final numbers.
+Neither is archived: `measureArm` deletes each sample after reading it, so no run leaves JSON
+behind and every figure above is quoted from a run this doc cannot recheck. That is a defect in
+the instrument, not in the reading.
+
+The p95 fell by a factor of four without the app changing, which is `roundLaunches`: each arm
+launches twice per round and only the second is kept, so a kept launch never follows a launch of
+a different client kind. WebKit warms per client kind and charges about 80 ms to the first launch
+after a switch, which is what made the earlier p95 the worst pair rather than the worst start.
+
+Bytecode landed (`#218`, `#220`) and did not move the number. Entry evaluation fell from 18.6 to
+4.6 ms over eight interleaved pairs, and the app overhead moved 13.08 to 12.36. The likely reason,
+stated as a hypothesis rather than a finding: the first frame is gated by WebKit's web process, so
+entry speed is hidden behind it, which is the same shape as the inline-document and paint-wait
+results, where removing work moved the wait instead of the frame.
+
+The floor itself read 404 in one quiet session and 333 in another, a swing larger than the metric.
+Only the within-run pair is comparable across sessions, which is why the table above reports the
+floor beside the overhead rather than the overhead alone.
+
+The largest crust-owned row left is module evaluation of the runtime graph, now 100 modules for
+the fixture and 77 for the crust entry after `#218`, against 266 before. Still to be shown: whether
+any of it reaches the first frame, given that bytecode's 14 ms did not.
 
 ## 7. What would make the number wrong again
 
