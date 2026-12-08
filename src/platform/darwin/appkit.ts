@@ -2,7 +2,6 @@
  * Bringing NSApplication up, in the measured order: compile the shim, preflight every selector, then `NSApplicationLoad` → `sharedApplication` → policy. The caller owns the pump and the run-loop mode, so this returns the app object alone.
  */
 import { shim } from "./index.ts";
-import { menuUnit } from "./menu-ffi.ts";
 import { cls, cstr, S } from "./objc.ts";
 import { PREFLIGHT, preflightError } from "./preflight.ts";
 
@@ -33,10 +32,9 @@ export function startAppKit(appName: string): number {
 	// ⌘Q, ⌘C and ⌘V are carried by main-menu items, so an app with no menu bar has
 	// none of them. A refusal costs the shortcuts, not the app, so it is reported
 	// and never thrown; `shim_menu_ready` is the readback a test asserts.
+	// The install also records the bar's identity, which `menu.isDefault` reads, so
+	// startup never loads the menu unit just to mark it.
 	const installed = Number(shim().symbols.shim_menu_install(cstr(appName)) ?? 0);
 	if (!installed) console.warn(`${appName}: no main menu, ⌘Q, ⌘C and ⌘V will not work`);
-	// Record the bar's identity while it is the default one. `menu.isDefault` compares against
-	// this pointer, so a caller-built bar shaped like the default can no longer claim the name.
-	else menuUnit().symbols.menu_api_mark_default();
 	return app;
 }

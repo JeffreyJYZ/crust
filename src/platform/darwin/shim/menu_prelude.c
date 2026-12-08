@@ -10,6 +10,8 @@ extern obj_t objc_msgSend(void *self, void *sel, ...);
 extern obj_t objc_getClass(const char *name);
 extern obj_t sel_registerName(const char *name);
 extern void *class_getInstanceMethod(void *cls, void *sel);
+extern void objc_setAssociatedObject(void *object, const void *key, void *value, int policy);
+extern void *objc_getAssociatedObject(void *object, const void *key);
 extern void *objc_allocateClassPair(void *superclass, const char *name, unsigned long extra);
 extern void objc_registerClassPair(void *cls);
 extern void objc_disposeClassPair(void *cls);
@@ -36,6 +38,10 @@ static int menu_has(const char *clsname, const char *selname) {
 	obj_t s = sel_registerName(selname);
 	return c && s && class_getInstanceMethod(c, s) != 0;
 }
+
+// The key marking the bar crust installed, read and written by this unit; menu.c's own
+// mark sets the same selector-pointer key when it installs the default bar.
+static const void *menu_default_key(void) { return sel_registerName("crustDefaultMenuBar"); }
 
 // Encoding 4 is UTF-8; alloc + initWithBytes is the only constructor that does not abort Bun.
 static obj_t menu_nsstring(const char *bytes, long long len) {
