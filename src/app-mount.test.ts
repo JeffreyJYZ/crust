@@ -1,0 +1,71 @@
+/**
+ * The startup overlap: a deferred mount runs after the windows are created and before
+ * `ready`, so the plugin build sits inside the page's first-document fetch instead of
+ * ahead of it, and a throwing mount still leaves no window behind.
+ */
+
+import { describe, expect, test } from "bun:test";
+
+import { createApp } from "@/app.ts";
+import type { CrustConfig } from "@/config";
+import type { Platform } from "./app-types.ts";
+
+const CONFIG: CrustConfig = {
+	app: { id: "land.jyz.app-mount", name: "app-mount", version: "0.0.0" },
+	windows: [{ label: "main", url: "/" }],
+};
+
+function fakePlatform(events: string[]): Platform {
+	return {
+		start: async () => void events.push("platform.start"),
+		pump: () => {},
+		createWindow: (options) => {
+			events.push(`createWindow:${options.label}`);
+			return { label: options.label };
+		},
+		window: (label) => ({ label }),
+		destroy: () => {},
+		quit: () => {},
+	};
+}
+
+describe("deferMount", () => {
+	test("runs after the windows exist and before ready", async () => {
+		const events: string[] = [];
+		const app = createApp(fakePlatform(events), CONFIG, {
+			url: "http://127.0.0.1:1",
+			token: "t",
+		});
+		app.deferMount(async () => {
+			events.push("mount");
+		});
+		app.on("ready", () => void events.push("ready"));
+
+		await app.run();
+		app.quit();
+
+		expect(events).toEqual(["platform.start", "createWindow:main", "mount", "ready"]);
+	});
+
+	test("a throwing mount rejects run and closes the windows", async () => {
+		const destroyed: string[] = [];
+		const platform = {
+			...fakePlatform([]),
+			destroy: (label: string) => void destroyed.push(label),
+		};
+		const app = createApp(platform, CONFIG, { url: "http://127.0.0.1:1", token: "t" });
+		app.deferMount(async () => {
+			throw new Error("mount failed");
+		});
+
+		await expect(app.run()).rejects.toThrow("mount failed");
+		expect(destroyed).toEqual(["main"]);
+	});
+
+	test("is refused once run() has started", async () => {
+		const app = createApp(fakePlatform([]), CONFIG, { url: "http://127.0.0.1:1", token: "t" });
+		await app.run();
+		expect(() => app.deferMount(async () => {})).toThrow(/app\.run\(\)/);
+		app.quit();
+	});
+});

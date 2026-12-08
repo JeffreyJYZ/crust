@@ -4,21 +4,25 @@
  * Every plugin module is imported where its plugin is built, never through the whole barrel, so a namespace this launch does not register is never loaded. The darwin arm lives in `runtime-plugins-darwin.ts`; what stays here is the orchestration both arms share.
  */
 
-import type { ShellConfig } from "@/config";
+import type { BridgeHandle } from "@/bridge/server.ts";
+import type { CrustConfig, ShellConfig } from "@/config";
 import { warnStartupRisks } from "@/plugins/capability-warning.ts";
 import type { PluginDefinition } from "@/plugins/define";
+import type { PluginRegistry } from "@/plugins/registry";
 import { createSidecarPlugin } from "@/plugins/sidecar";
 import { defaultStateRoot } from "@/plugins/window-persist-store";
 import { dataPlugins } from "@/runtime-data-plugins.ts";
 import { featurePlugins } from "@/runtime-feature-plugins.ts";
 import { scopedPlugins } from "@/runtime-i18n-scope.ts";
 import { platformKeychainPlugin } from "@/runtime-keychain";
+import { nativePluginOptions } from "@/runtime-native-options.ts";
 import { shellPluginOptions, sidecarPluginOptions } from "@/runtime-plugin-options.ts";
 import {
 	type NativePluginOptions,
 	optionsOf,
 	otherPlatformPlugins,
 } from "@/runtime-plugins-other.ts";
+import { selectedPlugins } from "@/runtime-shim.ts";
 import { darwinPlugins } from "./runtime-plugins-darwin.ts";
 
 export type { NativePluginOptions } from "@/runtime-plugins-other.ts";
@@ -104,4 +108,34 @@ export async function nativePlugins(
 		keychainPlugin,
 		data,
 	});
+}
+
+/**
+ * Build the plugins that need the platform and register them into a bridge that is
+ * already serving. `run()` calls it once the first window exists and its navigation has
+ * begun, so WebKit's first-document fetch covers this work instead of following it; an
+ * invoke that arrives first waits inside the bridge (`handlerWaitMs`) rather than
+ * answering unknown-command. The registry is the one the bridge started with, so a
+ * duplicate name is refused there before any handler reaches the live table.
+ */
+export async function mountNativePlugins(input: {
+	config: CrustConfig;
+	platform: import("@/platform/darwin").DarwinPlatform | undefined;
+	registry: PluginRegistry;
+	bridge: BridgeHandle;
+	/** Plugins built outside `nativePlugins` that still belong to the same late set. */
+	extra?: readonly PluginDefinition[];
+}): Promise<void> {
+	const core = (await import("@/plugins")).corePlugins;
+	const built = [
+		...(await nativePlugins(core, input.platform, nativePluginOptions(input.config))),
+		...(input.extra ?? []),
+	];
+	const late = selectedPlugins(input.config, built);
+	input.registry.register(...late);
+	for (const plugin of late) {
+		for (const [command, handler] of Object.entries(plugin.commands)) {
+			input.bridge.handlers.register(`${plugin.name}.${command}`, handler);
+		}
+	}
 }

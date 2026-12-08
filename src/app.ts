@@ -1,6 +1,6 @@
 /**
  * The public app surface: `main.ts` registers commands, mounts plugins and adds listeners, then awaits `app.run()`. The window machinery stays behind the `Platform` seam in `app-types.ts`, so macOS plugs in without this file knowing AppKit exists.
- * Through `startApp` (dev and built apps) the platform and config are attached before `main.ts` is imported and the bridge is created on the first `run()`, so a plugin mounted there is in the table the bridge snapshots; called bare (`bun src/main.ts`) it loads both itself, importing the platform lazily so macOS is not linked into a process that never opens a window.
+ * Through `startApp` the platform and config are attached before `main.ts` is imported; called bare (`bun src/main.ts`) it loads both itself, importing the platform lazily so macOS is not linked into a process that never opens a window.
  */
 import { ensureAppLogger, logAppReady, logAppStart, logCommandRegistered } from "./app-log.ts";
 import { closeConfiguredWindows } from "./app-cleanup.ts";
@@ -10,7 +10,14 @@ import type { BridgeTarget } from "@/bridge/server.ts";
 import { type CrustConfig, loadConfig } from "@/config";
 import { frameQuitListener, quitAfterSaving } from "./app-frames.ts";
 import { type AppInfo, appInfo } from "./app-info.ts";
-import { installLaunchDeepLink, loadPlatform, mountable, openWindows } from "./app-loop.ts";
+import {
+	installLaunchDeepLink,
+	type MountTask,
+	loadPlatform,
+	mountable,
+	openWindows,
+	runMounts,
+} from "./app-loop.ts";
 import { emitGuarded } from "./app-watch.ts";
 import {
 	APP_NAMESPACE,
@@ -26,12 +33,14 @@ import { frameMemory } from "./plugins/window-frame-memory.ts";
 import { installLifecycleWatches } from "./app-watches.ts";
 
 export type { AppInfo } from "./app-info.ts";
+export type { MountTask } from "./app-loop.ts";
 export * from "./app-types.ts";
 
 export class App {
 	readonly #commands = new Map<string, CommandHandler>();
 	readonly #plugins = new Map<string, PluginDefinition>();
 	readonly #listeners = new Map<AppEvent, Set<AppListener>>();
+	readonly #mounts: MountTask[] = [];
 	#platform?: Platform;
 	#config?: CrustConfig;
 	#bridge?: BridgeTarget;
@@ -48,31 +57,33 @@ export class App {
 		return this;
 	}
 
-	/**
-	 * Hand this instance the config without a platform. A built app's wrapper already carries it and imports the backend through `entryModule`, so there is no working directory to load from, a launched `.app` runs with `/` as cwd. Without this, `app.run()` fell back to `loadConfig()` and died with `no crust config in /` for any app started outside its project directory.
-	 */
+	/** Hand this instance the config without a platform: a launched `.app` runs with `/` as cwd,
+	 * so without this `run()` fell back to `loadConfig()` and died with `no crust config in /`. */
 	configure(config: CrustConfig): this {
 		if (this.#started) throw new Error("crust: cannot configure a running app");
 		this.#config = config;
 		return this;
 	}
 
-	/**
-	 * Create the bridge on the first `run()` instead of now: `startApp` calls this before importing the entry, because the bridge snapshots its `"<plugin>.<command>"` table at creation and a plugin mounted there must already be registered. Runs at most once; returns where the windows load from and the token they must present.
-	 */
+	/** Create the bridge on the first `run()` instead of now, so the entry's plugins are in it. */
 	deferBridge(factory: BridgeFactory): this {
 		if (this.#started) throw new Error("crust: cannot start a bridge for a running app");
 		this.#bridgeFactory = factory;
 		return this;
 	}
 
+	/** Queue a mount for after the windows exist and before `ready`; each runs in order, once. */
+	deferMount(mount: MountTask): this {
+		if (this.#started) throw new Error("crust: cannot defer a mount after app.run() has started");
+		this.#mounts.push(mount);
+		return this;
+	}
+
 	/** Register the handler behind `invoke("<name>")` on the page side. */
 	command(name: string, handler: CommandHandler): this {
 		if (!name) throw new Error("crust: command name must not be empty");
-		// `for (const name of COMMANDS) app.command(name, allHandlers[name])` is the usual table, and
-		// a missing entry registers `undefined` silently; the failure then lands at call time, in
-		// whatever panel happened to invoke it, as someone else's TypeError. Refuse here, where the
-		// table is written, and say what arrived.
+		// The usual table loop registers `undefined` silently for a missing entry, and that
+		// lands later as someone else's TypeError; refuse here, where the table is written.
 		if (typeof handler !== "function") {
 			throw new Error(
 				`crust: command "${name}" needs a function handler, got ${typeof handler}`,
@@ -83,18 +94,12 @@ export class App {
 		if (this.#commands.has(name))
 			throw new Error(`crust: command "${name}" is already registered`);
 		this.#commands.set(name, handler);
-		// The whole command surface a run started with, at `debug` so a built app at `info` stays
-		// quiet and `crust dev` shows it interleaved with the framework's own events.
+		// The whole command surface at `debug`, so a built app at `info` stays quiet.
 		logCommandRegistered(name);
 		return this;
 	}
 
-	/**
-	 * Mount a plugin of your own, so a page reaches it as
-	 * `window.crust.invoke("<name>", "<command>", args)`. The name is a namespace, so a
-	 * duplicate, a built-in or the reserved `app` is refused rather than shadowed
-	 * (`mountable` owns those rules), and the mount must happen before `run()`.
-	 */
+	/** Mount a plugin of your own; `mountable` refuses a duplicate, a built-in or `app`. */
 	use(plugin: PluginDefinition): this {
 		if (this.#started)
 			throw new Error("crust: cannot mount a plugin after app.run() has started");
@@ -103,7 +108,7 @@ export class App {
 		return this;
 	}
 
-	/** Every mounted plugin, in mount order. `startApp` registers these last. */
+	/** Every mounted plugin, in mount order. The bridge registers these as it starts. */
 	plugins(): readonly PluginDefinition[] {
 		return [...this.#plugins.values()];
 	}
@@ -152,6 +157,8 @@ export class App {
 		try {
 			await installLaunchDeepLink();
 			await openWindows(platform, config, this.#bridge, frameMemory());
+			// The navigation is out; build what was deferred while the document loads.
+			await runMounts(this.#mounts, config);
 			// A signal restart never reaches a clean shutdown, so the frame is also saved on ⌘Q here.
 			const frameQuit = frameQuitListener();
 			if (frameQuit !== undefined) this.on("before-quit", frameQuit);
