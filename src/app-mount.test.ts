@@ -111,3 +111,33 @@ describe("deferMount", () => {
 		expect(events.filter((event) => event === "turn" || event === "ready")).toEqual(["ready"]);
 	});
 });
+
+describe("the launch pump", () => {
+	test("starts before the windows and the mounts, and ready stays last", async () => {
+		const events: string[] = [];
+		const platform: Platform = { ...fakePlatform(events), pump: () => void events.push("pump") };
+		const app = createApp(platform, CONFIG, { url: "http://127.0.0.1:1", token: "t" });
+		app.deferMount(async () => void events.push("mount"));
+		app.on("ready", () => void events.push("ready"));
+
+		await app.run();
+		app.quit();
+
+		expect(events).toEqual(["platform.start", "pump", "createWindow:main", "mount", "ready"]);
+	});
+
+	test("a throwing mount stops the pump it started", async () => {
+		let stops = 0;
+		const platform: Platform & { stopPump: () => void } = {
+			...fakePlatform([]),
+			stopPump: () => void stops++,
+		};
+		const app = createApp(platform, CONFIG, { url: "http://127.0.0.1:1", token: "t" });
+		app.deferMount(async () => {
+			throw new Error("mount failed");
+		});
+
+		await expect(app.run()).rejects.toThrow("mount failed");
+		expect(stops).toBe(1);
+	});
+});
