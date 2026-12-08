@@ -102,6 +102,21 @@ export async function emit(
 }
 
 /**
+ * A mount step `run()` takes once the windows exist: build what can wait for the page.
+ * The bridge is already live, so a handler registered here answers an invoke that
+ * arrives mid-mount after its bounded wait instead of refusing.
+ */
+export type MountTask = (config: CrustConfig) => Promise<void>;
+
+/** Run every deferred mount in order; a throw is closed-windows-and-rethrow by `run()`. */
+export async function runMounts(
+	mounts: readonly MountTask[],
+	config: CrustConfig,
+): Promise<void> {
+	for (const mount of mounts) await mount(config);
+}
+
+/**
  * A deep link arrives before any page exists: the launch URL is claimed here, and the plugin's
  * `url()` answers it once a page asks. Nothing on a platform without the concept.
  */
