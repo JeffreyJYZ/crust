@@ -10,10 +10,25 @@
 import { afterAll, describe, expect, test } from "bun:test";
 
 import { SWEEP } from "./butter-sweep-commands.ts";
-import { childScript } from "./butter-sweep-helpers.ts";
+import { AX_NEEDS_ACTIVATION, childScript, sweepActivates } from "./butter-sweep-helpers.ts";
 import { captureFrontmost, restoreFocus } from "./harness/focus.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
+
+/**
+ * Activation is opt-in (CI sets `CRUST_SWEEP_ACTIVATE=1`): the AX tree read needs the app on the
+ * active Space, and every other row runs without it, so a local run never takes the owner's focus.
+ */
+const ACTIVATE = sweepActivates();
+
+/** The table this run drives: without activation the AX-dependent row is skipped by its reason. */
+const cases = ACTIVATE
+	? SWEEP
+	: SWEEP.map((entry) =>
+			entry.command === "accessibility.elementCount"
+				? { ...entry, skip: AX_NEEDS_ACTIVATION }
+				: entry,
+		);
 
 interface Answer {
 	command: string;
@@ -45,11 +60,13 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		await Bun.$`chmod 755 ${dir}/sweep.sh`.quiet();
 		await Bun.write(`${dir}/crust-sidecars.json`, JSON.stringify(["sweep.sh"]));
 		const casesPath = `${dir}/cases.json`;
-		await Bun.write(casesPath, JSON.stringify(SWEEP));
+		await Bun.write(casesPath, JSON.stringify(cases));
 
-		// The child starts a real AppKit platform with activate: "always", so it takes focus.
-		// Capture before it launches; the parent restores after it exits, because the child is a
-		// separate process and cannot hand focus back for itself (not even on a crash).
+		// An activating child starts a real AppKit platform with activate: "always", so it takes
+		// focus. Capture before it launches; the parent restores after it exits, because the child
+		// is a separate process and cannot hand focus back for itself (not even on a crash). With
+		// activation off nothing is raised, so nothing is restored either: the default run must
+		// leave focus exactly where the owner put it.
 		const frontmost = await captureFrontmost();
 		console.log(`frontmost before sweep child: ${frontmost?.name ?? "(none)"}`);
 		let out = "";
@@ -61,11 +78,10 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 				stderr: "pipe",
 				env: {
 					...process.env,
-					// A real app process, not a test process: AppKit lists a window in AXWindows
-					// only while the app is active, and this sweep exists to read that tree. The
-					// parent restores the owner's focus after it exits, and activation.ts's
-					// test-run guard reads NODE_ENV, so the launch declares itself a shipped run.
-					NODE_ENV: "production",
+					// Only an activating run declares itself a shipped app: AppKit lists a window
+					// in AXWindows only while the app is active, and activation.ts's test-run
+					// guard reads NODE_ENV. Off, the child stays a test run and activates nothing.
+					...(ACTIVATE ? { NODE_ENV: "production" } : {}),
 					CRUST_TEST_CHILD: "1",
 					CRUST_DATA_DIR: dir,
 					CRUST_SIDECARS_DIR: dir,
@@ -76,9 +92,11 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 			await child.exited;
 			exitCode = child.exitCode ?? -1;
 		} finally {
-			await restoreFocus(frontmost);
-			// `open -a` returns before activation settles; let the app come forward, then read it back.
-			await Bun.sleep(100);
+			if (ACTIVATE) {
+				await restoreFocus(frontmost);
+				// `open -a` returns before activation settles; let the app come forward.
+				await Bun.sleep(100);
+			}
 			const after = await captureFrontmost();
 			console.log(`frontmost after sweep child:  ${after?.name ?? "(none)"}`);
 		}
@@ -88,7 +106,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 			.filter((line) => line.startsWith("{"))
 			.map((line) => JSON.parse(line) as Answer);
 
-		const driven = SWEEP.filter((entry) => entry.skip === undefined).map(
+		const driven = cases.filter((entry) => entry.skip === undefined).map(
 			(entry) => entry.command,
 		);
 		expect(answers.map((answer) => answer.command).sort()).toEqual([...driven].sort());
@@ -105,29 +123,34 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		expect(refusals.map((answer) => `${answer.command}: ${answer.detail}`)).toEqual([]);
 	});
 
-	test("a frontmost-lost AX answer is reported, never silently counted as a pass", () => {
-		const lost = answers.filter((answer) => answer.frontmostLost);
-		for (const answer of lost) {
-			expect(answer.command).toBe("accessibility.elementCount");
-			expect(answer.detail).toBe("frontmost-lost");
-			// The report carries the refusal text, so a red run names what AX actually answered.
-			expect((answer.report ?? "").includes("AX listed no windows")).toBe(true);
-			expect(answer.refusal).toBe(false);
-		}
-		// An unmarked no-windows refusal would otherwise read as an ordinary refusal and get lost in
-		// the count, so demand that every one of them carries the environment marker.
-		expect(
-			answers
-				.filter((a) => !a.frontmostLost && a.detail.includes("AX listed no windows"))
-				.map((a) => a.command),
-		).toEqual([]);
-		// Re-activation is a retry, not an excuse: the row is proven only when a count came back.
-		const count = answers.find((answer) => answer.command === "accessibility.elementCount");
-		expect({ detail: count?.detail, lost: count?.frontmostLost ?? false }).toEqual({
-			detail: "ok",
-			lost: false,
+	if (!ACTIVATE) {
+		// The AX tree read is the only row that depends on AXWindows, and it is skipped off.
+		test.skip(`skipped: ${AX_NEEDS_ACTIVATION}`);
+	} else {
+		test("a frontmost-lost AX answer is reported, never silently counted as a pass", () => {
+			const lost = answers.filter((answer) => answer.frontmostLost);
+			for (const answer of lost) {
+				expect(answer.command).toBe("accessibility.elementCount");
+				expect(answer.detail).toBe("frontmost-lost");
+				// The report carries the refusal text, so a red run names what AX actually answered.
+				expect((answer.report ?? "").includes("AX listed no windows")).toBe(true);
+				expect(answer.refusal).toBe(false);
+			}
+			// An unmarked no-windows refusal would otherwise read as an ordinary refusal and get lost
+			// in the count, so demand that every one of them carries the environment marker.
+			expect(
+				answers
+					.filter((a) => !a.frontmostLost && a.detail.includes("AX listed no windows"))
+					.map((a) => a.command),
+			).toEqual([]);
+			// Re-activation is a retry, not an excuse: the row is proven only when a count came back.
+			const count = answers.find((answer) => answer.command === "accessibility.elementCount");
+			expect({ detail: count?.detail, lost: count?.frontmostLost ?? false }).toEqual({
+				detail: "ok",
+				lost: false,
+			});
 		});
-	});
+	}
 
 	test("no driven command is missing from the runtime, and no command is missing from the table", () => {
 		expect(
@@ -138,7 +161,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 	});
 
 	test("every skip carries a reason that is not the capability itself", () => {
-		for (const entry of SWEEP) {
+		for (const entry of cases) {
 			if (entry.skip === undefined) continue;
 			expect({ command: entry.command, reasoned: entry.skip.length > 40 }).toEqual({
 				command: entry.command,

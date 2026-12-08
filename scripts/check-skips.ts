@@ -18,6 +18,12 @@ const ALLOWLIST = new Set<string>([
 	// take: a missing compiler on Windows is a broken runner and must fail.
 	// Name is built verbatim in src/platform/windows/shim-loader-pe.test.ts.
 	"a real DLL beside the exe loads through dlopen, skipped: not Windows, a PE cannot be dlopened here",
+	// The Butter sweep's AX tree read: a run that does not activate cannot have
+	// AXWindows list its window, and the skip names exactly that reason. Built
+	// from AX_NEEDS_ACTIVATION in scripts/butter-sweep-helpers.ts; CI's macOS gate
+	// sets CRUST_SWEEP_ACTIVATE=1 and drives the row instead. A bare skip, or any
+	// other name, stays an offender.
+	"skipped: needs the app active on its Space for AXWindows to list its window; set CRUST_SWEEP_ACTIVATE=1 to opt in (the macOS CI gate does)",
 ]);
 
 const DEFAULT_REPORT = ".junit-skips.xml";
