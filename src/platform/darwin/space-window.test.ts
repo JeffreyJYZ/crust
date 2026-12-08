@@ -104,10 +104,12 @@ describe("placing one probe window", () => {
 });
 
 describe("the shipped ports", () => {
-	test("nativePorts is what the default argument resolves to, so the path is real", () => {
-		// A default parameter that a fake replaced would leave the shipped path untested, so the
-		// signature is asserted rather than the table: importing it must not touch SkyLight.
+	test("resolve only once a placement is asked for, so a launch touches no SkyLight", () => {
+		// They used to be the default argument, which compiles the SkyLight unit on every window
+		// create even when testing.space is unset. Resolving them in the body keeps the shipped
+		// path real (a placement still builds them) and out of the startup path.
 		expect(nativePorts.length).toBe(0);
 		expect(placeProbeWindow.length).toBeLessThanOrEqual(2);
+		expect(placeProbeWindow(1)).toBe(false);
 	});
 });

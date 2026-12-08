@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { type CrashNative, startCrashPart } from "@/runtime-crash-start.ts";
+import { type CrashNative, armCrashPart, startCrashPart } from "@/runtime-crash-start.ts";
 
 const NATIVE: CrashNative = {
 	arm: () => ({ armed: true, reason: "armed" }),
@@ -107,5 +107,58 @@ describe("startCrashPart", () => {
 		});
 		expect(part.armed).toBe(false);
 		expect(lines.join("\n")).toContain("refused: no such directory");
+	});
+});
+
+describe("armCrashPart", () => {
+	test("arms the handlers without spawning, and spawn starts one guard", () => {
+		const records: string[] = [];
+		let starts = 0;
+		const arming = armCrashPart({
+			root: "/tmp/crust-crash-root",
+			record: "/tmp/crust-crash-root/crash-record.bin",
+			start: () => {
+				starts += 1;
+				return RUNNING;
+			},
+			native: {
+				...NATIVE,
+				arm: (record) => {
+					records.push(record);
+					return { armed: true, reason: "armed" };
+				},
+			},
+			warn: () => {},
+		});
+		expect(records).toEqual(["/tmp/crust-crash-root/crash-record.bin"]);
+		expect(starts).toBe(0);
+		expect(arming.armed).toBe(true);
+		expect(arming.spawn()).toBe(RUNNING);
+		// A second call answers the first guard instead of putting two writers on one token.
+		expect(arming.spawn()).toBe(RUNNING);
+		expect(starts).toBe(1);
+	});
+
+	test("a refused arm is named and spawn still answers the guard's own failure", () => {
+		const lines: string[] = [];
+		let starts = 0;
+		const arming = armCrashPart({
+			root: "/tmp/crust-crash-root",
+			record: "/tmp/crust-crash-root/crash-record.bin",
+			start: () => {
+				starts += 1;
+				throw new Error("appDataDir must be a non-empty string");
+			},
+			native: {
+				...NATIVE,
+				arm: () => ({ armed: false, reason: "refused: no such directory" }),
+			},
+			warn: (line) => lines.push(line),
+		});
+		expect(arming.armed).toBe(false);
+		expect(lines.join("\n")).toContain("refused: no such directory");
+		// The throw is the caller's to handle: the owner chose to spawn, so it sees why not.
+		expect(() => arming.spawn()).toThrow("appDataDir must be a non-empty string");
+		expect(starts).toBe(1);
 	});
 });

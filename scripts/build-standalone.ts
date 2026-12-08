@@ -8,6 +8,7 @@ import { stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { supportsAot } from "../src/packaging/aot.ts";
+import { shimLibraryName } from "../src/packaging/native.ts";
 import { proveStandalone } from "./release/standalone-prove.ts";
 import { artifactName, hostTarget, TARGETS, type Target, VERSION } from "./release/targets.ts";
 
@@ -16,6 +17,20 @@ const outdir = join(root, "dist");
 
 /** Everything crust reads from its own package at runtime. */
 const ASSETS = ["src", "templates", "tsconfig.json", "package.json"] as const;
+
+/**
+ * The prebuilt shim for this target, when `build:native` already wrote it. Embedded like the
+ * sources, so the runtime child a compiled binary spawns loads it from the framework cache
+ * instead of paying a TinyCC compile at launch.
+ */
+async function nativeAsset(target: Target): Promise<string | undefined> {
+	const { os, arch } = TARGETS[target];
+	const name = shimLibraryName(os === "windows" ? "win32" : os, arch);
+	if (name === undefined) return undefined;
+	const relative = `dist/native/${name}`;
+	const info = await stat(join(root, relative)).catch(() => undefined);
+	return info?.isFile() ? relative : undefined;
+}
 
 /** Scaffold file counts the binary must write; `init.test.ts` reads these exact literals. */
 const SCAFFOLD_COUNTS = [
@@ -86,6 +101,9 @@ async function main(): Promise<void> {
 
 	assertExpectedVersion(argv);
 
+	const native = await nativeAsset(target);
+	if (native !== undefined) pass("native", `${native} embedded`);
+	const assets = [...ASSETS, ...(native === undefined ? [] : [native])];
 	const compile = Bun.spawnSync(
 		[
 			"bun",
@@ -97,7 +115,7 @@ async function main(): Promise<void> {
 			"--outfile",
 			outfile,
 			"src/cli/index.ts",
-			...ASSETS.map((asset) => `--asset=${asset}`),
+			...assets.map((asset) => `--asset=${asset}`),
 		],
 		{ cwd: root, stdio: ["inherit", "inherit", "inherit"] },
 	);

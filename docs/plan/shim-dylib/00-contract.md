@@ -32,12 +32,29 @@ mangled, so the same FFI declarations work against either build.
 
 1. **Beside the executable, in the bundle layout.** `<dirname(process.execPath)>/../Frameworks/<name>`
    (darwin `.app`) or `<dirname(process.execPath)>/<name>` (linux flat binary).
-2. **A built artefact in the repo**, `dist/native/<name>`, for a checkout that ran the build step.
-3. **`cc()` with TinyCC**, as today. No error, no warning spam; one debug-level line at most.
+2. **A built artefact in the project**, `dist/native/<name>`, for a checkout that ran the build step.
+3. **The artefact the crust package carries**, `<package root>/dist/native/<name>`. This is the
+   candidate that makes `crust dev` find a prebuilt library from any working directory: the runtime
+   child is spawned from the crust package or the framework cache, never from the app project. A
+   compiled crust binary embeds the library and materialises it into that cache with the sources.
+4. **`cc()` with TinyCC**, as today. No error, no warning spam; one debug-level line at most.
 
-The first candidate that exists and loads wins. A candidate that exists but fails to `dlopen` is a
-**hard error naming the path**, never a silent fall back to TinyCC, because a broken shipped
-artefact must be loud (this is the `0.2.14` lesson: the tree was green and the artefact was broken).
+The same library serves the main shim and every C unit the launch path loads (menu, status bar,
+find, navigation, media capture, network, deep link, crash): a unit binds its own symbol table from
+the already-loaded path, so one `dlopen` covers all nine `cc()` sites. Audit mode
+(`CRUST_SHIM_AUDIT=1`) deliberately skips the prebuilt and compiles each unit, because only a fresh
+compile carries that unit's own ownership counters.
+
+The first candidate that exists and loads wins. For the main shim, a candidate that exists but
+fails to `dlopen` is a **hard error naming the path**, never a silent fall back to TinyCC, because a
+broken shipped artefact must be loud (this is the `0.2.14` lesson: the tree was green and the
+artefact was broken).
+
+A unit that the chosen library cannot serve is different: it prints one line naming the library and
+the missing symbol, then compiles with TinyCC. The library for a tag can be older than the units the
+code reads from it (the tag's asset is immutable, and the cache keeps what it published), and a
+broken or partial cache must never be fatal. The main shim still refuses that same library loudly
+when it cannot load it at all.
 
 ## Resolution at build time
 
@@ -61,7 +78,9 @@ prints which path was taken: `native: fetched v0.2.26 (darwin-arm64)`, `native: 
 ## What must not change
 
 - Store/global installs (`bun add -g`, `brew`) and `bunx` keep working with **no** prebuilt library:
-  they take the TinyCC path, which is why the fallback is not optional.
+  they take the TinyCC path, which is why the fallback is not optional. When the package does carry
+  one (a checkout that ran `bun run build:native`, a compiled binary with the embedded asset) the
+  same shapes load it instead.
 - `verify:package` must exercise the dylib path from the packed artefact when one is present, and the
   TinyCC path when one is not.
 - Signing: on darwin the dylib is signed with the app (`codesign` nested, before the bundle), and

@@ -68,7 +68,9 @@ function exportedNames(path: string, platform: Platform): string[] {
 		const match = line.match(/^\s*[0-9a-fA-F]+\s+\S+\s+(.+)$/);
 		let name = match?.[1]?.trim() ?? "";
 		if (platform === "darwin" && name.startsWith("_")) name = name.slice(1);
-		if (name.startsWith("shim_")) found.push(name);
+		// Every defined name is kept: units export their own prefixes (menu_api_, tray_,
+		// crust_, net_), and the caller's expected list is what decides which matter.
+		if (name.length > 0) found.push(name);
 	}
 	return found;
 }

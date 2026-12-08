@@ -1,17 +1,13 @@
 /**
  * The navigation C unit: `shim/navigation.c` (the runtime `WKNavigationDelegate` and its
  * sink) joined with `shim/navigation_state.c` (the state reads, the history sends and the
- * webview lookup) into one translation unit, exactly as `opener.ts` joins its two halves  - 
+ * webview lookup) into one translation unit, exactly as `opener.ts` joins its two halves  -
  * the second part uses the first's `nav_has`, `nav_copy` and `nav_error`.
  * Compiled at launch by `cc()`, so there is no native artifact and no Xcode. Every export
  * crosses as an int, a byte range or an opaque pointer: no object and no struct does.
  */
 
-import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { FFIType, ptr } from "bun:ffi";
 
 // A compiled binary has no readable `import.meta.dir`, so the C units travel inside the
 // binary as text and are materialised before `cc()` sees them.
@@ -19,6 +15,7 @@ import delegatePart from "./shim/navigation.c" with { type: "text" };
 import installPart from "./shim/navigation_install.c" with { type: "text" };
 import policyPart from "./shim/navigation_policy.c" with { type: "text" };
 import statePart from "./shim/navigation_state.c" with { type: "text" };
+import { loadUnit, nativeUnit } from "./native-unit.ts";
 
 /** The four halves as one translation unit; the policy IMP needs the delegate's helpers. */
 export const navigationSource = [delegatePart, policyPart, statePart, installPart].join("\n");
@@ -79,44 +76,40 @@ export interface NavigationUnit {
 
 export type NavigationNative = NavigationUnit["symbols"];
 
-function compile(): NavigationUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	const hash = createHash("sha256").update(navigationSource).digest("hex").slice(0, 16);
-	const file = join(tmpdir(), `crust-navigation-${hash}.c`);
-	if (!existsSync(file)) writeFileSync(file, navigationSource);
-	return cc({
-		source: file,
-		flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "WebKit"],
-		symbols: {
-			crust_nav_set_sink: { args: [P], returns: V },
-			crust_nav_set_decision_sink: { args: [P], returns: V },
-			crust_nav_decision_url: { args: [P, I64], returns: I64 },
-			crust_nav_install: { args: [P], returns: I32 },
-			crust_nav_uninstall: { args: [P], returns: I32 },
-			crust_nav_url: { args: [P, P, I64], returns: I64 },
-			crust_nav_title: { args: [P, P, I64], returns: I64 },
-			crust_nav_error: { args: [P, I64], returns: I64 },
-			crust_nav_loading: { args: [P], returns: I32 },
-			crust_nav_can_go_back: { args: [P], returns: I32 },
-			crust_nav_can_go_forward: { args: [P], returns: I32 },
-			crust_nav_reload: { args: [P], returns: I32 },
-			crust_nav_load_url: { args: [P, P, I64], returns: I32 },
-			crust_nav_go_back: { args: [P], returns: I32 },
-			crust_nav_go_forward: { args: [P], returns: I32 },
-			crust_nav_webview: { args: [P], returns: P },
-			crust_nav_class_ready: { args: [], returns: I32 },
-		},
-	}) as unknown as NavigationUnit;
-}
+/** The source, flags and symbols both routes share: the build compiles it, the fallback too. */
+export const NAVIGATION_UNIT = nativeUnit({
+	name: "navigation",
+	source: navigationSource,
+	flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "WebKit"],
+	symbols: {
+		crust_nav_set_sink: { args: [P], returns: V },
+		crust_nav_set_decision_sink: { args: [P], returns: V },
+		crust_nav_decision_url: { args: [P, I64], returns: I64 },
+		crust_nav_install: { args: [P], returns: I32 },
+		crust_nav_uninstall: { args: [P], returns: I32 },
+		crust_nav_url: { args: [P, P, I64], returns: I64 },
+		crust_nav_title: { args: [P, P, I64], returns: I64 },
+		crust_nav_error: { args: [P, I64], returns: I64 },
+		crust_nav_loading: { args: [P], returns: I32 },
+		crust_nav_can_go_back: { args: [P], returns: I32 },
+		crust_nav_can_go_forward: { args: [P], returns: I32 },
+		crust_nav_reload: { args: [P], returns: I32 },
+		crust_nav_load_url: { args: [P, P, I64], returns: I32 },
+		crust_nav_go_back: { args: [P], returns: I32 },
+		crust_nav_go_forward: { args: [P], returns: I32 },
+		crust_nav_webview: { args: [P], returns: P },
+		crust_nav_class_ready: { args: [], returns: I32 },
+	},
+});
 
 let unitOnce: NavigationUnit | undefined;
 
-/** Compile at most once per process; `cc()` costs 3–30 ms. */
+/** Load at most once per process; a prebuilt library when one is present, else `cc()`. */
 export function navigationUnit(): NavigationUnit {
 	if (process.platform !== "darwin") {
 		throw new Error(`crust: navigation needs WebKit, and this is ${process.platform}`);
 	}
-	return (unitOnce ??= compile());
+	return (unitOnce ??= loadUnit<NavigationUnit>(NAVIGATION_UNIT));
 }
 
 /** The first buffer size; anything longer is re-read at its exact length. */

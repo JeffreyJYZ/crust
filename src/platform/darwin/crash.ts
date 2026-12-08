@@ -3,16 +3,13 @@
  * What is armed here is only half the story: the handler writes a fixed record and exits, and `runtime-crash-guard.ts` is the second process that reads it. A reporter inside the crashing process cannot be trusted to finish, so this side refuses to try.
  */
 
-import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { FFIType, ptr } from "bun:ffi";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
 // text and is materialised before `cc()` sees it, the device `opener.ts` uses.
 import crashPart from "./shim/crash.c" with { type: "text" };
 import installPart from "./shim/crash_install.c" with { type: "text" };
+import { loadUnit, nativeUnit } from "./native-unit.ts";
 
 /** The two halves as one translation unit: the second installs the first's handlers. */
 export const crashSource = [crashPart, installPart].join("\n");
@@ -49,31 +46,24 @@ export interface CrashUnit {
 	};
 }
 
-function compile(): CrashUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(crashSource).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-crash-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, crashSource);
-		return file;
-	}
-
-	return cc({
-		source: sourcePath(),
-		symbols: {
-			crust_crash_arm: { args: [FFIType.ptr, FFIType.i64], returns: FFIType.i32 },
-			crust_crash_disarm: { args: [], returns: FFIType.i32 },
-			crust_crash_armed: { args: [], returns: FFIType.i32 },
-			crust_crash_reason: { args: [], returns: FFIType.cstring },
-		},
-	}) as unknown as CrashUnit;
-}
+/** The source, flags and symbols both routes share: the build compiles it, the fallback too. */
+export const CRASH_UNIT = nativeUnit({
+	name: "crash",
+	source: crashSource,
+	flags: [],
+	symbols: {
+		crust_crash_arm: { args: [FFIType.ptr, FFIType.i64], returns: FFIType.i32 },
+		crust_crash_disarm: { args: [], returns: FFIType.i32 },
+		crust_crash_armed: { args: [], returns: FFIType.i32 },
+		crust_crash_reason: { args: [], returns: FFIType.cstring },
+	},
+});
 
 let unitOnce: CrashUnit | undefined;
 
-/** Compile at most once per process; `cc()` costs 3–30 ms. */
+/** Load at most once per process; a prebuilt library when one is present, else `cc()`. */
 export function unit(): CrashUnit {
-	return (unitOnce ??= compile());
+	return (unitOnce ??= loadUnit<CrashUnit>(CRASH_UNIT));
 }
 
 /** Compile the unit and report whether every export resolved. Nothing is armed. */

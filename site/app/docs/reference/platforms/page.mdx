@@ -13,7 +13,7 @@ A page loads from the **bridge URL** (`http://127.0.0.1:<port>/`), navigated by 
 
 ## macOS, proven
 
-`src/platform/darwin/` is the runtime the rest of the docs describe. Every AppKit call goes through `bun:ffi` into the Objective-C runtime. A prebuilt shim ships beside the binary and is loaded first; only when none is present does the TinyCC inside Bun compile it at launch. The traps that shaped it, variadic `objc_msgSend`, structs that cannot cross, an unverified selector killing the process, are on the [design page](/docs/design).
+`src/platform/darwin/` is the runtime the rest of the docs describe. Every AppKit call goes through `bun:ffi` into the Objective-C runtime. A prebuilt shim is loaded first: beside the binary, the project's `dist/native`, or the crust package itself. Only when none is present does the TinyCC inside Bun compile it at launch. The traps that shaped it, variadic `objc_msgSend`, structs that cannot cross, an unverified selector killing the process, are on the [design page](/docs/design).
 
 What proves it: `bun run e2e:parity` builds a real app, launches it, and asserts what it printed, twenty surfaces, twenty-seven assertions, quoted on the [parity page](/docs/reference/parity).
 
