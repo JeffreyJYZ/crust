@@ -262,31 +262,40 @@ jobs:
 
     # Startup budget: crust's launch overhead over the bare AppKit floor
     # (`scripts/perf/startup-budget.ts`). It launches real windows, so it cannot
-    # live in the unit suite. This job gates, narrowly:
+    # live in the unit suite.
     #
-    # - A REFUSED run fails the job. Contamination (load over the ceiling before
-    #   the first arm) and the shim guard are instrument failures, and a silent
-    #   pass over them reports a green run that measured nothing.
-    # - App overhead p50 over `APP_OVERHEAD_P50_CEILING_MS` fails. That ceiling
-    #   (50 ms, in `startup-budget-gate.ts`) is the first ratchet, set from the
-    #   quiet 13.08 ms and loaded 37.31 ms readings of one tree, not from the
-    #   10 ms objective. The p95 never gates: its spread on a loaded runner is
-    #   the load, so it is reported in the job summary only.
-    # - A run that cannot paint, and a runner with no window session, skip: one
-    #   named line in the log, the reason in the job summary, and the job passes
-    #   as skipped, never as measured. Painting needs a compositor and a
-    #   drawable window, neither of which a shell runner owes us.
+    # Why startup is not gated by the startup budget here: the GitHub macOS
+    # runner's 1-minute load reads 80-135 (real runs: REFUSED load 131 exceeds
+    # 8, contaminated), so this job has never measured a startup number on CI.
+    # Failing every contaminated refusal makes the job red forever, and raising
+    # the ceiling to 150 times a machine under load 131 and calls it a budget.
+    # So on CI the wall clock skips by name when contamination refuses, and the
+    # job summary says so. The script keeps its p50 ceiling
+    # (`APP_OVERHEAD_P50_CEILING_MS`, 50 ms first ratchet from quiet 13.08 and
+    # loaded 37.31 on one tree) for a quiet machine, where paired runs mean
+    # something. The p95 never gates anywhere; it is reported only.
+    #
+    # What this job gates instead, load-insensitively (`startup-structural.ts`):
+    # - the shipped build applies bytecode: no top-level-await fallback line in
+    #   the build output, and the built binary starts. A template or wrapper
+    #   regression to top-level await is the 14 ms class this catches.
+    # - modules evaluated before the entry's first line under
+    #   `MODULE_COUNT_CEILING` (100, ratchet from perf/startup-eval's stamped
+    #   87), counted statically with no launch. That count is the 10.5 ms
+    #   module-evaluation row the objective was about.
+    # - a non-contamination REFUSED (shim guard, build) still fails the job.
+    #   Those are instrument failures, and they stay proven as tests too.
+    # - paint: zero frames is a named SKIPPED in the summary, never pass/fail.
     #
     # Numbers land in the job summary: `startup-budget-ci-summary.ts` renders
-    # the captured log, so a reader sees app overhead p50/p95, the bare floor
-    # p50, and each crust arm's shim origin without opening the log.
+    # each captured log, structural first, then wall clock.
     startup-budget:
         name: startup budget (macOS)
         runs-on: macos-latest
         timeout-minutes: 15
         # A shared runner is never quiet, so 8 is the ceiling there instead of
-        # the local default of 2. Over it the run refuses and this job fails:
-        # that is the instrument saying it cannot measure, out loud.
+        # the local default of 2. Over it the script refuses; the wall-clock
+        # step below maps that one refusal to a named skip, others still fail.
         env:
             STARTUP_BUDGET_MAX_LOAD: "8"
         steps:
@@ -309,10 +318,26 @@ jobs:
                     echo "No Aqua session (gui/$uid) or no WindowServer, so a Cocoa window cannot open."
                   fi
 
+            # Structural checks need no quiet machine: build output, a static
+            # module count, and one binary start. The window probe above only
+            # gates the binary-start probe inside the script (named skip when
+            # there is no session); the other checks always run.
+            - name: startup structural checks
+              env:
+                  STARTUP_STRUCTURAL_WINDOW: ${{ steps.window.outputs.available }}
+              run: |
+                  code=0
+                  bun scripts/perf/startup-structural.ts > startup-structural.log 2>&1 || code=$?
+                  cat startup-structural.log
+                  bun scripts/perf/startup-budget-ci-summary.ts --structural --log startup-structural.log --code "$code" >> "$GITHUB_STEP_SUMMARY"
+                  exit "$code"
+
             # Captured to a file because the exit code is the verdict and the log
             # is the summary renderer's input: 0 pass, 1 over the app ceiling,
-            # 2 refused (fails here, no continue-on-error), 3 paint skip (mapped
-            # to a passing step, with the skip rendered in the job summary).
+            # 2 contaminated (wall-clock skip, load named in the summary, step
+            # passes), 2 other refused (shim guard or build: fails, no
+            # continue-on-error), 3 paint skip (mapped to a passing step, with
+            # the skip rendered in the job summary).
             # 11 runs per arm matches the sample behind the ceiling readings;
             # the script default stays 5 for a quick local run.
             - name: startup budget
@@ -325,16 +350,19 @@ jobs:
                   if [ "$code" -eq 3 ]; then
                     exit 0
                   fi
+                  if [ "$code" -eq 2 ] && grep -q "REFUSED load .* contaminated" startup-budget.log; then
+                    exit 0
+                  fi
                   exit "$code"
 
-            - name: startup budget skipped
+            - name: wall clock skipped
               if: steps.window.outputs.available != 'true'
               run: |
-                  echo "startup-budget: SKIPPED no-window-session: no Aqua session or WindowServer on this runner, so a real window cannot open"
+                  echo "startup-budget: SKIPPED wall-clock no-window-session: no Aqua session or WindowServer on this runner, so a real window cannot open"
                   {
-                    echo "## Startup budget"
+                    echo "## Startup budget (wall clock)"
                     echo ""
-                    echo "SKIPPED (no-window-session, environmental, not a pass): no Aqua session or WindowServer on this runner, so a real window cannot open. The budget did not run."
+                    echo "SKIPPED wall clock (no-window-session, environmental, not a pass): no Aqua session or WindowServer on this runner, so a real window cannot open. The wall clock did not run; the structural checks above still ran."
                   } >> "$GITHUB_STEP_SUMMARY"
 
     # The Linux platform layer, on the only OS where its two libraries exist. It has never

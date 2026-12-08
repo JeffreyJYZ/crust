@@ -8,10 +8,12 @@
  * formatter failure must never mask the budget's own verdict.
  *
  *   bun scripts/perf/startup-budget-ci-summary.ts --log startup-budget.log --code 1
+ *   bun scripts/perf/startup-budget-ci-summary.ts --structural --log startup-structural.log --code 0
  */
 import { readFileSync } from "node:fs";
 import { cac } from "cac";
 import { formatBudgetSummary } from "./startup-budget-gate.ts";
+import { formatStructuralSummary } from "./startup-structural-checks.ts";
 
 if (import.meta.main) {
 	const cli = cac("startup-budget-ci-summary");
@@ -19,6 +21,10 @@ if (import.meta.main) {
 	cli.option("--code <n>", "budget exit code (0 pass, 1 over ceiling, 2 refused, 3 skipped)", {
 		default: "1",
 	});
+	cli.option(
+		"--structural",
+		"render a startup-structural log instead of a wall-clock budget log",
+	);
 	cli.help();
 	const parsed = cli.parse();
 	const code = Number(parsed.options.code);
@@ -28,5 +34,6 @@ if (import.meta.main) {
 	} catch {
 		log = "";
 	}
-	process.stdout.write(formatBudgetSummary(log, Number.isInteger(code) ? code : 1));
+	const render = parsed.options.structural ? formatStructuralSummary : formatBudgetSummary;
+	process.stdout.write(render(log, Number.isInteger(code) ? code : 1));
 }

@@ -132,11 +132,12 @@ describe("formatBudgetSummary", () => {
 		expect(summary).toContain("app overhead p50: 61.5 ms (ceiling 50 ms, over)");
 	});
 
-	test("a refused run with no JSON still renders its reason", () => {
-		const log = "startup-budget: REFUSED load 90.31 exceeds 8, contaminated";
+	test("a contaminated run renders as a wall-clock skip naming the load", () => {
+		const log = "startup-budget: REFUSED load 131 exceeds 8, contaminated";
 		const summary = formatBudgetSummary(log, REFUSED_EXIT);
-		expect(summary).toContain("REFUSED (instrument failure, job fails)");
-		expect(summary).toContain("90.31");
+		expect(summary).toContain("SKIPPED wall clock (load 131 exceeds ceiling 8, contaminated)");
+		expect(summary).toContain("no timing taken on this runner");
+		expect(summary).not.toContain("REFUSED (instrument failure, job fails)");
 	});
 
 	test("a shim refusal keeps the numbers beside the refusal", () => {

@@ -85,8 +85,10 @@ export interface ArmSample {
  * library the platform arm loads instead of a stale cache entry, and it is removed
  * afterwards so a dev run in the same tree still sees a fresh checkout.
  * A refusal here is a named error, never a quiet return to the dev entry.
+ * Returns the build's combined output so a caller can gate on what the build
+ * said (the bytecode fallback line) without rebuilding to hear it again.
  */
-export async function buildAppArm(prebuiltShim?: string): Promise<void> {
+export async function buildAppArm(prebuiltShim?: string): Promise<string> {
 	const override =
 		prebuiltShim === undefined
 			? undefined
@@ -105,6 +107,7 @@ export async function buildAppArm(prebuiltShim?: string): Promise<void> {
 		if (!existsSync(APP_BINARY)) {
 			throw new Error(`crust build reported success but wrote no binary at ${APP_BINARY}`);
 		}
+		return `${run.stdout}\n${run.stderr}`;
 	} finally {
 		if (override !== undefined) rmSync(override, { force: true });
 	}

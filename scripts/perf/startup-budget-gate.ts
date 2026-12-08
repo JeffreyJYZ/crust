@@ -83,7 +83,7 @@ function shimText(routes: unknown, arm: string): string {
 }
 
 /** The budget JSON line from a captured run log, or undefined when the run refused or skipped before it. */
-function resultFromLog(lines: readonly string[]): Record<string, unknown> | undefined {
+export function budgetResultFromLog(lines: readonly string[]): Record<string, unknown> | undefined {
 	for (const line of lines) {
 		if (!line.startsWith("{")) continue;
 		try {
@@ -112,11 +112,26 @@ export function formatBudgetSummary(logText: string, exitCode: number): string {
 	const failed = lines.find(
 		(line) => line.includes("startup-budget: FAIL") && !line.includes("REFUSED"),
 	);
-	const result = resultFromLog(lines);
-	const out: string[] = ["## Startup budget", ""];
+	const result = budgetResultFromLog(lines);
+	const contaminatedLine = lines.find((line) =>
+		/startup-budget: REFUSED load [\d.]+ exceeds [\d.]+, contaminated/.test(line),
+	);
+	const out: string[] = ["## Startup budget (wall clock)", ""];
 	if (exitCode === SKIPPED_EXIT || skipped !== undefined) {
 		out.push(`SKIPPED (environmental, not a pass): ${skipped ?? "no-paint"}`);
 		out.push("No measurement was taken; the budget needs a runner that can paint.");
+		return `${out.join("\n")}\n`;
+	}
+	if (contaminatedLine !== undefined) {
+		const load = contaminatedLine.match(/load ([\d.]+) exceeds ([\d.]+)/);
+		out.push(
+			`SKIPPED wall clock (load ${load?.[1] ?? "unreported"} exceeds ceiling ${load?.[2] ?? "unreported"}, contaminated): no timing taken on this runner.`,
+		);
+		out.push(
+			"Reasoning: GitHub macOS runners read load 80-135 here, far over the script ceiling.",
+			"Gating the wall clock there is red forever; raising the ceiling would time a loaded machine.",
+			"The script keeps its p50 ceiling for a quiet machine. This job gates the structural checks instead.",
+		);
 		return `${out.join("\n")}\n`;
 	}
 	if (exitCode === 2 || refused !== undefined) {
