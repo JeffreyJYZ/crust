@@ -1,0 +1,54 @@
+{
+  "label": "startup-budget-bare-mxfxdpyz-0-2",
+  "arm": "bare-launch",
+  "mode": "bare-launch",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 10.48876953125,
+    "cliParsed": 11.48876953125,
+    "conditionsDone": 30.48876953125,
+    "bridgeDone": 30.48876953125,
+    "nativeReady": 41.48876953125,
+    "windowCreated": 172.48876953125,
+    "loadIssued": 195.48876953125,
+    "firstRaf": 412.48876953125,
+    "menuRead": 412.48876953125
+  },
+  "segments": {
+    "prelude": 10.48876953125,
+    "conditions": 20,
+    "bridge": 0,
+    "cc": 11,
+    "window": 131,
+    "loadIssue": 23,
+    "firstRaf": 217
+  },
+  "totalMs": 412.48876953125,
+  "painted": true,
+  "menuItems": 2,
+  "page": "plain",
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-09T09:28:09.102Z",
+      "load": {
+        "one": 2.13,
+        "five": 1.86,
+        "fifteen": 1.7
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-09T09:28:09.501Z",
+      "load": {
+        "one": 2.13,
+        "five": 1.86,
+        "fifteen": 1.7
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}
