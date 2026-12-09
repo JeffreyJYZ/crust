@@ -146,10 +146,14 @@ export async function measure(runs: number, deps: CpuDeps = {}): Promise<number>
 	console.log(
 		`load end: ${Math.round((loadavg()[0] ?? 0) * 100) / 100} (reported, never judged)`,
 	);
-	const unshipped = unshippedArms(shims);
+	// Only the arms this instrument launches are judged. `unshippedArms` iterates both
+	// arms regardless of the routes passed, so the platform arm, which never runs
+	// here, is dropped by name rather than by narrowing the object.
+	const unshipped = unshippedArms(shims).filter((arm) => arm !== "platform");
 	if (unshipped.length > 0) {
+		const arm = unshipped[0] ?? "app";
 		console.error(
-			`startup-cpu: REFUSED app shim ${shims.app?.kind ?? "unreported"}, not a shipped launch`,
+			`startup-cpu: REFUSED ${arm} shim ${shims[arm]?.kind ?? "unreported"}, not a shipped launch`,
 		);
 		return REFUSED_EXIT;
 	}
