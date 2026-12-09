@@ -66,3 +66,29 @@ little launch cost back.
 So the 14.0 ms above was measured on a tree where `window-state` was still deferred. The direction is
 a millisecond or less in the wrong one, and the figure needs one matched-span run on the corrected
 tree to be quoted with confidence. Recorded here rather than adjusted by guesswork.
+
+## The chain, and how far it is actually verified
+
+Three branches carry the work and they form one chain: `perf/lazy-plugins` at `90e3f749`, then
+`perf/boot-modules` at `35055cd0`, then `perf/wall-path` at `f638d8d3` with the matched-span
+instrument on top.
+
+Verified on the merged chain, each one run here and not reported second hand:
+
+```
+bun check              clean over 1,834 files
+check:lines            PASS
+perf tests             130 pass
+window and bridge      97 pass, 295 expectations
+runtime and seams      115 pass, 521 expectations
+verify:package         PASS, 47 checks, tarball 1.08 MiB, native compiled
+```
+
+Not run, and this is why it is not landed: the full suite, the e2e suite and the startup budget.
+The e2e suite is the one that catches a page which cannot reach a plugin, and it is the only test
+that would have caught the frame-memory regression the egress review found by reading. GitHub
+Actions has scheduled no pull_request run for any of these branches since the interceptor fix, so
+the gate that authorises a landing has not existed tonight.
+
+Landing three product branches on unit tests alone, to claim a number that still reads four
+milliseconds above target, is the trade this record declines.
