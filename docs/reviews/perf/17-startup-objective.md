@@ -156,8 +156,8 @@ navigation-to-first-frame segment.
 Bytecode did not move the number: entry 18.6 to 4.6 ms, overhead 13.08 to 12.36. Likely the frame
 is gated by WebKit's web process, as the inline-document and paint-wait results both showed.
 
-The archive is partial: `--keep` writes warm-ups and a summary, but measured samples are deleted
-after reading, so a figure is citable and its median cannot be recomputed.
+`--keep` writes warm-ups and a summary, but measured samples are deleted after reading, so a
+figure is citable and its median cannot be recomputed.
 
 **The swing, named (2026-12-09).** The first row predates the warm-up pairs. WebKit warms per
 client kind: bare and platform share the bun kind, the compiled app is the other, and the old
@@ -169,12 +169,13 @@ on discarded launches, since the rebuilt binary's first exec takes 24 to 26 ms t
 against 4.3 to 7.8 warm. Kept rounds are indexed by rotation, so the prime shifts nothing, and it
 costs about 2 s of extra wall.
 
-The nanosecond marks split the path: crust's own phases total about 9.5 ms by arithmetic, not by
-measurement, and none is large. The largest is roughly 4.6 ms of TypeScript evaluation between the
-shim load and the app entry; the 4.77 ms the table showed as a shim load is 0.3 to 0.8 ms of mapping
-with that evaluation behind it (`19-startup-shim-split.md`). Every larger span is shared: window and
-webview creation 18.8, 18.6 and 18.3 ms, document-to-first-frame 233.7 against the floor's 234.0,
-and the load issue 26.57 against 23 to 24 for the same WebKit call (`#230`).
+The nanosecond marks split the path: crust's own phases total about 7.3 ms by arithmetic, not by
+measurement, and none is large. The span between the shim load and the app entry is about 2.4 ms for
+a normal app; the 3.2 to 4.6 ms the table showed is a fixture artifact, because the probe's snapshot
+await yields before `run()` and the fallback mount plus a crash-unit dlopen land inside it
+(`20-startup-eval2.md`). Every larger span is shared: window and webview creation 18.8, 18.6 and
+18.3 ms, document-to-first-frame 233.7 against the floor's 234.0, and the load issue 26.57 against
+23 to 24 for the same WebKit call (`#230`).
 
 ## 7. What would make the number wrong again
 
