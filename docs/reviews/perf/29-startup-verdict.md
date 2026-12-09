@@ -177,7 +177,11 @@ So what would change the answer now, in order of size:
 
 1. Four milliseconds of app-only serial work. The remaining candidates are the crash guard's 1.8 to
    3.2 ms return, deep-link's 1.9 to 7.1 ms install, and config's redundant `stat`. Each is small and
-   each has to survive a five-round matched-span measurement to count.
+   each has to survive a five-round matched-span measurement to count. That column has now been
+   surveyed and is empty: the crash guard's 2.90 ms is a spawn plus five calls that must finish
+   before a fault can be recorded, deep link's 0.79 ms is CPU with no wait, and the only removable
+   item was one duplicate `stat` worth 0.1 ms. See `35-app-only-survey.md`. Both earlier figures
+   came from a trace build compiling missing symbols with TinyCC.
 2. A quiet host, meaning one where the gate passes as written, so the 14.0 ms figure can be confirmed
    rather than argued. That has never happened while an agent session runs on this machine.
 3. Anything that removes wall without CPU from the launch path, which is the only kind of change that
