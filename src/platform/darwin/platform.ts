@@ -31,6 +31,9 @@ export class DarwinPlatform implements Platform {
 	#started = false;
 	/** The pump timer and its per-tick preview poll; `pump.ts` owns the re-arming chain. */
 	readonly #pump = createPump({
+		// `CRUST_DEFER_FIRST_PUMP_TICK=1` parks the first drain until the first load is issued
+		// (see `createWindow`), overlapping the web process start. Off by default until measured.
+		deferFirstTick: process.env.CRUST_DEFER_FIRST_PUMP_TICK === "1",
 		beforeTick: () => {
 			// The gate is a boolean until a panel is up, so an app without preview pays nothing.
 			if (previewPending()) require("./preview-lifetime.ts").previewOwnerCheck();
@@ -113,6 +116,9 @@ export class DarwinPlatform implements Platform {
 			finishAppKit(this.#appName, this.#app),
 		);
 		this.#windows.track(handle, pointers);
+		// The load was issued inside `createNativeWindow`, ahead of the raise, so a deferred
+		// first tick may run from here on, overlapping the web process start. Later windows no-op.
+		this.#pump.releaseFirstTick();
 		// `testing.space`: tracked first, so a throw here still has a label the error path closes.
 		// The Space unit compiles SkyLight, so it is loaded only when the config asked for it.
 		if (testingSpace() === "own") require("./space-window.ts").placeProbeWindow(pointers.win);

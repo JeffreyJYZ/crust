@@ -8,6 +8,14 @@
 export const OCCLUDED_PUMP_INTERVAL_MS = 100;
 
 /**
+ * The bound on a deferred first tick: a launch that never creates a window still gets its run
+ * loop serviced this long after `start`, instead of never. It sits far past a launching app's
+ * first window (tens of ms from pump start to load issue), so a real launch always releases on
+ * its load and only a windowless one rides the fallback.
+ */
+export const FIRST_PUMP_TICK_FALLBACK_MS = 100;
+
+/**
  * Progress clock for waits that must survive a starved runner. It advances by one scheduling
  * interval per native tick, never by wall time: a stalled loop delivers neither the answer nor
  * progress, so a deadline measured here pauses with the loop instead of firing against it.
@@ -18,6 +26,8 @@ export const pumpProgressMs = (): number => progressMs;
 export interface Pump {
 	start(intervalMs: number, tick: () => unknown, slowMs?: number): void;
 	stop(): void;
+	/** Let a deferred first tick run: schedules it, never runs it inline. No-op once running. */
+	releaseFirstTick(): void;
 	readonly pumping: boolean;
 	readonly ticks: number;
 }
@@ -29,6 +39,13 @@ export interface PumpOptions {
 	 * it. Free when no panel was ever shown.
 	 */
 	beforeTick?: () => void;
+	/**
+	 * Park the first tick until `releaseFirstTick` instead of running it synchronously inside
+	 * `start`. The release point is the platform's, after the first window's load is issued, so
+	 * the first drain's AppKit lazy loading overlaps the web process starting instead of
+	 * preceding the window. The normal cadence chain takes over from the first tick on.
+	 */
+	deferFirstTick?: boolean;
 }
 
 /** Opt-in perf accounting: off by default, so the shipped pump has no clock reads or sample array. */
@@ -46,10 +63,27 @@ export function createPump(options: PumpOptions = {}): Pump {
 	let started = 0;
 	let reported = 0;
 
+	let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+	let pendingStep: (() => void) | undefined;
+
 	const stop = (): void => {
 		running = false;
+		pendingStep = undefined;
 		if (timer !== undefined) clearTimeout(timer);
 		timer = undefined;
+		if (fallbackTimer !== undefined) clearTimeout(fallbackTimer);
+		fallbackTimer = undefined;
+	};
+
+	const releaseFirstTick = (): void => {
+		if (!running || pendingStep === undefined) return;
+		const step = pendingStep;
+		pendingStep = undefined;
+		if (fallbackTimer !== undefined) clearTimeout(fallbackTimer);
+		fallbackTimer = undefined;
+		// Scheduled, not inline: the caller is still inside window creation, so a synchronous
+		// tick would put the drain straight back on the path the deferral exists to leave.
+		timer = setTimeout(step, 0);
 	};
 
 	const start = (
@@ -68,6 +102,7 @@ export function createPump(options: PumpOptions = {}): Pump {
 		if (samples) started = performance.now();
 		const step = (): void => {
 			if (!running) return;
+			pendingStep = undefined;
 			const begin = samples ? performance.now() : 0;
 			options.beforeTick?.();
 			// A null from an unbound shim symbol is a normal tick; only -1 means occluded.
@@ -93,12 +128,18 @@ export function createPump(options: PumpOptions = {}): Pump {
 			}
 			timer = setTimeout(step, interval);
 		};
-		step();
+		if (options.deferFirstTick) {
+			pendingStep = step;
+			fallbackTimer = setTimeout(releaseFirstTick, FIRST_PUMP_TICK_FALLBACK_MS);
+		} else {
+			step();
+		}
 	};
 
 	return {
 		start,
 		stop,
+		releaseFirstTick,
 		get pumping() {
 			return running;
 		},
