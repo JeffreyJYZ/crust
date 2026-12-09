@@ -17,6 +17,11 @@ import { runLoopMode } from "./run-loop-mode.ts";
 import { createNativeWindow } from "./window-create.ts";
 import { createWindowStore, type DarwinWindowStore } from "./window-store.ts";
 
+/** Boot dials, read per `pump()` (pump.ts evaluates option functions at `start`). */
+const deferFirstTickFromEnv = (): boolean => process.env.CRUST_DEFER_FIRST_PUMP_TICK === "1";
+const bootIntervalFromEnv = (): number | undefined =>
+	process.env.CRUST_FAST_BOOT_PUMP === "1" ? BOOT_PUMP_INTERVAL_MS : undefined;
+
 /** The macOS `Platform`: the pump and its timer are testable without a window. */
 export class DarwinPlatform implements Platform {
 	readonly #appName: string;
@@ -31,11 +36,8 @@ export class DarwinPlatform implements Platform {
 	#started = false;
 	/** The pump timer and its per-tick preview poll; `pump.ts` owns the re-arming chain. */
 	readonly #pump = createPump({
-		// Boot dials, env-gated and off by default until measured: park the first drain until
-		// the first load, and tick fast for the first BOOT_TICK_COUNT ticks (see pump.ts).
-		deferFirstTick: process.env.CRUST_DEFER_FIRST_PUMP_TICK === "1",
-		bootIntervalMs:
-			process.env.CRUST_FAST_BOOT_PUMP === "1" ? BOOT_PUMP_INTERVAL_MS : undefined,
+		deferFirstTick: deferFirstTickFromEnv,
+		bootIntervalMs: bootIntervalFromEnv,
 		beforeTick: () => {
 			// The gate is a boolean until a panel is up, so an app without preview pays nothing.
 			if (previewPending()) require("./preview-lifetime.ts").previewOwnerCheck();
@@ -50,11 +52,9 @@ export class DarwinPlatform implements Platform {
 		this.#icon = options.icon;
 		this.#microphone = options.microphone === true;
 		this.#windows = windows ?? createWindowStore(() => this.#app);
-		// `featurePlugins` builds the browser plugin before the darwin arm of `runtime-plugins.ts`
-		// is reached, so surfaces and native navigation look their host up through this binding.
+		// `featurePlugins` runs first, so surfaces resolve their host through this binding.
 		bindPlatformWindows(this);
-		// The native owner of a QuickLook panel comes from the same registry a `window` command
-		// uses, so a closed label cannot own a panel: show refuses before one is installed.
+		// Preview owner shares the `window` registry, so a closed label cannot own a panel.
 		setPreviewOwnerResolver((label) => {
 			const chosen = label ?? this.#windows.labels()[0];
 			if (chosen === undefined || this.#windows.handle(chosen) === undefined) return 0;
@@ -76,15 +76,16 @@ export class DarwinPlatform implements Platform {
 		if (!this.#finishAtFirstWindow) finishAppKit(this.#appName, this.#app);
 		runLoopMode();
 		this.#started = true;
-		// The packaged `.app` carries `app.icon` in its plist; `crust dev` had nothing, so the same app
-		// showed the generic dock icon. Applied here, after AppKit is up and the tile is live.
+		// Packaged apps carry `app.icon` in the plist; `crust dev` needs it applied here.
 		applyDockIcon(this.#icon);
-		// Recorded because an inactive app is one macOS will not let you click into, and an
-		// unbundled `crust dev` runtime is exactly the case where activation is refused.
+		// Recorded: an inactive app cannot be clicked into, common for unbundled `crust dev`.
 		reportLaunchState(this.#app);
 	}
 
-	/** Pump Cocoa from a self-rearming chain; the timer, its validation and its poll live in `pump.ts`. */
+	/**
+	 * Pump Cocoa from a self-rearming chain. Boot dials re-read here via pump options, so
+	 * env set after construction but before `pump()` applies; a later change needs a re-pump.
+	 */
 	pump(intervalMs: number): void {
 		this.#pump.start(intervalMs, () => shim().symbols.shim_pump(runLoopMode()));
 	}
@@ -118,11 +119,11 @@ export class DarwinPlatform implements Platform {
 			finishAppKit(this.#appName, this.#app),
 		);
 		this.#windows.track(handle, pointers);
-		// The load was issued inside `createNativeWindow`, ahead of the raise, so a deferred
-		// first tick may run from here on, overlapping the web process start. Later windows no-op.
+		// Load issued inside `createNativeWindow`, ahead of the raise, so a deferred first tick
+		// may run from here. Later windows deliberately get no fresh boot stretch or deferral:
+		// the boot dials cover launch to first paint, not every window a run creates.
 		this.#pump.releaseFirstTick();
-		// `testing.space`: tracked first, so a throw here still has a label the error path closes.
-		// The Space unit compiles SkyLight, so it is loaded only when the config asked for it.
+		// `testing.space`: tracked first so a throw leaves a label; loaded only if configured.
 		if (testingSpace() === "own") require("./space-window.ts").placeProbeWindow(pointers.win);
 		return handle;
 	}

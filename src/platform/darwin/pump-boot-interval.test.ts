@@ -53,7 +53,9 @@ describe("the boot pump interval", () => {
 				return 0;
 			});
 			expect(calls).toBe(1);
+			expect(pump.bootExpiredBeforePaint).toBe(false);
 			for (let i = 0; i < BOOT_TICK_COUNT; i++) expect(timers.runNext()).toBe(true);
+			expect(pump.bootExpiredBeforePaint).toBe(true);
 			expect(calls).toBe(1 + BOOT_TICK_COUNT);
 			expect(timers.delays.slice(0, BOOT_TICK_COUNT)).toEqual(
 				Array(BOOT_TICK_COUNT).fill(BOOT_PUMP_INTERVAL_MS),
@@ -119,6 +121,66 @@ describe("the boot pump interval", () => {
 			expect(timers.delays.at(-1)).toBe(BOOT_PUMP_INTERVAL_MS);
 			pump.stop();
 			expect(timers.runNext()).toBe(false);
+		} finally {
+			timers.restore();
+		}
+	});
+
+	test("occluded ticks do not consume the boot stretch", () => {
+		const timers = stubTimers();
+		try {
+			const pump = createPump({ bootIntervalMs: BOOT_PUMP_INTERVAL_MS });
+			let occluded = true;
+			pump.start(16, () => (occluded ? -1 : 0), 60);
+			for (let i = 0; i < BOOT_TICK_COUNT + 1; i++) expect(timers.runNext()).toBe(true);
+			expect(pump.bootTicksLeft).toBe(BOOT_TICK_COUNT);
+			expect(timers.delays.every((delay) => delay === 60)).toBe(true);
+			occluded = false;
+			expect(timers.runNext()).toBe(true);
+			expect(timers.delays.at(-1)).toBe(BOOT_PUMP_INTERVAL_MS);
+			expect(pump.bootTicksLeft).toBe(BOOT_TICK_COUNT - 1);
+			pump.stop();
+		} finally {
+			timers.restore();
+		}
+	});
+
+	test("a later release does not restore boot, but a restart does", () => {
+		const timers = stubTimers();
+		try {
+			const pump = createPump({ bootIntervalMs: BOOT_PUMP_INTERVAL_MS });
+			pump.start(16, () => 0);
+			for (let i = 0; i < BOOT_TICK_COUNT; i++) expect(timers.runNext()).toBe(true);
+			expect(pump.bootTicksLeft).toBe(0);
+			expect(pump.bootExpiredBeforePaint).toBe(true);
+			// A second window releases here and deliberately gets no fresh stretch.
+			pump.releaseFirstTick();
+			expect(timers.runNext()).toBe(true);
+			expect(timers.delays.at(-1)).toBe(16);
+			expect(pump.bootTicksLeft).toBe(0);
+			pump.stop();
+			pump.start(16, () => 0);
+			expect(pump.bootTicksLeft).toBe(BOOT_TICK_COUNT - 1);
+			expect(pump.bootExpiredBeforePaint).toBe(false);
+			expect(timers.delays.at(-1)).toBe(BOOT_PUMP_INTERVAL_MS);
+			pump.stop();
+		} finally {
+			timers.restore();
+		}
+	});
+
+	test("a boot interval getter is re-read on each start", () => {
+		const timers = stubTimers();
+		try {
+			let boot: number | undefined;
+			const pump = createPump({ bootIntervalMs: () => boot });
+			pump.start(16, () => 0);
+			expect(timers.delays).toEqual([16]);
+			pump.stop();
+			boot = BOOT_PUMP_INTERVAL_MS;
+			pump.start(16, () => 0);
+			expect(timers.delays.at(-1)).toBe(BOOT_PUMP_INTERVAL_MS);
+			pump.stop();
 		} finally {
 			timers.restore();
 		}
