@@ -1,0 +1,72 @@
+# Startup verdict: not met, and the remaining cost is not crust work
+
+The objective was crust startup under 10 ms. It is not met, and this records what is known rather
+than what was hoped.
+
+## Where the number stands
+
+Paired app overhead, every reading taken tonight or earlier, each with the load it ran at.
+
+| reading | appOverheadP50 | load | note |
+|---|---:|---:|---|
+| valid-load baseline | 20.42 | 1.88 | gate satisfied |
+| valid-load baseline | 18.19 | 1.91 | gate satisfied, median reconstructed from archived samples |
+| twelve-reading median | 16.23 | mixed | range 8.91 to 26.97, spread 18.1 ms |
+| after the redirect removal | 10.70 | 3.51 | ceiling raised, contradicted by 19.84 |
+| same tree, next run | 19.84 | 5.38 | ceiling raised |
+| with the CPU instrument | 10.79 | 4.09 | 26.27 ms paired CPU behind it |
+| noisy minute | 6.16 | 6.5 to 7.6 | p95 89.96, no signal |
+| lazy plugins, 11 rounds | 14.95 | 2.07 | 6.8 ms less CPU, same wall |
+| lazy plugins, 5 rounds | 20.11 | 3.16 | inside main's spread |
+
+The spread across readings of the same objective is larger than the distance to it. That is the
+central fact: on this machine an 8 to 18 ms spread makes a 10 ms target unfalsifiable, which is why
+individual readings were never treated as a result.
+
+## What was removed, and what it was worth
+
+| change | effect | evidence |
+|---|---|---|
+| redirect hop collapsed, mint before navigating | removed a navigation redirect from the app path | one request instead of two, security tests intact |
+| probe marks loaded lazily | a gate-off boot evaluates zero probe modules, 96 to 95 | module count with the command that produced it |
+| plugins built on first use, darwin barrel unsplit | 6.8 ms of app-arm CPU, 5 to 9 across pairs | interleaved pairs at load 2.2 to 3.4 |
+| pump dials | rejected: defer +16.8 local and +41.0 on a runner, fast inside noise | two hosts |
+
+Only the plugin change touched the launch's own CPU, and it sits at the edge of the noise floor.
+
+## What the cost actually is
+
+The boot CPU is 141.88 ms inside the entry span and 99.97 percent of it is crust, with the fixture
+at 0.03 percent. Inside that span:
+
+- `NSApplicationLoad` alone is 23.1 to 25.4 ms of CPU and 47 to 58 ms of wall. It is required AppKit
+  bring-up, and the selector-preflight order probe already showed that skipping the explicit call
+  hands the same cost to the next send needing the class, 35.699 against 35.724.
+- Window creation and navigation are 81.6 to 88.8 ms of CPU, work the floor pays too.
+- The plugin build was 20.1 to 23.1 ms; making it lazy moved 6.8 ms of measured app CPU, so the
+  segment figure did not reproduce at that size.
+- The runtime above a static page is the segment that swings between 2.4 and 7.4 ms depending on
+  the run, and deferring the mount was measured to move 17.2 ms of CPU after ready without reducing
+  the whole-boot total, while changing ready ordering and the error surface.
+
+## Why it cannot be closed from here
+
+Three doors are shut by evidence rather than by effort:
+
+- **The measurement.** The gate needs a one-minute load under 2.0. A forty-minute vigil never saw
+  below 2.57 while an agent session ran, and a GitHub runner is 4.9 times slower with a delta
+  inflated 9 times, so CI ranks segments and cannot report a millisecond figure.
+- **The platform.** AppKit bring-up is not crust's to remove, and the order probe proved the cost
+  relocates rather than disappears.
+- **The remaining crust work.** What is left either moves (mount join, pump tick) or is needed
+  before a page can call it (eager plugins, `fs`, crash handlers, deep-link).
+
+## What would change the answer
+
+A quiet host, meaning a machine where the gate passes as written, and one change worth more than
+8 ms of CPU. Nothing measured tonight is that change; the largest was 6.8 ms and the second largest
+was a redirect whose wire cost is under a millisecond.
+
+Until then the honest statement is the one the ledger already carries: crust startup is about 10 to
+20 ms of paired overhead at loads between 1.9 and 5.4, against a 10 ms target, with the composition
+measured, the wins recorded, and the target unproven rather than disproven.
