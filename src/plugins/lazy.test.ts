@@ -1,19 +1,14 @@
 /**
- * A plugin that is built on first use: nothing is built at registration, the first command that
- * names one answers in the same turn with the same grants a built plugin has, and a build that
- * throws reaches the caller as a named failure rather than disappearing into launch.
+ * A plugin that is built on first use: nothing is built at registration, and the first command that
+ * names one answers in the same turn. The bridge half, its grants and its failure surface live in
+ * `lazy-bridge.test.ts`; this file pins the registry seam alone.
  */
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
-import { APP_NAMESPACE } from "@/app-types.ts";
-import type { SecurityConfig } from "@/config/types.ts";
 import { definePlugin, type PluginDefinition } from "@/plugins/define";
 import { lazyPlugin } from "@/plugins/lazy.ts";
 import { PluginRegistry } from "@/plugins/registry.ts";
-import { headers, invoke, readJson, start, stopAll, track } from "../bridge/server/fixtures.ts";
-
-afterEach(stopAll);
 
 /** A plugin that counts its builds and answers synchronously, the shape a real one has. */
 function counted(): { plugin: PluginDefinition; builds: () => number } {
@@ -24,9 +19,7 @@ function counted(): { plugin: PluginDefinition; builds: () => number } {
 			name: "deferred",
 			commands: {
 				ping: () => "pong",
-				note: (args: unknown) => ({
-					heard: (args as { text?: string }).text ?? "",
-				}),
+				note: (args: unknown) => ({ heard: (args as { text?: string }).text ?? "" }),
 			},
 		});
 	});
@@ -62,103 +55,6 @@ describe("a deferred plugin", () => {
 		const registry = new PluginRegistry().register(plugin);
 		await expect(
 			registry.invoke("deferred", "nope", {}, { emit: () => {} }),
-		).rejects.toMatchObject({
-			code: "unknown-command",
-		});
-	});
-});
-
-describe("a deferred plugin behind a bridge", () => {
-	test("answers the first invoke without waiting out the mount deadline", async () => {
-		const { plugin, builds } = counted();
-		const registry = new PluginRegistry().register(plugin);
-		const bridge = track(start({ handlers: registry, handlerWaitMs: 5_000 }));
-		const startedAt = Date.now();
-		const response = await invoke(
-			bridge,
-			headers(bridge, { authorization: `Bearer ${bridge.token}` }),
-			{ plugin: "deferred", command: "ping", args: {}, window: "main" },
-		);
-		expect(response.status).toBe(200);
-		expect(await readJson(response)).toEqual({ ok: true, result: "pong" });
-		expect(Date.now() - startedAt).toBeLessThan(2_000);
-		expect(builds()).toBe(1);
-	});
-
-	test("carries the same capability grant a built plugin would", async () => {
-		const { plugin } = counted();
-		const capabilities: NonNullable<SecurityConfig["capabilities"]> = [
-			{ name: "grant", actions: ["deferred:ping"] },
-		];
-		const bridge = track(
-			start({
-				handlers: new PluginRegistry().register(plugin),
-				security: { capabilities, grants: { main: ["grant"] } },
-			}),
-		);
-		const call = (command: string) =>
-			invoke(bridge, headers(bridge, { authorization: `Bearer ${bridge.token}` }), {
-				plugin: "deferred",
-				command,
-				args: {},
-				window: "main",
-			});
-		expect((await call("ping")).status).toBe(200);
-		const refused = await call("note");
-		expect(refused.status).toBe(403);
-		expect((await readJson(refused)).error.message).toContain("deferred:note");
-	});
-});
-
-describe("a deferred plugin that cannot build", () => {
-	test("names itself on the call, and does not half-build on the next one", async () => {
-		let attempts = 0;
-		const broken = lazyPlugin("broken", () => {
-			attempts += 1;
-			throw new Error("missing native unit");
-		});
-		const registry = new PluginRegistry().register(broken);
-		const ctx = { emit: () => {} };
-		const first = (await registry
-			.invoke("broken", "ping", {}, ctx)
-			.catch((error) => error)) as {
-			code?: string;
-			message: unknown;
-		};
-		expect(first.code).toBe("handler-error");
-		expect(String(first.message)).toContain(
-			'plugin "broken" failed to build: missing native unit',
-		);
-		const second = (await registry
-			.invoke("broken", "ping", {}, ctx)
-			.catch((error) => error)) as {
-			code?: string;
-			message: unknown;
-		};
-		expect(second.code).toBe("handler-error");
-		// The same failure, not a second half-build.
-		expect(second).toBe(first);
-		expect(attempts).toBe(1);
-
-		// The same failure reaches a page as a typed refusal, and the bridge stays serving others.
-		const bridge = track(
-			start({
-				handlers: registry.register(
-					definePlugin({
-						name: APP_NAMESPACE,
-						commands: { invoke: () => "fine" },
-					}),
-				),
-			}),
-		);
-		const response = await invoke(
-			bridge,
-			headers(bridge, { authorization: `Bearer ${bridge.token}` }),
-			{ plugin: "broken", command: "ping", args: {}, window: "main" },
-		);
-		expect(response.status).toBe(500);
-		const body = await readJson(response);
-		expect(body.error.code).toBe("handler-error");
-		expect(JSON.stringify(body.error)).toContain("broken");
+		).rejects.toMatchObject({ code: "unknown-command" });
 	});
 });

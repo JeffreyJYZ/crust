@@ -37,6 +37,8 @@ export interface DarwinPluginsInput {
 	updaterPlugins: PluginDefinition[];
 	keychainPlugin: PluginDefinition;
 	data: DataPlugins;
+	/** The platform's window adapter; a test passes a fake, a launch lets it build from `platform`. */
+	windowAdapter?: WindowNative;
 }
 
 export async function darwinPlugins(input: DarwinPluginsInput): Promise<PluginDefinition[]> {
@@ -57,11 +59,24 @@ export async function darwinPlugins(input: DarwinPluginsInput): Promise<PluginDe
 	// The window adapter is built on first use: no window needs it to open (the platform does that
 	// itself), so only a page's `window.*` call or the state plugins pay for it. One instance, memoised
 	// so `window`, `window-state` and `positioner` share the same native handle.
-	let adapter: WindowNative | undefined;
+	let adapter: WindowNative | undefined = input.windowAdapter;
 	const windowAdapter = (): WindowNative =>
 		(adapter ??= (
 			require("./platform/darwin/window-adapter.ts") as typeof import("./platform/darwin/window-adapter.ts")
 		).darwinWindowAdapter(platform));
+	// Eager, unlike the rest: constructing this plugin is what arms the frame memory `app.run` reads
+	// after the mount when a dev restart quits. Deferred, `crust dev` would open windows and never
+	// save the size the human left them at.
+	const windowStatePlugin = (
+		require("./plugins/window-persist.ts") as typeof import("./plugins/window-persist.ts")
+	).createWindowStatePlugin({
+		native: windowAdapter(),
+		app: appId,
+		root: appRoot,
+		workAreas: (
+			require("./platform/darwin/screen.ts") as typeof import("./platform/darwin/screen.ts")
+		).windowWorkAreas,
+	});
 	const webviewFor = darwinWebviews(platform);
 	await installTestingAdapter(webviewFor);
 	const crashNative = {
@@ -94,6 +109,7 @@ export async function darwinPlugins(input: DarwinPluginsInput): Promise<PluginDe
 				require("./plugins/window.ts") as typeof import("./plugins/window.ts")
 			).createWindowPlugin(windowAdapter()),
 		),
+		windowStatePlugin,
 		deepLink.plugin,
 		keychainPlugin,
 		data.store,
