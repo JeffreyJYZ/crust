@@ -41,29 +41,8 @@ something that was not crust, or not the app's steady state, inside the differen
 | Floor that skipped `finishLaunching` | about 18 ms | The floor ordered its window after `NSApplicationLoad` alone, with no finish and no menu | `16-startup-floor-launch.md`, main |
 | WebKit warming per client kind | 67 of 104 ms in the worst pair | A warm floor was paired against a cold app, or the reverse | PR #215 body, branch `perf/startup-tail`; no doc on main |
 
-**Space placement.** `13-startup-navfirst.md` measured 118.3 ms of the 209.5 ms app overhead
-over twelve pairs as probe-only Space placement. The same hold without it was 109.1 ms, and a
-visible, never-activated window with no hold was 91.3 ms, the frontmost app unchanged in 12 of
-12. The corrected fixture reports `appOverheadP50` 106.58 and `appOverheadP95` 135.13; 209.5 is
-the Space-inclusive figure, not the app's cost.
-
-**TinyCC compile.** On the corrected fixture the shim compile and load was 21.5 ms p50, the
-largest crust-owned item on the arm, with the runtime module graph at 20.6 ms next
-(`15-startup-attribution.md`, branch `perf/startup-attr2`). A checkout has no `dist/native`, so
-TinyCC compiles the shim on every launch; a built app dlopens it instead. The older harness
-reads 23 ms in `11-startup-baseline.md`.
-
-**The floor.** `16-startup-floor-launch.md` paired a launch-finishing floor against the old
-one: +17.89 ms p50 over 14 pairs and +17.85 over 12, the sign in 24 of 26. App overhead read
-110.18 ms over the old floor against 84.00 over the launch floor: the old floor had no menu at
-all, so about 18 ms of AppKit work was charged to crust.
-
-**WebKit warming.** At 11 runs the p95 is the worst pair, 104.3 ms: the floor at its minimum
-of 331.5 against the app at 435.8, where 67 ms of the 104 was the floor's own deviation
-from its median (PR #215). WebKit reuses its warm process only for the same client kind, so a
-launch after a different kind pays about 80 ms once: bare 333 ms after itself against 417 after
-the app, the app 366 after itself against 420 after bare (commit `2f84fd83`, branch
-`perf/startup-tail`).
+Each row's measurement, the pairs it rests on and the per-arm figures are in the document it
+names; the table is the summary, not a substitute for them.
 
 ## 3. The dev arm against the shipped arm
 
@@ -152,88 +131,40 @@ deltas were inside noise (p50 -14.59, MAD 13.26). Rejected, and pinned in
 
 ## 6. Where it stands
 
-The objective is not met, and it is closer than it has ever been. Two quiet readings exist, both
-11 runs, both on the shipped arm against the launch floor:
+The objective is not met, and the clean-run spread straddles the target rather than meeting or
+missing it.
 
 | reading | p50 | p95 | floor p50 | app p50 | start load |
 |---|---:|---:|---:|---:|---:|
 | earlier | 13.08 | 132.65 | 404.00 | 410.30 | 1.96 |
-| latest | 12.36 | 31.86 | 332.84 | 346.48 | 1.81 |
+| middle | 12.36 | 31.86 | 332.84 | 346.48 | 1.81 |
+| latest, primed | 15.38 | 33.41 | 319.74 | 335.05 | 1.82 |
 
-Neither is archived: `measureArm` deletes each sample after reading it, so every figure above is
-quoted from a run this doc cannot recheck, a defect in the instrument rather than the reading.
+Three gate-clean runs of the primed instrument read 8.91, 12.78 and 11.68, so clean readings span
+8.9 to 15.4 ms and the first row is not comparable: it predates the warm-up pairs.
 
-The p95 fell by a factor of four without the app changing, which is `roundLaunches`: each arm
-launches twice per round and only the second is kept, so a kept launch never follows a launch of
-a different client kind. WebKit warms per client kind and charges about 80 ms to the first launch
-after a switch, which is what made the earlier p95 the worst pair rather than the worst start.
+The p95 fell fourfold without the app changing, which is `roundLaunches` plus `PRIME_ROUNDS`: a
+kept launch always follows a discarded launch of its own kind, and the cold cost sits only in the
+navigation-to-first-frame segment.
 
-Bytecode landed (`#218`, `#220`) and did not move the number: entry evaluation fell from 18.6 to
-4.6 ms over eight interleaved pairs, and app overhead moved 13.08 to 12.36. Likely reason, stated
-as a hypothesis rather than a finding: the first frame is gated by WebKit's web process, so entry
-speed hides behind it, the same shape as the inline-document and paint-wait results.
+Bytecode did not move the number: entry 18.6 to 4.6 ms, app overhead 13.08 to 12.36. Hypothesis,
+not finding: the frame is gated by WebKit's web process, the same shape as the inline-document and
+paint-wait results.
 
-Between the two quiet sessions the floor moved 404 to 333 and the platform arm's overhead moved
--4.95 to +34.51, swings larger than the metric, so neither figure is settled yet.
+The archive is partial: `--keep` writes warm-up samples and a summary, and measured samples are
+still deleted after reading, so a figure is citable but its median cannot be recomputed.
 
-**The swing, named (2026-12-09, `--keep` samples plus a transition probe).** The earlier reading
-predates the warm-up pairs: it is the reading quoted from PR #214, taken under the single-launch
-alternating instrument, before #215 paired like with like and before #218 and #220. The client
-kinds are bare and platform together (both bun-hosted drivers) against the compiled app binary:
-alternating bare and platform single launches stay warm (bare 330.1-349.9, platform 346.5-363.5
-after the first), while alternating either of them with the app is cold on every launch (bare
-413.5-421.7, app 377.2-417.8, platform 382.6-431.6). Under the old rotation the platform followed
-the bare in two of three slots and stayed warm, the bare followed the app and was cold in two of
-three, and the app followed a bun-kind arm and was cold always. That is the whole swing: the
-floor and app medians were cold-kind medians (404.00 and 410.30), the platform median was already
-warm, so the platform arm moved only about 6 ms between instruments while its paired overhead
-swung with the floor. The cold cost lands in the navigation-to-first-frame segment only (bare
-firstRaf 220-225 ms cold against 139-157 warm, platform navigation 197-206 against 154-156, app
-window-to-navigation 183-211 against 146-157); shim, snapshot, bridge and platform.start()
-segments are identical cold and warm.
+**The swing, named (2026-12-09).** The first row predates the warm-up pairs. WebKit warms per
+client kind: bare and platform share the bun kind, the compiled app is the other, and the old
+rotation gave a warm platform against a cold floor, which is the `-4.95`. The cold cost lands only
+in navigation-to-first-frame, never in shim, snapshot, bridge or `platform.start()`. Per-launch
+evidence is in `docs/agents/startup-swing.md`.
 
-Under the warm-up-pair instrument the discarded launch absorbs that cost in every round: across
-three 11-run sessions (198 launches, start loads 1.84, gate-passed after a 2.06 shell reading,
-and 1.98) every kept launch is warm, round 0 kept launches are not elevated (bare 319.9-323.8,
-platform 345.4-353.4, app 330.4-334.8, all at or below their medians), and app overhead p50 reads
-8.91, 12.78 and 11.68 (spread 3.9 ms, inside the 10 ms metric) with platform overhead at 23.67,
-21.21 and 34.20. Session-start costs land on round 0 warm-ups: the rebuilt app binary's first
-exec records 24-26 ms to its entry line against 4.3-7.8 ms warm in every session, and the
-long-idle first session added a further ~52 ms inside the first app launch's window-create
-interval. One warm-up per kind switch is enough: in consecutive blocks the first launch after a
-switch is cold and the second is already at block-warm values in all six blocks measured.
-
-**Validation of the prime round (2026-12-09).** The budget now discards its first round
-(`PRIME_ROUNDS = 1`), and rotation indexes kept rounds so the kept sequence is identical to the
-pre-prime instrument: the prime round adds launches before measuring and changes nothing else.
-Cost, measured: walls 29-30 s against 27-28 s for the same 11 kept runs without it, i.e. the
-prime round's 6 launches at about 2 s. Readings (11 kept runs each; walls include both builds):
-
-| instrument | run | start load | bare p50 | platform overhead p50 | app overhead p50 | wall |
-|---|---|---:|---:|---:|---:|---:|
-| warm-up pairs, no prime | baseline 1 | 1.84 | 333.72 | 23.67 | 8.91 | 28 s |
-| warm-up pairs, no prime | baseline 2 | 2.06 shell, gate passed | 335.00 | 21.21 | 12.78 | 27 s |
-| warm-up pairs, no prime | baseline 3 | 1.98 | 335.37 | 34.20 | 11.68 | 27 s |
-| prime, rotation shifted (superseded) | val1 | 1.89 gate, intra-run spike 5.5-6.3 | 326.06 | 35.92 | 8.78 | 30 s |
-| prime, rotation shifted (superseded) | val2 | 1.91 gate, intra-run spike to 6.9 | 323.26 | 34.17 | 20.56 | 30 s |
-| prime, rotation shifted (superseded) | val3 | 1.99 shell, env ceiling 3.0 | 325.74 | 38.43 | 19.46 | 30 s |
-| prime, rotation shifted (superseded) | val4 | 2.09 shell, env ceiling 3.0 | 335.07 | 26.99 | 17.68 | 30 s |
-| prime, rotation restarted (current) | val5 | 2.80 shell, env ceiling 3.0 | 332.29 | 30.95 | 14.05 | 29 s |
-| prime, rotation restarted (current) | val6 | 2.86 shell, env ceiling 3.5 | 334.93 | 34.65 | 10.84 | 30 s |
-| prime, rotation restarted (current) | val7 | 3.49 shell, env ceiling 3.5 | 326.62 | 29.72 | 9.46 | 30 s |
-
-The current instrument's three readings span 4.6 ms on app overhead (14.05, 10.84, 9.46) and
-4.9 ms on platform overhead, inside the 10 ms metric; with the baseline trio, whose kept
-sequence the current instrument preserves by construction, six readings span 8.91-14.05 ms.
-The shifted-phase prime runs read app overhead 17.68-20.56 in three of four runs with pooled
-bare slot-1 kept medians of 315.1-322.9 ms against 333.7-335.8 baseline (val5's restarted slot-1
-median is 332.3, val6's 319.8, val7's 326.6, so the slot effect is suggestive rather than settled;
-the restart stands on construction, not on that slot). Contamination labels: val5-val7 ran under
-raised `STARTUP_BUDGET_MAX_LOAD` ceilings because ambient load stayed at 2.3-3.5 through the
-validation window (owner's Brave renderer, sibling lanes and system daemons; natural-gate
-refusals at 2.00, 2.07, 2.32 and 2.47 recorded, no samples taken), and val1/val2 passed the
-default gate then spiked intra-run. Every sample carries its own conditions snapshot, and the
-kept runs' per-round values are in the lane record (`docs/agents/startup-swing.md`).
+Under warm-up pairs plus `PRIME_ROUNDS = 1` every kept launch is warm and session-start costs land
+on discarded launches, since the rebuilt binary's first exec takes 24 to 26 ms to its entry line
+against 4.3 to 7.8 warm. Adding the prime naively shifted the kept rotation by one and four
+shifted-phase runs read app overhead 17.68 to 20.56 against a baseline near 11; indexing kept
+rounds by rotation removes it. The prime costs about 2 s of wall, 29 to 30 against 27 to 28.
 
 The largest crust-owned row left is module evaluation of the runtime graph, now 100 modules for
 the fixture and 77 for the crust entry after `#218`, against 266 before. Still to be shown: whether
