@@ -3,7 +3,7 @@
  *
  * `finishAppKit` is the rest of the launch, `finishLaunching` plus the default bar, kept separate because it can wait: a window created before both composites exactly like one created after (measured 2026-12-08, window-server pixels), while an empty bar on a visible window is visible. So the runtime issues the first navigation first and finishes here before the window is ordered front.
  */
-import { bootMark } from "@/boot-marks.ts";
+import { bootMark } from "@/boot-marks-lazy.ts";
 import { shim } from "./shim-instance.ts";
 import { liveMainMenu, recordDefaultBar } from "./menu-default.ts";
 import { cls, cstr, S } from "./objc.ts";

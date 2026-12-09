@@ -7,8 +7,8 @@
 /** The page's anchors, resolved by the fixture's `startup.report` command. */
 export const report = Promise.withResolvers<Record<string, number>>();
 
-import { bootCpuMarks, bootMarks } from "../../../../src/boot-marks.ts";
-import { selfCpuMark, type CpuMark } from "../../startup-cpu-rusage.ts";
+import { bootCpuMarks, bootMarks } from "../../../../src/boot-marks-lazy.ts";
+import { selfCpuMark, type CpuMark } from "../../../../src/cli/perf/cpu-rusage.ts";
 
 const marks: Record<string, number> = {};
 const cpuMarks: Record<string, CpuMark> = {};
@@ -22,7 +22,7 @@ export function mark(name: string, at = Date.now()): void {
 
 /**
  * Every mark's rusage reading so far, copied like `probeMarks`: the fixture's own marks
- * plus the runtime boot marks (`src/boot-marks.ts`), which the fixture cannot stamp itself
+ * plus the runtime boot marks (`src/boot-marks-lazy.ts`), which the fixture cannot stamp itself
  * because the bridge, window and plugin-mount boundaries sit inside `app.run()`.
  */
 export function probeCpuMarks(): Record<string, CpuMark> {

@@ -9,7 +9,7 @@
  * (the conditions snapshot, plugin registration, the occlusion disable and the
  * off-Space wake) is labelled fixture, runtime work crust, and segments where the two
  * flows interleave mixed. Marks sit at real boundaries only: the runtime stamps its
- * own in `src/boot-marks.ts` behind the probe gate, the fixture stamps its own in
+ * own in `src/boot-marks-lazy.ts` behind the probe gate, the fixture stamps its own in
  * `main.ts`. Page anchors are not chain marks and never enter a row. Chains and labels
  * live in `startup-boot-split-labels.ts`.
  */

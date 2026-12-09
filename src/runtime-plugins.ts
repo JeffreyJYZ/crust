@@ -5,7 +5,7 @@
  */
 
 import { yieldToEventLoop } from "@/app-loop.ts";
-import { bootMark } from "@/boot-marks.ts";
+import { bootMark } from "@/boot-marks-lazy.ts";
 import type { BridgeHandle } from "@/bridge/server.ts";
 import type { CrustConfig, ShellConfig } from "@/config";
 import { warnStartupRisks } from "@/plugins/capability-warning.ts";

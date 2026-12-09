@@ -1,12 +1,14 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "bun:test";
 import {
+	bootCpuMarks,
 	bootMark,
 	bootMarks,
 	bootMarksEnabled,
 	clearBootMarks,
 	joinMount,
 	mountJoinDeferred,
-} from "./boot-marks.ts";
+} from "./boot-marks-lazy.ts";
 
 const OCCLUSION = "CRUST_STARTUP_PROBE_OCCLUSION";
 const TEST = "CRUST_TEST";
@@ -17,6 +19,17 @@ afterEach(() => {
 	delete process.env[OCCLUSION];
 	delete process.env[TEST];
 	delete process.env[DEFER];
+});
+
+describe("shipped boot graph", () => {
+	test("the mark sites import no probe module statically, so a gate-off boot evaluates none", () => {
+		const sites = ["src/app.ts", "src/runtime-plugins.ts", "src/platform/darwin/appkit.ts"];
+		const probe = /^[ \t]*import\s[^;]*?from\s+["'](?:@\/|\.\/)(?:boot-marks\.ts|cpu-rusage\.ts)["']/m;
+		for (const site of sites) {
+			const text = readFileSync(new URL(`../${site}`, import.meta.url), "utf8");
+			expect(text).not.toMatch(probe);
+		}
+	});
 });
 
 describe("bootMarksEnabled", () => {
@@ -69,6 +82,53 @@ describe("bootMark", () => {
 		await gate;
 		expect(order).toEqual(["task", "deferred task"]);
 	});
+
+	test("the gate answer is cached on the first mark, so a mid-process toggle cannot split a sample", () => {
+		process.env[OCCLUSION] = "1";
+		process.env[TEST] = "1";
+		bootMark("bridgeReady");
+		delete process.env[OCCLUSION];
+		delete process.env[TEST];
+		bootMark("platformStarted");
+		expect(typeof bootMarks().bridgeReady).toBe("number");
+		expect(typeof bootMarks().platformStarted).toBe("number");
+		clearBootMarks();
+		bootMark("launchBegun");
+		expect(bootMarks()).toEqual({});
+	});
+
+	test("a gate first read while off stays off until the records are cleared", () => {
+		bootMark("bridgeReady");
+		process.env[OCCLUSION] = "1";
+		process.env[TEST] = "1";
+		bootMark("platformStarted");
+		expect(bootMarks()).toEqual({});
+		clearBootMarks();
+		bootMark("platformStarted");
+		expect(typeof bootMarks().platformStarted).toBe("number");
+	});
+
+	test("a repeated mark keeps the first stamp, so a second mount cannot rewrite the boot", () => {
+		process.env[OCCLUSION] = "1";
+		process.env[TEST] = "1";
+		bootMark("bridgeReady");
+		const first = bootMarks().bridgeReady;
+		bootMark("bridgeReady");
+		expect(bootMarks().bridgeReady).toBe(first);
+	});
+
+	test.skipIf(process.platform !== "darwin")(
+		"the first enabled mark loads the rusage reader and stamps cpu for it and later marks",
+		async () => {
+			process.env[OCCLUSION] = "1";
+			process.env[TEST] = "1";
+			bootMark("bridgeReady");
+			bootMark("platformStarted");
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			expect(bootCpuMarks().bridgeReady).toBeDefined();
+			expect(bootCpuMarks().platformStarted).toBeDefined();
+		},
+	);
 
 	test("records a wall stamp while the gate is on, and copies cannot mutate the record", () => {
 		process.env[OCCLUSION] = "1";

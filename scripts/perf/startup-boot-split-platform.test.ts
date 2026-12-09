@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { CpuMark } from "./startup-cpu-rusage.ts";
+import type { CpuMark } from "../../src/cli/perf/cpu-rusage.ts";
 import { bootRows } from "./startup-boot-split.ts";
 
 const tickMark = (userMs: number, sysMs = 0): CpuMark => ({

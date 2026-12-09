@@ -10,7 +10,7 @@
  */
 import type { ShimOriginReport } from "../../src/platform/darwin/shim-loader.ts";
 import type { RunConditions } from "./conditions.ts";
-import type { CpuMark } from "./startup-cpu-rusage.ts";
+import type { CpuMark } from "../../src/cli/perf/cpu-rusage.ts";
 
 /**
  * Native mark indices, in C order (`shim/prelude.c`): `shimLoaded` is the

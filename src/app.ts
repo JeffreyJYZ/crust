@@ -32,7 +32,7 @@ import { invokeCommand, type PluginDefinition } from "./plugins/define.ts";
 import { frameMemory } from "./plugins/window-frame-memory.ts";
 import { installLifecycleWatches } from "./app-watches.ts";
 import { PluginHost } from "./app-plugins.ts";
-import { bootMark, joinMount } from "./boot-marks.ts";
+import { bootMark, joinMount } from "./boot-marks-lazy.ts";
 
 export type { AppInfo } from "./app-info.ts";
 export type { MountTask } from "./app-loop.ts";
