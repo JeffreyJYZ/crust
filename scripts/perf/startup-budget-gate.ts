@@ -171,6 +171,17 @@ export function formatBudgetSummary(logText: string, exitCode: number): string {
 			`- shim platform: ${shimText(result.shim, "platform")}`,
 			`- runs/load: ${numberField(result, "runs") ?? "unreported"} / ${numberField(result, "load") ?? "unreported"}`,
 		);
+		const segments = result.segments;
+		if (Array.isArray(segments)) {
+			for (const segment of segments) {
+				if (typeof segment !== "object" || segment === null) continue;
+				const row = segment as Record<string, unknown>;
+				const name = typeof row.name === "string" ? row.name : "segment";
+				out.push(
+					`- segment ${name}: ${numberField(row, "fromP50") ?? "unreported"} -> ${numberField(row, "toP50") ?? "unreported"} ms, delta ${numberField(row, "deltaP50") ?? "unreported"} ms (load ${numberField(row, "load") ?? "unreported"})`,
+				);
+			}
+		}
 	} else {
 		out.push("No measurement line was printed; see the log for the refusal or failure.");
 	}

@@ -41,4 +41,13 @@ export const ARMS: Record<string, Arm> = {
 	"bare-no-bridge": { flags: 0, bridge: false, load: "url" },
 	"bare-deferred": { flags: 0, bridge: false, load: "html", after: true },
 	"bare-deferred-load": { flags: 0, bridge: false, load: "html", deferBeforeLoad: true },
+	/**
+	 * The budget's intermediate arms, same launch finish and menu as bare-launch.
+	 * webview-only is bare-launch under its chain name: the floor already creates
+	 * the WKWebView and paints the inline page, so floor to webview-only prices
+	 * that construction with the harness held identical. bridge-static adds only
+	 * the bridge serving PAGE over localhost, no injected scripts (flag 2 off).
+	 */
+	"webview-only": { flags: 32, bridge: false, load: "html" },
+	"bridge-static": { flags: 32, bridge: true, load: "url" },
 };

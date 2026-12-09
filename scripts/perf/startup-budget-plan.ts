@@ -14,9 +14,33 @@ import type { BudgetArm } from "./startup-budget-arms.ts";
  * window-create interval. Warm-up pairs absorbed both in the kept set across
  * the sessions measured 2026-12-09, but discarding the whole first round
  * takes the session-start step out of the kept set instead of relying on
- * that absorption. Cost: one round of launches (6 at three arms).
+ * that absorption. Cost: one round of launches (10 at five arms).
  */
 export const PRIME_ROUNDS = 1;
+
+/**
+ * Every arm the budget launches, in chain order: floor, the two intermediate
+ * arms, the dev platform arm, then the shipped app. The segment chain in
+ * `startup-budget-arms-intermediate.ts` is this list without `platform`.
+ */
+export const PLAN_ARMS: readonly BudgetArm[] = [
+	"bare",
+	"webview-only",
+	"bridge-static",
+	"platform",
+	"app",
+];
+
+/**
+ * One kept round's launch order: `PLAN_ARMS` rotated by the kept round, so
+ * over five rounds each arm takes each position once. A prime round (kept
+ * round < 0) uses the unrotated order and keeps nothing either way.
+ */
+export function armOrderForRound(keptRound: number): readonly BudgetArm[] {
+	if (keptRound < 0) return PLAN_ARMS;
+	const shift = keptRound % PLAN_ARMS.length;
+	return [...PLAN_ARMS.slice(shift), ...PLAN_ARMS.slice(0, shift)];
+}
 
 /**
  * One round's launches in order: every arm twice, the first discarded. WebKit

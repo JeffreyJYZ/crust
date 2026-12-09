@@ -6,6 +6,7 @@ import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
 import { paintSkipReason } from "./startup-budget-gate.ts";
 import { keepSampleCopy } from "./startup-budget-keep.ts";
 import { appArmEnv, launch, tail } from "./startup-budget-launch.ts";
+import { INTERMEDIATE_ARM_SPECS } from "./startup-budget-arms-intermediate.ts";
 import type { ShimRoute } from "./startup-budget-summary.ts";
 
 const root = resolve(import.meta.dir, "../..");
@@ -16,17 +17,15 @@ const CLI = "src/cli/index.ts";
 /** A cold `bun build --compile` is seconds, so the build gets its own budget, never a sample's. */
 const BUILD_TIMEOUT_MS = 180_000;
 
-export type BudgetArm = "bare" | "platform" | "app";
+export type BudgetArm = "bare" | "webview-only" | "bridge-static" | "platform" | "app";
 
 /** Round planning lives in `startup-budget-plan.ts`; re-exported so the budget's surface is unchanged. */
-export { PRIME_ROUNDS, roundLaunches } from "./startup-budget-plan.ts";
+export { armOrderForRound, PLAN_ARMS, PRIME_ROUNDS, roundLaunches } from "./startup-budget-plan.ts";
 
 /**
- * The floor the budget pairs everything against by default: stock AppKit with an
- * inline page that has finished launching under a main menu, the state every real
- * app is in when its first window is ordered front. A floor that skips the launch
- * cannot show crust reaching the 10 ms budget, because the launch finish is work
- * crust must do and the old floor did not.
+ * The default floor: stock AppKit with an inline page, finished launching under
+ * a main menu, the state every real app is in at first window. A floor that skips
+ * the launch cannot show crust reaching 10 ms: the finish is work crust must do.
  */
 export const BARE_ARM = "bare-launch";
 
@@ -53,12 +52,13 @@ interface ArmSpec {
 }
 
 /**
- * The dev-mode arms: `bare` is the AppKit floor, `platform` the old crust scaffold
- * (platform, bridge, window, page). `app` has no driver because it launches the
- * compiled binary above.
+ * The dev-mode arms: `bare` floor, `platform` old crust scaffold, and the two
+ * intermediate arms from `startup-budget-arms-intermediate.ts`. `app` has no
+ * driver because it launches the compiled binary above.
  */
 export const BUDGET_ARMS = {
 	bare: { driver: "startup-bare.ts", extra: [] },
+	...INTERMEDIATE_ARM_SPECS,
 	platform: { driver: "startup.ts", extra: [] },
 } satisfies Record<Exclude<BudgetArm, "app">, ArmSpec>;
 
@@ -122,8 +122,8 @@ function afterSnapshot(sample: Sample): number | undefined {
 }
 
 /**
- * The route one crust sample proves. A record that lost its shim cannot prove a
- * shipped launch, so it reads as `unreported` rather than silently passing.
+ * The route one crust sample proves: a record that lost its shim reads as
+ * `unreported`, never as a silently passing shipped launch.
  */
 export function shimRoute(sample: Pick<Sample, "shim">): ShimRoute {
 	return sample.shim ?? { kind: "unreported" };
