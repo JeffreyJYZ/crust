@@ -7,11 +7,21 @@
 /** The page's anchors, resolved by the fixture's `startup.report` command. */
 export const report = Promise.withResolvers<Record<string, number>>();
 
-const marks: Record<string, number> = {};
+import { selfCpuMark, type CpuMark } from "../../startup-cpu-rusage.ts";
 
-/** Stamp one stage in epoch ms; `processStart` is subtracted when the sample is written. */
+const marks: Record<string, number> = {};
+const cpuMarks: Record<string, CpuMark> = {};
+
+/** Stamp one stage in epoch ms, with this process's rusage at the same instant; `processStart` is subtracted when the sample is written. */
 export function mark(name: string, at = Date.now()): void {
 	marks[name] = at;
+	const cpu = selfCpuMark();
+	if (cpu !== undefined) cpuMarks[name] = cpu;
+}
+
+/** Every mark's rusage reading so far, copied like `probeMarks`. */
+export function probeCpuMarks(): Record<string, CpuMark> {
+	return { ...cpuMarks };
 }
 
 /**

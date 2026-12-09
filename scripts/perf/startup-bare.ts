@@ -1,6 +1,5 @@
 /**
- * AppKit-only floor probe for the 318 ms create segment. One arm per process.
- *   probe-run -c 'timeout 20 bun scripts/perf/startup-bare.ts measure --arm bare-inline --label bare-inline-1'
+ * AppKit-only floor probe for the 318 ms create segment. One arm per process.   probe-run -c 'timeout 20 bun scripts/perf/startup-bare.ts measure --arm bare-inline --label bare-inline-1'
  *   bun scripts/perf/startup-bare.ts summary --arm bare-inline
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -15,16 +14,25 @@ import {
 	PAGE_BRIDGE_SOURCE,
 } from "../../src/platform/darwin/content-world-source.ts";
 import { ARMS } from "./startup-bare-arms.ts";
-import { barePage, type BarePixels, capturePixels, type MeasureOptions } from "./startup-bare-capture.ts";
+import {
+	barePage,
+	type BarePixels,
+	capturePixels,
+	type MeasureOptions,
+} from "./startup-bare-capture.ts";
 import { summary } from "./startup-bare-summary.ts";
 import { runConditions, snapshot } from "./conditions.ts";
 import { bareNative } from "./startup-bare-native.ts";
+import { selfCpuMark, type CpuMark } from "./startup-cpu-rusage.ts";
 
 const processStart =
 	Date.now() - (typeof process.uptime === "function" ? process.uptime() * 1000 : 0);
 const marks: Record<string, number> = { processStart: 0 };
+const cpuMarks: Record<string, CpuMark> = {};
 const mark = (name: string): void => {
 	marks[name] = Date.now() - processStart;
+	const cpu = selfCpuMark();
+	if (cpu !== undefined) cpuMarks[name] = cpu;
 };
 mark("firstLine");
 
@@ -60,12 +68,8 @@ export async function measure(
 			port: 0,
 		});
 	};
-	if (arm.bridge) {
-		openBridge();
-		mark("bridgeDone");
-	} else {
-		mark("bridgeDone");
-	}
+	if (arm.bridge) openBridge();
+	mark("bridgeDone");
 	const native = bareNative();
 	mark("nativeReady");
 	let done = false;
@@ -79,12 +83,11 @@ export async function measure(
 		}
 	};
 	process.on("exit", cleanup);
-	for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+	for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
 		process.on(signal, () => {
 			cleanup();
 			process.kill(process.pid, signal);
 		});
-	}
 	try {
 		const web = native.bare_create(
 			240,
@@ -119,9 +122,7 @@ export async function measure(
 			if (!done) await sleep(5);
 		}
 		mark(done ? "firstRaf" : "timedOut");
-		// What the first frame was drawn under: the live bar, and on request the
-		// window server's own pixels. Both are read after the paint mark, so the
-		// timing is the arm's and these are only the visibility evidence.
+		// What the first frame was drawn under (live bar, window-server pixels), read after the paint mark so timing stays the arm's.
 		menuItems = native.bare_menu_items();
 		mark("menuRead");
 		if (options.capture && done) {
@@ -147,6 +148,7 @@ export async function measure(
 		arm: armName,
 		mode: armName,
 		marks,
+		cpuMarks,
 		segments: {
 			prelude: marks.firstLine ?? 0,
 			conditions: (marks.conditionsDone ?? 0) - (marks.firstLine ?? 0),
@@ -167,8 +169,7 @@ export async function measure(
 	mkdirSync(samples, { recursive: true });
 	await writeFile(join(samples, `${label}.json`), `${JSON.stringify(record, null, 2)}\n`, "utf8");
 	console.log(
-		`startup-bare ${label}/${armName}: ${record.totalMs} ms painted=${done} ` +
-			`contaminated=${record.conditions.contaminated} load ${record.conditions.start.load.one.toFixed(2)}`,
+		`startup-bare ${label}/${armName}: ${record.totalMs} ms painted=${done} contaminated=${record.conditions.contaminated} load ${record.conditions.start.load.one.toFixed(2)}`,
 	);
 	return done ? 0 : 1;
 }

@@ -17,7 +17,7 @@ import { testingSpace } from "../../../../src/plugins/space-policy.ts";
 import { shim } from "../../../../src/platform/darwin/shim-instance.ts";
 import { shimOrigin } from "../../../../src/platform/darwin/shim-loader.ts";
 import { snapshot } from "../../conditions.ts";
-import { mark, occlusionViews, probeMarks, report } from "./probe.ts";
+import { mark, occlusionViews, probeCpuMarks, probeMarks, report } from "./probe.ts";
 import { disableProbeOcclusion, restoreProbeOcclusion } from "./probe-occlusion.ts";
 import {
 	firstFrameTimeoutMessage,
@@ -149,6 +149,7 @@ async function main(): Promise<void> {
 				label: process.env.CRUST_STARTUP_LABEL ?? "shipped",
 				mode: "app-shipped",
 				marks,
+				cpuMarks: probeCpuMarks(),
 				totalMs,
 				afterSnapshotMs,
 				painted: framesDrawn >= 1,

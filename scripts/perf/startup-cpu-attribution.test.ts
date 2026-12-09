@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { measure } from "./startup-cpu-attribution.ts";
+import { type CpuMark, makeRusageReader, type RusageSymbols } from "./startup-cpu-rusage.ts";
 import {
-	cpuAtMs,
-	makeRusageReader,
-	measure,
-	type RusageSymbols,
-} from "./startup-cpu-attribution.ts";
+	type ArmCpu,
+	type CpuPair,
+	segmentRows,
+	summarizePairs,
+	verdictLine,
+} from "./startup-cpu-summary.ts";
 import { MAX_LOAD_ENV, REFUSED_EXIT } from "./startup-budget-summary.ts";
 
 /** A fake libproc table: timebase 125/3 (24 MHz, this machine) and one known rusage struct. */
@@ -29,11 +32,34 @@ function fakeSymbols(userTicks: bigint, sysTicks: bigint, rc = 0) {
 	return { symbols, seen };
 }
 
+const tickMark = (userMs: number, sysMs = 0): CpuMark => ({
+	userTicks: 0,
+	sysTicks: 0,
+	userMs,
+	sysMs,
+});
+
+const pair = (
+	round: number,
+	bareWall: number,
+	bareCpu: number,
+	appWall: number,
+	appCpu: number,
+): CpuPair => {
+	const arm = (sampleMs: number, cpu: number): ArmCpu => ({
+		sampleMs,
+		paint: { userMs: cpu, sysMs: 0 },
+	});
+	return { round, bare: arm(bareWall, bareCpu), app: arm(appWall, appCpu) };
+};
+
 describe("makeRusageReader", () => {
 	test("converts a known rusage_info_v4 struct through the mach timebase", () => {
 		const { symbols, seen } = fakeSymbols(4_800_000n, 240_000n);
 		const read = makeRusageReader(symbols)(4242);
 		expect(seen).toEqual({ pid: 4242, flavor: 4 });
+		expect(read?.userTicks).toBe(4_800_000);
+		expect(read?.sysTicks).toBe(240_000);
 		expect(read?.userMs).toBeCloseTo(200, 6);
 		expect(read?.sysMs).toBeCloseTo(10, 6);
 	});
@@ -44,25 +70,23 @@ describe("makeRusageReader", () => {
 	});
 });
 
-describe("cpuAtMs", () => {
-	const stamps = [
-		{ atMs: 0, userMs: 0, sysMs: 0 },
-		{ atMs: 100, userMs: 50, sysMs: 10 },
-		{ atMs: 200, userMs: 150, sysMs: 20 },
-	];
-
-	test("interpolates linearly between stamps", () => {
-		expect(cpuAtMs(stamps, 50)).toEqual({ userMs: 25, sysMs: 5 });
-		expect(cpuAtMs(stamps, 150)).toEqual({ userMs: 100, sysMs: 15 });
+describe("segmentRows", () => {
+	test("wall and CPU deltas per consecutive mark, wall only without rusage", () => {
+		const rows = segmentRows({
+			totalMs: 35,
+			marks: { processStart: 0, a: 10, b: 30, c: 35 },
+			cpuMarks: { a: tickMark(5), b: tickMark(20, 5) },
+		});
+		expect(rows).toEqual([
+			{ name: "a", wallMs: 10, cpuMs: 5, ratio: 0.5 },
+			{ name: "b", wallMs: 20, cpuMs: 20, ratio: 1 },
+			{ name: "c", wallMs: 5, cpuMs: undefined, ratio: undefined },
+		]);
 	});
 
-	test("clamps outside the stamp range", () => {
-		expect(cpuAtMs(stamps, -10)).toEqual({ userMs: 0, sysMs: 0 });
-		expect(cpuAtMs(stamps, 999)).toEqual({ userMs: 150, sysMs: 20 });
-	});
-
-	test("refuses an empty stamp set", () => {
-		expect(() => cpuAtMs([], 0)).toThrow(/no rusage stamps/);
+	test("a record with no cpuMarks carries wall only", () => {
+		const rows = segmentRows({ totalMs: 30, marks: { processStart: 0, a: 30 } });
+		expect(rows).toEqual([{ name: "a", wallMs: 30, cpuMs: undefined, ratio: undefined }]);
 	});
 });
 
@@ -83,5 +107,41 @@ describe("measure refusal", () => {
 			delete process.env[MAX_LOAD_ENV];
 		}
 		expect(launches).toBe(0);
+	});
+});
+
+describe("summarizePairs and verdictLine", () => {
+	test("medians per arm and of the paired differences", () => {
+		const summary = summarizePairs([
+			pair(0, 300, 100, 320, 130),
+			pair(1, 310, 110, 330, 140),
+			pair(2, 290, 100, 340, 160),
+		]);
+		expect(summary.bareCpuMs).toBe(100);
+		expect(summary.appCpuMs).toBe(140);
+		expect(summary.cpuDiffMs).toBe(30);
+		expect(summary.realDiffMs).toBe(20);
+	});
+
+	test("a CPU difference covering the wall difference reads as CPU", () => {
+		expect(verdictLine(summarizePairs([pair(0, 300, 100, 320, 130)]))).toContain(
+			"verdict: CPU",
+		);
+	});
+
+	test("a small CPU difference under a large wall one reads as wait", () => {
+		expect(verdictLine(summarizePairs([pair(0, 300, 100, 420, 105)]))).toContain(
+			"verdict: wait",
+		);
+	});
+
+	test("a non-positive wall difference settles nothing", () => {
+		expect(verdictLine(summarizePairs([pair(0, 320, 100, 300, 130)]))).toContain(
+			"verdict: inconclusive",
+		);
+	});
+
+	test("refuses an empty pair set", () => {
+		expect(() => summarizePairs([])).toThrow(RangeError);
 	});
 });
