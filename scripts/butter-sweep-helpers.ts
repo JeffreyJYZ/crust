@@ -120,6 +120,8 @@ let lastDbHandle;
 
 // The same sends window-create.ts uses: -activateIgnoringOtherApps: is the call that lands for a
 // directly-exec'd process, where -activate is silently refused. raiseApp guards it on !isActive.
+// This child cannot hand focus back: the parent captures frontmost before spawning it and restores
+// that app around the spawn (runSweepWithFocus). No caller probe-run wrapping is required.
 const appSends = {
   sharedApp: () => S.p0(cls("NSApplication"), "sharedApplication", true),
   isActive: (app) => S.b0(app, "isActive"),
