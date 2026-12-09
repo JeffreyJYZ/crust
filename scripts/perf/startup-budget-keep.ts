@@ -11,9 +11,12 @@
  * `roundLaunches` exists), plus one summary JSON named for the run stamp
  * carrying exactly the keys the run prints: `floor` and the whole `Budget`
  * (`appPath`, per-arm `shim`, `runs`, `load`, every p50/p95 overhead).
+ * A measured sample's plain destination is its source path when the caller
+ * names the samples directory itself as the keep directory, so that case
+ * returns the source as the kept copy and the caller leaves it in place.
  */
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Budget } from "./startup-budget-summary.ts";
 
 /** The kept copy's path for one sample label. */
@@ -34,6 +37,7 @@ export function keepSampleCopy(
 	if (keepDir === undefined || keepDir === "") return undefined;
 	mkdirSync(keepDir, { recursive: true });
 	const dest = keepSamplePath(keepDir, label, warmup);
+	if (resolve(dest) === resolve(sourcePath)) return dest;
 	copyFileSync(sourcePath, dest);
 	return dest;
 }

@@ -85,9 +85,8 @@ export interface ArmSample {
 /**
  * Build the app fixture with the repo's own build path once before sampling: preflight, so
  * its seconds never land inside the arm's number.
- * The prebuilt shim is copied in for the build only, so the bundle carries the same
- * library the platform arm loads instead of a stale cache entry, and it is removed
- * afterwards so a dev run in the same tree still sees a fresh checkout.
+ * The prebuilt shim is copied in for the build only, so the bundle carries the same library
+ * the platform arm loads, not a stale cache entry, and is removed after for a fresh dev tree.
  * A refusal here is a named error, never a quiet return to the dev entry. Returns build output.
  */
 export async function buildAppArm(prebuiltShim?: string): Promise<string> {
@@ -142,6 +141,7 @@ export async function measureArm(
 	const label = `startup-budget-${arm}-${stamp}-${round}`;
 	const path = join(samples, `${label}.json`);
 	mkdirSync(samples, { recursive: true });
+	let kept: string | undefined;
 	try {
 		const run =
 			arm === "app"
@@ -187,14 +187,14 @@ export async function measureArm(
 		if (afterSnapshotMs === undefined) {
 			throw new Error(`${arm} run ${round} recorded no conditions snapshot`);
 		}
-		keepSampleCopy(path, label, options.keepDir, options.warmup);
+		kept = keepSampleCopy(path, label, options.keepDir, options.warmup);
 		return {
 			totalMs: sample.totalMs,
 			afterSnapshotMs,
 			...(sample.shim === undefined ? {} : { shim: sample.shim }),
 		};
 	} finally {
-		// The drivers always write their sample into the repo; a budget run leaves none.
-		rmSync(path, { force: true });
+		// A run leaves none unless the kept copy is the sample itself.
+		if (kept === undefined || resolve(kept) !== resolve(path)) rmSync(path, { force: true });
 	}
 }
