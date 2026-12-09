@@ -37,14 +37,16 @@ async function exists(path: string): Promise<boolean> {
  */
 export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadedConfig> {
 	const dir = resolve(options.dir ?? ".");
-	const path = options.configPath ? resolve(dir, options.configPath) : await findConfig(dir);
+	const named = options.configPath;
+	const path = named ? resolve(dir, named) : await findConfig(dir);
 
 	if (!path) {
 		throw new Error(
 			`no crust config in ${dir}: expected ${CONFIG_FILES.join(" or ")} in the project root`,
 		);
 	}
-	if (!(await exists(path))) {
+	// `findConfig` answers only a path it just stat'ed, so a searched config needs no second check.
+	if (named && !(await exists(path))) {
 		throw new Error(`crust config not found: ${path}`);
 	}
 
