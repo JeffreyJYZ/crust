@@ -167,14 +167,15 @@ evidence is in `docs/agents/startup-swing.md`.
 
 Under warm-up pairs plus `PRIME_ROUNDS = 1` every kept launch is warm and session-start costs land
 on discarded launches, since the rebuilt binary's first exec takes 24 to 26 ms to its entry line
-against 4.3 to 7.8 warm. Adding the prime naively shifted the kept rotation by one and four
-shifted-phase runs read app overhead 17.68 to 20.56 against a baseline near 11; indexing kept
-rounds by rotation removes it. The prime costs about 2 s of wall, 29 to 30 against 27 to 28.
+against 4.3 to 7.8 warm. Kept rounds are indexed by rotation, so the prime shifts nothing, and it
+costs about 2 s of extra wall.
 
-The nanosecond marks split the path: crust's own phases total 9.5 ms by arithmetic, not by
-measurement, and all of it is small except a 4.77 ms shim load. Every larger span is shared:
-window and webview creation 18.8, 18.6 and 18.3 ms, document-to-first-frame 233.7 against the
-floor's 234.0, and the load issue 26.57 against 23 to 24 for the same WebKit call (`#230`).
+The nanosecond marks split the path: crust's own phases total about 9.5 ms by arithmetic, not by
+measurement, and none is large. The largest is roughly 4.6 ms of TypeScript evaluation between the
+shim load and the app entry; the 4.77 ms the table showed as a shim load is 0.3 to 0.8 ms of mapping
+with that evaluation behind it (`19-startup-shim-split.md`). Every larger span is shared: window and
+webview creation 18.8, 18.6 and 18.3 ms, document-to-first-frame 233.7 against the floor's 234.0,
+and the load issue 26.57 against 23 to 24 for the same WebKit call (`#230`).
 
 ## 7. What would make the number wrong again
 
