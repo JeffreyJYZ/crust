@@ -93,11 +93,26 @@ Noise: the 2.0 load gate is unreachable from inside an agent session, so every r
 each row carries its own load. `--runs` only smooths within a run; between runs at the same load the
 app arm still swings about 4 percent.
 
+## The test the split broke
+
+`src/platform/darwin/network-wiring.test.ts` asserted the wiring by searching
+`runtime-plugins-darwin.ts` for the exact call, and the split moved that call into
+`runtime-plugins-darwin-set.ts`. The behaviour was intact, the search was not: `network` is built by
+the set with `configuration: webviewConfiguration`, and `runtime-network.ts` also defaults that same
+function, so the plugin always receives the configuration a window is built from.
+
+The guard now installs the plugin the runtime would build and reads the answer. On macOS, materialise
+the set's `network` entry, call `rules`, and expect `registered: true`, which only happens when the
+adapter got a real `WKWebViewConfiguration`. A portable half pins that an explicit option overrides
+the default by expecting the refusal for a zero configuration. A text search cannot see the lazy
+build, so it is gone rather than pointed at another file.
+
 ## Gate
 
 - `bun check`: no type errors in 1,827 files.
 - `bun run check:lines`: PASS, no file exceeds 200 lines.
-- Targeted `bun test`: the runtime plugin, mount, vault, env, fs-scope, i18n-scope, windows, linux,
-  non-darwin, adapters, sidecar, dialog, feature, registry, plugins-mount, keychain, testing-gate,
-  native-refusal, app-invoke, late-handler and bridge server files, plus `src/plugins/lazy.test.ts`.
-  `bun run test` was not run, per the brief.
+- Targeted `bun test`: 138 pass, 0 fail, 582 expect calls, 25 files: the interceptor file, the
+  runtime plugin, mount, vault, env, fs-scope, fs-scope-per-app, i18n-scope, windows, linux,
+  non-darwin, adapters-other, adapters-notify, sidecar-env, dialog, feature, plugins, plugins-mount,
+  keychain-registry, testing-gate, native-refusal, app-invoke, late-handler and bridge server files,
+  plus `src/plugins/lazy.test.ts`. `bun run test` was not run, and no window was opened.
