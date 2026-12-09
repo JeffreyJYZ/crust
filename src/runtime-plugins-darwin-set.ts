@@ -5,9 +5,11 @@
  * command surface and moves the module read and adapter construction to the first call that needs
  * the namespace.
  *
- * What is not here is deliberate: `window` is built by the caller because the runtime opens windows
- * through it, `deep-link` stays eager so a URL that launched the app is not missed, and the crash
- * handlers are armed in `runtime-plugins-darwin.ts` before any of this can run.
+ * What is not here is deliberate: `window` is deferred like the rest, and the caller only supplies
+ * its adapter factory because the runtime owns the one platform instance. `window-state` is built by
+ * the caller because constructing it is what arms the frame memory `app.run` reads on a dev restart.
+ * `deep-link` stays eager so a URL that launched the app is not missed, and the crash handlers are
+ * armed in `runtime-plugins-darwin.ts` before any of this can run.
  *
  * Modules are read with `require`, Bun's synchronous loader, because a lazy plugin must answer a
  * handler in the same turn it is called; an async build would turn a plain return into a promise.
@@ -82,18 +84,6 @@ export function darwinLazyPlugins(input: DarwinSetInput): PluginDefinition[] {
 			const { darwinShortcutsAdapter } =
 				require("./platform/darwin/shortcuts.ts") as typeof import("./platform/darwin/shortcuts.ts");
 			return createShortcutsPlugin(darwinShortcutsAdapter());
-		}),
-		lazyPlugin("window-state", () => {
-			const { createWindowStatePlugin } =
-				require("./plugins/window-persist.ts") as typeof import("./plugins/window-persist.ts");
-			const { windowWorkAreas } =
-				require("./platform/darwin/screen.ts") as typeof import("./platform/darwin/screen.ts");
-			return createWindowStatePlugin({
-				native: windowAdapter(),
-				app: appId,
-				root: appRoot,
-				workAreas: windowWorkAreas,
-			});
 		}),
 		lazyPlugin("positioner", () => {
 			const { createPositionerPlugin } =
