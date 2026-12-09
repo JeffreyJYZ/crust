@@ -5,8 +5,11 @@
  * verdict reads native-mark order (`firstPumpEntered` after `loadRequestIssued`); the cadence
  * verdict reads the app total and after-snapshot totals falling, not marks merely shifting.
  *
- * Refuses with exit 2 and no launch when the 1-minute load average is over 2.0 before the
- * first arm, mirroring `startup-budget.ts`. One discarded warm-up launch per cell first.
+ * Refuses with exit 2 and no verdict when load is over the ceiling at the start or at any
+ * single launch, when an inherited dial or ceiling env value is misspelled, or when any
+ * sample lacks a required mark, rode the 100 ms fallback, or took a path other than the
+ * platform `createWindow` one: each measured the wrong thing. Pump segments whose
+ * endpoints are the treatment are dropped; the printed header says why. Warm-ups too.
  *
  *   probe-run bun scripts/perf/startup-pump-ab.ts [--rounds 8] [--keep <dir>]
  */
@@ -14,30 +17,24 @@ import { readFileSync } from "node:fs";
 import { loadavg, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { cac } from "cac";
+import {
+	firstPumpAfterLoad,
+	type PumpCell,
+	SEGMENTS,
+	SEGMENT_HEADER,
+	segmentMs,
+	validateSample,
+} from "./startup-pump-ab-check.ts";
+import { envRefusal, loadCeiling, loadRefusal, REFUSED_EXIT } from "./startup-pump-ab-env.ts";
 import { buildAppArm, measureArm } from "./startup-budget-arms.ts";
 import { keepSamplePath } from "./startup-budget-keep.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
 
-interface Cell {
-	name: string;
-	defer: boolean;
-	fast: boolean;
-}
-
-const CELLS: readonly Cell[] = [
+const CELLS: readonly PumpCell[] = [
 	{ name: "control", defer: false, fast: false },
 	{ name: "defer", defer: true, fast: false },
 	{ name: "fast", defer: false, fast: true },
 	{ name: "both", defer: true, fast: true },
-];
-
-const SEGMENTS: readonly (readonly [string, string])[] = [
-	["appLoadDone", "firstPumpEntered"],
-	["firstPumpEntered", "windowNewEntered"],
-	["windowNewEntered", "windowCreated"],
-	["windowCreated", "loadRequestIssued"],
-	["appLoadDone", "loadRequestIssued"],
-	["loadRequestIssued", "firstFrameReportReceived"],
 ];
 
 interface Sample {
@@ -62,19 +59,11 @@ function p50(values: number[]): number | undefined {
 	return sorted[Math.floor(sorted.length / 2)];
 }
 
-function seg(sample: Sample, from: string, to: string): number | undefined {
-	const marks = sample.nativeMarks;
-	if (marks === undefined || marks[from] === undefined || marks[to] === undefined) {
-		return undefined;
-	}
-	return (marks[to] - marks[from]) / 1_000_000;
-}
-
 function fmt(value: number | undefined): string {
 	return value === undefined ? "absent" : value.toFixed(1);
 }
 
-function applyEnv(cell: Cell): void {
+function applyEnv(cell: PumpCell): void {
 	if (cell.defer) process.env.CRUST_DEFER_FIRST_PUMP_TICK = "1";
 	else delete process.env.CRUST_DEFER_FIRST_PUMP_TICK;
 	if (cell.fast) process.env.CRUST_FAST_BOOT_PUMP = "1";
@@ -84,18 +73,22 @@ function applyEnv(cell: Cell): void {
 let seq = 0;
 
 async function launchOnce(
-	cell: Cell,
+	cell: PumpCell,
 	stamp: string,
 	keepDir: string,
 	warmup: boolean,
+	ceiling: number,
 	launchLoads: number[],
 ): Promise<Sample> {
 	seq++;
 	const label = `startup-pump-ab-${cell.name}-${stamp}-${seq}`;
+	const where = `cell=${cell.name} seq=${seq} warmup=${warmup} label=${label}`;
 	applyEnv(cell);
 	const before = frontmost();
 	const load = loadavg()[0] ?? 0;
 	launchLoads.push(load);
+	const overCeiling = loadRefusal(load, ceiling, where);
+	if (overCeiling !== undefined) throw new Error(overCeiling);
 	console.log(
 		`launch seq=${seq} cell=${cell.name} warmup=${warmup} load=${load.toFixed(2)} frontmost.before=${before}`,
 	);
@@ -103,6 +96,8 @@ async function launchOnce(
 	const sample = JSON.parse(
 		readFileSync(keepSamplePath(keepDir, label, warmup), "utf8"),
 	) as Sample;
+	const refused = validateSample(cell, sample, where);
+	if (refused !== undefined) throw new Error(refused);
 	console.log(
 		`  totalMs=${sample.totalMs.toFixed(1)} afterSnapshotMs=${sample.afterSnapshotMs.toFixed(1)} frontmost.after=${frontmost()}`,
 	);
@@ -110,13 +105,20 @@ async function launchOnce(
 }
 
 async function main(rounds: number, keep: string): Promise<number> {
+	const envBad = envRefusal(process.env);
+	if (envBad !== undefined) {
+		console.log(envBad);
+		return REFUSED_EXIT;
+	}
+	const ceiling = loadCeiling(process.env);
 	const root = resolve(import.meta.dir, "../..");
 	const keepDir = keep || join(tmpdir(), `crust-pump-ab-${Date.now().toString(36)}`);
 	const startLoad = loadavg()[0] ?? 0;
-	console.log(`load.start=${startLoad.toFixed(2)} frontmost=${frontmost()}`);
-	if (startLoad > 2.0) {
-		console.log(`REFUSED load ${startLoad.toFixed(2)} over 2.0 gate; no launches made`);
-		return 2;
+	console.log(`load.start=${startLoad.toFixed(2)} ceiling=${ceiling} frontmost=${frontmost()}`);
+	const startOver = loadRefusal(startLoad, ceiling, "start");
+	if (startOver !== undefined) {
+		console.log(startOver);
+		return REFUSED_EXIT;
 	}
 	const prebuilt = await ensurePrebuiltShim(root);
 	console.log(`shim=${prebuilt.path} built=${prebuilt.built}`);
@@ -124,35 +126,38 @@ async function main(rounds: number, keep: string): Promise<number> {
 	console.log("app arm built");
 	const stamp = Date.now().toString(36);
 	const launchLoads: number[] = [];
-	for (const cell of CELLS) await launchOnce(cell, stamp, keepDir, true, launchLoads);
 	const byCell = new Map<string, Sample[]>(CELLS.map((cell) => [cell.name, []]));
 	const byRound: Sample[][] = [];
-	for (let round = 0; round < rounds; round++) {
-		const order = [
-			...CELLS.slice(round % CELLS.length),
-			...CELLS.slice(0, round % CELLS.length),
-		];
-		const row: Sample[] = [];
-		for (const cell of order) {
-			const sample = await launchOnce(cell, stamp, keepDir, false, launchLoads);
-			byCell.get(cell.name)?.push(sample);
-			row[CELLS.indexOf(cell)] = sample;
+	try {
+		for (const cell of CELLS)
+			await launchOnce(cell, stamp, keepDir, true, ceiling, launchLoads);
+		for (let round = 0; round < rounds; round++) {
+			const order = [
+				...CELLS.slice(round % CELLS.length),
+				...CELLS.slice(0, round % CELLS.length),
+			];
+			const row: Sample[] = [];
+			for (const cell of order) {
+				const sample = await launchOnce(cell, stamp, keepDir, false, ceiling, launchLoads);
+				byCell.get(cell.name)?.push(sample);
+				row[CELLS.indexOf(cell)] = sample;
+			}
+			byRound.push(row);
 		}
-		byRound.push(row);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		if (!message.includes("startup-pump-ab: REFUSED")) throw error;
+		console.log(message);
+		return REFUSED_EXIT;
 	}
 	const controlRound = byRound.map((row) => row[0]?.totalMs ?? Number.NaN);
+	console.log(SEGMENT_HEADER);
 	for (const cell of CELLS) {
 		const samples = byCell.get(cell.name) ?? [];
 		const paired = samples.map(
 			(sample, index) => sample.totalMs - (controlRound[index] ?? Number.NaN),
 		);
-		const afterLoad = samples.filter((sample) => {
-			const marks = sample.nativeMarks;
-			if (marks === undefined) return false;
-			const pump = marks.firstPumpEntered;
-			const load = marks.loadRequestIssued;
-			return pump !== undefined && load !== undefined && pump > load;
-		}).length;
+		const afterLoad = samples.filter((sample) => firstPumpAfterLoad(sample)).length;
 		console.log(
 			`cell=${cell.name} n=${samples.length} totalP50=${fmt(p50(samples.map((s) => s.totalMs)))} ` +
 				`afterSnapshotP50=${fmt(p50(samples.map((s) => s.afterSnapshotMs)))} ` +
@@ -160,7 +165,7 @@ async function main(rounds: number, keep: string): Promise<number> {
 		);
 		for (const [from, to] of SEGMENTS) {
 			console.log(
-				`  seg ${cell.name} ${from}->${to} p50Ms=${fmt(p50(samples.map((s) => seg(s, from, to)).filter((v): v is number => v !== undefined)))}`,
+				`  seg ${cell.name} ${from}->${to} p50Ms=${fmt(p50(samples.map((s) => segmentMs(s, from, to)).filter((v): v is number => v !== undefined)))}`,
 			);
 		}
 	}
@@ -171,6 +176,7 @@ async function main(rounds: number, keep: string): Promise<number> {
 			rounds,
 			startLoad,
 			endLoad,
+			ceiling,
 			launchLoads,
 			keepDir,
 			cells: Object.fromEntries(
