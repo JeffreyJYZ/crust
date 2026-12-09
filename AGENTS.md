@@ -170,7 +170,7 @@ A green gate is the only proof a landing is safe.
 - **`proc_pid_rusage` returns mach ticks, not nanoseconds**: convert with `mach_timebase_info` (125/3 here, 41.7 ns a tick) or a 400 ms child reads as 9.4 ms (2026-12-09).
 - **`CRUST_TEST=1` makes the two `app.activate policy` tests fail** because `outsideTestRun` clears only `NODE_ENV`, so the failure is the env rather than the change (2026-12-09).
 - **A measurement that needs a quiet machine goes to CI, not this Mac** (2026-12-09): Actions is free and its runners do not compete with his rustc, so dispatch and record the load instead of waiting.
-- **A CI measurement is only worth reading paired**: the runner load reads 80 to 135, so absolute ms are contaminated and only an interleaved delta between arms means anything (2026-12-09).
+- **A CI measurement reads as a shape, never a magnitude** (2026-12-09): the runner is 4.9x slower and inflates the paired delta 9x (161 ms against 18 here) because contention multiplies crust's work, so use it to rank segments and take no millisecond figure from it.
 
 ## Demo apps
 
