@@ -11,6 +11,55 @@
 import type { ShimOriginReport } from "../../src/platform/darwin/shim-loader.ts";
 import type { RunConditions } from "./conditions.ts";
 
+/**
+ * Native mark indices, in C order (`shim/prelude.c`): `shimLoaded` is the
+ * dlopen constructor stamp when it runs, otherwise the first bracket sets the
+ * origin and that index stays absent. Values are nanosecond deltas from the
+ * origin, so differences between two native marks are exact even though the
+ * calibration that places the origin on the process timeline is not.
+ */
+export const NATIVE_MARK_NAMES = [
+	"shimLoaded",
+	"appLoadEntered",
+	"appLoadDone",
+	"firstPumpEntered",
+	"windowNewEntered",
+	"windowCreated",
+	"webviewConfigDone",
+	"webviewCreated",
+	"loadRequestEntered",
+	"loadRequestBuilt",
+	"loadRequestIssued",
+	"menuInstallEntered",
+	"menuInstalled",
+	"firstFrameReportReceived",
+] as const;
+
+/** Nanosecond deltas from the native origin, by mark name; absent means unset. */
+export type NativeMarks = Partial<Record<(typeof NATIVE_MARK_NAMES)[number], number>>;
+
+/** Index of the JS-set report receipt mark, the calibration anchor. */
+export const FIRST_FRAME_REPORT_MARK = 13;
+
+/**
+ * The gate, exactly as the probe occlusion gate reads it (`probe-occlusion.ts`):
+ * both launcher flags, each exactly "1". The C gate in `shim/prelude.c` reads the
+ * same pair from launch env, and no config key or caller can enable either side.
+ */
+export function nativeMarksEnabled(env: Record<string, string | undefined> = process.env): boolean {
+	return env.CRUST_STARTUP_PROBE_OCCLUSION === "1" && env.CRUST_TEST === "1";
+}
+
+/** Read every native mark through one delta function; -1 or non-finite omits it. */
+export function nativeMarkRecord(deltaNs: (index: number) => number): NativeMarks {
+	const marks: NativeMarks = {};
+	for (const [index, name] of NATIVE_MARK_NAMES.entries()) {
+		const value = deltaNs(index);
+		if (Number.isFinite(value) && value >= 0) marks[name] = value;
+	}
+	return marks;
+}
+
 /** What the arm writes for one run of the real-app fixture. */
 export interface AppSample {
 	label: string;
@@ -24,6 +73,10 @@ export interface AppSample {
 	framesDrawn: number;
 	/** The shim route this process loaded; absent is read as `unreported` and refused. */
 	shim?: ShimOriginReport;
+	/** Probe-only native mark deltas in ns; present only on a gated probe run. */
+	nativeMarks?: NativeMarks;
+	/** Native origin placed on the process timeline, ms from process start. */
+	nativeOriginOffsetMs?: number;
 	conditions: RunConditions;
 }
 
@@ -35,6 +88,8 @@ export interface AppSampleInput {
 	painted: boolean;
 	framesDrawn: number;
 	shim: ShimOriginReport | undefined;
+	nativeMarks?: NativeMarks;
+	nativeOriginOffsetMs?: number;
 	conditions: RunConditions;
 }
 
@@ -49,6 +104,10 @@ export function appSample(input: AppSampleInput): AppSample {
 		painted,
 		framesDrawn,
 		shim,
+		...(input.nativeMarks === undefined ? {} : { nativeMarks: input.nativeMarks }),
+		...(input.nativeOriginOffsetMs === undefined
+			? {}
+			: { nativeOriginOffsetMs: input.nativeOriginOffsetMs }),
 		conditions,
 	};
 }

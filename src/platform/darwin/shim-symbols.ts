@@ -95,6 +95,13 @@ export interface Shim {
 		shim_mode_ok: LooseSymbol;
 		shim_pump: LooseSymbol;
 
+		// Probe-only startup native marks (shim/prelude.c): nanosecond deltas
+		// from the first bracket, -1 when unset or the gate is off.
+		shim_startup_marks_enabled: LooseSymbol;
+		shim_startup_enable: LooseSymbol;
+		shim_startup_mark_ns: LooseSymbol;
+		shim_startup_mark_now: LooseSymbol;
+
 		shim_open_panel: LooseSymbol;
 		shim_open_panel_count: LooseSymbol;
 		shim_open_panel_path: LooseSymbol;

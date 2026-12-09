@@ -11,13 +11,16 @@ typedef struct {
 
 obj_t shim_window_new(double x, double y, double w, double h, long long style,
                       long long backing, int defer) {
+	shim_startup_set(SHIM_MARK_WINDOW_NEW_ENTERED);
 	obj_t w0 = ((obj_t (*)(void *, void *))objc_msgSend)(
 	    objc_getClass("NSWindow"), sel_registerName("alloc"));
 	if (!w0) return 0;
 	shim_rect r = {x, y, w, h};
-	return ((obj_t (*)(void *, void *, shim_rect, long long, long long, int))objc_msgSend)(
+	obj_t win = ((obj_t (*)(void *, void *, shim_rect, long long, long long, int))objc_msgSend)(
 	    w0, sel_registerName("initWithContentRect:styleMask:backing:defer:"), r, style, backing,
 	    defer);
+	if (win) shim_startup_set(SHIM_MARK_WINDOW_CREATED);
+	return win;
 }
 
 // Titles are set from C as well: a short ASCII NSString is a tagged pointer and

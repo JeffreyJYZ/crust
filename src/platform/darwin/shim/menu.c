@@ -161,7 +161,7 @@ int shim_menu_ready(void) {
 
 // --- install ---------------------------------------------------------------
 
-int shim_menu_install(const char *app_name) {
+int shim_menu_install(const char *app_name) { shim_startup_set(SHIM_MARK_MENU_INSTALL_ENTERED);
 	if (!app_name || !app_name[0]) return 0;
 	obj_t app = ((obj_t (*)(void *, void *))objc_msgSend)(objc_getClass("NSApplication"),
 	                                                     sel_registerName("sharedApplication"));
@@ -194,5 +194,5 @@ int shim_menu_install(const char *app_name) {
 
 	((void (*)(void *, void *, obj_t))objc_msgSend)(app, sel_registerName("setMainMenu:"),
 	                                                main_menu);
-	return shim_menu_ready();
+	int ready = shim_menu_ready(); shim_startup_set(SHIM_MARK_MENU_INSTALLED); return ready;
 }

@@ -196,3 +196,7 @@ grace in that state. A page still silent at the grace refuses by name,
 is unmeasurable, not slow`, instead of waiting out 20 s. The budget names
 that state `no-active-space` (`SKIPPED no-active-space`), ahead of the
 page-level paint words, and the paint decision skips by the same signature.
+After the wake, both arms also prove every woken window unlisted in the
+`CGWindowListCopyWindowInfo` optionOnScreenOnly listing, or refuse by the
+distinct on-screen guard name and stop, so invisibility is enforced by the
+code rather than inferred from the desktop state.

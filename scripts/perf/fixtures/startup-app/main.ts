@@ -14,6 +14,7 @@
 import { writeFileSync } from "node:fs";
 import { app, definePlugin } from "crust";
 import { testingSpace } from "../../../../src/plugins/space-policy.ts";
+import { shim } from "../../../../src/platform/darwin/shim-instance.ts";
 import { shimOrigin } from "../../../../src/platform/darwin/shim-loader.ts";
 import { snapshot } from "../../conditions.ts";
 import { mark, occlusionViews, probeMarks, report } from "./probe.ts";
@@ -23,10 +24,23 @@ import {
 	firstFrameWaitMs,
 	wakeOffActiveSpaceWindows,
 } from "./probe-space.ts";
-import { paintedFrames } from "../../startup-app-sample.ts";
+import {
+	FIRST_FRAME_REPORT_MARK,
+	nativeMarkRecord,
+	nativeMarksEnabled,
+	type NativeMarks,
+	paintedFrames,
+} from "../../startup-app-sample.ts";
 
 async function main(): Promise<void> {
 	const shippedOut = process.env.CRUST_STARTUP_OUT;
+	// Native marks ride the occlusion probe gate: this entry writes a sample
+	// only under CRUST_STARTUP_OUT, and both launcher flags must also be set.
+	// The C side checks the same pair in launch env; enabling here is only
+	// asked for after the report, when the shim is already loaded, so the
+	// measured path never loads it early.
+	const nativeProbe = shippedOut !== undefined && nativeMarksEnabled();
+	let nativeCalibration: { epochMs: number; nativeDeltaNs: number } | undefined;
 	if (shippedOut !== undefined) {
 		mark("entryFirstLine");
 		// At this arm's first line, the earliest point its own code runs, like the
@@ -43,6 +57,23 @@ async function main(): Promise<void> {
 			commands: {
 				report: ({ json }: { json: string }) => {
 					mark("reportAt");
+					if (nativeProbe) {
+						try {
+							const symbols = shim().symbols;
+							symbols.shim_startup_enable();
+							const deltaNs = Number(
+								symbols.shim_startup_mark_now(FIRST_FRAME_REPORT_MARK) ?? -1,
+							);
+							if (deltaNs >= 0) {
+								nativeCalibration = {
+									epochMs: performance.timeOrigin + performance.now(),
+									nativeDeltaNs: deltaNs,
+								};
+							}
+						} catch {
+							// Probe only: the millisecond marks below still stand alone.
+						}
+					}
 					report.resolve(JSON.parse(json) as Record<string, number>);
 					return { written: true };
 				},
@@ -93,6 +124,25 @@ async function main(): Promise<void> {
 		}
 		const totalMs = (anchors.firstRafAt ?? 0) - processStart;
 		const afterSnapshotMs = (anchors.firstRafAt ?? 0) - (stamps.conditionsDone ?? processStart);
+		let nativeMarks: NativeMarks | undefined;
+		let nativeOriginOffsetMs: number | undefined;
+		if (nativeProbe) {
+			try {
+				const symbols = shim().symbols;
+				const record = nativeMarkRecord((index) =>
+					Number(symbols.shim_startup_mark_ns(index) ?? -1),
+				);
+				if (Object.keys(record).length > 0) nativeMarks = record;
+			} catch {
+				// Probe only, as above.
+			}
+			if (nativeCalibration !== undefined) {
+				nativeOriginOffsetMs =
+					nativeCalibration.epochMs -
+					nativeCalibration.nativeDeltaNs / 1_000_000 -
+					processStart;
+			}
+		}
 		writeFileSync(
 			shippedOut,
 			`${JSON.stringify({
@@ -105,6 +155,8 @@ async function main(): Promise<void> {
 				framesDrawn,
 				app: process.execPath,
 				shim: shimOrigin(),
+				...(nativeMarks === undefined ? {} : { nativeMarks }),
+				...(nativeOriginOffsetMs === undefined ? {} : { nativeOriginOffsetMs }),
 			})}\n`,
 		);
 		process.exit(anchors.firstRafAt === undefined ? 1 : 0);
