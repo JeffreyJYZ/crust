@@ -141,9 +141,10 @@ missing it.
 | middle | 12.36 | 31.86 | 332.84 | 346.48 | 1.81 |
 | latest, primed | 15.38 | 33.41 | 319.74 | 335.05 | 1.82 |
 | with native marks | 19.10 | 32.03 | 325.23 | 346.62 | 1.96 |
+| ninth, primed | 26.97 | 32.92 | 318.68 | 348.05 | 1.92 |
 
-Eight clean readings span 8.91 to 19.10 ms p50, median 13.87, sd 3.31, range 10.2: the spread
-exceeds the distance to the target, and three consecutive primed runs read 17.08, 12.33 and 17.75.
+Nine clean readings span 8.91 to 26.97 ms p50, median 15.38, sd 5.05, range 18.1 ms: the band
+widens rather than tightening and is now three times the distance to the target.
 
 Three gate-clean runs of the primed instrument read 8.91, 12.78 and 11.68, so clean readings span
 8.9 to 15.4 ms and the first row is not comparable: it predates the warm-up pairs.
@@ -156,8 +157,8 @@ Bytecode did not move the number: entry 18.6 to 4.6 ms, app overhead 13.08 to 12
 not finding: the frame is gated by WebKit's web process, the same shape as the inline-document and
 paint-wait results.
 
-The archive is partial: `--keep` writes warm-up samples and a summary, and measured samples are
-still deleted after reading, so a figure is citable but its median cannot be recomputed.
+The archive is partial: `--keep` writes warm-ups and a summary, but measured samples are deleted
+after reading, so a figure is citable and its median cannot be recomputed.
 
 **The swing, named (2026-12-09).** The first row predates the warm-up pairs. WebKit warms per
 client kind: bare and platform share the bun kind, the compiled app is the other, and the old
