@@ -47,7 +47,11 @@ export const ARMS: Record<string, Arm> = {
 	 * the WKWebView and paints the inline page, so floor to webview-only prices
 	 * that construction with the harness held identical. bridge-static adds only
 	 * the bridge serving PAGE over localhost, no injected scripts (flag 2 off).
+	 * bridge-primed adds only crust's configuration over bridge-static: flag 2
+	 * (both user scripts the bare driver passes) and flag 8 (the primed crust-net
+	 * scheme handler), same bridge URL load of the same PAGE.
 	 */
 	"webview-only": { flags: 32, bridge: false, load: "html" },
 	"bridge-static": { flags: 32, bridge: true, load: "url" },
+	"bridge-primed": { flags: 42, bridge: true, load: "url" },
 };

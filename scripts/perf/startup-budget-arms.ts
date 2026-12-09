@@ -1,8 +1,7 @@
 /** One arm of the startup budget per process: each driver is single-shot and writes one sample. */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { shimName } from "../../src/platform/darwin/shim-loader.ts";
-import { fixtureApp } from "./fixtures/startup-app/fixture.ts";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { APP_BINARY, appFixtureDir as fixture, buildAppArm } from "./startup-budget-app-arm.ts";
 import { paintSkipReason } from "./startup-budget-gate.ts";
 import { keepSampleCopy } from "./startup-budget-keep.ts";
 import { appArmEnv, launch, tail } from "./startup-budget-launch.ts";
@@ -10,14 +9,10 @@ import { INTERMEDIATE_ARM_SPECS } from "./startup-budget-arms-intermediate.ts";
 import type { ShimRoute } from "./startup-budget-summary.ts";
 
 const root = resolve(import.meta.dir, "../..");
-const fixture = join(root, "scripts/perf/fixtures/startup-app");
 const samples = join(root, "docs/reviews/perf/startup");
-/** The CLI entry the repo's own build path runs: `bun src/cli/index.ts build`. */
-const CLI = "src/cli/index.ts";
-/** A cold `bun build --compile` is seconds, so the build gets its own budget, never a sample's. */
-const BUILD_TIMEOUT_MS = 180_000;
 
-export type BudgetArm = "bare" | "webview-only" | "bridge-static" | "platform" | "app";
+export type BudgetArm =
+	"bare" | "webview-only" | "bridge-static" | "bridge-primed" | "platform" | "app";
 
 /** Round planning lives in `startup-budget-plan.ts`; re-exported so the budget's surface is unchanged. */
 export { armOrderForRound, PLAN_ARMS, PRIME_ROUNDS, roundLaunches } from "./startup-budget-plan.ts";
@@ -32,17 +27,8 @@ export const BARE_ARM = "bare-launch";
 /** The floor before 2026-12-09: ordered front without -finishLaunching or a menu. */
 export const LEGACY_BARE_ARM = "bare-inline";
 
-/**
- * The compiled binary the app arm launches: the artefact a user starts, never the
- * dev-mode TypeScript entry. Derived from the fixture's own config so a rename cannot
- * leave a stale path behind.
- */
-export const APP_BINARY = join(
-	fixture,
-	"dist",
-	`${fixtureApp.app.name}.app`,
-	"Contents/MacOS/crust-app",
-);
+/** The app arm's binary and build live in `startup-budget-app-arm.ts`; re-exported so the surface is unchanged. */
+export { APP_BINARY, buildAppArm };
 
 interface ArmSpec {
 	/** The driver under `scripts/perf/` that measures this arm. */
@@ -52,9 +38,9 @@ interface ArmSpec {
 }
 
 /**
- * The dev-mode arms: `bare` floor, `platform` old crust scaffold, and the two
+ * The dev-mode arms: `bare` floor, `platform` old crust scaffold, and the
  * intermediate arms from `startup-budget-arms-intermediate.ts`. `app` has no
- * driver because it launches the compiled binary above.
+ * driver because it launches the compiled binary from `startup-budget-app-arm.ts`.
  */
 export const BUDGET_ARMS = {
 	bare: { driver: "startup-bare.ts", extra: [] },
@@ -80,38 +66,6 @@ export interface ArmSample {
 	totalMs: number;
 	afterSnapshotMs: number;
 	shim?: ShimRoute;
-}
-
-/**
- * Build the app fixture with the repo's own build path once before sampling: preflight, so
- * its seconds never land inside the arm's number.
- * The prebuilt shim is copied in for the build only, so the bundle carries the same library
- * the platform arm loads, not a stale cache entry, and is removed after for a fresh dev tree.
- * A refusal here is a named error, never a quiet return to the dev entry. Returns build output.
- */
-export async function buildAppArm(prebuiltShim?: string): Promise<string> {
-	const override =
-		prebuiltShim === undefined
-			? undefined
-			: join(fixture, "dist", "native", shimName(process.platform, process.arch));
-	try {
-		if (override !== undefined && prebuiltShim !== undefined) {
-			mkdirSync(dirname(override), { recursive: true });
-			copyFileSync(prebuiltShim, override);
-		}
-		const run = await launch([process.execPath, CLI, "build", "--dir", fixture], {
-			timeoutMs: BUILD_TIMEOUT_MS,
-		});
-		if (run.code !== 0) {
-			throw new Error(`crust build exited ${run.code}: ${tail(run.stderr || run.stdout)}`);
-		}
-		if (!existsSync(APP_BINARY)) {
-			throw new Error(`crust build reported success but wrote no binary at ${APP_BINARY}`);
-		}
-		return `${run.stdout}\n${run.stderr}`;
-	} finally {
-		if (override !== undefined) rmSync(override, { force: true });
-	}
 }
 
 /** First frame from after the arm's own conditions snapshot, falling back to its marks. */

@@ -1,25 +1,28 @@
 /**
- * The two intermediate startup arms between the bare floor and the app arm,
- * and the segment arithmetic that bisects their distance. Both arms run the
+ * The intermediate startup arms between the bare floor and the app arm,
+ * and the segment arithmetic that bisects their distance. All run the
  * existing bare driver (`startup-bare.ts`), so launch, priming, conditions
  * snapshot, marks parsing and paint detection are the floor's own path: the
  * only difference webview-only adds over the floor is a name in the chain,
  * because the floor already creates a WKWebView and paints an inline page,
- * and the only difference bridge-static adds over webview-only is the bridge
- * HTTP server and the localhost transport serving that same page.
+ * the only difference bridge-static adds over webview-only is the bridge
+ * HTTP server and the localhost transport serving that same page, and the
+ * only difference bridge-primed adds over bridge-static is crust's
+ * configuration (user scripts and the primed scheme handler).
  */
 import type { BudgetArm } from "./startup-budget-arms.ts";
 import { PAGE } from "./startup-bare-arms.ts";
 import { type ArmRun, percentile } from "./startup-budget-summary.ts";
 
 /**
- * The one HTML source both intermediate arms load: inline via
+ * The one HTML source every intermediate arm loads: inline via
  * `loadHTMLString` in webview-only, served as `index.html` by the bridge in
- * bridge-static. One constant, so the transport is the only difference.
+ * bridge-static and bridge-primed. One constant, so transport, then
+ * configuration, are the only differences.
  */
 export const INTERMEDIATE_PAGE: string = PAGE;
 
-export type IntermediateArm = "webview-only" | "bridge-static";
+export type IntermediateArm = "webview-only" | "bridge-static" | "bridge-primed";
 
 interface IntermediateArmSpec {
 	driver: string;
@@ -34,14 +37,21 @@ interface IntermediateArmSpec {
 export const INTERMEDIATE_ARM_SPECS: Record<IntermediateArm, IntermediateArmSpec> = {
 	"webview-only": { driver: "startup-bare.ts", extra: ["--arm", "webview-only"] },
 	"bridge-static": { driver: "startup-bare.ts", extra: ["--arm", "bridge-static"] },
+	"bridge-primed": { driver: "startup-bare.ts", extra: ["--arm", "bridge-primed"] },
 };
 
 /** The segment chain, floor to app: each adjacent pair is one named delta. */
-export const SEGMENT_CHAIN = ["bare", "webview-only", "bridge-static", "app"] as const;
+export const SEGMENT_CHAIN = [
+	"bare",
+	"webview-only",
+	"bridge-static",
+	"bridge-primed",
+	"app",
+] as const;
 
 /** One bisected segment: both arm medians, the paired delta, and the run load. */
 export interface SegmentDelta {
-	name: "floor-to-webview" | "webview-to-bridge" | "bridge-to-app";
+	name: "floor-to-webview" | "webview-to-bridge" | "bridge-to-primed" | "primed-to-app";
 	from: BudgetArm;
 	to: BudgetArm;
 	fromP50: number;
@@ -51,10 +61,15 @@ export interface SegmentDelta {
 	load: number;
 }
 
-const SEGMENT_NAMES = ["floor-to-webview", "webview-to-bridge", "bridge-to-app"] as const;
+const SEGMENT_NAMES = [
+	"floor-to-webview",
+	"webview-to-bridge",
+	"bridge-to-primed",
+	"primed-to-app",
+] as const;
 
 /**
- * The three segment deltas across `SEGMENT_CHAIN`, paired round by round so
+ * The segment deltas across `SEGMENT_CHAIN`, paired round by round so
  * machine drift shared by two adjacent arms cancels, exactly as the app
  * overhead over bare is paired. A missing or unpaired arm is a named error,
  * never a silently shorter chain.
