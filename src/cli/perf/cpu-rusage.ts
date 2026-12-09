@@ -4,7 +4,9 @@
  * from the same process at the same instant. `proc_pid_rusage(pid, RUSAGE_INFO_V4)` counters are
  * mach ticks, converted through `mach_timebase_info` (125/3 here, 41.7 ns a tick, verified
  * against `/usr/bin/time -l` on a spinning child). A failed read answers undefined, never a
- * stale buffer, and never throws into a mark site.
+ * stale buffer, and never throws into a mark site. Canonical home is here under `src/` so the
+ * gated boot marks in the runtime (loaded through `src/boot-marks.ts`) can record CPU at their boundaries;
+ * the perf scripts import this file directly.
  */
 import { dlopen, FFIType, ptr } from "bun:ffi";
 
@@ -71,13 +73,21 @@ function libprocSymbols(): RusageSymbols {
 }
 
 let cachedReader: ((pid: number) => CpuMark | undefined) | undefined;
+let readerFailed = false;
 
-/** This process's CPU counters right now, or undefined when libproc cannot answer. */
+/**
+ * This process's CPU counters right now, or undefined when libproc cannot
+ * answer. The reader is darwin-only, so other platforms answer undefined
+ * without a dlopen attempt; a failed dlopen is cached too, so a gated launch
+ * on a platform without libproc pays the throw once, not once per mark.
+ */
 export function selfCpuMark(): CpuMark | undefined {
+	if (process.platform !== "darwin" || readerFailed) return undefined;
 	try {
 		cachedReader ??= makeRusageReader(libprocSymbols());
 		return cachedReader(process.pid);
 	} catch {
+		readerFailed = true;
 		return undefined;
 	}
 }

@@ -20,7 +20,13 @@ import { join, resolve } from "node:path";
 import { cac } from "cac";
 import type { ShimOriginReport } from "../../src/platform/darwin/shim-loader.ts";
 import { runConditions, snapshot } from "./conditions.ts";
-import { mark, occlusionViews, probeMarks, report } from "./fixtures/startup-app/probe.ts";
+import {
+	mark,
+	occlusionViews,
+	probeCpuMarks,
+	probeMarks,
+	report,
+} from "./fixtures/startup-app/probe.ts";
 import { restoreProbeOcclusion } from "./fixtures/startup-app/probe-occlusion.ts";
 import {
 	firstFrameTimeoutMessage,
@@ -144,6 +150,7 @@ export async function measure(label: string, space = false): Promise<number> {
 	const record = appSample({
 		label,
 		marks,
+		cpuMarks: probeCpuMarks(),
 		totalMs,
 		painted: framesDrawn >= 1,
 		framesDrawn,

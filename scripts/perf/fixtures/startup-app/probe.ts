@@ -7,7 +7,8 @@
 /** The page's anchors, resolved by the fixture's `startup.report` command. */
 export const report = Promise.withResolvers<Record<string, number>>();
 
-import { selfCpuMark, type CpuMark } from "../../startup-cpu-rusage.ts";
+import { bootCpuMarks, bootMarks } from "../../../../src/boot-marks-lazy.ts";
+import { selfCpuMark, type CpuMark } from "../../../../src/cli/perf/cpu-rusage.ts";
 
 const marks: Record<string, number> = {};
 const cpuMarks: Record<string, CpuMark> = {};
@@ -19,9 +20,13 @@ export function mark(name: string, at = Date.now()): void {
 	if (cpu !== undefined) cpuMarks[name] = cpu;
 }
 
-/** Every mark's rusage reading so far, copied like `probeMarks`. */
+/**
+ * Every mark's rusage reading so far, copied like `probeMarks`: the fixture's own marks
+ * plus the runtime boot marks (`src/boot-marks-lazy.ts`), which the fixture cannot stamp itself
+ * because the bridge, window and plugin-mount boundaries sit inside `app.run()`.
+ */
 export function probeCpuMarks(): Record<string, CpuMark> {
-	return { ...cpuMarks };
+	return { ...bootCpuMarks(), ...cpuMarks };
 }
 
 /**
@@ -31,7 +36,7 @@ export function probeCpuMarks(): Record<string, CpuMark> {
  */
 export const occlusionViews: number[] = [];
 
-/** Every stamp so far, copied so a later write cannot mutate a recorded sample. */
+/** Every stamp so far, copied so a later write cannot mutate a recorded sample; runtime boot marks ride along. */
 export function probeMarks(): Record<string, number> {
-	return { ...marks };
+	return { ...bootMarks(), ...marks };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { measure } from "./startup-cpu-attribution.ts";
-import { type CpuMark, makeRusageReader, type RusageSymbols } from "./startup-cpu-rusage.ts";
+import { type CpuMark, makeRusageReader, type RusageSymbols } from "../../src/cli/perf/cpu-rusage.ts";
 import {
 	type ArmCpu,
 	type CpuPair,

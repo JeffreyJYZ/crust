@@ -5,6 +5,7 @@
  */
 
 import { yieldToEventLoop } from "@/app-loop.ts";
+import { bootMark } from "@/boot-marks-lazy.ts";
 import type { BridgeHandle } from "@/bridge/server.ts";
 import type { CrustConfig, ShellConfig } from "@/config";
 import { warnStartupRisks } from "@/plugins/capability-warning.ts";
@@ -71,6 +72,7 @@ export async function nativePlugins(
 		security,
 	} = optionsOf(options);
 	const features = await featurePlugins({ pty, preview, browser });
+	bootMark("featurePluginsBuilt");
 	await yieldBetween();
 	// One data directory per app id; a static import, because the store is built before any platform.
 	const appRoot = defaultStateRoot(appId ?? "crust");
@@ -95,6 +97,7 @@ export async function nativePlugins(
 	// rather than the machine-wide `crust/` path the bare registrations used.
 	const data = await dataPlugins(appRoot);
 	const keychainPlugin = await platformKeychainPlugin();
+	bootMark("dataPluginsBuilt");
 	await yieldBetween();
 	// `os` is a parameter so the win32 arm is provable on a machine that is not Windows: the
 	// registry picks the adapter by OS, and no adapter branches on `process.platform` itself.
@@ -153,11 +156,13 @@ export async function mountNativePlugins(input: {
 	/** Plugins built outside `nativePlugins` that still belong to the same late set. */
 	extra?: readonly PluginDefinition[];
 }): Promise<void> {
+	bootMark("pluginMountEntered");
 	// The bridge serves the document on this same thread, so the very first thing the mount
 	// does is hand it back: a request that arrives while the plugins build is answered at the
 	// next turn instead of waiting for the whole mount.
 	await yieldToEventLoop();
 	const core = (await import("@/plugins/core")).corePlugins;
+	bootMark("corePluginsImported");
 	const built = [
 		...(await nativePlugins(
 			core,
@@ -168,6 +173,7 @@ export async function mountNativePlugins(input: {
 		)),
 		...(input.extra ?? []),
 	];
+	bootMark("nativePluginsBuilt");
 	// A last turn before the registration loop: an invoke queued during the build is
 	// answered, and the handlers then land together rather than one page call at a time.
 	await yieldToEventLoop();
@@ -178,4 +184,5 @@ export async function mountNativePlugins(input: {
 			input.bridge.handlers.register(`${plugin.name}.${command}`, handler);
 		}
 	}
+	bootMark("nativeHandlersRegistered");
 }
