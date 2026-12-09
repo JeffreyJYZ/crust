@@ -101,6 +101,43 @@ Three doors are shut by evidence rather than by effort:
 - **The remaining crust work.** What is left either moves (mount join, pump tick) or is needed
   before a page can call it (eager plugins, `fs`, crash handlers, deep-link).
 
+## The instrument was measuring a shape no shipped app uses
+
+Found after every other conclusion in this document. `scripts/perf/fixtures/startup-app/main.ts` awaited
+`snapshot()` before `app.run()`, so `entry()` resolved with `app.started` false and the fallback mount
+ran before AppKit instead of overlapping WebKit's wait as it does in a scaffold app.
+
+```
+                 before      after
+conditionsDone     29.2        7.0
+run() entered      29.7        6.8
+mount starts       10.0      181.7     after run:openWindows returned at 181.5
+mount built       206.8      195.9     inside WebKit's wait, document served at 308.3
+navigation issued 177.8      159.1
+first page raf    346.2      328.3
+```
+
+Consequences for every figure above:
+
+- Each `appOverheadP50` in the table was a total on the old shape. The app carried an 18 to 23 ms
+  pre-launch block of which 14 to 20 ms had no floor counterpart, so the totals overstated the
+  launch difference by that much.
+- The corrected launch-only figure is `appAfterSnapshotOverheadP50` 15.0 ms at load 3.98, where the
+  same metric read 29.0 before. The gap to 10 ms is therefore about 5 ms, not 13 to 18.
+- The corrected total read -4.61 ms, which is not a sub-target result but an artefact: the bare arm
+  still carries 19 ms of its own pre-launch harness, so the two spans stopped being the same kind.
+  A matched figure is about 14.4 ms until the floor is corrected the same way.
+- "The spread is larger than the distance" survives in kind, but the bias was larger than the
+  spread, so part of the distance was shape rather than noise.
+- The platform conclusion survives unchanged: `NSApplicationLoad` is 49 to 54 ms of wall against
+  23 ms of CPU, and the floor calls it too.
+- The 0.9 against 9.4 wall disagreement survives, because both trees carried the same shape.
+- "The remaining work either moves or is needed before a page can call it" needs revising for the
+  mount: the deferred plugin build is needed, but in a normal app it overlaps and only the fixture's
+  early await put it on the critical path.
+
+Record: `docs/reviews/perf/32-fixture-shape.md`.
+
 ## What would change the answer
 
 A quiet host, meaning a machine where the gate passes as written, and one change worth more than
