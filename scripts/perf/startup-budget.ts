@@ -1,38 +1,32 @@
 /**
  * Startup budget: crust's launch overhead over the bare AppKit floor. A bare AppKit window
- * plus stock WKWebView already costs 536-568 ms to first frame here (`10-startup-bare.md`), so
- * total startup can never be 10 ms: crust owns its overhead over that floor (`BUDGET_MS`).
- * Three arms run as child processes of the existing drivers (one arm per process; the bare
- * driver runs its CLI at module evaluation):
+ * plus stock WKWebView already costs 536-568 ms to first frame (`10-startup-bare.md`), so total
+ * startup can never be 10 ms: crust owns its overhead over that floor (`BUDGET_MS`). Five arms
+ * run as child processes of the existing drivers (one arm per process):
  *   bare     stock AppKit + inline page (`startup-bare.ts`), default `bare-launch` (finished
  *            launch under a main menu); legacy `bare-inline` still selectable.
+ *   webview-only / bridge-static  intermediate arms on that driver (`startup-budget-arms-
+ *            intermediate.ts`): inline page, then it served by the bridge, no runtime injected.
+ *            They bisect floor-to-app into three named segments in the JSON report.
  *   platform old crust scaffold: platform, bridge, window, page (`startup.ts`).
- *   app      fixture built by `crust build`, binary started directly: the artefact a user
- *            starts, never the dev TypeScript entry. Build runs once before sampling, so its
- *            cost is never inside a sample; a failed build refuses the run.
+ *   app      fixture built by `crust build`, binary started directly, never the dev entry.
+ *            Build runs once before sampling; a failed build refuses the run.
  *   bun scripts/perf/startup-budget.ts --runs 5 [--floor bare-launch|bare-inline] [--keep <dir>]
  * A checkout has no dist/native, so the shim would TinyCC-compile at launch (~21.5 ms charged
- * to crust). The script builds the prebuilt shim once before any arm when absent: outside every
- * sample, and the load check reads after it. JSON `shim` records each crust arm's route; a run
- * that still compiled is refused rather than reported.
- * The first round is prime (`PRIME_ROUNDS`): all 6 launches discarded, so session-start costs
- * (fresh binary first exec, WebKit service spawn) miss the kept set. Cost about 2 s at 11 runs.
- * Every arm records its conditions snapshot and both origins (process start; first line after
- * snapshot). The `appAfterSnapshot*` keys repeat the app arm's p50/overhead on the second origin,
+ * to crust). The script builds the prebuilt shim once before any arm when absent, outside every
+ * sample; a run that still compiled is refused. The first round is prime (`PRIME_ROUNDS`, 10
+ * launches discarded), so session-start costs miss the kept set. Every arm records its
+ * conditions snapshot and both origins; `appAfterSnapshot*` repeats the app arm on the second,
  * where harness rows both arms pay drop out of the difference.
  * Prints one JSON line with each arm's p50 and overhead over bare, exits 1 when app overhead p50
- * exceeds the first ceiling (`APP_OVERHEAD_P50_CEILING_MS` in startup-budget-gate.ts, a ratchet
- * from the current reading, not the 10 ms objective). The p95 prints and is reported, never gated:
- * its spread on a loaded runner is the load, and the contamination refusal below covers a run that
- * load makes meaningless. Arms that cannot paint (zero frames, no first paint) skip, exit 3
- * (`SKIPPED_EXIT`), one named line: painting needs a compositor and a drawable window, so that says
- * the runner cannot measure, not that crust regressed. CI maps exit 3 to a pass with the skip in
- * the job summary; every other exit keeps its meaning. `--keep <dir>` also copies every sample
- * (warm-ups labelled) plus one summary JSON to that directory (`startup-budget-keep.ts`).
- * A run is refused, exit 2 and no budget verdict, when 1-minute load is over the ceiling before
- * the first arm, or a crust arm compiled the shim: at that load numbers cannot be trusted, and a
- * caller must tell "over budget" from "could not measure". The end load is recorded, never judged:
- * the run's own launches raise it.
+ * exceeds the first ceiling (`APP_OVERHEAD_P50_CEILING_MS`, a ratchet, not the 10 ms objective).
+ * The p95 prints, never gated: its spread on a loaded runner is the load, covered by the
+ * contamination refusal. Arms that cannot paint skip, exit 3 (`SKIPPED_EXIT`): painting needs a
+ * compositor, so that says the runner cannot measure, not that crust regressed. `--keep <dir>`
+ * also copies every sample (warm-ups labelled) plus one summary JSON to that directory.
+ * A run is refused, exit 2 and no verdict, when load is over the ceiling before the first arm
+ * or a crust arm compiled the shim: a caller must tell "over budget" from "could not measure".
+ * The end load is recorded, never judged: the run's own launches raise it.
  */
 import { loadavg } from "node:os";
 import { resolve } from "node:path";
@@ -40,6 +34,7 @@ import { cac } from "cac";
 import { ARMS as BARE_ARMS } from "./startup-bare-arms.ts";
 import {
 	APP_BINARY,
+	armOrderForRound,
 	BARE_ARM,
 	type BudgetArm,
 	buildAppArm,
@@ -49,6 +44,7 @@ import {
 	roundLaunches,
 	shimRoute,
 } from "./startup-budget-arms.ts";
+import { segmentDeltas, segmentLines } from "./startup-budget-arms-intermediate.ts";
 import { writeKeepSummary } from "./startup-budget-keep.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
 import {
@@ -71,13 +67,6 @@ import {
 } from "./startup-budget-summary.ts";
 
 export * from "./startup-budget-summary.ts";
-
-/** Rotate arms so each is first/middle/last over three rounds; a fixed position meets a different machine. */
-const ROTATION: readonly (readonly BudgetArm[])[] = [
-	["app", "bare", "platform"],
-	["bare", "platform", "app"],
-	["platform", "app", "bare"],
-];
 
 /** The prebuilt shim a shipped darwin launch dlopens from this checkout. */
 export { prebuiltShimPath } from "./startup-budget-shim.ts";
@@ -114,7 +103,13 @@ export async function measure(runs: number, floor: string = BARE_ARM, keep = "")
 		return REFUSED_EXIT;
 	}
 	const stamp = Date.now().toString(36);
-	const samples: Record<BudgetArm, ArmRun[]> = { bare: [], platform: [], app: [] };
+	const samples: Record<BudgetArm, ArmRun[]> = {
+		bare: [],
+		"webview-only": [],
+		"bridge-static": [],
+		platform: [],
+		app: [],
+	};
 	const shims: ShimRoutes = {};
 	const ceiling = maxLoad();
 	const startLoad = loadavg()[0] ?? 0;
@@ -128,7 +123,7 @@ export async function measure(runs: number, floor: string = BARE_ARM, keep = "")
 			// Rotation indexes kept rounds: a prime round must not shift the kept phase
 			// (shifted-phase prime sessions read bare slot-1 kept launches ~15 ms fast).
 			const keptRound = round - PRIME_ROUNDS;
-			const order = ROTATION[keptRound < 0 ? 0 : keptRound % ROTATION.length] ?? [];
+			const order = armOrderForRound(keptRound);
 			for (const [index, launch] of roundLaunches(order, prime).entries()) {
 				const sample = await measureArm(launch.arm, `${round}-${index}`, stamp, floor, {
 					keepDir: keep || undefined,
@@ -140,7 +135,9 @@ export async function measure(runs: number, floor: string = BARE_ARM, keep = "")
 					totalMs: sample.totalMs,
 					afterSnapshotMs: sample.afterSnapshotMs,
 				});
-				if (launch.arm !== "bare") shims[launch.arm] = shimRoute(sample);
+				// Only the crust arms that load a shim record a route; floor and intermediates load none.
+				if (launch.arm === "platform" || launch.arm === "app")
+					shims[launch.arm] = shimRoute(sample);
 			}
 		}
 	} catch (error) {
@@ -152,8 +149,11 @@ export async function measure(runs: number, floor: string = BARE_ARM, keep = "")
 	}
 	const endLoad = loadavg()[0] ?? 0;
 	const result = summarize(samples, reportedLoad(startLoad, endLoad), APP_BINARY, shims);
-	console.log(JSON.stringify({ floor, ...result }));
-	if (keep) writeKeepSummary(keep, stamp, { floor, ...result });
+	const segments = segmentDeltas(samples, result.load);
+	const report = { floor, ...result, segments };
+	console.log(JSON.stringify(report));
+	for (const line of segmentLines(segments)) console.error(line);
+	if (keep) writeKeepSummary(keep, stamp, report);
 	const unshipped = unshippedArms(result.shim);
 	if (unshipped.length > 0) {
 		const named = unshipped
