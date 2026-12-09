@@ -56,6 +56,24 @@ prove the target, because the paired wall difference is still above 10 ms on the
 it changes the shape of the answer: the remaining gap is one change's worth of CPU, not the
 platform's.
 
+The wall half of that did not survive the budget's own statistic, and the disagreement is recorded
+rather than resolved by preference:
+
+| measurement | main | both changes | delta |
+|---|---:|---:|---:|
+| CPU instrument, paired wall | 22.37 | 12.95 | -9.4 |
+| budget, `appOverheadP50` | 11.86 (load 2.58) | 10.98 (load 3.11) | -0.9 |
+
+Both are paired medians of per-round app-minus-floor differences, and they disagree by an order of
+magnitude on the same night. The CPU instrument runs two arms and alternates their order; the budget
+runs five arms in one rotation, so an app pair is measured against a different sequence of
+neighbours. The budget's figure is the objective's unit, so the wall claim is 0.9 ms and unproven;
+the CPU claim of 16.6 ms stands on one instrument comparing two trees directly.
+
+Best wall reading on a tree carrying both changes: 10.98 ms `appOverheadP50` at load 3.11, p95
+35.79. That is 1 ms from the target on a host where the same tree has read 11.86 and 20.11 on other
+minutes, so it is not the objective met.
+
 ## What the cost actually is
 
 The boot CPU is 141.88 ms inside the entry span and 99.97 percent of it is crust, with the fixture
