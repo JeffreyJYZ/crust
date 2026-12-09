@@ -19,7 +19,7 @@ const BUILD_TIMEOUT_MS = 180_000;
 export type BudgetArm = "bare" | "platform" | "app";
 
 /** Round planning lives in `startup-budget-plan.ts`; re-exported so the budget's surface is unchanged. */
-export { roundLaunches } from "./startup-budget-plan.ts";
+export { PRIME_ROUNDS, roundLaunches } from "./startup-budget-plan.ts";
 
 /**
  * The floor the budget pairs everything against by default: stock AppKit with an

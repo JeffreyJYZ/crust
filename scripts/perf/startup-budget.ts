@@ -15,6 +15,8 @@
  * to crust). The script builds the prebuilt shim once before any arm when absent: outside every
  * sample, and the load check reads after it. JSON `shim` records each crust arm's route; a run
  * that still compiled is refused rather than reported.
+ * The first round is prime (`PRIME_ROUNDS`): all 6 launches discarded, so session-start costs
+ * (fresh binary first exec, WebKit service spawn) miss the kept set. Cost about 2 s at 11 runs.
  * Every arm records its conditions snapshot and both origins (process start; first line after
  * snapshot). The `appAfterSnapshot*` keys repeat the app arm's p50/overhead on the second origin,
  * where harness rows both arms pay drop out of the difference.
@@ -43,6 +45,7 @@ import {
 	buildAppArm,
 	LEGACY_BARE_ARM,
 	measureArm,
+	PRIME_ROUNDS,
 	roundLaunches,
 	shimRoute,
 } from "./startup-budget-arms.ts";
@@ -120,15 +123,18 @@ export async function measure(runs: number, floor: string = BARE_ARM, keep = "")
 		return REFUSED_EXIT;
 	}
 	try {
-		for (let round = 0; round < runs; round++) {
-			const order = ROTATION[round % ROTATION.length] ?? [];
-			for (const [index, launch] of roundLaunches(order).entries()) {
+		for (let round = 0; round < runs + PRIME_ROUNDS; round++) {
+			const prime = round < PRIME_ROUNDS;
+			// Rotation indexes kept rounds: a prime round must not shift the kept phase
+			// (shifted-phase prime sessions read bare slot-1 kept launches ~15 ms fast).
+			const keptRound = round - PRIME_ROUNDS;
+			const order = ROTATION[keptRound < 0 ? 0 : keptRound % ROTATION.length] ?? [];
+			for (const [index, launch] of roundLaunches(order, prime).entries()) {
 				const sample = await measureArm(launch.arm, `${round}-${index}`, stamp, floor, {
 					keepDir: keep || undefined,
 					warmup: !launch.kept,
 				});
-				// The first launch of each kind is the discarded warm-up; only the
-				// steady-state one is a sample.
+				// First launch of each kind is the discarded warm-up; a prime round keeps nothing.
 				if (!launch.kept) continue;
 				samples[launch.arm].push({
 					totalMs: sample.totalMs,
