@@ -6,16 +6,29 @@
  * floating `main()` mounted its plugin after the bridge snapshot, the page's first-frame
  * report answered `unknown-command`, and no test launched a compiled binary to notice.
  *
- * Diagnostic, not a CI gate: a runner with no usable window session cannot be relied on
- * to draw a frame, so the no-frame timeout there reports a named skip and passes. The
- * registration path that actually broke is gated without pixels by the late-mount test
- * in `src/runtime-plugins-mount.test.ts`.
+ * Opt-in (`CRUST_PAINT_TEST=1`, set by the CI test step, the same pattern as
+ * `CRUST_SWEEP_ACTIVATE`): a local run skips by name without launching, because
+ * whether this desktop can draw a frame depends on the owner's Spaces, not on
+ * the app. When opted in, the launch carries the probe's occlusion flags (the
+ * shipped arm's gate in `scripts/perf/startup-budget-launch.ts`) and
+ * `paint-decision.ts` reads the result: zero frames with no live frame
+ * evidence skips by name as a suspended window, a crash or a live
+ * `painted: false` fails loudly. The registration path that actually broke is
+ * gated without pixels by the late-mount test in
+ * `src/runtime-plugins-mount.test.ts`.
  */
 
 import { afterAll, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+
+import {
+	decidePaintResult,
+	PAINT_TEST_ENV,
+	paintTestOptedIn,
+	type PaintSample,
+} from "./paint-decision.ts";
 
 const root = resolve(import.meta.dir, "../..");
 const fixture = join(root, "scripts/perf/fixtures/startup-app");
@@ -49,33 +62,10 @@ async function spawnExit(
 	}
 }
 
-/**
- * Whether this process can put a window in front of a compositor. A CI runner is declared
- * unusable outright; elsewhere the frontmost-app probe must answer. Anything needing a
- * drawn frame skips by name where this is false, per the repo rule for GPU/desktop tests.
- */
-function windowSessionUsable(): boolean {
-	if (process.env.CI === "true") return false;
-	const probe = Bun.spawnSync(
-		[
-			"osascript",
-			"-e",
-			'tell application "System Events" to get name of first process whose frontmost is true',
-		],
-		{ stdout: "pipe", stderr: "pipe", timeout: 5_000 },
-	);
-	return (
-		probe.exitCode === 0 && new TextDecoder().decode(probe.stdout).trim().length > 0
-	);
-}
-
-function paintedSample(): { painted: boolean; marks: Record<string, number> } | undefined {
+function paintedSample(): PaintSample | undefined {
 	if (!existsSync(sample)) return undefined;
 	try {
-		return JSON.parse(readFileSync(sample, "utf8")) as {
-			painted: boolean;
-			marks: Record<string, number>;
-		};
+		return JSON.parse(readFileSync(sample, "utf8")) as PaintSample;
 	} catch {
 		return undefined;
 	}
@@ -89,6 +79,17 @@ afterAll(() => {
 test.skipIf(process.platform !== "darwin")(
 	"a compiled fixture app reaches first frame and reports it",
 	async () => {
+		// Opt-in first, before any build: without it this desktop's Space layout
+		// decides the result, not the app, so the run skips by name and launches
+		// nothing. CI sets the variable on its test step.
+		if (!paintTestOptedIn()) {
+			console.log(
+				`paint.test: SKIPPED, ${PAINT_TEST_ENV}=1 not set; ` +
+					`set ${PAINT_TEST_ENV}=1 to run the compiled-fixture paint proof ` +
+					"(the CI test step does); diagnostic only, registration path gated without pixels",
+			);
+			return;
+		}
 		// The bundle must carry a complete shim: a stale cached dylib is missing units, and the
 		// launch then measures the shim fallback instead of the app. Build the checkout's own
 		// prebuilt library when none is present, copy it in for the build only, remove it after.
@@ -109,38 +110,39 @@ test.skipIf(process.platform !== "darwin")(
 		expect(existsSync(binary)).toBe(true);
 
 		rmSync(sample, { force: true });
+		// The probe occlusion flags are the shipped arm's gate
+		// (`appArmEnv` in `scripts/perf/startup-budget-launch.ts`): both must be
+		// present for the fixture to disable occlusion detection and stamp its
+		// `occlusionDisabled` mark, the signal the decision reads.
 		const run = await spawnExit([binary], {
 			cwd: fixture,
-			env: { CRUST_STARTUP_OUT: sample, CRUST_STARTUP_LABEL: "paint-test" },
+			env: {
+				CRUST_STARTUP_OUT: sample,
+				CRUST_STARTUP_LABEL: "paint-test",
+				CRUST_TEST: "1",
+				CRUST_STARTUP_PROBE_OCCLUSION: "1",
+			},
 			timeoutMs: 45_000,
 		});
 
-		const record = paintedSample();
-		const painted = record?.painted === true;
-		if (painted) {
-			expect(record?.marks.firstRafAt ?? 0).toBeGreaterThan(0);
+		// Zero frames alone never fails here: `paint-decision.ts` fails only a
+		// crash, or a `painted: false` sample from a pipeline that demonstrably
+		// lived. A suspended window skips by name and passes.
+		const verdict = decidePaintResult({
+			code: run.code,
+			stdout: run.stdout,
+			stderr: run.stderr,
+			sample: paintedSample(),
+		});
+		if (verdict.kind === "pass") {
+			expect(verdict.firstRafAt).toBeGreaterThan(0);
 			return;
 		}
-
-		// No first frame. The fixture entry names that case itself when its report wait
-		// expires; anything else (a crash, a nonzero exit without the signature) fails
-		// everywhere. With the signature and no usable window session, this machine or
-		// runner simply cannot draw, so the test reports a named skip and passes: the
-		// unit test in `plugins-mount.test.ts` gates the registration path that broke.
-		const output = run.stderr + run.stdout;
-		if (!output.includes("no first-frame report")) {
-			expect(run.code, run.stderr || run.stdout).toBe(0);
-		}
-		if (!windowSessionUsable()) {
-			console.log(
-				"paint.test: SKIPPED, no usable window session on this runner " +
-					"(compiled fixture produced no first frame within its timeout); " +
-					"diagnostic only, not a gate",
-			);
+		if (verdict.kind === "skip") {
+			console.log(verdict.reason);
 			return;
 		}
-		expect(run.code, run.stderr || run.stdout).toBe(0);
-		expect(record?.marks.firstRafAt ?? 0).toBeGreaterThan(0);
+		throw new Error(verdict.reason);
 	},
 	300_000,
 );
