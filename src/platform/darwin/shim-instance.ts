@@ -128,6 +128,13 @@ const BINDINGS = {
 		shim_mode_ok: { args: [P], returns: I32 },
 		shim_pump: { args: [P], returns: I32 },
 
+		// Probe-only startup native marks: i64 deltas stay exact as numbers
+		// because they are measured from the first bracket, not from boot.
+		shim_startup_marks_enabled: { args: [], returns: I32 },
+		shim_startup_enable: { args: [], returns: I32 },
+		shim_startup_mark_ns: { args: [I32], returns: I64 },
+		shim_startup_mark_now: { args: [I32], returns: I64 },
+
 		// The open panel: an int status in, and the chosen paths read back
 		// one at a time as C strings. No object and no struct crosses. The
 		// save panel shares the storage and the status set.

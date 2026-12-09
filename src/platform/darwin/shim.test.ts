@@ -31,6 +31,26 @@ describe("darwin shim", () => {
 		expect(Number(compiled.symbols.shim_cstr_len(ptr(bytes)))).toBe(5);
 	});
 
+	/**
+	 * The startup native marks gate, proven with no window: without the probe
+	 * pair in launch env the marks answer off, the enable entry re-reads the same
+	 * pair instead of forcing them on, and an unset mark answers -1. A normal
+	 * shipped launch carries neither flag, so this is the inert default.
+	 */
+	test("startup native marks stay off without the probe flags and cannot be enabled", () => {
+		const symbols = shim().symbols;
+		const savedProbe = process.env.CRUST_STARTUP_PROBE_OCCLUSION;
+		delete process.env.CRUST_STARTUP_PROBE_OCCLUSION;
+		try {
+			expect(Number(symbols.shim_startup_marks_enabled() ?? -1)).toBe(0);
+			expect(Number(symbols.shim_startup_enable() ?? -1)).toBe(0);
+			expect(Number(symbols.shim_startup_mark_now(0) ?? 0)).toBe(-1);
+			expect(Number(symbols.shim_startup_mark_ns(999) ?? 0)).toBe(-1);
+		} finally {
+			if (savedProbe !== undefined) process.env.CRUST_STARTUP_PROBE_OCCLUSION = savedProbe;
+		}
+	});
+
 	test("exports the three open-panel symbols", () => {
 		const symbols = shim().symbols;
 		expect(typeof symbols.shim_open_panel).toBe("function");
