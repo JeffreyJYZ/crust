@@ -11,14 +11,13 @@
  */
 
 import type { DarwinPlatform } from "@/platform/darwin";
-import * as darwin from "@/platform/darwin";
 import * as crash from "@/platform/darwin/crash";
 import { crashRecordPath } from "@/platform/darwin/crash-record";
 import { deepLink } from "@/plugins/deep-link";
 import type { PluginDefinition } from "@/plugins/define";
 import type { ScopeCheck } from "@/plugins/fs-scope-in-force";
+import { lazyPlugin } from "@/plugins/lazy.ts";
 import type { WindowNative } from "@/plugins/window";
-import { createWindowPlugin } from "@/plugins/window";
 import { startCrashGuard } from "@/runtime-crash-guard";
 import { startCrashPart } from "@/runtime-crash-start";
 import type { DataPlugins } from "@/runtime-data-plugins.ts";
@@ -55,7 +54,14 @@ export async function darwinPlugins(input: DarwinPluginsInput): Promise<PluginDe
 		keychainPlugin,
 		data,
 	} = input;
-	const windowAdapter: WindowNative = darwin.darwinWindowAdapter(platform);
+	// The window adapter is built on first use: no window needs it to open (the platform does that
+	// itself), so only a page's `window.*` call or the state plugins pay for it. One instance, memoised
+	// so `window`, `window-state` and `positioner` share the same native handle.
+	let adapter: WindowNative | undefined;
+	const windowAdapter = (): WindowNative =>
+		(adapter ??= (
+			require("./platform/darwin/window-adapter.ts") as typeof import("./platform/darwin/window-adapter.ts")
+		).darwinWindowAdapter(platform));
 	const webviewFor = darwinWebviews(platform);
 	await installTestingAdapter(webviewFor);
 	const crashNative = {
@@ -83,7 +89,11 @@ export async function darwinPlugins(input: DarwinPluginsInput): Promise<PluginDe
 			webviewFor,
 			windowAdapter,
 		}),
-		createWindowPlugin(windowAdapter),
+		lazyPlugin("window", () =>
+			(
+				require("./plugins/window.ts") as typeof import("./plugins/window.ts")
+			).createWindowPlugin(windowAdapter()),
+		),
 		deepLink.plugin,
 		keychainPlugin,
 		data.store,

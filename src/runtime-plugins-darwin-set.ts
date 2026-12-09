@@ -27,7 +27,8 @@ export interface DarwinSetInput {
 	guard: GuardHandle | undefined;
 	crashNative: CrashNative;
 	webviewFor: WebviewFor;
-	windowAdapter: WindowNative;
+	/** Built once on the first `window.*` call or state plugin, never at launch. */
+	windowAdapter: () => WindowNative;
 }
 
 export function darwinLazyPlugins(input: DarwinSetInput): PluginDefinition[] {
@@ -37,7 +38,7 @@ export function darwinLazyPlugins(input: DarwinSetInput): PluginDefinition[] {
 			const { createDialogPlugin } =
 				require("./plugins/dialog.ts") as typeof import("./plugins/dialog.ts");
 			const { darwinDialogAdapter } =
-				require("./platform/darwin/index.ts") as typeof import("./platform/darwin/index.ts");
+				require("./platform/darwin/dialog.ts") as typeof import("./platform/darwin/dialog.ts");
 			return createDialogPlugin(darwinDialogAdapter());
 		}),
 		lazyPlugin("tray", () => {
@@ -88,7 +89,7 @@ export function darwinLazyPlugins(input: DarwinSetInput): PluginDefinition[] {
 			const { windowWorkAreas } =
 				require("./platform/darwin/screen.ts") as typeof import("./platform/darwin/screen.ts");
 			return createWindowStatePlugin({
-				native: windowAdapter,
+				native: windowAdapter(),
 				app: appId,
 				root: appRoot,
 				workAreas: windowWorkAreas,
@@ -100,7 +101,7 @@ export function darwinLazyPlugins(input: DarwinSetInput): PluginDefinition[] {
 			const { mainScreenFrame } =
 				require("./platform/darwin/screen.ts") as typeof import("./platform/darwin/screen.ts");
 			return createPositionerPlugin({
-				native: windowAdapter,
+				native: windowAdapter(),
 				screen: mainScreenFrame,
 			});
 		}),
@@ -118,7 +119,7 @@ export function darwinLazyPlugins(input: DarwinSetInput): PluginDefinition[] {
 			const { createMenuPlugin } =
 				require("./plugins/menu.ts") as typeof import("./plugins/menu.ts");
 			const { darwinMenuAdapter } =
-				require("./platform/darwin/index.ts") as typeof import("./platform/darwin/index.ts");
+				require("./platform/darwin/menu-api.ts") as typeof import("./platform/darwin/menu-api.ts");
 			return createMenuPlugin(darwinMenuAdapter());
 		}),
 		lazyPlugin("theme", () => {
@@ -176,7 +177,7 @@ export function darwinLazyPlugins(input: DarwinSetInput): PluginDefinition[] {
 			const { darwinNetworkPlugin } =
 				require("./runtime-network.ts") as typeof import("./runtime-network.ts");
 			const { webviewConfiguration } =
-				require("./platform/darwin/index.ts") as typeof import("./platform/darwin/index.ts");
+				require("./platform/darwin/webview-configuration.ts") as typeof import("./platform/darwin/webview-configuration.ts");
 			return darwinNetworkPlugin({ configuration: webviewConfiguration });
 		}),
 		lazyPlugin("crash-reporter", () => {
