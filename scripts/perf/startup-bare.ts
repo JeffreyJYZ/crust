@@ -24,6 +24,7 @@ import { summary } from "./startup-bare-summary.ts";
 import { runConditions, snapshot } from "./conditions.ts";
 import { bareNative } from "./startup-bare-native.ts";
 import { selfCpuMark, type CpuMark } from "./startup-cpu-rusage.ts";
+import { spanSnapshot } from "./span-snapshot.ts";
 
 const processStart =
 	Date.now() - (typeof process.uptime === "function" ? process.uptime() * 1000 : 0);
@@ -55,8 +56,7 @@ export async function measure(
 		console.log(`startup-bare: FAIL bad label ${label}`);
 		return 1;
 	}
-	const start = await snapshot();
-	mark("conditionsDone");
+	const startSnapshot = spanSnapshot(snapshot, mark);
 	const page = barePage(options.styled);
 	let bridge: Awaited<ReturnType<typeof startBridge>> | undefined;
 	const publicDir = mkdtempSync(join(tmpdir(), "crust-bare-page-"));
@@ -142,7 +142,7 @@ export async function measure(
 		await bridge?.stop();
 		await rm(publicDir, { recursive: true, force: true });
 	}
-	const end = await snapshot();
+	const [start, end] = await Promise.all([startSnapshot, snapshot()]);
 	const record = {
 		label,
 		arm: armName,

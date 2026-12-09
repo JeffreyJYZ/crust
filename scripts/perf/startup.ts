@@ -24,6 +24,7 @@ import { darwinWindowAdapter } from "../../src/platform/darwin/window-adapter.ts
 import { runConditions, snapshot } from "./conditions.ts";
 import { PAGE, stack, summarize } from "./startup-format.ts";
 import { perfNative } from "./perf-native.ts";
+import { spanSnapshot } from "./span-snapshot.ts";
 
 // Derived from uptime, so it is the real process start even though the static
 // imports above were parsed and evaluated before this first statement ran.
@@ -49,8 +50,7 @@ export async function measure(label: string, blank = false): Promise<number> {
 		console.log(`startup: FAIL bad label ${label}`);
 		return 1;
 	}
-	const start = await snapshot();
-	mark("conditionsDone");
+	const startSnapshot = spanSnapshot(snapshot, mark);
 	setTestingActivation("none");
 	const native = perfNative();
 	mark("nativeReady");
@@ -132,7 +132,7 @@ export async function measure(label: string, blank = false): Promise<number> {
 		await rm(publicDir, { recursive: true, force: true });
 	}
 
-	const end = await snapshot();
+	const [start, end] = await Promise.all([startSnapshot, snapshot()]);
 	// A blank control stops at window creation: rows 8-10 are zero by definition there.
 	if (blank) {
 		const created = marks.windowCreated ?? 0;

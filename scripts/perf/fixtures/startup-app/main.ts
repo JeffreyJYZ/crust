@@ -17,6 +17,7 @@ import { testingSpace } from "../../../../src/plugins/space-policy.ts";
 import { shim } from "../../../../src/platform/darwin/shim-instance.ts";
 import { shimOrigin } from "../../../../src/platform/darwin/shim-loader.ts";
 import { snapshot } from "../../conditions.ts";
+import { spanSnapshot } from "../../span-snapshot.ts";
 import { mark, occlusionViews, probeCpuMarks, probeMarks, report } from "./probe.ts";
 import { disableProbeOcclusion, restoreProbeOcclusion } from "./probe-occlusion.ts";
 import {
@@ -78,15 +79,11 @@ async function main(): Promise<void> {
 
 	app.on("ready", () => mark("readyEvent"));
 
-	// The conditions snapshot stays at the entry, never in front of the launch. Awaiting it
-	// here resolved this entry's promise with `app.started` still false, so `startApp` ran its
-	// fallback mount ahead of AppKit, a shape no scaffold app has: every template reaches
-	// `await app.run()` with nothing awaited before it. Spawned here and awaited after the run,
-	// the same subprocesses run beside the launch and the sample keeps the origin.
-	const conditions = shippedOut === undefined ? undefined : snapshot();
-	// Attached now, so a snapshot failure is never an unhandled rejection while the launch runs.
-	conditions?.catch(() => undefined);
-	if (shippedOut !== undefined) mark("conditionsDone");
+	// The snapshot opens this arm's span beside the launch, never in front of it: awaited here it
+	// resolved this entry with `app.started` false and `startApp` mounted ahead of AppKit, a shape
+	// no scaffold app has. Every template reaches `await app.run()` with nothing awaited before
+	// it, and the snapshot is awaited after the run.
+	const conditions = shippedOut === undefined ? undefined : spanSnapshot(snapshot, mark);
 	mark("runCalled");
 
 	await app.run();

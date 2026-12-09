@@ -50,6 +50,9 @@ async function probePids(): Promise<number[]> {
 }
 
 export async function snapshot(): Promise<Conditions> {
+	// Stamped before the subprocesses run, so a snapshot issued at a span start and awaited at
+	// its end still names the moment it was taken.
+	const at = new Date().toISOString();
 	const [loadText, bunText, pids] = await Promise.all([
 		runCommand(["sysctl", "-n", "vm.loadavg"], process.cwd()),
 		// macOS pgrep has no `-c`: count its numeric lines instead.
@@ -62,7 +65,7 @@ export async function snapshot(): Promise<Conditions> {
 		.map((line) => Number.parseInt(line.trim(), 10))
 		.filter((pid) => Number.isInteger(pid) && pid > 0).length;
 	return {
-		at: new Date().toISOString(),
+		at,
 		load: { one, five, fifteen },
 		bunProcesses: count,
 		probePids: pids,
