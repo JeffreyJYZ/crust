@@ -64,6 +64,13 @@ int shim_responds(obj_t obj, obj_t candidate) {
 // 9 loadRequestBuilt, 10 loadRequestIssued, 11 menuInstallEntered,
 // 12 menuInstalled, 13 firstFrameReportReceived (set from JS at report
 // receipt, the first-paint callback bracket the page anchors already use).
+// Span contents, measured by temporary sub-marks since removed (see
+// docs/reviews/perf/startup-loadissue/report.md): 8 to 9 is the whole request
+// construction in shim_webview_load (NSString, NSURL, NSURLRequest via
+// requestWithURL:, so no header assembly and the default cache policy, with
+// any token already inside the caller's URL string) and measured 0.026 ms;
+// 9 to 10 is solely the -loadRequest: send, selector lookup included, and
+// carried the remaining ~26 ms. No production marks live between 9 and 10.
 // The main window installs no navigation delegate at startup, so commit and
 // document response have no shim bracket to stamp; they stay inside the
 // loadRequestIssued to firstFrameReportReceived span, cross-checked against
