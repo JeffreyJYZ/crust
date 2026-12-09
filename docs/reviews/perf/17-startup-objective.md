@@ -142,9 +142,11 @@ missing it.
 | latest, primed | 15.38 | 33.41 | 319.74 | 335.05 | 1.82 |
 | with native marks | 19.10 | 32.03 | 325.23 | 346.62 | 1.96 |
 | ninth, primed | 26.97 | 32.92 | 318.68 | 348.05 | 1.92 |
+| eleventh, valid load | 20.42 | 34.64 | 319.02 | 346.76 | 1.88 |
 
-Nine clean readings span 8.91 to 26.97 ms p50, median 15.38, sd 5.05, range 18.1 ms: the band
-widens rather than tightening and is now three times the distance to the target.
+Eleven readings span 8.91 to 26.97 ms p50, median 15.38, range 18.1 ms. The eleventh, at a valid
+start load of 1.88 with samples archived (`#234`), read 20.42 with a 34.64 p95: the verdict stands,
+the objective is not met and the band is wider than the distance to it.
 
 Three gate-clean runs of the primed instrument read 8.91, 12.78 and 11.68, so clean readings span
 8.9 to 15.4 ms and the first row is not comparable: it predates the warm-up pairs.
