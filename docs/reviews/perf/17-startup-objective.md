@@ -181,19 +181,20 @@ crust phase a change could cut.
 
 **The load gate.** Only the start reading gates: over 2.0 refuses with exit 2, the end reading is
 recorded but never refuses, since the run raises it. The same tree read 37.31 ms loaded and 12.36
-quiet, so a number without its start reading proves nothing.
+quiet. Below 1.5 is unreachable from inside the agent, because `opencode` holds 40 percent of a core
+and puts the one-minute average near 2.7 before any probe launches.
 
-**The pairing.** Arms must be interleaved with alternating order. Unpaired p50s drift, and a 5-run
-pair once disagreed in sign with the direct pairing (`16-startup-floor-launch.md`). WebKit warms
+**The pairing.** Arms interleave with alternating order. Unpaired p50s drift, and a 5-run pair
+once disagreed in sign with the direct pairing (`16-startup-floor-launch.md`). WebKit warms
 per client kind (bare and platform share one kind, the compiled app is the other), so a warm
 floor against a cold app inflates the difference, and `roundLaunches` removes it by discarding
 the first of each arm's two launches per round. The budget also discards the whole first round
 (`PRIME_ROUNDS` in `startup-budget-plan.ts`, 6 launches, about 2-3 s), so session-start costs
 never reach the kept set.
 
-**The app arm being a compiled build.** A dev-mode TypeScript entry is not what a user starts:
-it imports the runtime graph, takes the harness snapshot and may TinyCC-compile the shim. The
-shipped arm does none of that, and -86.4 to -39.2 is this check applied once.
+**The app arm being a compiled build.** A dev-mode TypeScript entry is not what a user starts: it
+imports the runtime graph and may TinyCC-compile the shim. The shipped arm does neither, and the
+-86.4 to -39.2 correction is this check applied once.
 
 **The floor default.** `bare-launch`, never `bare-inline`: the old floor skips
 `finishLaunching` and the menu, about 18 ms of work crust must do, and charges it to crust.
