@@ -166,8 +166,7 @@ in navigation-to-first-frame, with per-launch evidence in `docs/agents/startup-s
 
 Under warm-up pairs plus `PRIME_ROUNDS = 1` every kept launch is warm and session-start costs land
 on discarded launches, since the rebuilt binary's first exec takes 24 to 26 ms to its entry line
-against 4.3 to 7.8 warm. Kept rounds are indexed by rotation, so the prime shifts nothing, and it
-costs about 2 s of extra wall.
+against 4.3 to 7.8 warm. Kept rounds are indexed by rotation, so the prime shifts nothing.
 
 The nanosecond marks split the path: crust's own phases total about 7.3 ms by arithmetic, not by
 measurement, and none is large. The span between the shim load and the app entry is about 2.4 ms for
