@@ -69,6 +69,44 @@ describe("--keep", () => {
 		}
 	});
 
+	test("a kept measured launch survives under its plain label", async () => {
+		const keepDir = mkdtempSync(join(tmpdir(), "crust-budget-keep-measured-"));
+		const stamp = "keepmeas1";
+		const label = `startup-budget-platform-${stamp}-0-1`;
+		try {
+			rmSync(join(SAMPLES_DIR, `${label}.json`), { force: true });
+			await measureArm("platform", "0-1", stamp, "bare-launch", {
+				keepDir,
+				launchFn: fakeLaunch(150),
+			});
+			expect(existsSync(join(SAMPLES_DIR, `${label}.json`))).toBe(false);
+			const kept = keepSamplePath(keepDir, label);
+			expect(kept.endsWith("-warmup.json")).toBe(false);
+			const parsed = JSON.parse(readFileSync(kept, "utf8")) as { totalMs: number };
+			expect(parsed.totalMs).toBe(150);
+		} finally {
+			rmSync(keepDir, { recursive: true, force: true });
+		}
+	});
+
+	test("a kept measured launch survives when the keep dir is the samples dir", async () => {
+		const stamp = "keepalias1";
+		const label = `startup-budget-platform-${stamp}-0-1`;
+		const original = join(SAMPLES_DIR, `${label}.json`);
+		try {
+			rmSync(original, { force: true });
+			await measureArm("platform", "0-1", stamp, "bare-launch", {
+				keepDir: SAMPLES_DIR,
+				launchFn: fakeLaunch(160),
+			});
+			expect(existsSync(original)).toBe(true);
+			const parsed = JSON.parse(readFileSync(original, "utf8")) as { totalMs: number };
+			expect(parsed.totalMs).toBe(160);
+		} finally {
+			rmSync(original, { force: true });
+		}
+	});
+
 	test("the summary carries the printed keys: floor, appPath, shim, runs, load", () => {
 		const keepDir = mkdtempSync(join(tmpdir(), "crust-budget-keep-summary-"));
 		try {
