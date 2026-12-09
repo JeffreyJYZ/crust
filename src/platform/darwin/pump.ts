@@ -16,6 +16,16 @@ export const OCCLUDED_PUMP_INTERVAL_MS = 100;
 export const FIRST_PUMP_TICK_FALLBACK_MS = 100;
 
 /**
+ * The boot-phase pump interval and its length in ticks, mirroring the shim's startup grace
+ * (`SHIM_STARTUP_TICKS` in `shim/app.c`, which fails occlusion open for the same first ticks):
+ * paint work (`updateWindows`, layer commits) only happens inside `shim_pump`, so the wait for
+ * the next tick quantizes first paint. 120 ticks at 4 ms covers the launch to first frame,
+ * then the steady interval takes over unchanged.
+ */
+export const BOOT_PUMP_INTERVAL_MS = 4;
+export const BOOT_TICK_COUNT = 120;
+
+/**
  * Progress clock for waits that must survive a starved runner. It advances by one scheduling
  * interval per native tick, never by wall time: a stalled loop delivers neither the answer nor
  * progress, so a deadline measured here pauses with the loop instead of firing against it.
@@ -46,6 +56,13 @@ export interface PumpOptions {
 	 * preceding the window. The normal cadence chain takes over from the first tick on.
 	 */
 	deferFirstTick?: boolean;
+	/**
+	 * Tick at this interval for the first `BOOT_TICK_COUNT` ticks, then the steady `start`
+	 * interval. Unset runs the steady interval from the first tick, as before. Paint only
+	 * advances inside a tick, so a 16 ms cadence quantizes first paint by up to one interval;
+	 * the boot stretch is where that wait sits on the critical path.
+	 */
+	bootIntervalMs?: number;
 }
 
 /** Opt-in perf accounting: off by default, so the shipped pump has no clock reads or sample array. */
@@ -65,10 +82,12 @@ export function createPump(options: PumpOptions = {}): Pump {
 
 	let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
 	let pendingStep: (() => void) | undefined;
+	let bootTicksLeft = 0;
 
 	const stop = (): void => {
 		running = false;
 		pendingStep = undefined;
+		bootTicksLeft = 0;
 		if (timer !== undefined) clearTimeout(timer);
 		timer = undefined;
 		if (fallbackTimer !== undefined) clearTimeout(fallbackTimer);
@@ -97,8 +116,17 @@ export function createPump(options: PumpOptions = {}): Pump {
 		if (!Number.isFinite(slowMs) || slowMs <= 0) {
 			throw new Error(`pump: slowMs must be a positive number, got ${slowMs}`);
 		}
+		if (
+			options.bootIntervalMs !== undefined &&
+			(!Number.isFinite(options.bootIntervalMs) || options.bootIntervalMs <= 0)
+		) {
+			throw new Error(
+				`pump: bootIntervalMs must be a positive number, got ${options.bootIntervalMs}`,
+			);
+		}
 		if (running) stop();
 		running = true;
+		bootTicksLeft = options.bootIntervalMs === undefined ? 0 : BOOT_TICK_COUNT;
 		if (samples) started = performance.now();
 		const step = (): void => {
 			if (!running) return;
@@ -108,7 +136,14 @@ export function createPump(options: PumpOptions = {}): Pump {
 			// A null from an unbound shim symbol is a normal tick; only -1 means occluded.
 			const status = Number(tick() ?? 0);
 			count++;
-			const interval = status === -1 ? slowMs : intervalMs;
+			const inBoot = bootTicksLeft > 0;
+			if (inBoot) bootTicksLeft--;
+			const interval =
+				status === -1
+					? slowMs
+					: inBoot
+						? (options.bootIntervalMs ?? intervalMs)
+						: intervalMs;
 			progressMs += interval;
 			if (samples) {
 				const elapsed = performance.now() - begin;
