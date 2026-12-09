@@ -44,9 +44,15 @@ export function exceedsAppCeiling(
  * occluded webview) produces exactly these refusals from the drivers
  * (`startup-budget-arms.ts`, `startup.ts`, the fixture entry), and none of
  * them is a crust regression, so the run skips instead of failing.
+ *
+ * A window off every display's current Space is named first, ahead of the
+ * page-level paint words: the probe refuses it by that name inside a short
+ * grace (see `probe-space.ts`), and the run is unmeasurable in that
+ * desktop state, not a page that failed to paint.
  */
 export function paintSkipReason(error: unknown): string | undefined {
 	const message = error instanceof Error ? error.message : String(error);
+	if (message.includes("not on active space")) return "no-active-space";
 	const neverPainted =
 		message.includes("zero frames") ||
 		message.includes("never reached first paint") ||

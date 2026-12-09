@@ -86,6 +86,22 @@ describe("the paint skip", () => {
 		).toBe("no-paint");
 	});
 
+	test("names no-active-space ahead of the page-level paint words", () => {
+		// The probe refusal (`probe-occlusion.ts`): the window was created off every
+		// display's current Space and the page never painted, so the reason is the
+		// desktop state, not the page.
+		const refusal =
+			"startup probe: window not on active space after creation (isOnActiveSpace=0): " +
+			"the page cannot paint in this desktop state, so this run is unmeasurable, not slow";
+		expect(paintSkipReason(new Error(refusal))).toBe("no-active-space");
+		expect(
+			paintSkipReason(new Error(`app run 0 exited 1: ${refusal}; zero frames drawn`)),
+		).toBe("no-active-space");
+		const line = skipLine(new Error(refusal));
+		expect(line).toContain("SKIPPED no-active-space");
+		expect(line).toContain("not on active space");
+	});
+
 	test("leaves real failures alone", () => {
 		expect(paintSkipReason(new Error("app run 0 exited 1: dyld: library not loaded"))).toBe(
 			undefined,
@@ -153,6 +169,16 @@ describe("formatBudgetSummary", () => {
 		const summary = formatBudgetSummary(log, SKIPPED_EXIT);
 		expect(summary).toContain("SKIPPED (environmental, not a pass)");
 		expect(summary).toContain("no-paint");
+		expect(summary).not.toContain("PASS");
+	});
+
+	test("a no-active-space skip renders by that name, never as a pass", () => {
+		const log =
+			"startup-budget: SKIPPED no-active-space: app run 0 exited 1: startup probe: " +
+			"window not on active space after creation (isOnActiveSpace=0)";
+		const summary = formatBudgetSummary(log, SKIPPED_EXIT);
+		expect(summary).toContain("SKIPPED (environmental, not a pass)");
+		expect(summary).toContain("no-active-space");
 		expect(summary).not.toContain("PASS");
 	});
 

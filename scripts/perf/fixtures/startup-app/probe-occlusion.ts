@@ -15,7 +15,8 @@
  * unknown keys), the build writes neither variable into the bundle, and a normal
  * user launch carries neither, so a shipped app never sends the private selector.
  * Release goes through the shared occlusion owner, so a capture racing this probe
- * only raises and lowers the same ref count.
+ * only raises and lowers the same ref count. The off-active-Space wake and its
+ * first-frame waits live in `probe-space.ts`, under this same gate.
  */
 import {
 	occlusionOwner,
@@ -60,16 +61,20 @@ function viewsIn(root: number, into: number[], depth: number): void {
 	for (let i = 0; i < count; i++) viewsIn(S.p1(subs, "objectAtIndex:", i), into, depth - 1);
 }
 
-/** Every view of every app window: the private selector answers only on a WKWebView. */
-function candidateViews(): number[] {
+/** Every `NSWindow *` the app currently holds. */
+export function appWindows(): number[] {
 	const app = S.p0(cls("NSApplication"), "sharedApplication", true);
 	const windows = S.p0(app, "windows");
 	const found: number[] = [];
 	const count = S.q0(windows, "count");
-	for (let i = 0; i < count; i++) {
-		const win = S.p1(windows, "objectAtIndex:", i);
-		viewsIn(S.p0Or0(win, "contentView"), found, 6);
-	}
+	for (let i = 0; i < count; i++) found.push(S.p1(windows, "objectAtIndex:", i));
+	return found;
+}
+
+/** Every view of every app window: the private selector answers only on a WKWebView. */
+function candidateViews(): number[] {
+	const found: number[] = [];
+	for (const win of appWindows()) viewsIn(S.p0Or0(win, "contentView"), found, 6);
 	return found;
 }
 

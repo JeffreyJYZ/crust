@@ -56,11 +56,12 @@ export type PaintVerdict =
 
 /**
  * The fixture's own words for "the page loaded and rAF never ran". These are
- * the shipped entry's timeout text and the sample helper's refusal text; a
- * launch carrying either drew zero frames, which by itself proves nothing
- * about the app.
+ * the shipped entry's timeout text, its off-active-Space refusal, and the
+ * sample helper's refusal text; a launch carrying either drew zero frames,
+ * which by itself proves nothing about the app.
  */
 const NO_PAINT_SIGNATURES = [
+	"not on active space",
 	"no first-frame report",
 	"zero frames drawn",
 	"REFUSED zero frames",

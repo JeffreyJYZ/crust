@@ -59,11 +59,12 @@ export interface BinaryStartInput {
  */
 export function classifyBinaryStart(input: BinaryStartInput): {
 	started: "yes" | "skipped" | "no";
-	paint: "drawn" | "skipped" | "unmeasured";
+	paint: string;
 } {
 	if (!input.windowAvailable) return { started: "skipped", paint: "skipped" };
 	if (input.painted) return { started: "yes", paint: "drawn" };
-	if (paintSkipReason(input.output) !== undefined) return { started: "yes", paint: "skipped" };
+	const reason = paintSkipReason(input.output);
+	if (reason !== undefined) return { started: "yes", paint: `skipped:${reason}` };
 	if (input.timedOut) return { started: "yes", paint: "skipped" };
 	if (input.code === 0) return { started: "yes", paint: "skipped" };
 	return { started: "no", paint: "unmeasured" };
@@ -114,8 +115,9 @@ export function formatStructuralSummary(logText: string, exitCode: number): stri
 		`- module count before entry first line: ${modules ?? "unreported"} (ceiling ${MODULE_COUNT_CEILING})`,
 		`- built binary starts: ${started}`,
 	);
-	if (paint === "skipped") {
-		out.push("- paint: SKIPPED (no-paint, environmental, neither pass nor fail)");
+	if (paint.startsWith("skipped")) {
+		const reason = paint.startsWith("skipped:") ? paint.slice("skipped:".length) : "no-paint";
+		out.push(`- paint: SKIPPED (${reason}, environmental, neither pass nor fail)`);
 	} else if (paint === "drawn") {
 		out.push("- paint: drawn");
 	} else {

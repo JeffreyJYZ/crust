@@ -5,10 +5,12 @@
  *
  * The fixture lives at `fixtures/startup-app/`: a minimal app whose page is the
  * same anchor page the platform arm loads, so the endpoint is comparable. Its
- * default config never activates the window and leaves it on the current Space,
- * which is what a plain app pays. `--space` selects the probe-only Space arm
- * instead, where the window moves to a Space no display shows and the harness
- * hold is needed for it to paint.
+ * default config never activates the window, which is what a plain app pays; a
+ * window created off every display's current Space is woken offscreen by the
+ * fixture entry and refused by name inside the short grace when it stays silent
+ * (see `probe-space.ts`). `--space` selects the probe-only Space arm instead,
+ * where the window moves to a Space no display shows and the harness hold is
+ * needed for it to paint.
  *
  *   bun scripts/perf/startup-app.ts measure --label startup-app-1
  *   bun scripts/perf/startup-app.ts measure --space --label startup-app-space-1
@@ -20,6 +22,11 @@ import type { ShimOriginReport } from "../../src/platform/darwin/shim-loader.ts"
 import { runConditions, snapshot } from "./conditions.ts";
 import { mark, occlusionViews, probeMarks, report } from "./fixtures/startup-app/probe.ts";
 import { restoreProbeOcclusion } from "./fixtures/startup-app/probe-occlusion.ts";
+import {
+	firstFrameTimeoutMessage,
+	firstFrameWaitMs,
+	probeWindowSpace,
+} from "./fixtures/startup-app/probe-space.ts";
 import { appSample, paintedFrames } from "./startup-app-sample.ts";
 
 // The testing adapter is installed only behind this gate, and the core plugin set is
@@ -35,19 +42,40 @@ mark("firstLine");
 const root = resolve(import.meta.dir, "../..");
 const fixture = join(root, "scripts/perf/fixtures/startup-app");
 const samples = join(root, "docs/reviews/perf/startup");
-/** A window plus WebKit's web process measured ~1 s; the timeout is for a suspended page. */
-const DEADLINE_MS = 20_000;
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
-/** One anchors round trip: the page reports after its first rAF, or this names the miss. */
-async function waitForReport(): Promise<Record<string, number>> {
-	const timeout = sleep(DEADLINE_MS).then(() => {
-		throw new Error(
-			`no first-frame report within ${DEADLINE_MS} ms: zero frames drawn, the page loaded but rAF never ran`,
-		);
+/**
+ * One anchors round trip: the page reports after its first rAF, or this names the miss.
+ * Off the active Space the wait is the short grace (`probe-space.ts`): the fixture
+ * entry wakes the window at creation, the measured report lands within a poll of
+ * that, and a page still silent at the grace is unmeasurable in that desktop state,
+ * so the arm refuses by that name instead of waiting out the full deadline.
+ */
+async function waitForReport(offActiveSpace: boolean): Promise<Record<string, number>> {
+	const timeout = sleep(firstFrameWaitMs(offActiveSpace)).then(() => {
+		throw new Error(firstFrameTimeoutMessage(offActiveSpace));
 	});
 	return await Promise.race([report.promise, timeout]);
+}
+
+/**
+ * Whether the window is off the active Space, resolved at the wait. This driver
+ * resumes before the fixture entry creates its window (measured 2026-12-09: the
+ * first read sees no app windows at all), so an `unknown` read polls briefly; the
+ * entry's own wake mark settles it the moment the entry has read the window
+ * itself. A window proven on a shown Space settles `on` at once, and a state
+ * still unknown after the poll keeps the full deadline, the old behaviour.
+ */
+async function resolveOffActiveSpace(): Promise<boolean> {
+	for (let i = 0; i < 40; i += 1) {
+		if (probeMarks().windowOffActiveSpace !== undefined) return true;
+		const state = probeWindowSpace();
+		if (state === "off") return true;
+		if (state === "on") return false;
+		await sleep(25);
+	}
+	return probeMarks().windowOffActiveSpace !== undefined;
 }
 
 export async function measure(label: string, space = false): Promise<number> {
@@ -90,7 +118,10 @@ export async function measure(label: string, space = false): Promise<number> {
 			mark("held");
 		}
 		try {
-			anchors = await waitForReport();
+			// The Space arm is off the active Space on purpose and paints through the
+			// hold above, so only the default arm takes the short off-Space grace.
+			const offActiveSpace = !space && (await resolveOffActiveSpace());
+			anchors = await waitForReport(offActiveSpace);
 			// A suspended window reports nothing or zero frames; either refuses here,
 			// before any sample is written, instead of timing a fast start.
 			framesDrawn = paintedFrames(anchors);

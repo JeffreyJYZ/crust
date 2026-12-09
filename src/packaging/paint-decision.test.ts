@@ -75,6 +75,27 @@ describe("paint decision", () => {
 		}
 	});
 
+	test("window off the active space skips by that name: the probe fast refusal, no sample", () => {
+		// The shipped fixture entry's off-Space refusal (`probe-occlusion.ts`): it
+		// exits inside the short grace, having drawn nothing and written no sample.
+		// The desktop state is the reason, so this skips by that name, never fails.
+		const verdict = decidePaintResult(
+			fakeLaunch({
+				code: 1,
+				stdout: "",
+				stderr:
+					"Error: startup probe: window not on active space after creation " +
+					"(isOnActiveSpace=0): the page cannot paint in this desktop state, " +
+					"so this run is unmeasurable, not slow",
+				sample: undefined,
+			}),
+		);
+		expect(verdict.kind).toBe("skip");
+		if (verdict.kind !== "skip") throw new Error("expected a skip");
+		expect(verdict.reason).toContain("SKIPPED");
+		expect(verdict.reason).toContain("not on active space");
+	});
+
 	test("crash fails, and never becomes a skip", () => {
 		const verdict = decidePaintResult(
 			fakeLaunch({
