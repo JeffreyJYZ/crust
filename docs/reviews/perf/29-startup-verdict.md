@@ -18,6 +18,7 @@ Paired app overhead, every reading taken tonight or earlier, each with the load 
 | noisy minute | 6.16 | 6.5 to 7.6 | p95 89.96, no signal |
 | lazy plugins, 11 rounds | 14.95 | 2.07 | 6.8 ms less CPU, same wall |
 | lazy plugins, 5 rounds | 20.11 | 3.16 | inside main's spread |
+| main, 5 rounds | 11.86 | 2.58 | p95 109.16, load 8.04 by the end |
 
 The spread across readings of the same objective is larger than the distance to it. That is the
 central fact: on this machine an 8 to 18 ms spread makes a 10 ms target unfalsifiable, which is why
