@@ -35,6 +35,27 @@ individual readings were never treated as a result.
 
 Only the plugin change touched the launch's own CPU, and it sits at the edge of the noise floor.
 
+## Both changes together do move the wall
+
+Measured afterwards as one paired A/B rather than as two separate wall runs: main against a tree
+carrying the lazy plugins plus the ten boot modules, same instrument, same night, five rounds each,
+run one after the other so the two never contend.
+
+| tree | paired CPU difference | paired wall difference | load |
+|---|---:|---:|---|
+| main | 38.44 ms | 22.37 ms | 2.33 to 2.74 |
+| lazy plugins plus boot modules | 21.83 ms | 12.95 ms | 2.74 to 3.12 |
+
+16.6 ms of CPU and 9.4 ms of wall, and the branch ran at the higher load of the two, so the
+direction is not a quiet minute. Neither change showed this alone: the plugin deferral measured
+6.8 ms of CPU by itself at load 2.2 to 3.4, and the module removal was reported with no CPU claim
+at all because the host could not support one.
+
+That is the first movement in this investigation larger than the 8 to 18 ms spread. It does not
+prove the target, because the paired wall difference is still above 10 ms on the better tree, but
+it changes the shape of the answer: the remaining gap is one change's worth of CPU, not the
+platform's.
+
 ## What the cost actually is
 
 The boot CPU is 141.88 ms inside the entry span and 99.97 percent of it is crust, with the fixture
