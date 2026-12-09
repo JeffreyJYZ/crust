@@ -1,0 +1,54 @@
+{
+  "label": "startup-budget-bare-mxfdze61-7-2",
+  "arm": "bare-launch",
+  "mode": "bare-launch",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 8.517578125,
+    "cliParsed": 8.517578125,
+    "conditionsDone": 28.517578125,
+    "bridgeDone": 29.517578125,
+    "nativeReady": 42.517578125,
+    "windowCreated": 157.517578125,
+    "loadIssued": 180.517578125,
+    "firstRaf": 404.517578125,
+    "menuRead": 404.517578125
+  },
+  "segments": {
+    "prelude": 8.517578125,
+    "conditions": 20,
+    "bridge": 1,
+    "cc": 13,
+    "window": 115,
+    "loadIssue": 23,
+    "firstRaf": 224
+  },
+  "totalMs": 404.517578125,
+  "painted": true,
+  "menuItems": 2,
+  "page": "plain",
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-09T00:25:24.233Z",
+      "load": {
+        "one": 2.45,
+        "five": 2.14,
+        "fifteen": 2.23
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-09T00:25:24.632Z",
+      "load": {
+        "one": 2.45,
+        "five": 2.14,
+        "fifteen": 2.23
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}
