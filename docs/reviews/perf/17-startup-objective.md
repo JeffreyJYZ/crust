@@ -162,8 +162,7 @@ still deleted after reading, so a figure is citable but its median cannot be rec
 **The swing, named (2026-12-09).** The first row predates the warm-up pairs. WebKit warms per
 client kind: bare and platform share the bun kind, the compiled app is the other, and the old
 rotation gave a warm platform against a cold floor, which is the `-4.95`. The cold cost lands only
-in navigation-to-first-frame, never in shim, snapshot, bridge or `platform.start()`. Per-launch
-evidence is in `docs/agents/startup-swing.md`.
+in navigation-to-first-frame, with per-launch evidence in `docs/agents/startup-swing.md`.
 
 Under warm-up pairs plus `PRIME_ROUNDS = 1` every kept launch is warm and session-start costs land
 on discarded launches, since the rebuilt binary's first exec takes 24 to 26 ms to its entry line
