@@ -145,4 +145,22 @@ describe("pump timer", () => {
 			else process.env.CRUST_DEFER_FIRST_PUMP_TICK = saved;
 		}
 	});
+
+	test("CRUST_DEFER_FIRST_PUMP_TICK set after construction is read at pump()", async () => {
+		const saved = process.env.CRUST_DEFER_FIRST_PUMP_TICK;
+		const platform = new DarwinPlatform();
+		process.env.CRUST_DEFER_FIRST_PUMP_TICK = "1";
+		try {
+			platform.pump(16);
+			expect(platform.pumping).toBe(true);
+			expect(platform.ticks).toBe(0);
+			await Bun.sleep(FIRST_PUMP_TICK_FALLBACK_MS + 200);
+			expect(platform.ticks).toBeGreaterThan(0);
+			platform.stopPump();
+			expect(platform.pumping).toBe(false);
+		} finally {
+			if (saved === undefined) delete process.env.CRUST_DEFER_FIRST_PUMP_TICK;
+			else process.env.CRUST_DEFER_FIRST_PUMP_TICK = saved;
+		}
+	});
 });

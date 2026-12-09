@@ -1,0 +1,113 @@
+name: startup measure
+
+# Dispatch-only. The startup numbers are taken here because GitHub's runners are
+# free and this machine is usually compiling something: waiting for a local load
+# under 2 means the measurement never happens.
+#
+# A shared runner is never quiet, so what these runs produce is not an absolute
+# millisecond count. The budget already reports a paired difference (app minus
+# floor per round) and the pump 2x2 interleaves cells, so the deltas survive a
+# loaded host: both arms see the same contention. The ceiling is raised only to
+# let the run happen at all, and every log records the load it ran under so the
+# figure can never be quoted as if it came from a quiet machine.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: rounds for the segment budget
+        required: false
+        default: "11"
+      rounds:
+        description: rounds for the pump 2x2
+        required: false
+        default: "8"
+      max_load:
+        description: load ceiling to run under, the runner is never quiet
+        required: false
+        default: "400"
+
+concurrency:
+  group: startup-measure-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: measure (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      STARTUP_BUDGET_MAX_LOAD: ${{ inputs.max_load }}
+      CRUST_PUMP_STATS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      - name: host state
+        id: host
+        run: |
+          echo "load=$(sysctl -n vm.loadavg)"
+          uid="$(id -u)"
+          if launchctl print "gui/$uid" >/dev/null 2>&1 && pgrep -x WindowServer >/dev/null 2>&1; then
+            echo "window=true" >> "$GITHUB_OUTPUT"
+            echo "Aqua session and WindowServer present; a window can open and paint."
+          else
+            echo "window=false" >> "$GITHUB_OUTPUT"
+            echo "No Aqua session, so a launch would prove nothing about paint."
+          fi
+
+      - name: segment split
+        id: segment
+        if: steps.host.outputs.window == 'true'
+        run: |
+          code=0
+          bun scripts/perf/startup-budget.ts --runs "${{ inputs.runs }}" --keep docs/reviews/perf/startup > segment.log 2>&1 || code=$?
+          cat segment.log
+          {
+            echo '### segment split'
+            echo ''
+            echo "load at start: $(head -1 segment.log)"
+            echo ''
+            echo '```'
+            tail -60 segment.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: pump dials
+        id: pump
+        if: steps.host.outputs.window == 'true'
+        run: |
+          code=0
+          bun scripts/perf/startup-pump-ab.ts --rounds "${{ inputs.rounds }}" > pump.log 2>&1 || code=$?
+          cat pump.log
+          {
+            echo '### pump 2x2'
+            echo ''
+            echo '```'
+            tail -140 pump.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: verdict
+        run: |
+          {
+            echo '### verdict'
+            echo ''
+            echo 'Both steps exit 0 by design: a refusal is a result, not a build failure.'
+            echo 'Read the refusal line for the load it refused at, and the paired deltas'
+            echo 'for the numbers, which are only comparable within one run.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: startup-measure-${{ github.run_id }}
+          path: |
+            segment.log
+            pump.log
+            docs/reviews/perf/startup
+          if-no-files-found: warn
+          retention-days: 30
