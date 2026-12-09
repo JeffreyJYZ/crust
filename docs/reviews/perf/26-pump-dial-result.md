@@ -59,3 +59,22 @@ Every number here is above the load gate's 2.0, and the drift within the run is 
 effect being tested for `fast`. A quiet-machine rerun would tighten the `fast` cell and could in
 principle move `both`, but it cannot rescue `defer`, which was worse in every single pairing while
 the load was lowest at the start of the run.
+
+## The runner replicated the one negative result
+
+The same 2x2 was dispatched to a GitHub runner through `startup-measure.yml`, `--rounds 8`, ceiling
+400, load 11.21 decaying to 7.07. Absolute totals differ by 4.6 times because contention scales the
+whole launch, but the paired cells are directly comparable in sign.
+
+| cell | local, load 3.5 to 6.9 | runner, load 11.2 to 7.1 |
+|---|---:|---:|
+| defer | +16.8 | +41.0 |
+| fast | +2.5 | -54.1 |
+| both | -6.7 | -85.9 |
+
+`defer` is worse on both hosts at two very different loads, which is a replication rather than a
+second sample of the same noise. `fast` and `both` change sign between hosts, so neither is an
+effect on either machine and neither should be read as one.
+
+That settles the dial question in the only way two contaminated machines can: the deferral is
+rejected twice, and the cadence dial has no supporting evidence anywhere.
