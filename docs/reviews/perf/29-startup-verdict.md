@@ -138,6 +138,32 @@ Consequences for every figure above:
 
 Record: `docs/reviews/perf/32-fixture-shape.md`.
 
+## The answer, on matched spans
+
+After the floor was corrected the same way, every arm opens its span after its own first line with
+the snapshot beside the launch, and the pre-launch work inside that gap is 1.0 to 2.9 ms on every
+arm. Five rounds, ceiling 10, load 5.81:
+
+```
+bareP50 301.10   appP50 313.99
+appOverheadP50              9.86    p95 41.30
+appAfterSnapshotOverheadP50 14.00   p95 47.00
+per round launch-only       3.0  47.0  13.0  14.0  16.0
+```
+
+**The launch overhead is 14.0 ms, which is 4.0 ms above the objective.**
+
+`appOverheadP50` at 9.86 is below the target and must not be quoted: comparing totals from process
+start credits crust for reaching its entry at 5.8 ms against the harness driver's 8.8 ms first line,
+so 3 to 4 ms of that figure is the driver's boot rather than crust's work. Adding it back lands on
+the launch-only number.
+
+That is the fourth distinct figure this objective has had tonight, after 20.42 gate-valid, 10.98 on
+the uncorrected shape, and 9.86 on totals. The 14.0 is the one measured on spans that begin at the
+same kind of point, with its own per-round spread visible and one 47 ms outlier named.
+
+Record: `docs/reviews/perf/33-matched-spans.md`.
+
 ## What would change the answer
 
 A quiet host, meaning a machine where the gate passes as written, and one change worth more than
