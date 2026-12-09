@@ -171,11 +171,10 @@ against 4.3 to 7.8 warm. Adding the prime naively shifted the kept rotation by o
 shifted-phase runs read app overhead 17.68 to 20.56 against a baseline near 11; indexing kept
 rounds by rotation removes it. The prime costs about 2 s of wall, 29 to 30 against 27 to 28.
 
-The nanosecond marks (`#228`) at last split the path, and no crust-owned phase exceeds 2 ms:
-menu install 1.88, shim load 4.77, the rest under 2. The large spans are window and webview
-creation at 18.8, 18.6 and 18.3 ms and WebKit's document-to-first-frame at 233.7 ms, which the
-launch floor pays too, so the remaining overhead is inside shared platform work rather than a
-crust phase a change could cut.
+The nanosecond marks (`#228`) split the path, and no crust-owned phase exceeds 5 ms: menu install
+1.88, shim load 4.77, the rest under 2. The large spans are window and webview creation at 18.8,
+18.6 and 18.3 ms and WebKit's document-to-first-frame at 233.7 ms, which the launch floor pays too,
+so the remaining overhead is inside shared platform work rather than a crust phase a change could cut.
 
 ## 7. What would make the number wrong again
 
