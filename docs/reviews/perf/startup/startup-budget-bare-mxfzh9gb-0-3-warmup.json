@@ -1,0 +1,54 @@
+{
+  "label": "startup-budget-bare-mxfzh9gb-0-3",
+  "arm": "bare-launch",
+  "mode": "bare-launch",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 7.8876953125,
+    "cliParsed": 7.8876953125,
+    "conditionsDone": 27.8876953125,
+    "bridgeDone": 27.8876953125,
+    "nativeReady": 40.8876953125,
+    "windowCreated": 145.8876953125,
+    "loadIssued": 168.8876953125,
+    "firstRaf": 306.8876953125,
+    "menuRead": 306.8876953125
+  },
+  "segments": {
+    "prelude": 7.8876953125,
+    "conditions": 20,
+    "bridge": 0,
+    "cc": 13,
+    "window": 105,
+    "loadIssue": 23,
+    "firstRaf": 138
+  },
+  "totalMs": 306.8876953125,
+  "painted": true,
+  "menuItems": 2,
+  "page": "plain",
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-09T10:26:53.584Z",
+      "load": {
+        "one": 3.35,
+        "five": 3.21,
+        "fifteen": 2.94
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-09T10:26:53.881Z",
+      "load": {
+        "one": 3.4,
+        "five": 3.22,
+        "fifteen": 2.94
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}
