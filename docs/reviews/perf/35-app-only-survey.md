@@ -113,3 +113,26 @@ Neither figure is withdrawn: 14.0 was taken while the machine was quiet enough f
 comparison, and 31.0 was taken while the five-minute average still read 14.87. What they establish
 together is that the instrument needs a host with a settled load, not a low one-minute number on a
 machine that was busy four minutes ago.
+
+## The first gate-valid matched-span reading, and what it does to the answer
+
+Fired on two consecutive one-minute readings under 2.0, 1.50 then 1.59, with the ceiling at 2 so the
+budget own gate accepted it.
+
+```
+bareP50 396.80        appP50 419.67
+appOverheadP50 20.10  appAfterSnapshotOverheadP50 25.00   p95 46
+segments: -13.66  +9.09  -3.22  +31.19
+```
+
+That is the first matched-span figure this objective has had which satisfies the gate as written, and
+it is 25.0 ms, not 14.0.
+
+Four matched-span readings now exist on the same instrument: 14.0 at load 5.81, 25.0 at load 1.50
+(gate-valid), 31.0 at load 2.60, and 20.1 total in this last run. The floor median moved from 301 to
+397 ms across them, so the host itself slowed as the night went on, and crust CPU-bound work scales
+with that while WebKit waits do not.
+
+Conclusion, revised downwards for the objective rather than in its favour: crust launch overhead is
+between 14 and 31 ms depending on host state, it has never read under 10 ms on any instrument, and
+the 14.0 in the verdict doc should be read as the best cool-window figure rather than the answer.
