@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DarwinPlatform, windowLiveness } from "./index.ts";
+import { FIRST_PUMP_TICK_FALLBACK_MS } from "./pump.ts";
 
 describe("window liveness", () => {
 	/**
@@ -123,5 +124,25 @@ describe("pump timer", () => {
 		const platform = new DarwinPlatform();
 		expect(() => platform.pump(0)).toThrow();
 		expect(() => platform.pump(-1)).toThrow();
+	});
+
+	test("CRUST_DEFER_FIRST_PUMP_TICK parks the first tick until the fallback", async () => {
+		const saved = process.env.CRUST_DEFER_FIRST_PUMP_TICK;
+		process.env.CRUST_DEFER_FIRST_PUMP_TICK = "1";
+		try {
+			const platform = new DarwinPlatform();
+			platform.pump(16);
+			expect(platform.pumping).toBe(true);
+			expect(platform.ticks).toBe(0);
+
+			await Bun.sleep(FIRST_PUMP_TICK_FALLBACK_MS + 200);
+			expect(platform.ticks).toBeGreaterThan(0);
+
+			platform.stopPump();
+			expect(platform.pumping).toBe(false);
+		} finally {
+			if (saved === undefined) delete process.env.CRUST_DEFER_FIRST_PUMP_TICK;
+			else process.env.CRUST_DEFER_FIRST_PUMP_TICK = saved;
+		}
 	});
 });

@@ -12,7 +12,7 @@ import { shim } from "./shim-instance.ts";
 import { bindPlatformWindows } from "./platform-bindings.ts";
 import type { DarwinOptions } from "./platform-options.ts";
 import { previewPending, setPreviewOwnerResolver } from "./preview-state.ts";
-import { createPump } from "./pump.ts";
+import { BOOT_PUMP_INTERVAL_MS, createPump } from "./pump.ts";
 import { runLoopMode } from "./run-loop-mode.ts";
 import { createNativeWindow } from "./window-create.ts";
 import { createWindowStore, type DarwinWindowStore } from "./window-store.ts";
@@ -31,6 +31,11 @@ export class DarwinPlatform implements Platform {
 	#started = false;
 	/** The pump timer and its per-tick preview poll; `pump.ts` owns the re-arming chain. */
 	readonly #pump = createPump({
+		// Boot dials, env-gated and off by default until measured: park the first drain until
+		// the first load, and tick fast for the first BOOT_TICK_COUNT ticks (see pump.ts).
+		deferFirstTick: process.env.CRUST_DEFER_FIRST_PUMP_TICK === "1",
+		bootIntervalMs:
+			process.env.CRUST_FAST_BOOT_PUMP === "1" ? BOOT_PUMP_INTERVAL_MS : undefined,
 		beforeTick: () => {
 			// The gate is a boolean until a panel is up, so an app without preview pays nothing.
 			if (previewPending()) require("./preview-lifetime.ts").previewOwnerCheck();
@@ -113,6 +118,9 @@ export class DarwinPlatform implements Platform {
 			finishAppKit(this.#appName, this.#app),
 		);
 		this.#windows.track(handle, pointers);
+		// The load was issued inside `createNativeWindow`, ahead of the raise, so a deferred
+		// first tick may run from here on, overlapping the web process start. Later windows no-op.
+		this.#pump.releaseFirstTick();
 		// `testing.space`: tracked first, so a throw here still has a label the error path closes.
 		// The Space unit compiles SkyLight, so it is loaded only when the config asked for it.
 		if (testingSpace() === "own") require("./space-window.ts").placeProbeWindow(pointers.win);
