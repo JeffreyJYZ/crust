@@ -85,7 +85,9 @@ export class HandlerTable {
 
 	/** The handler now, or one registered within `waitMs`, or `undefined` when the wait expires. */
 	async resolve(key: string): Promise<CommandHandler | undefined> {
-		const present = this.handlers.get(key);
+		// The same `get` as every other lookup, so a deferred plugin is built here rather than held
+		// out and answered `unknown-command` after the wait.
+		const present = this.get(key);
 		if (present !== undefined) return present;
 		if (this.waitMs === 0) return undefined;
 		return await new Promise<CommandHandler | undefined>((resolve) => {
