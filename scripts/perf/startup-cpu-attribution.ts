@@ -41,6 +41,7 @@ import {
 	summarizePairs,
 	verdictLine,
 } from "./startup-cpu-summary.ts";
+import { bootSplitLines } from "./startup-boot-split.ts";
 import {
 	contaminated,
 	maxLoad,
@@ -125,6 +126,9 @@ export async function measure(runs: number, deps: CpuDeps = {}): Promise<number>
 					console.log(
 						`  seg ${row.name} wall ${row.wallMs} ms cpu ${row.cpuMs === undefined ? "-" : `${row.cpuMs.toFixed(3)} ms`} ratio ${row.ratio === undefined ? "-" : row.ratio.toFixed(3)}`,
 					);
+				}
+				if (item.arm === "app") {
+					for (const line of bootSplitLines(record)) console.log(line);
 				}
 				if (item.arm === "app") shims.app = shimRoute(sample);
 			}

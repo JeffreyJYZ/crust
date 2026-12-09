@@ -32,6 +32,7 @@ import { invokeCommand, type PluginDefinition } from "./plugins/define.ts";
 import { frameMemory } from "./plugins/window-frame-memory.ts";
 import { installLifecycleWatches } from "./app-watches.ts";
 import { PluginHost } from "./app-plugins.ts";
+import { bootMark } from "./boot-marks.ts";
 
 export type { AppInfo } from "./app-info.ts";
 export type { MountTask } from "./app-loop.ts";
@@ -140,14 +141,18 @@ export class App extends PluginHost {
 		if (this.#bridge === undefined && this.#bridgeFactory !== undefined) {
 			this.#bridge = this.#bridgeFactory(config);
 		}
+		bootMark("bridgeReady");
 
 		this.#started = true;
 		ensureAppLogger(config);
 		logAppStart(config, platform);
 		await platform.start();
+		bootMark("platformStarted");
 		const stopLaunch = await beginLaunch(platform);
+		bootMark("launchBegun");
 		try {
 			await openWindows(platform, config, this.#bridge, frameMemory());
+			bootMark("windowsOpened");
 			// The navigation is out; build what was deferred while the document loads.
 			await runMounts(this.#mounts, config);
 			// A signal restart never reaches a clean shutdown, so the frame is also saved on ⌘Q here.

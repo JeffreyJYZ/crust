@@ -10,6 +10,7 @@
  */
 import type { ShimOriginReport } from "../../src/platform/darwin/shim-loader.ts";
 import type { RunConditions } from "./conditions.ts";
+import type { CpuMark } from "./startup-cpu-rusage.ts";
 
 /**
  * Native mark indices, in C order (`shim/prelude.c`): `shimLoaded` is the
@@ -65,6 +66,8 @@ export interface AppSample {
 	label: string;
 	mode: "app";
 	marks: Record<string, number>;
+	/** Per-mark rusage readings beside `marks`; present only when the arm recorded them. */
+	cpuMarks?: Record<string, CpuMark>;
 	totalMs: number;
 	/** First frame from after the conditions snapshot: the budget's second origin. */
 	afterSnapshotMs: number;
@@ -84,6 +87,7 @@ export interface AppSample {
 export interface AppSampleInput {
 	label: string;
 	marks: Record<string, number>;
+	cpuMarks?: Record<string, CpuMark>;
 	totalMs: number;
 	painted: boolean;
 	framesDrawn: number;
@@ -94,11 +98,12 @@ export interface AppSampleInput {
 }
 
 export function appSample(input: AppSampleInput): AppSample {
-	const { label, marks, totalMs, painted, framesDrawn, shim, conditions } = input;
+	const { label, marks, cpuMarks, totalMs, painted, framesDrawn, shim, conditions } = input;
 	return {
 		label,
 		mode: "app",
 		marks,
+		...(cpuMarks === undefined ? {} : { cpuMarks }),
 		totalMs,
 		afterSnapshotMs: totalMs - (marks.conditionsDone ?? 0),
 		painted,
