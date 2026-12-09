@@ -148,8 +148,6 @@ Eleven readings span 8.91 to 26.97 ms p50, median 15.38, range 18.1 ms. The elev
 start load of 1.88 with samples archived (`#234`), read 20.42 with a 34.64 p95: the verdict stands,
 the objective is not met and the band is wider than the distance to it.
 
-The first row is not comparable: it predates the warm-up pairs.
-
 The p95 fell fourfold without the app changing, which is `roundLaunches` plus `PRIME_ROUNDS`: a
 kept launch always follows a discarded launch of its own kind, and the cold cost sits only in the
 navigation-to-first-frame segment.
