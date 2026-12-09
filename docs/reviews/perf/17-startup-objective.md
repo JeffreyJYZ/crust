@@ -161,20 +161,21 @@ figure is citable and its median cannot be recomputed.
 
 **The swing, named (2026-12-09).** The first row predates the warm-up pairs. WebKit warms per
 client kind: bare and platform share the bun kind, the compiled app is the other, and the old
-rotation gave a warm platform against a cold floor, which is the `-4.95`. The cold cost lands only
-in navigation-to-first-frame, with per-launch evidence in `docs/agents/startup-swing.md`.
+rotation gave a warm platform against a cold floor, the `-4.95`, whose cold cost lands only in
+navigation-to-first-frame.
 
-Under warm-up pairs plus `PRIME_ROUNDS = 1` every kept launch is warm and session-start costs land
-on discarded launches, since the rebuilt binary's first exec takes 24 to 26 ms to its entry line
-against 4.3 to 7.8 warm. Kept rounds are indexed by rotation, so the prime shifts nothing.
+Warm-up pairs plus `PRIME_ROUNDS = 1` keep every kept launch warm, with session-start costs landing
+on discarded launches and rotation indexed so the prime shifts nothing.
 
-The nanosecond marks split the path: crust's own phases total about 7.3 ms by arithmetic, not by
-measurement, and none is large. The span between the shim load and the app entry is about 2.4 ms for
-a normal app; the 3.2 to 4.6 ms the table showed is a fixture artifact, because the probe's snapshot
-await yields before `run()` and the fallback mount plus a crash-unit dlopen land inside it
-(`20-startup-eval2.md`). Every larger span is shared: window and webview creation 18.8, 18.6 and
-18.3 ms, document-to-first-frame 233.7 against the floor's 234.0, and the load issue 26.57 against
+The nanosecond marks split the path: crust's own phases total about 7.3 ms by arithmetic, and none is
+large. The 2.4 ms shim-to-entry span is the real figure; the 3.2 to 4.6 ms the table showed is a
+fixture artifact, since the probe's snapshot await yields before `run()` and the fallback mount plus a
+crash-unit dlopen land inside it. Every larger span is shared: window and webview creation 18.8, 18.6
+and 18.3 ms, document-to-first-frame 233.7 against the floor's 234.0, and the load issue 26.57 against
 23 to 24 for the same WebKit call (`#230`).
+
+An audit on archived measured samples (`#234`) cleared the harness: eight paired rounds gave deltas
+59 32 30 42 17 12 24 26, median +29.9 against an arm difference of +27.4, so the arms agree.
 
 ## 7. What would make the number wrong again
 
