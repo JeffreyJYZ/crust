@@ -143,10 +143,12 @@ missing it.
 | with native marks | 19.10 | 32.03 | 325.23 | 346.62 | 1.96 |
 | ninth, primed | 26.97 | 32.92 | 318.68 | 348.05 | 1.92 |
 | eleventh, valid load | 20.42 | 34.64 | 319.02 | 346.76 | 1.88 |
+| twelfth, valid load | 18.19 | — | 323.82 | 348.18 | 1.91 |
 
-Eleven readings span 8.91 to 26.97 ms p50, median 15.38, range 18.1 ms. The eleventh, at a valid
-start load of 1.88 with samples archived (`#234`), read 20.42 with a 34.64 p95: the verdict stands,
-the objective is not met and the band is wider than the distance to it.
+Twelve readings span 8.91 to 26.97 ms p50, median 16.23, range 18.1 ms. The two taken at a valid
+start load read 20.42 and 18.19, so the verdict is unchanged: the objective is not met. The twelfth
+reconstructed from its archived measured samples at exactly the reported 18.1926, all eleven
+per-round deltas positive, which is what closes the pairing question.
 
 The p95 fell fourfold without the app changing, which is `roundLaunches` plus `PRIME_ROUNDS`: a
 kept launch always follows a discarded launch of its own kind, and the cold cost sits only in the
@@ -155,8 +157,8 @@ navigation-to-first-frame segment.
 Bytecode did not move the number: entry 18.6 to 4.6 ms, overhead 13.08 to 12.36. Likely the frame
 is gated by WebKit's web process, as the inline-document and paint-wait results both showed.
 
-`--keep` writes warm-ups and a summary, but measured samples are deleted after reading, so a
-figure is citable and its median cannot be recomputed.
+`--keep` writes warm-ups, measured samples and a summary since `#234`, so a figure can be
+reconstructed from the tree; the twelfth reading rebuilt its median exactly.
 
 **The swing, named (2026-12-09).** The first row predates the warm-up pairs. WebKit warms per
 client kind: bare and platform share the bun kind, the compiled app is the other, and the old
