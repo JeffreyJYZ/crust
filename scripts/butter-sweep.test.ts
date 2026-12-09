@@ -17,8 +17,9 @@ import { captureFrontmost } from "./harness/focus.ts";
 const REPO = new URL("..", import.meta.url).pathname;
 
 /**
- * Activation is opt-in (CI sets `CRUST_SWEEP_ACTIVATE=1`): the AX tree read needs the app on the
- * active Space, and every other row runs without it, so a local run never takes the owner's focus.
+ * Activation is on by default now: the restore wrapper captures the frontmost app before the
+ * child spawns and restores it after, which is what makes activating acceptable. The AX tree read
+ * needs the app on the active Space; `CRUST_SWEEP_ACTIVATE=0` turns activation off and skips that row.
  */
 const ACTIVATE = sweepActivates();
 
