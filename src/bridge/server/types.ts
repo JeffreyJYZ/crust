@@ -14,6 +14,13 @@ export interface BridgeTarget {
 	readonly url: string;
 	readonly token: string;
 	/**
+	 * Issue a document token bound to a label, when the target carries the live bridge. `windowUrl`
+	 * mints host-side through this so the first navigation already presents a per-document token and
+	 * the document serves in one request. Absent on test doubles, which fall back to `token` (the
+	 * seed) and the handler's redirect mint.
+	 */
+	mintPageToken?(label?: string): string;
+	/**
 	 * Revoke every document token bound to `label` and detach the event streams opened with one.
 	 * The runtime wires this into the platform's window-close watch so *every* close path, the
 	 * command, the title-bar button, a quit, a webview crash, revokes, not only the one that goes
