@@ -88,6 +88,12 @@ A green gate is the only proof a landing is safe.
   `moveToActiveSpace | fullScreenPrimary` = 130 is the pair that keeps the launch-on-active-Space
   behaviour and the real button; `canJoinAllSpaces` contradicts `fullScreenPrimary` because a window
   on every Space has none to transition into (2026-11-19).
+- **A plugin factory that arms state another launch-path reader needs cannot be deferred**:
+  `createWindowStatePlugin` is the only caller of `setFrameMemory`, and `app.run` reads it after the
+  mount on a dev restart, so `window-state` stays eager (2026-12-09).
+- **Run the capability gate before resolving a handler**: resolving builds a deferred plugin, so
+  gate-first keeps a refused call free and answers `forbidden`, never a build's `handler-error`
+  (2026-12-09).
 - **A deferred plugin must build synchronously**: `lazyPlugin`'s build uses `require`, because a
   handler that returns a value has to answer in the same turn, and an async build would turn that
   return into a promise (2026-12-09).

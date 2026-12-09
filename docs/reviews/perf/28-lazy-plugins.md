@@ -107,12 +107,52 @@ adapter got a real `WKWebViewConfiguration`. A portable half pins that an explic
 the default by expecting the refusal for a zero configuration. A text search cannot see the lazy
 build, so it is gone rather than pointed at another file.
 
+## Review 34 follow-ups
+
+Review 34 (`docs/reviews/perf/34-lazy-egress-review.md` on main) found two of mine that a user would
+feel, and both are fixed here.
+
+**The dev frame memory.** `createWindowStatePlugin` is the only caller of `setFrameMemory`, and
+`app.run` reads `frameMemory()` after the mount when a dev restart quits. Deferring `window-state`
+left that read undefined, so `crust dev` stopped saving a resized window. `window-state` is eager
+again, in `darwinPlugins`, and nothing else about the ordering changed. That is the least surprising
+of the three options: arming it where the capture happens would move the dev-directory and adapter
+decision into `startApp` and pull `window-adapter` and `screen` back into the launch path; moving the
+capture would let a frame land before a window exists. Keeping the plugin eager restores main's
+behaviour exactly, and the restore-at-create half stays main's existing gap, which this change neither
+widens nor fixes.
+
+`src/runtime-plugins-frames.test.ts` pins it by composing `darwinPlugins`, resizing through a fake
+window adapter, saving the way `app.run` does, and reading the state file. Run against the deferred
+set it fails at `frameMemory()` being undefined, which is how the product broke.
+
+**The gate before the build.** `invoke.ts` resolved the handler, which builds a deferred plugin,
+before checking the grant. `enforceCapability` moved to `invoke-gate.ts` and runs first, so a refused
+call builds nothing and a plugin whose build throws answers `forbidden`, not `handler-error`. One
+behaviour note: under a configured capability table, a command that does not exist now reports
+`forbidden` rather than `unknown-command`. That leaks less and keeps a refusal free; with the default
+open table it is still `unknown-command`.
+
+Also fixed: `HandlerTable.resolve` now uses the same `get` as every other lookup, so a deferred
+command cannot be held out and answered `unknown-command` after the wait (review finding 2), and the
+misleading `window` comment in the set header is gone (finding 5).
+
+Same-class audit, for a deferred factory that arms state a launch-path reader needs: `setFrameMemory`
+was the only one. `setActiveSurfaces` and `registerBrowserRelease` are armed by the browser adapter,
+whose surfaces cannot exist before that plugin builds; `setPreviewOwnerResolver` is called by the
+platform at start, not by a plugin; `setTestingAdapter` stays eager behind `CRUST_TEST`; the
+Windows/Linux active-platform and tray setters belong to the other arm, which is not deferred. Menu
+selection registers `onSelect` at build, but only a page-built menu can receive one, and building
+that menu is what builds the plugin.
+
 ## Gate
 
 - `bun check`: no type errors in 1,827 files.
 - `bun run check:lines`: PASS, no file exceeds 200 lines.
-- Targeted `bun test`: 138 pass, 0 fail, 582 expect calls, 25 files: the interceptor file, the
-  runtime plugin, mount, vault, env, fs-scope, fs-scope-per-app, i18n-scope, windows, linux,
-  non-darwin, adapters-other, adapters-notify, sidecar-env, dialog, feature, plugins, plugins-mount,
-  keychain-registry, testing-gate, native-refusal, app-invoke, late-handler and bridge server files,
-  plus `src/plugins/lazy.test.ts`. `bun run test` was not run, and no window was opened.
+- Targeted `bun test`: 97 pass, 0 fail, 295 expect calls, 19 files for the frame and bridge half
+  (`window-persist`, `-all`, `-concurrency`, `-gone-monitor`, `window-frame-memory`, `window-frame`,
+  `window-state`, `window-registry`, `app-lifecycle`, `app-lifecycle-quit`, `app-quit-events`,
+  `app-mount`, bridge `server`, `late-handler`, `handlers`, `app-command-grants`, `concurrency`,
+  `runtime-plugins-frames` and both lazy files), and 115 pass, 0 fail, 521 expect calls, 22 files for
+  the runtime plugin set, the interceptor and the plugin seams. `bun run test` was not run, no e2e
+  ran, and no window was opened.
