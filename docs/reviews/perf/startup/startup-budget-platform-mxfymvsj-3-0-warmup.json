@@ -1,0 +1,59 @@
+{
+  "label": "startup-budget-platform-mxfymvsj-3-0",
+  "mode": "page",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 11.2646484375,
+    "cliParsed": 11.2646484375,
+    "conditionsDone": 31.2646484375,
+    "nativeReady": 42.2646484375,
+    "platformStarted": 106.2646484375,
+    "bridgeReady": 107.2646484375,
+    "windowCreated": 209.2646484375,
+    "navAt": 397.2646484375,
+    "readyAt": 398.2646484375,
+    "firstRafAt": 414.2646484375
+  },
+  "segments": {
+    "process start → first crust line": 11.2646484375,
+    "module graph + CLI parse": 0,
+    "conditions snapshot (subprocesses)": 20,
+    "native shim cc compile": 11,
+    "platform.start()": 64,
+    "bridge bind": 1,
+    "window + WKWebView create": 102,
+    "navigation → first page script": 188,
+    "first page script → document complete": 1,
+    "document complete → first rAF": 16
+  },
+  "totalMs": 414.2646484375,
+  "shim": {
+    "kind": "dist",
+    "path": "/Users/jyz/dev/worktrees/crust/startup-eval2/dist/native/libcrust-shim-darwin-arm64.dylib",
+    "bytes": 115664,
+    "durationMs": 0.6237920000000017
+  },
+  "conditions": {
+    "start": {
+      "at": "2026-12-09T10:03:22.378Z",
+      "load": {
+        "one": 1.88,
+        "five": 2.09,
+        "fifteen": 2.45
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-09T10:03:22.785Z",
+      "load": {
+        "one": 1.88,
+        "five": 2.09,
+        "fifteen": 2.45
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": false
+  }
+}

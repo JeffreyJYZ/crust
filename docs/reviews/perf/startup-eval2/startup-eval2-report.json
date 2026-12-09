@@ -1,0 +1,3146 @@
+{
+ "runs": 7,
+ "load": 1.73,
+ "summaries": [
+  {
+   "index": 0,
+   "frontmostBefore": "Finder",
+   "frontmostAfter": "Finder",
+   "modules": 453,
+   "modulesBeforeEntryFirstLine": 185,
+   "selfBeforeEntryFirstLineMs": 1.4658769999999706,
+   "modulesBeforeAppLoad": 449,
+   "modulesBeforePlatformStart": 449,
+   "selfBeforeAppLoadMs": 6.130177000000014,
+   "entryFirstLineMs": 26.986328125,
+   "shimDurationMs": 0.33808399999999494,
+   "nativeSpanMs": 3.398708,
+   "preflightMs": 2.2993330000000043,
+   "shimReturnToPreflightMs": 0.0044169999999965626,
+   "platformShimCallMs": 0.37854099999999846,
+   "originStageToPlatformStartMs": 1.1188750000000027,
+   "firstShimCallMs": 52.79525,
+   "firstShimReturnedMs": 53.170416,
+   "firstUnitStage": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+   "residualMs": -0.402458000000002,
+   "platformStartMs": 52.79225,
+   "preflightEndMs": 55.474541,
+   "stages": [
+    {
+     "name": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+     "at": 51.673375
+    },
+    {
+     "name": "platformStart",
+     "at": 52.79225
+    },
+    {
+     "name": "firstShimCall",
+     "at": 52.79525
+    },
+    {
+     "name": "firstShimReturned",
+     "at": 53.170416
+    },
+    {
+     "name": "shimReturned",
+     "at": 53.170791
+    },
+    {
+     "name": "preflightStart",
+     "at": 53.175208
+    },
+    {
+     "name": "preflightEnd",
+     "at": 55.474541
+    },
+    {
+     "name": "unit:deep-link:2:at deepLinkUnit (/$bunfs/root/crust-eval2-app:5424:32)",
+     "at": 86.987416
+    },
+    {
+     "name": "unit:network:3:at networkUnit (/$bunfs/root/crust-eval2-app:4196:32)",
+     "at": 130.146333
+    },
+    {
+     "name": "unit:media-capture:4:at mediaCaptureUnit (/$bunfs/root/crust-eval2-app:3828:31)",
+     "at": 152.856125
+    }
+   ],
+   "totalMs": 354.986328125
+  },
+  {
+   "index": 1,
+   "frontmostBefore": "Finder",
+   "frontmostAfter": "Finder",
+   "modules": 453,
+   "modulesBeforeEntryFirstLine": 185,
+   "selfBeforeEntryFirstLineMs": 0.3007939999999989,
+   "modulesBeforeAppLoad": 449,
+   "modulesBeforePlatformStart": 449,
+   "selfBeforeAppLoadMs": 2.7473349999999916,
+   "entryFirstLineMs": 5.6708984375,
+   "shimDurationMs": 0.25070899999999696,
+   "nativeSpanMs": 3.652542,
+   "preflightMs": 2.116709,
+   "shimReturnToPreflightMs": 0.0037079999999996005,
+   "platformShimCallMs": 0.2738750000000003,
+   "originStageToPlatformStartMs": 1.6251670000000011,
+   "firstShimCallMs": 23.0975,
+   "firstShimReturnedMs": 23.368125,
+   "firstUnitStage": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+   "residualMs": -0.36691700000000127,
+   "platformStartMs": 23.094583,
+   "preflightEndMs": 25.488875,
+   "stages": [
+    {
+     "name": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+     "at": 21.469416
+    },
+    {
+     "name": "platformStart",
+     "at": 23.094583
+    },
+    {
+     "name": "firstShimCall",
+     "at": 23.0975
+    },
+    {
+     "name": "firstShimReturned",
+     "at": 23.368125
+    },
+    {
+     "name": "shimReturned",
+     "at": 23.368458
+    },
+    {
+     "name": "preflightStart",
+     "at": 23.372166
+    },
+    {
+     "name": "preflightEnd",
+     "at": 25.488875
+    },
+    {
+     "name": "unit:deep-link:2:at deepLinkUnit (/$bunfs/root/crust-eval2-app:5424:32)",
+     "at": 62.3005
+    },
+    {
+     "name": "unit:network:3:at networkUnit (/$bunfs/root/crust-eval2-app:4196:32)",
+     "at": 107.185958
+    },
+    {
+     "name": "unit:media-capture:4:at mediaCaptureUnit (/$bunfs/root/crust-eval2-app:3828:31)",
+     "at": 127.622875
+    }
+   ],
+   "totalMs": 340.6708984375
+  },
+  {
+   "index": 2,
+   "frontmostBefore": "Finder",
+   "frontmostAfter": "Finder",
+   "modules": 453,
+   "modulesBeforeEntryFirstLine": 185,
+   "selfBeforeEntryFirstLineMs": 0.3200440000000033,
+   "modulesBeforeAppLoad": 449,
+   "modulesBeforePlatformStart": 449,
+   "selfBeforeAppLoadMs": 2.767707000000002,
+   "entryFirstLineMs": 6.17431640625,
+   "shimDurationMs": 0.2431669999999997,
+   "nativeSpanMs": 3.433417,
+   "preflightMs": 2.090457999999998,
+   "shimReturnToPreflightMs": 0.003292000000001849,
+   "platformShimCallMs": 0.2655409999999989,
+   "originStageToPlatformStartMs": 1.4302090000000014,
+   "firstShimCallMs": 23.332375,
+   "firstShimReturnedMs": 23.595,
+   "firstUnitStage": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+   "residualMs": -0.35608300000000037,
+   "platformStartMs": 23.32975,
+   "preflightEndMs": 25.689041,
+   "stages": [
+    {
+     "name": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+     "at": 21.899541
+    },
+    {
+     "name": "platformStart",
+     "at": 23.32975
+    },
+    {
+     "name": "firstShimCall",
+     "at": 23.332375
+    },
+    {
+     "name": "firstShimReturned",
+     "at": 23.595
+    },
+    {
+     "name": "shimReturned",
+     "at": 23.595291
+    },
+    {
+     "name": "preflightStart",
+     "at": 23.598583
+    },
+    {
+     "name": "preflightEnd",
+     "at": 25.689041
+    },
+    {
+     "name": "unit:deep-link:2:at deepLinkUnit (/$bunfs/root/crust-eval2-app:5424:32)",
+     "at": 62.788958
+    },
+    {
+     "name": "unit:network:3:at networkUnit (/$bunfs/root/crust-eval2-app:4196:32)",
+     "at": 99.291833
+    },
+    {
+     "name": "unit:media-capture:4:at mediaCaptureUnit (/$bunfs/root/crust-eval2-app:3828:31)",
+     "at": 124.01225
+    }
+   ],
+   "totalMs": 332.17431640625
+  },
+  {
+   "index": 3,
+   "frontmostBefore": "Finder",
+   "frontmostAfter": "Finder",
+   "modules": 453,
+   "modulesBeforeEntryFirstLine": 185,
+   "selfBeforeEntryFirstLineMs": 0.3169200000000041,
+   "modulesBeforeAppLoad": 449,
+   "modulesBeforePlatformStart": 449,
+   "selfBeforeAppLoadMs": 2.7944210000000176,
+   "entryFirstLineMs": 5.948486328125,
+   "shimDurationMs": 0.28045799999999943,
+   "nativeSpanMs": 4.117875,
+   "preflightMs": 2.279,
+   "shimReturnToPreflightMs": 0.0037079999999996005,
+   "platformShimCallMs": 0.30612500000000153,
+   "originStageToPlatformStartMs": 1.8992080000000016,
+   "firstShimCallMs": 23.7945,
+   "firstShimReturnedMs": 24.0975,
+   "firstUnitStage": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+   "residualMs": -0.3701660000000029,
+   "platformStartMs": 23.791708,
+   "preflightEndMs": 26.380541,
+   "stages": [
+    {
+     "name": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+     "at": 21.8925
+    },
+    {
+     "name": "platformStart",
+     "at": 23.791708
+    },
+    {
+     "name": "firstShimCall",
+     "at": 23.7945
+    },
+    {
+     "name": "firstShimReturned",
+     "at": 24.0975
+    },
+    {
+     "name": "shimReturned",
+     "at": 24.097833
+    },
+    {
+     "name": "preflightStart",
+     "at": 24.101541
+    },
+    {
+     "name": "preflightEnd",
+     "at": 26.380541
+    },
+    {
+     "name": "unit:deep-link:2:at deepLinkUnit (/$bunfs/root/crust-eval2-app:5424:32)",
+     "at": 63.753375
+    },
+    {
+     "name": "unit:network:3:at networkUnit (/$bunfs/root/crust-eval2-app:4196:32)",
+     "at": 108.086833
+    },
+    {
+     "name": "unit:media-capture:4:at mediaCaptureUnit (/$bunfs/root/crust-eval2-app:3828:31)",
+     "at": 128.912291
+    }
+   ],
+   "totalMs": 334.948486328125
+  },
+  {
+   "index": 4,
+   "frontmostBefore": "Finder",
+   "frontmostAfter": "Finder",
+   "modules": 453,
+   "modulesBeforeEntryFirstLine": 185,
+   "selfBeforeEntryFirstLineMs": 0.3321230000000015,
+   "modulesBeforeAppLoad": 449,
+   "modulesBeforePlatformStart": 449,
+   "selfBeforeAppLoadMs": 3.0829979999999995,
+   "entryFirstLineMs": 5.445556640625,
+   "shimDurationMs": 0.2716250000000002,
+   "nativeSpanMs": 3.178042,
+   "preflightMs": 2.3002499999999984,
+   "shimReturnToPreflightMs": 0.004791000000000878,
+   "platformShimCallMs": 0.2937089999999998,
+   "originStageToPlatformStartMs": 0.9714999999999989,
+   "firstShimCallMs": 24.891125,
+   "firstShimReturnedMs": 25.182,
+   "firstUnitStage": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+   "residualMs": -0.3922079999999979,
+   "platformStartMs": 24.888541,
+   "preflightEndMs": 27.487291,
+   "stages": [
+    {
+     "name": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+     "at": 23.917041
+    },
+    {
+     "name": "platformStart",
+     "at": 24.888541
+    },
+    {
+     "name": "firstShimCall",
+     "at": 24.891125
+    },
+    {
+     "name": "firstShimReturned",
+     "at": 25.182
+    },
+    {
+     "name": "shimReturned",
+     "at": 25.18225
+    },
+    {
+     "name": "preflightStart",
+     "at": 25.187041
+    },
+    {
+     "name": "preflightEnd",
+     "at": 27.487291
+    },
+    {
+     "name": "unit:deep-link:2:at deepLinkUnit (/$bunfs/root/crust-eval2-app:5424:32)",
+     "at": 65.691333
+    },
+    {
+     "name": "unit:network:3:at networkUnit (/$bunfs/root/crust-eval2-app:4196:32)",
+     "at": 101.321083
+    },
+    {
+     "name": "unit:media-capture:4:at mediaCaptureUnit (/$bunfs/root/crust-eval2-app:3828:31)",
+     "at": 126.081041
+    }
+   ],
+   "totalMs": 333.445556640625
+  },
+  {
+   "index": 5,
+   "frontmostBefore": "Finder",
+   "frontmostAfter": "Finder",
+   "modules": 453,
+   "modulesBeforeEntryFirstLine": 185,
+   "selfBeforeEntryFirstLineMs": 0.28383000000000624,
+   "modulesBeforeAppLoad": 449,
+   "modulesBeforePlatformStart": 449,
+   "selfBeforeAppLoadMs": 2.6769970000000276,
+   "entryFirstLineMs": 5.377685546875,
+   "shimDurationMs": 0.27216700000000316,
+   "nativeSpanMs": 3.852709,
+   "preflightMs": 2.107999999999997,
+   "shimReturnToPreflightMs": 0.003916000000000253,
+   "platformShimCallMs": 0.29933400000000177,
+   "originStageToPlatformStartMs": 1.7824999999999989,
+   "firstShimCallMs": 22.734541,
+   "firstShimReturnedMs": 23.030375,
+   "firstUnitStage": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+   "residualMs": -0.34104099999999793,
+   "platformStartMs": 22.731416,
+   "preflightEndMs": 25.142666,
+   "stages": [
+    {
+     "name": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+     "at": 20.948916
+    },
+    {
+     "name": "platformStart",
+     "at": 22.731416
+    },
+    {
+     "name": "firstShimCall",
+     "at": 22.734541
+    },
+    {
+     "name": "firstShimReturned",
+     "at": 23.030375
+    },
+    {
+     "name": "shimReturned",
+     "at": 23.03075
+    },
+    {
+     "name": "preflightStart",
+     "at": 23.034666
+    },
+    {
+     "name": "preflightEnd",
+     "at": 25.142666
+    },
+    {
+     "name": "unit:deep-link:2:at deepLinkUnit (/$bunfs/root/crust-eval2-app:5424:32)",
+     "at": 66.070208
+    },
+    {
+     "name": "unit:network:3:at networkUnit (/$bunfs/root/crust-eval2-app:4196:32)",
+     "at": 101.611125
+    },
+    {
+     "name": "unit:media-capture:4:at mediaCaptureUnit (/$bunfs/root/crust-eval2-app:3828:31)",
+     "at": 122.570916
+    }
+   ],
+   "totalMs": 334.377685546875
+  },
+  {
+   "index": 6,
+   "frontmostBefore": "Finder",
+   "frontmostAfter": "Finder",
+   "modules": 453,
+   "modulesBeforeEntryFirstLine": 185,
+   "selfBeforeEntryFirstLineMs": 0.317793000000004,
+   "modulesBeforeAppLoad": 449,
+   "modulesBeforePlatformStart": 449,
+   "selfBeforeAppLoadMs": 2.6672110000000075,
+   "entryFirstLineMs": 5.841064453125,
+   "shimDurationMs": 0.2582500000000003,
+   "nativeSpanMs": 4.2555,
+   "preflightMs": 2.1079170000000005,
+   "shimReturnToPreflightMs": 0.0033750000000019043,
+   "platformShimCallMs": 0.28533299999999784,
+   "originStageToPlatformStartMs": 2.2135420000000003,
+   "firstShimCallMs": 23.967834,
+   "firstShimReturnedMs": 24.249375,
+   "firstUnitStage": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+   "residualMs": -0.35466700000000095,
+   "platformStartMs": 23.964334,
+   "preflightEndMs": 26.360959,
+   "stages": [
+    {
+     "name": "unit:crash:1:at unit3 (/$bunfs/root/crust-eval2-app:30316:33)",
+     "at": 21.750792
+    },
+    {
+     "name": "platformStart",
+     "at": 23.964334
+    },
+    {
+     "name": "firstShimCall",
+     "at": 23.967834
+    },
+    {
+     "name": "firstShimReturned",
+     "at": 24.249375
+    },
+    {
+     "name": "shimReturned",
+     "at": 24.249667
+    },
+    {
+     "name": "preflightStart",
+     "at": 24.253042
+    },
+    {
+     "name": "preflightEnd",
+     "at": 26.360959
+    },
+    {
+     "name": "unit:deep-link:2:at deepLinkUnit (/$bunfs/root/crust-eval2-app:5424:32)",
+     "at": 62.2625
+    },
+    {
+     "name": "unit:network:3:at networkUnit (/$bunfs/root/crust-eval2-app:4196:32)",
+     "at": 108.900334
+    },
+    {
+     "name": "unit:media-capture:4:at mediaCaptureUnit (/$bunfs/root/crust-eval2-app:3828:31)",
+     "at": 134.9965
+    }
+   ],
+   "totalMs": 338.841064453125
+  }
+ ],
+ "topSelfMedian": [
+  {
+   "name": "scripts/perf/fixtures/startup-app/main.ts",
+   "selfMedianMs": 0.9772499999999997,
+   "spanMedianMs": 0.9772499999999997
+  },
+  {
+   "name": "src/plugins/shell-group.ts",
+   "selfMedianMs": 0.742375,
+   "spanMedianMs": 0.742375
+  },
+  {
+   "name": "src/plugins/sidecar.ts",
+   "selfMedianMs": 0.1588750000000001,
+   "spanMedianMs": 0.1588750000000001
+  },
+  {
+   "name": "src/plugins/power.ts",
+   "selfMedianMs": 0.03962500000000091,
+   "spanMedianMs": 0.03962500000000091
+  },
+  {
+   "name": "src/plugins/updater.ts",
+   "selfMedianMs": 0.03945899999999902,
+   "spanMedianMs": 0.03945899999999902
+  },
+  {
+   "name": "src/plugins/core.ts",
+   "selfMedianMs": 0.038125999999999216,
+   "spanMedianMs": 0.058125000000000426
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/dist/crust-entry.ts",
+   "selfMedianMs": 0.03200000000000003,
+   "spanMedianMs": 0.03200000000000003
+  },
+  {
+   "name": "src/plugins/fs.ts",
+   "selfMedianMs": 0.029749999999999943,
+   "spanMedianMs": 0.029749999999999943
+  },
+  {
+   "name": "src/platform/darwin/shortcut-keycodes.ts",
+   "selfMedianMs": 0.029708000000001178,
+   "spanMedianMs": 0.029708000000001178
+  },
+  {
+   "name": "src/app.ts",
+   "selfMedianMs": 0.026874999999999538,
+   "spanMedianMs": 0.026874999999999538
+  },
+  {
+   "name": "src/plugins/child-env.ts",
+   "selfMedianMs": 0.025583000000000133,
+   "spanMedianMs": 0.025583000000000133
+  },
+  {
+   "name": "src/plugins/single-instance.ts",
+   "selfMedianMs": 0.022708999999999868,
+   "spanMedianMs": 0.022708999999999868
+  },
+  {
+   "name": "src/plugins/window.ts",
+   "selfMedianMs": 0.022541999999999618,
+   "spanMedianMs": 0.022541999999999618
+  },
+  {
+   "name": "src/platform/darwin/preflight-features.ts",
+   "selfMedianMs": 0.0219579999999997,
+   "spanMedianMs": 0.0219579999999997
+  },
+  {
+   "name": "src/plugins/shortcut-accelerator.ts",
+   "selfMedianMs": 0.02120799999999967,
+   "spanMedianMs": 0.02120799999999967
+  },
+  {
+   "name": "src/platform/darwin/preflight.ts",
+   "selfMedianMs": 0.020999999999999908,
+   "spanMedianMs": 0.020999999999999908
+  },
+  {
+   "name": "src/plugins/positioner.ts",
+   "selfMedianMs": 0.020500000000000185,
+   "spanMedianMs": 0.020500000000000185
+  },
+  {
+   "name": "src/logging/redact.ts",
+   "selfMedianMs": 0.019458000000000197,
+   "spanMedianMs": 0.019458000000000197
+  },
+  {
+   "name": "src/plugins/testing.ts",
+   "selfMedianMs": 0.017625000000000668,
+   "spanMedianMs": 0.017625000000000668
+  },
+  {
+   "name": "src/platform/darwin/shim-instance.ts",
+   "selfMedianMs": 0.01762499999999978,
+   "spanMedianMs": 0.01762499999999978
+  },
+  {
+   "name": "src/plugins/deep-link.ts",
+   "selfMedianMs": 0.01699999999999946,
+   "spanMedianMs": 0.01699999999999946
+  },
+  {
+   "name": "src/plugins/downloads.ts",
+   "selfMedianMs": 0.016332999999999487,
+   "spanMedianMs": 0.016332999999999487
+  },
+  {
+   "name": "src/perf/collector.ts",
+   "selfMedianMs": 0.01574999999999971,
+   "spanMedianMs": 0.01574999999999971
+  },
+  {
+   "name": "src/plugins/window-persist.ts",
+   "selfMedianMs": 0.011666999999999206,
+   "spanMedianMs": 0.011666999999999206
+  },
+  {
+   "name": "src/plugins/os.ts",
+   "selfMedianMs": 0.011541000000001134,
+   "spanMedianMs": 0.011541000000001134
+  },
+  {
+   "name": "src/plugins/navigation.ts",
+   "selfMedianMs": 0.011333000000000482,
+   "spanMedianMs": 0.011333000000000482
+  },
+  {
+   "name": "src/platform/darwin/menu-ffi.ts",
+   "selfMedianMs": 0.011040999999998746,
+   "spanMedianMs": 0.011040999999998746
+  },
+  {
+   "name": "src/platform/darwin/deep-link-unit.ts",
+   "selfMedianMs": 0.010041000000001077,
+   "spanMedianMs": 0.010041000000001077
+  },
+  {
+   "name": "src/plugins/mountable.ts",
+   "selfMedianMs": 0.009958000000000133,
+   "spanMedianMs": 0.009958000000000133
+  },
+  {
+   "name": "src/platform/darwin/occlusion.ts",
+   "selfMedianMs": 0.009666000000000174,
+   "spanMedianMs": 0.009666000000000174
+  },
+  {
+   "name": "src/platform/darwin/navigation-unit.ts",
+   "selfMedianMs": 0.009541999999999717,
+   "spanMedianMs": 0.009541999999999717
+  },
+  {
+   "name": "src/plugins/autostart.ts",
+   "selfMedianMs": 0.009041999999999994,
+   "spanMedianMs": 0.009041999999999994
+  },
+  {
+   "name": "src/plugins/network.ts",
+   "selfMedianMs": 0.008917000000000286,
+   "spanMedianMs": 0.008917000000000286
+  },
+  {
+   "name": "src/plugins/dialog.ts",
+   "selfMedianMs": 0.008917000000000286,
+   "spanMedianMs": 0.008917000000000286
+  },
+  {
+   "name": "src/platform/darwin/status-bar-ffi.ts",
+   "selfMedianMs": 0.008749999999999147,
+   "spanMedianMs": 0.008749999999999147
+  },
+  {
+   "name": "src/plugins/accessibility.ts",
+   "selfMedianMs": 0.008500000000001506,
+   "spanMedianMs": 0.008500000000001506
+  },
+  {
+   "name": "src/plugins/i18n.ts",
+   "selfMedianMs": 0.008374999999999133,
+   "spanMedianMs": 0.008374999999999133
+  },
+  {
+   "name": "src/plugins/store.ts",
+   "selfMedianMs": 0.0075830000000003395,
+   "spanMedianMs": 0.0075830000000003395
+  },
+  {
+   "name": "src/bridge/errors.ts",
+   "selfMedianMs": 0.007209000000000021,
+   "spanMedianMs": 0.007209000000000021
+  },
+  {
+   "name": "src/plugins/shortcuts.ts",
+   "selfMedianMs": 0.007166999999999035,
+   "spanMedianMs": 0.007166999999999035
+  }
+ ],
+ "topSelfBeforeEntryMedian": [
+  {
+   "name": "scripts/perf/fixtures/startup-app/dist/crust-entry.ts",
+   "selfMedianMs": 0.03200000000000003,
+   "spanMedianMs": 0.03200000000000003
+  },
+  {
+   "name": "src/app.ts",
+   "selfMedianMs": 0.026874999999999538,
+   "spanMedianMs": 0.026874999999999538
+  },
+  {
+   "name": "src/plugins/child-env.ts",
+   "selfMedianMs": 0.025583000000000133,
+   "spanMedianMs": 0.025583000000000133
+  },
+  {
+   "name": "src/plugins/single-instance.ts",
+   "selfMedianMs": 0.022708999999999868,
+   "spanMedianMs": 0.022708999999999868
+  },
+  {
+   "name": "src/platform/darwin/preflight.ts",
+   "selfMedianMs": 0.020999999999999908,
+   "spanMedianMs": 0.020999999999999908
+  },
+  {
+   "name": "src/logging/redact.ts",
+   "selfMedianMs": 0.019458000000000197,
+   "spanMedianMs": 0.019458000000000197
+  },
+  {
+   "name": "src/platform/darwin/shim-instance.ts",
+   "selfMedianMs": 0.01762499999999978,
+   "spanMedianMs": 0.01762499999999978
+  },
+  {
+   "name": "src/plugins/deep-link.ts",
+   "selfMedianMs": 0.01699999999999946,
+   "spanMedianMs": 0.01699999999999946
+  },
+  {
+   "name": "src/perf/collector.ts",
+   "selfMedianMs": 0.01574999999999971,
+   "spanMedianMs": 0.01574999999999971
+  },
+  {
+   "name": "src/plugins/mountable.ts",
+   "selfMedianMs": 0.009958000000000133,
+   "spanMedianMs": 0.009958000000000133
+  },
+  {
+   "name": "src/platform/darwin/occlusion.ts",
+   "selfMedianMs": 0.009666000000000174,
+   "spanMedianMs": 0.009666000000000174
+  },
+  {
+   "name": "src/plugins/network.ts",
+   "selfMedianMs": 0.008917000000000286,
+   "spanMedianMs": 0.008917000000000286
+  },
+  {
+   "name": "src/bridge/errors.ts",
+   "selfMedianMs": 0.007209000000000021,
+   "spanMedianMs": 0.007209000000000021
+  },
+  {
+   "name": "src/platform/darwin/network-ffi.ts",
+   "selfMedianMs": 0.005499999999999616,
+   "spanMedianMs": 0.005499999999999616
+  },
+  {
+   "name": "src/logging/app.ts",
+   "selfMedianMs": 0.004749999999999588,
+   "spanMedianMs": 0.004749999999999588
+  },
+  {
+   "name": "src/platform/darwin/crash-record.ts",
+   "selfMedianMs": 0.0047079999999999345,
+   "spanMedianMs": 0.0047079999999999345
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/probe.ts",
+   "selfMedianMs": 0.0045840000000003656,
+   "spanMedianMs": 0.0045840000000003656
+  },
+  {
+   "name": "src/platform/darwin/single.ts",
+   "selfMedianMs": 0.003041999999999767,
+   "spanMedianMs": 0.003041999999999767
+  },
+  {
+   "name": "src/bridge/server/http.ts",
+   "selfMedianMs": 0.0030000000000001137,
+   "spanMedianMs": 0.0030000000000001137
+  },
+  {
+   "name": "src/platform/darwin/media-capture-ffi.ts",
+   "selfMedianMs": 0.00254099999999724,
+   "spanMedianMs": 0.00254099999999724
+  },
+  {
+   "name": "src/app-deep-link.ts",
+   "selfMedianMs": 0.0023330000000001405,
+   "spanMedianMs": 0.0023330000000001405
+  },
+  {
+   "name": "src/bridge/server/actions.ts",
+   "selfMedianMs": 0.0023330000000001405,
+   "spanMedianMs": 0.0023330000000001405
+  },
+  {
+   "name": "src/platform/darwin/objc.ts",
+   "selfMedianMs": 0.002208000000000432,
+   "spanMedianMs": 0.002208000000000432
+  },
+  {
+   "name": "src/child-reap.ts",
+   "selfMedianMs": 0.0020839999999999748,
+   "spanMedianMs": 0.0020839999999999748
+  },
+  {
+   "name": "src/platform/darwin/shim-audit.ts",
+   "selfMedianMs": 0.0019170000000006127,
+   "spanMedianMs": 0.0019170000000006127
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/crust.config.ts",
+   "selfMedianMs": 0.001875000000000071,
+   "spanMedianMs": 0.001875000000000071
+  },
+  {
+   "name": "src/bridge/server/failure-status.ts",
+   "selfMedianMs": 0.0017500000000003624,
+   "spanMedianMs": 0.0017500000000003624
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/fixture.ts",
+   "selfMedianMs": 0.001583000000000112,
+   "spanMedianMs": 0.001583000000000112
+  },
+  {
+   "name": "src/config/issues.ts",
+   "selfMedianMs": 0.0013750000000003482,
+   "spanMedianMs": 0.0013750000000003482
+  },
+  {
+   "name": "src/platform/darwin/window-cleanup.ts",
+   "selfMedianMs": 0.0013339999999999463,
+   "spanMedianMs": 0.0013339999999999463
+  },
+  {
+   "name": "src/config/validate-shell.ts",
+   "selfMedianMs": 0.0012499999999997513,
+   "spanMedianMs": 0.0012499999999997513
+  },
+  {
+   "name": "src/bridge/server/window-target.ts",
+   "selfMedianMs": 0.0009580000000006805,
+   "spanMedianMs": 0.0009580000000006805
+  },
+  {
+   "name": "src/logging/types.ts",
+   "selfMedianMs": 0.0008329999999996396,
+   "spanMedianMs": 0.0008329999999996396
+  },
+  {
+   "name": "src/config/validate-dev.ts",
+   "selfMedianMs": 0.0007500000000000284,
+   "spanMedianMs": 0.0007500000000000284
+  },
+  {
+   "name": "src/bridge/server/capabilities.ts",
+   "selfMedianMs": 0.0007500000000000284,
+   "spanMedianMs": 0.0007500000000000284
+  },
+  {
+   "name": "src/cli/perf/sls-native.ts",
+   "selfMedianMs": 0.0007500000000000284,
+   "spanMedianMs": 0.0007500000000000284
+  },
+  {
+   "name": "src/bridge/server/csp.ts",
+   "selfMedianMs": 0.0007089999999996266,
+   "spanMedianMs": 0.0007089999999996266
+  },
+  {
+   "name": "src/logging/records-page.ts",
+   "selfMedianMs": 0.0006669999999999732,
+   "spanMedianMs": 0.0006669999999999732
+  },
+  {
+   "name": "src/platform/darwin/media-capture.ts",
+   "selfMedianMs": 0.0006249999999994316,
+   "spanMedianMs": 0.0006249999999994316
+  },
+  {
+   "name": "src/bridge/server/event-scope.ts",
+   "selfMedianMs": 0.0005829999999997781,
+   "spanMedianMs": 0.0005829999999997781
+  }
+ ],
+ "firstRunOrder": [
+  {
+   "name": "src/bridge/errors.ts",
+   "start": 13.346291,
+   "self": 0.08899999999999864
+  },
+  {
+   "name": "src/child-reap.ts",
+   "start": 13.529958,
+   "self": 0.028082999999998748
+  },
+  {
+   "name": "src/platform/darwin/crash-record.ts",
+   "start": 16.533583,
+   "self": 0.06174999999999997
+  },
+  {
+   "name": "src/runtime-crash-guard-token.ts",
+   "start": 19.649791,
+   "self": 0.0007090000000005148
+  },
+  {
+   "name": "src/runtime-crash-write.ts",
+   "start": 19.664166,
+   "self": 0.00045899999999932106
+  },
+  {
+   "name": "src/runtime-crash-store.ts",
+   "start": 19.66625,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/runtime-crash-guard-start.ts",
+   "start": 20.010083,
+   "self": 0.0005419999999993763
+  },
+  {
+   "name": "src/runtime-crash-guard-watch.ts",
+   "start": 20.011583,
+   "self": 0.00033299999999769625
+  },
+  {
+   "name": "src/runtime-crash-guard.ts",
+   "start": 20.014458,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/dist/crust-entry.ts",
+   "start": 20.040666,
+   "self": 0.15829199999999943
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/fixture.ts",
+   "start": 20.267,
+   "self": 0.003208000000000766
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/crust.config.ts",
+   "start": 20.270791,
+   "self": 0.0032500000000013074
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/dist/crust-assets.ts",
+   "start": 20.335666,
+   "self": 0.0007500000000000284
+  },
+  {
+   "name": "src/app-cleanup.ts",
+   "start": 20.51875,
+   "self": 0.0004999999999988347
+  },
+  {
+   "name": "src/logging/types.ts",
+   "start": 20.558333,
+   "self": 0.0017499999999976978
+  },
+  {
+   "name": "src/logging/level.ts",
+   "start": 20.560583,
+   "self": 0.00033299999999769625
+  },
+  {
+   "name": "src/logging/message.ts",
+   "start": 20.564958,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/logging/mirror.ts",
+   "start": 20.56575,
+   "self": 0.00033299999999769625
+  },
+  {
+   "name": "src/logging/paths.ts",
+   "start": 20.679708,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/logging/redact.ts",
+   "start": 20.694458,
+   "self": 0.22424999999999784
+  },
+  {
+   "name": "src/logging/record.ts",
+   "start": 20.919541,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/logging/rotate.ts",
+   "start": 21.049833,
+   "self": 0.00041699999999877946
+  },
+  {
+   "name": "src/logging/sink.ts",
+   "start": 21.053791,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/logging/logger.ts",
+   "start": 21.058041,
+   "self": 0.0003340000000022769
+  },
+  {
+   "name": "src/logging/records-page.ts",
+   "start": 21.064375,
+   "self": 0.0015410000000031232
+  },
+  {
+   "name": "src/logging/records.ts",
+   "start": 21.066375,
+   "self": 0.0004159999999977515
+  },
+  {
+   "name": "src/app-log.ts",
+   "start": 21.067166,
+   "self": 0.0003339999999987242
+  },
+  {
+   "name": "src/app-lifecycle-errors.ts",
+   "start": 21.093416,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/packaging/deep-link.ts",
+   "start": 21.125416,
+   "self": 0.0006249999999994316
+  },
+  {
+   "name": "src/plugins/define.ts",
+   "start": 21.127666,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/plugins/deep-link.ts",
+   "start": 21.128333,
+   "self": 0.06550000000000011
+  },
+  {
+   "name": "src/app-deep-link.ts",
+   "start": 21.194416,
+   "self": 0.019708999999998866
+  },
+  {
+   "name": "src/app-types.ts",
+   "start": 21.21675,
+   "self": 0.00029099999999715465
+  },
+  {
+   "name": "src/plugins/activation-policy.ts",
+   "start": 21.219166,
+   "self": 0.0003339999999987242
+  },
+  {
+   "name": "src/plugins/space-policy.ts",
+   "start": 21.222416,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/file-lock.ts",
+   "start": 21.24775,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/plugins/store-file.ts",
+   "start": 21.251,
+   "self": 0.0004579999999982931
+  },
+  {
+   "name": "src/plugins/window-persist-store.ts",
+   "start": 21.253875,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/plugins/mountable.ts",
+   "start": 21.272916,
+   "self": 0.05404200000000259
+  },
+  {
+   "name": "src/app-window-poll.ts",
+   "start": 21.329166,
+   "self": 0.0003339999999987242
+  },
+  {
+   "name": "src/bridge/query-pairs.ts",
+   "start": 21.336,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/bridge/window-identity.ts",
+   "start": 21.33675,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/app-windows.ts",
+   "start": 21.337583,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/app-loop.ts",
+   "start": 21.338333,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/app-watch.ts",
+   "start": 21.339083,
+   "self": 0.0004580000000018458
+  },
+  {
+   "name": "src/plugins/window-frame.ts",
+   "start": 21.343416,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/plugins/window-frame-memory.ts",
+   "start": 21.344083,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/platform/darwin/hold-registry.ts",
+   "start": 21.36575,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/platform/darwin/occlusion.ts",
+   "start": 21.3665,
+   "self": 0.03354100000000315
+  },
+  {
+   "name": "src/app-quit.ts",
+   "start": 21.400541,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/config/issues.ts",
+   "start": 21.412833,
+   "self": 0.0027500000000024727
+  },
+  {
+   "name": "src/config/path-rule.ts",
+   "start": 21.421291,
+   "self": 0.0003339999999987242
+  },
+  {
+   "name": "src/config/validate-activate.ts",
+   "start": 21.423625,
+   "self": 0.0004159999999977515
+  },
+  {
+   "name": "src/config/validate-app.ts",
+   "start": 21.424458,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/plugins/sidecar-locate.ts",
+   "start": 21.43075,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/config/validate-build.ts",
+   "start": 21.432958,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/config/validate-dev.ts",
+   "start": 21.435666,
+   "self": 0.001041999999998211
+  },
+  {
+   "name": "src/config/validator.ts",
+   "start": 21.44025,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/config/validate-extensions.ts",
+   "start": 21.44175,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/dev-handshake-path.ts",
+   "start": 21.455041,
+   "self": 0.0003339999999987242
+  },
+  {
+   "name": "src/plugins/child-env.ts",
+   "start": 21.455875,
+   "self": 0.1147500000000008
+  },
+  {
+   "name": "src/config/validate-env-passthrough.ts",
+   "start": 21.571291,
+   "self": 0.00041700000000233217
+  },
+  {
+   "name": "src/config/validate-features.ts",
+   "start": 21.572166,
+   "self": 0.00041700000000233217
+  },
+  {
+   "name": "src/config/validate-fs.ts",
+   "start": 21.576541,
+   "self": 0.00037500000000179057
+  },
+  {
+   "name": "src/config/validate-logging.ts",
+   "start": 21.579458,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/config/validate-security.ts",
+   "start": 21.583833,
+   "self": 0.0009170000000011669
+  },
+  {
+   "name": "src/config/validate-shell.ts",
+   "start": 21.591791,
+   "self": 0.0027919999999994616
+  },
+  {
+   "name": "src/config/validate-sidecar.ts",
+   "start": 21.596708,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/config/validate-single-instance.ts",
+   "start": 21.599041,
+   "self": 0.0003339999999987242
+  },
+  {
+   "name": "src/config/validate-testing.ts",
+   "start": 21.603333,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/config/validate-updater.ts",
+   "start": 21.606166,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/config/validate-windows.ts",
+   "start": 21.624666,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/config/types-testing.ts",
+   "start": 21.628041,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/config/types.ts",
+   "start": 21.62875,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/config/schema.ts",
+   "start": 21.6295,
+   "self": 0.0004160000000013042
+  },
+  {
+   "name": "src/config/load.ts",
+   "start": 21.872666,
+   "self": 0.0004590000000028738
+  },
+  {
+   "name": "src/app-frames.ts",
+   "start": 21.875583,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/app-info.ts",
+   "start": 21.877416,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/app-window-watch.ts",
+   "start": 21.88175,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/app-watches.ts",
+   "start": 21.882416,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/app-plugins.ts",
+   "start": 21.884208,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/app.ts",
+   "start": 21.884916,
+   "self": 0.08145899999999884
+  },
+  {
+   "name": "src/plugins/native-gaps.ts",
+   "start": 22.007166,
+   "self": 0.0004999999999988347
+  },
+  {
+   "name": "src/plugins/registry.ts",
+   "start": 22.008041,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/bridge/server/http.ts",
+   "start": 22.014666,
+   "self": 0.005459000000001879
+  },
+  {
+   "name": "src/bridge/server/cors.ts",
+   "start": 22.020583,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/bridge/server/event-frame.ts",
+   "start": 22.049958,
+   "self": 0.00041699999999877946
+  },
+  {
+   "name": "src/bridge/server/events.ts",
+   "start": 22.170708,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/bridge/client/a11y-helpers.ts",
+   "start": 22.185,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/bridge/client/a11y-page.ts",
+   "start": 22.186541,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/bridge/client/handshake.ts",
+   "start": 22.188208,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/bridge/client/subscribe-batch.ts",
+   "start": 22.190833,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/bridge/client/install.ts",
+   "start": 22.192291,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/bridge/client/invoke.ts",
+   "start": 22.19375,
+   "self": 0.00029099999999715465
+  },
+  {
+   "name": "src/bridge/client/reviver.ts",
+   "start": 22.195333,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/bridge/client/bootstrap.ts",
+   "start": 22.196041,
+   "self": 0.0005419999999993763
+  },
+  {
+   "name": "src/bridge/client.ts",
+   "start": 22.197125,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/fs-scope-path.ts",
+   "start": 22.201375,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/bridge/server/csp.ts",
+   "start": 22.204416,
+   "self": 0.0013750000000030127
+  },
+  {
+   "name": "src/bridge/server/assets.ts",
+   "start": 22.206875,
+   "self": 0.0008750000000006253
+  },
+  {
+   "name": "src/bridge/server/assets-unbundled.ts",
+   "start": 22.2095,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/bridge/server/unbundled-page.ts",
+   "start": 22.211791,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/bridge/server/document-tokens.ts",
+   "start": 22.21375,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/bridge/server/event-scope.ts",
+   "start": 22.223958,
+   "self": 0.0012919999999994047
+  },
+  {
+   "name": "src/bridge/server/window-target.ts",
+   "start": 22.230958,
+   "self": 0.0017499999999976978
+  },
+  {
+   "name": "src/bridge/server/window-create-policy.ts",
+   "start": 22.234458,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/plugins/network-match.ts",
+   "start": 22.245333,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/bridge/server/capabilities.ts",
+   "start": 22.246,
+   "self": 0.0016250000000006537
+  },
+  {
+   "name": "src/bridge/server/actions.ts",
+   "start": 22.248,
+   "self": 0.020624999999999005
+  },
+  {
+   "name": "src/bridge/server/body.ts",
+   "start": 22.270833,
+   "self": 0.00037500000000179057
+  },
+  {
+   "name": "src/perf/histogram.ts",
+   "start": 22.277333,
+   "self": 0.00041700000000233217
+  },
+  {
+   "name": "src/perf/collector.ts",
+   "start": 22.384291,
+   "self": 0.09849999999999781
+  },
+  {
+   "name": "src/bridge/server/concurrency.ts",
+   "start": 22.488166,
+   "self": 0.0009590000000017085
+  },
+  {
+   "name": "src/bridge/server/bytes.ts",
+   "start": 22.4925,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/bridge/server/failure-status.ts",
+   "start": 22.497041,
+   "self": 0.0038340000000012253
+  },
+  {
+   "name": "src/bridge/server/invoke-request.ts",
+   "start": 22.501416,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/bridge/server/invoke.ts",
+   "start": 22.502125,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/bridge/server/page-log.ts",
+   "start": 22.507125,
+   "self": 0.0007910000000030948
+  },
+  {
+   "name": "src/bridge/server/handler.ts",
+   "start": 22.508375,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/bridge/server/handlers.ts",
+   "start": 22.510625,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/bridge/server.ts",
+   "start": 22.512333,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/runtime-host.ts",
+   "start": 22.518166,
+   "self": 0.0004999999999988347
+  },
+  {
+   "name": "src/runtime-app-namespace.ts",
+   "start": 22.524833,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/runtime-app-deep-link.ts",
+   "start": 22.525583,
+   "self": 0.00033299999999769625
+  },
+  {
+   "name": "src/runtime-process.ts",
+   "start": 22.528625,
+   "self": 0.00029099999999715465
+  },
+  {
+   "name": "src/runtime-cli.ts",
+   "start": 22.529416,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/plugins/single-instance-lock.ts",
+   "start": 22.538625,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/plugins/single-instance.ts",
+   "start": 22.539416,
+   "self": 0.21195900000000023
+  },
+  {
+   "name": "src/runtime-single.ts",
+   "start": 22.751875,
+   "self": 0.0005410000000019011
+  },
+  {
+   "name": "src/runtime-shim.ts",
+   "start": 22.75525,
+   "self": 0.0006249999999994316
+  },
+  {
+   "name": "src/runtime.ts",
+   "start": 22.75775,
+   "self": 0.0004159999999977515
+  },
+  {
+   "name": "src/platform/darwin/single.ts",
+   "start": 24.5785,
+   "self": 0.0051660000000026685
+  },
+  {
+   "name": "src/test-run.ts",
+   "start": 25.422875,
+   "self": 0.0004579999999982931
+  },
+  {
+   "name": "src/platform/darwin/shim-audit.ts",
+   "start": 25.473333,
+   "self": 0.002541999999998268
+  },
+  {
+   "name": "src/platform/darwin/shim-ffi.ts",
+   "start": 25.4785,
+   "self": 0.0001660000000001105
+  },
+  {
+   "name": "src/platform/darwin/shim-loader.ts",
+   "start": 25.480333,
+   "self": 0.00012499999999704414
+  },
+  {
+   "name": "src/platform/darwin/shim-instance.ts",
+   "start": 25.480916,
+   "self": 0.01841699999999946
+  },
+  {
+   "name": "src/platform/darwin/objc.ts",
+   "start": 25.500125,
+   "self": 0.0024580000000007374
+  },
+  {
+   "name": "src/platform/darwin/activation.ts",
+   "start": 25.502833,
+   "self": 0.00016700000000113846
+  },
+  {
+   "name": "src/platform/darwin/menu-default.ts",
+   "start": 25.505458,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/preflight.ts",
+   "start": 25.514166,
+   "self": 0.028750000000002274
+  },
+  {
+   "name": "src/platform/darwin/appkit.ts",
+   "start": 25.543291,
+   "self": 0.00016700000000113846
+  },
+  {
+   "name": "src/platform/darwin/dock-icon.ts",
+   "start": 25.54525,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/launch-report.ts",
+   "start": 25.54825,
+   "self": 0.0001660000000001105
+  },
+  {
+   "name": "src/platform/darwin/browser-platform.ts",
+   "start": 25.550375,
+   "self": 0.0001660000000001105
+  },
+  {
+   "name": "src/platform/darwin/navigation-credential.ts",
+   "start": 25.551458,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/platform-bindings.ts",
+   "start": 25.55175,
+   "self": 0.0001660000000001105
+  },
+  {
+   "name": "src/platform/darwin/preview-state.ts",
+   "start": 25.553916,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/pump.ts",
+   "start": 25.555458,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/platform/darwin/run-loop-mode.ts",
+   "start": 25.558125,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/bridge/page-console.ts",
+   "start": 25.564083,
+   "self": 0.0006669999999999732
+  },
+  {
+   "name": "src/platform/darwin/content-world-isolated-source.ts",
+   "start": 25.565583,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/content-world-source.ts",
+   "start": 25.565916,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/platform/darwin/content-world.ts",
+   "start": 25.566333,
+   "self": 0.00016700000000113846
+  },
+  {
+   "name": "src/platform/darwin/devtools.ts",
+   "start": 25.567208,
+   "self": 0.00016699999999758575
+  },
+  {
+   "name": "src/native-source.ts",
+   "start": 25.589666,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/platform/darwin/native-unit.ts",
+   "start": 25.590458,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/platform/darwin/media-capture-ffi.ts",
+   "start": 25.591125,
+   "self": 0.00254099999999724
+  },
+  {
+   "name": "src/platform/darwin/media-capture.ts",
+   "start": 25.593875,
+   "self": 0.0006659999999989452
+  },
+  {
+   "name": "src/platform/darwin/window-cleanup.ts",
+   "start": 25.595916,
+   "self": 0.00137499999999946
+  },
+  {
+   "name": "src/plugins/network-types.ts",
+   "start": 25.601333,
+   "self": 0.00016700000000113846
+  },
+  {
+   "name": "src/plugins/network-rules.ts",
+   "start": 25.615291,
+   "self": 0.00016700000000113846
+  },
+  {
+   "name": "src/plugins/network-status.ts",
+   "start": 25.616833,
+   "self": 0.0004580000000018458
+  },
+  {
+   "name": "src/plugins/network.ts",
+   "start": 25.617583,
+   "self": 0.009457999999998634
+  },
+  {
+   "name": "src/platform/darwin/network-ffi.ts",
+   "start": 25.654875,
+   "self": 0.005749999999999034
+  },
+  {
+   "name": "src/platform/darwin/network-registration.ts",
+   "start": 25.661166,
+   "self": 0.0006249999999994316
+  },
+  {
+   "name": "src/platform/darwin/webview-configuration.ts",
+   "start": 25.662041,
+   "self": 0.00016700000000113846
+  },
+  {
+   "name": "src/platform/darwin/window-order.ts",
+   "start": 25.664583,
+   "self": 0.00016700000000113846
+  },
+  {
+   "name": "src/platform/darwin/window-behavior.ts",
+   "start": 25.6655,
+   "self": 0.00012499999999704414
+  },
+  {
+   "name": "src/platform/darwin/window-create.ts",
+   "start": 25.665875,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/liveness.ts",
+   "start": 25.669958,
+   "self": 0.00016699999999758575
+  },
+  {
+   "name": "src/platform/darwin/windows.ts",
+   "start": 25.670333,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/window-store.ts",
+   "start": 25.670625,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/platform.ts",
+   "start": 25.670958,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/platform/darwin/platform-factory.ts",
+   "start": 25.671291,
+   "self": 0.00012500000000059686
+  },
+  {
+   "name": "src/bridge/typed.ts",
+   "start": 26.426833,
+   "self": 0.001125000000001819
+  },
+  {
+   "name": "src/logging/app.ts",
+   "start": 26.444958,
+   "self": 0.02070799999999906
+  },
+  {
+   "name": "src/bridge/client/error.ts",
+   "start": 26.467416,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/index.ts",
+   "start": 26.468083,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/cli/perf/command.ts",
+   "start": 26.471958,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/cli/perf/conditions.ts",
+   "start": 26.472583,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/probe.ts",
+   "start": 26.4755,
+   "self": 0.024874999999997982
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/probe-occlusion.ts",
+   "start": 26.50375,
+   "self": 0.0007909999999995421
+  },
+  {
+   "name": "src/cli/perf/sls-native.ts",
+   "start": 26.566208,
+   "self": 0.00137499999999946
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/probe-space.ts",
+   "start": 26.568083,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "scripts/perf/fixtures/startup-app/main.ts",
+   "start": 26.586,
+   "self": 1.818291000000002
+  },
+  {
+   "name": "src/plugins/updater-trust-warning.ts",
+   "start": 29.403375,
+   "self": 0.0005409999999983484
+  },
+  {
+   "name": "src/plugins/capability-warning.ts",
+   "start": 29.404166,
+   "self": 0.00016700000000113846
+  },
+  {
+   "name": "src/plugins/shell-group.ts",
+   "start": 29.411708,
+   "self": 0.5391669999999991
+  },
+  {
+   "name": "src/plugins/shell-quiet.ts",
+   "start": 29.95675,
+   "self": 0.00029100000000070736
+  },
+  {
+   "name": "src/plugins/shell-stream.ts",
+   "start": 29.98475,
+   "self": 0.0018330000000013058
+  },
+  {
+   "name": "src/plugins/sidecar-process.ts",
+   "start": 30.028291,
+   "self": 0.004291999999999518
+  },
+  {
+   "name": "src/plugins/sidecar-commands.ts",
+   "start": 30.033333,
+   "self": 0.00037500000000179057
+  },
+  {
+   "name": "src/plugins/sidecar-control.ts",
+   "start": 30.041541,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/sidecar-types.ts",
+   "start": 30.046625,
+   "self": 0.0004160000000013042
+  },
+  {
+   "name": "src/plugins/sidecar.ts",
+   "start": 30.047708,
+   "self": 1.1494999999999997
+  },
+  {
+   "name": "src/runtime-data-plugins.ts",
+   "start": 31.214875,
+   "self": 0.0004580000000018458
+  },
+  {
+   "name": "src/plugins/browser-args.ts",
+   "start": 31.225458,
+   "self": 0.0004999999999988347
+  },
+  {
+   "name": "src/plugins/browser-failures.ts",
+   "start": 31.2275,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/plugins/browser-origin.ts",
+   "start": 31.229166,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/browser-ownership.ts",
+   "start": 31.230541,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/browser-popup.ts",
+   "start": 31.231958,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/browser-capture.ts",
+   "start": 31.2335,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/browser-update.ts",
+   "start": 31.235208,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/browser.ts",
+   "start": 31.235791,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/fs-scope-in-force.ts",
+   "start": 31.257416,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/fs-scope-store.ts",
+   "start": 31.300375,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/plugins/fs-scope-legacy.ts",
+   "start": 31.302375,
+   "self": 0.000249999999997641
+  },
+  {
+   "name": "src/plugins/fs-scope.ts",
+   "start": 31.303791,
+   "self": 0.0003339999999987242
+  },
+  {
+   "name": "src/plugins/preview-args.ts",
+   "start": 31.306666,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/preview-surface.ts",
+   "start": 31.308208,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/preview.ts",
+   "start": 31.308791,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/pty-types.ts",
+   "start": 31.314583,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/pty-args.ts",
+   "start": 31.315208,
+   "self": 0.00033300000000124896
+  },
+  {
+   "name": "src/plugins/pty-helpers.ts",
+   "start": 31.316708,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/pty-host.ts",
+   "start": 31.319333,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/pty-io.ts",
+   "start": 31.321125,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/pty-stream.ts",
+   "start": 31.324375,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/pty-open.ts",
+   "start": 31.325,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/pty-posix.ts",
+   "start": 31.327,
+   "self": 0.0002079999999970994
+  },
+  {
+   "name": "src/plugins/pty.ts",
+   "start": 31.327625,
+   "self": 0.00033299999999769625
+  },
+  {
+   "name": "src/runtime-feature-plugins.ts",
+   "start": 31.328291,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/fs-attempt.ts",
+   "start": 31.334333,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/fs-binary.ts",
+   "start": 31.338333,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/fs-scoped.ts",
+   "start": 31.341291,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/fs.ts",
+   "start": 31.343291,
+   "self": 0.06274999999999764
+  },
+  {
+   "name": "src/plugins/i18n-load.ts",
+   "start": 31.446208,
+   "self": 0.0005000000000023874
+  },
+  {
+   "name": "src/plugins/i18n-locale.ts",
+   "start": 31.450291,
+   "self": 0.001958999999999378
+  },
+  {
+   "name": "src/plugins/i18n-messages.ts",
+   "start": 31.455333,
+   "self": 0.0006669999999999732
+  },
+  {
+   "name": "src/plugins/i18n.ts",
+   "start": 31.457416,
+   "self": 0.04179200000000094
+  },
+  {
+   "name": "src/runtime-i18n-scope.ts",
+   "start": 31.500833,
+   "self": 0.0002919999999981826
+  },
+  {
+   "name": "src/runtime-keychain.ts",
+   "start": 31.503,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/runtime-native-options.ts",
+   "start": 31.504458,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/runtime-plugin-options.ts",
+   "start": 31.50575,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/runtime-plugins-other.ts",
+   "start": 31.526416,
+   "self": 0.0015420000000005984
+  },
+  {
+   "name": "src/runtime-crash-start.ts",
+   "start": 31.532166,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/webview-target.ts",
+   "start": 31.535416,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/platform/darwin/browser-surface.ts",
+   "start": 31.537666,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/runtime-testing.ts",
+   "start": 31.538208,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/runtime-plugins-darwin.ts",
+   "start": 31.538708,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/runtime-plugins.ts",
+   "start": 31.539416,
+   "self": 0.00020900000000168006
+  },
+  {
+   "name": "src/plugins/autostart-mechanism.ts",
+   "start": 31.870416,
+   "self": 0.0005000000000023874
+  },
+  {
+   "name": "src/plugins/autostart-linux.ts",
+   "start": 31.872333,
+   "self": 0.0004579999999982931
+  },
+  {
+   "name": "src/plugins/autostart-macos.ts",
+   "start": 31.875625,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/autostart.ts",
+   "start": 31.878333,
+   "self": 0.01170799999999872
+  },
+  {
+   "name": "src/plugins/dialog.ts",
+   "start": 31.892416,
+   "self": 0.008917000000000286
+  },
+  {
+   "name": "src/logging/index.ts",
+   "start": 31.910166,
+   "self": 0.00041699999999877946
+  },
+  {
+   "name": "src/plugins/logging-configure.ts",
+   "start": 31.913833,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/logging.ts",
+   "start": 31.914458,
+   "self": 0.00975000000000037
+  },
+  {
+   "name": "src/plugins/notification.ts",
+   "start": 31.926333,
+   "self": 0.005417000000001337
+  },
+  {
+   "name": "src/plugins/tray-types.ts",
+   "start": 31.939833,
+   "self": 0.004000000000001336
+  },
+  {
+   "name": "src/plugins/tray-args.ts",
+   "start": 31.947958,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/tray.ts",
+   "start": 31.94875,
+   "self": 0.007915999999998036
+  },
+  {
+   "name": "src/plugins/testing-args.ts",
+   "start": 31.999458,
+   "self": 0.0010829999999977247
+  },
+  {
+   "name": "src/plugins/testing-drive.ts",
+   "start": 32.007916,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/testing-observe.ts",
+   "start": 32.009875,
+   "self": 0.00029099999999715465
+  },
+  {
+   "name": "src/plugins/testing-page-prelude.ts",
+   "start": 32.01425,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/testing-scroll.ts",
+   "start": 32.015791,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/testing-script.ts",
+   "start": 32.016416,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/testing-run.ts",
+   "start": 32.017,
+   "self": 0.00020799999999354668
+  },
+  {
+   "name": "src/plugins/testing-scroll-commands.ts",
+   "start": 32.019458,
+   "self": 0.0007499999999964757
+  },
+  {
+   "name": "src/plugins/testing-window.ts",
+   "start": 32.022,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/testing.ts",
+   "start": 32.022583,
+   "self": 0.04204200000000213
+  },
+  {
+   "name": "src/plugins/core.ts",
+   "start": 31.957083,
+   "self": 0.09995900000001257
+  },
+  {
+   "name": "src/platform/darwin/browser-unit.ts",
+   "start": 32.33925,
+   "self": 0.009332999999998037
+  },
+  {
+   "name": "src/platform/darwin/preflight-features.ts",
+   "start": 32.366625,
+   "self": 0.0421660000000017
+  },
+  {
+   "name": "src/platform/darwin/panel-shim.ts",
+   "start": 32.409375,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/panel-status.ts",
+   "start": 32.4135,
+   "self": 0.002040999999998405
+  },
+  {
+   "name": "src/platform/darwin/sheet.ts",
+   "start": 32.417041,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/dialog.ts",
+   "start": 32.417708,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/navigation-target.ts",
+   "start": 32.426166,
+   "self": 0.0002919999999946299
+  },
+  {
+   "name": "src/plugins/navigation-listeners.ts",
+   "start": 32.426791,
+   "self": 0.0005419999999958236
+  },
+  {
+   "name": "src/plugins/window-title.ts",
+   "start": 32.438708,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/window-capture-types.ts",
+   "start": 32.443416,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/window-chrome-types.ts",
+   "start": 32.445708,
+   "self": 0.0002919999999946299
+  },
+  {
+   "name": "src/plugins/window-state-types.ts",
+   "start": 32.447208,
+   "self": 0.00020799999999354668
+  },
+  {
+   "name": "src/plugins/window-types.ts",
+   "start": 32.44775,
+   "self": 0.0025410000000007926
+  },
+  {
+   "name": "src/plugins/window-args.ts",
+   "start": 32.450583,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/window-capture.ts",
+   "start": 32.4525,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/window-chrome-reads.ts",
+   "start": 32.455166,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/window-state-args.ts",
+   "start": 32.456583,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/window-chrome.ts",
+   "start": 32.457125,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/bridge/window-query.ts",
+   "start": 32.460166,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/window-create.ts",
+   "start": 32.460791,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/window-label.ts",
+   "start": 32.462208,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/window-state-toggles.ts",
+   "start": 32.465041,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/window-state.ts",
+   "start": 32.465583,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/window.ts",
+   "start": 32.466166,
+   "self": 0.033541999999997074
+  },
+  {
+   "name": "src/platform/browser-owner-registry.ts",
+   "start": 32.501833,
+   "self": 0.0004580000000018458
+  },
+  {
+   "name": "src/platform/document-base.ts",
+   "start": 32.504583,
+   "self": 0.0006669999999999732
+  },
+  {
+   "name": "src/platform/darwin/window-state.ts",
+   "start": 32.5145,
+   "self": 0.0025000000000048317
+  },
+  {
+   "name": "src/platform/darwin/window-chrome.ts",
+   "start": 32.517333,
+   "self": 0.0020419999999958804
+  },
+  {
+   "name": "src/platform/darwin/window-chrome-adapter.ts",
+   "start": 32.519666,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/platform/darwin/window-state-adapter.ts",
+   "start": 32.521291,
+   "self": 0.00020900000000523278
+  },
+  {
+   "name": "src/platform/darwin/window-adapter.ts",
+   "start": 32.521791,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/platform/darwin/menu-ffi.ts",
+   "start": 32.637208,
+   "self": 0.018000000000000682
+  },
+  {
+   "name": "src/platform/darwin/status-bar-args.ts",
+   "start": 32.659291,
+   "self": 0.0006669999999999732
+  },
+  {
+   "name": "src/platform/darwin/menu-context.ts",
+   "start": 32.66025,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/menu-spec.ts",
+   "start": 32.668541,
+   "self": 0.0031250000000042633
+  },
+  {
+   "name": "src/plugins/menu-failure.ts",
+   "start": 32.671958,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/menu-read.ts",
+   "start": 32.6735,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/menu.ts",
+   "start": 32.674083,
+   "self": 0.009374999999998579
+  },
+  {
+   "name": "src/platform/darwin/menu-readback.ts",
+   "start": 32.683875,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/platform/darwin/menu-api.ts",
+   "start": 32.685125,
+   "self": 0.0010410000000007358
+  },
+  {
+   "name": "src/platform/darwin/index.ts",
+   "start": 32.686458,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/navigation-unit.ts",
+   "start": 32.721666,
+   "self": 0.014417000000001678
+  },
+  {
+   "name": "src/platform/darwin/opener.ts",
+   "start": 32.760666,
+   "self": 0.004125000000001933
+  },
+  {
+   "name": "src/platform/darwin/snapshot-unit.ts",
+   "start": 32.820541,
+   "self": 0.0030420000000006553
+  },
+  {
+   "name": "src/platform/darwin/snapshot-read.ts",
+   "start": 32.825833,
+   "self": 0.0002499999999940883
+  },
+  {
+   "name": "src/platform/darwin/shim-availability.ts",
+   "start": 32.827541,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/snapshot-take.ts",
+   "start": 32.829416,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/platform/darwin/snapshot.ts",
+   "start": 32.831041,
+   "self": 0.0006249999999994316
+  },
+  {
+   "name": "src/platform/darwin/browser-ports.ts",
+   "start": 32.832083,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/browser-popup-channel.ts",
+   "start": 32.836791,
+   "self": 0.00045899999999932106
+  },
+  {
+   "name": "src/platform/darwin/browser-navigation-policy.ts",
+   "start": 32.839541,
+   "self": 0.0005840000000034706
+  },
+  {
+   "name": "src/platform/darwin/browser-build.ts",
+   "start": 32.840416,
+   "self": 0.00020900000000523278
+  },
+  {
+   "name": "src/platform/darwin/browser-read-commands.ts",
+   "start": 32.841958,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/platform/darwin/browser.ts",
+   "start": 32.8425,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/shell-failure.ts",
+   "start": 32.982625,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/plugins/shell-env.ts",
+   "start": 32.983333,
+   "self": 0.025249999999999773
+  },
+  {
+   "name": "src/plugins/shell-resolve.ts",
+   "start": 33.012916,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/shell-args.ts",
+   "start": 33.0135,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/shell-kill.ts",
+   "start": 33.015666,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/shell-output-wait.ts",
+   "start": 33.019833,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/shell-state.ts",
+   "start": 33.023541,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/shell-spawn.ts",
+   "start": 33.024125,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/shell-stdin.ts",
+   "start": 33.025583,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/shell.ts",
+   "start": 33.026166,
+   "self": 0.00016699999999758575
+  },
+  {
+   "name": "src/plugins/barrel-core.ts",
+   "start": 33.695,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/plugins/database-args.ts",
+   "start": 33.704166,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/database-name.ts",
+   "start": 33.71,
+   "self": 0.0005000000000023874
+  },
+  {
+   "name": "src/plugins/database-readonly.ts",
+   "start": 33.711833,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/database-sql.ts",
+   "start": 33.713333,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/database.ts",
+   "start": 33.974583,
+   "self": 0.010332999999995707
+  },
+  {
+   "name": "src/plugins/downloads-partial.ts",
+   "start": 33.990791,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/downloads-queue.ts",
+   "start": 33.992416,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/downloads-scope.ts",
+   "start": 33.995291,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/downloads-sink.ts",
+   "start": 33.999208,
+   "self": 0.0002499999999940883
+  },
+  {
+   "name": "src/plugins/downloads.ts",
+   "start": 34.000333,
+   "self": 0.021000000000000796
+  },
+  {
+   "name": "src/plugins/store-scope.ts",
+   "start": 34.026416,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/store.ts",
+   "start": 34.027,
+   "self": 0.011583000000001675
+  },
+  {
+   "name": "src/plugins/stronghold-file-format.ts",
+   "start": 34.049166,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/stronghold-types.ts",
+   "start": 34.050583,
+   "self": 0.00020799999999354668
+  },
+  {
+   "name": "src/plugins/stronghold-file.ts",
+   "start": 34.053583,
+   "self": 0.0002499999999940883
+  },
+  {
+   "name": "src/plugins/stronghold-crypto.ts",
+   "start": 34.054166,
+   "self": 0.0015000000000000568
+  },
+  {
+   "name": "src/plugins/stronghold-binding.ts",
+   "start": 34.0565,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/stronghold-helpers.ts",
+   "start": 34.058166,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/stronghold-legacy.ts",
+   "start": 34.060958,
+   "self": 0.00016699999999758575
+  },
+  {
+   "name": "src/plugins/stronghold.ts",
+   "start": 34.062083,
+   "self": 0.011167000000000371
+  },
+  {
+   "name": "src/plugins/barrel-data.ts",
+   "start": 34.073625,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/accessibility-types.ts",
+   "start": 34.082708,
+   "self": 0.0007920000000041227
+  },
+  {
+   "name": "src/plugins/accessibility-page.ts",
+   "start": 34.083875,
+   "self": 0.0001660000000001105
+  },
+  {
+   "name": "src/plugins/accessibility-requires.ts",
+   "start": 34.088291,
+   "self": 0.004167000000002474
+  },
+  {
+   "name": "src/plugins/accessibility-trust.ts",
+   "start": 34.094125,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/accessibility.ts",
+   "start": 34.094708,
+   "self": 0.01345799999999997
+  },
+  {
+   "name": "src/plugins/clipboard-contract.ts",
+   "start": 34.112166,
+   "self": 0.0003339999999951715
+  },
+  {
+   "name": "src/plugins/clipboard-image.ts",
+   "start": 34.113708,
+   "self": 0.0002499999999940883
+  },
+  {
+   "name": "src/plugins/clipboard.ts",
+   "start": 34.114333,
+   "self": 0.006624999999999659
+  },
+  {
+   "name": "src/plugins/dock.ts",
+   "start": 34.122541,
+   "self": 0.0059590000000042664
+  },
+  {
+   "name": "src/plugins/findinpage.ts",
+   "start": 34.129916,
+   "self": 0.004624999999997215
+  },
+  {
+   "name": "src/plugins/navigation-load.ts",
+   "start": 34.13775,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/navigation.ts",
+   "start": 34.13825,
+   "self": 0.01679099999999778
+  },
+  {
+   "name": "src/plugins/opener.ts",
+   "start": 34.158083,
+   "self": 0.004291999999999518
+  },
+  {
+   "name": "src/plugins/os.ts",
+   "start": 34.165541,
+   "self": 0.004417000000003668
+  },
+  {
+   "name": "src/plugins/positioner.ts",
+   "start": 34.172083,
+   "self": 0.04824999999999591
+  },
+  {
+   "name": "src/plugins/power-refusal.ts",
+   "start": 34.224458,
+   "self": 0.0006669999999999732
+  },
+  {
+   "name": "src/plugins/power-types.ts",
+   "start": 34.231541,
+   "self": 0.001041999999998211
+  },
+  {
+   "name": "src/plugins/power-subscribe.ts",
+   "start": 34.232875,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/power-subscriptions.ts",
+   "start": 34.233458,
+   "self": 0.0045830000000037785
+  },
+  {
+   "name": "src/plugins/power.ts",
+   "start": 34.238375,
+   "self": 0.16345800000000565
+  },
+  {
+   "name": "src/plugins/screen.ts",
+   "start": 34.405583,
+   "self": 0.008417000000001451
+  },
+  {
+   "name": "src/plugins/shortcut-accelerator.ts",
+   "start": 34.42075,
+   "self": 0.04254099999999994
+  },
+  {
+   "name": "src/plugins/shortcut-adapter.ts",
+   "start": 34.464875,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/shortcuts.ts",
+   "start": 34.4655,
+   "self": 0.009875000000000966
+  },
+  {
+   "name": "src/plugins/theme-types.ts",
+   "start": 34.4785,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/theme.ts",
+   "start": 34.479041,
+   "self": 0.004958999999999492
+  },
+  {
+   "name": "src/plugins/window-persist-frames.ts",
+   "start": 34.4905,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/window-persist-all.ts",
+   "start": 34.492125,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/window-persist-options.ts",
+   "start": 34.494458,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/window-persist.ts",
+   "start": 34.495,
+   "self": 0.020625000000002558
+  },
+  {
+   "name": "src/plugins/barrel-platform.ts",
+   "start": 34.515958,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/crash-reporter.ts",
+   "start": 34.523166,
+   "self": 0.008833999999993125
+  },
+  {
+   "name": "src/plugins/keychain-values.ts",
+   "start": 34.535875,
+   "self": 0.0007500000000035811
+  },
+  {
+   "name": "src/plugins/keychain-types.ts",
+   "start": 34.540166,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/keychain.ts",
+   "start": 34.54075,
+   "self": 0.005207999999996105
+  },
+  {
+   "name": "src/perf/sample.ts",
+   "start": 34.548583,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/perf.ts",
+   "start": 34.549166,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/updater-args.ts",
+   "start": 34.555208,
+   "self": 0.002082999999998947
+  },
+  {
+   "name": "src/plugins/updater-bundle.ts",
+   "start": 34.562041,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/plugins/updater-signature.ts",
+   "start": 34.567125,
+   "self": 0.0003330000000048017
+  },
+  {
+   "name": "src/plugins/updater-manifest.ts",
+   "start": 34.567791,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/updater-url.ts",
+   "start": 34.569416,
+   "self": 0.00020900000000523278
+  },
+  {
+   "name": "src/plugins/updater-check.ts",
+   "start": 34.569916,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/plugins/updater-artifact.ts",
+   "start": 34.575,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/updater-download.ts",
+   "start": 34.576083,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/updater-fetch.ts",
+   "start": 34.582458,
+   "self": 0.00033299999999769625
+  },
+  {
+   "name": "src/plugins/updater-slip.ts",
+   "start": 34.586833,
+   "self": 0.0012919999999994047
+  },
+  {
+   "name": "src/plugins/updater-zip-bytes.ts",
+   "start": 34.589375,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/updater-inflate.ts",
+   "start": 35.26525,
+   "self": 0.0005409999999983484
+  },
+  {
+   "name": "src/plugins/updater-archive.ts",
+   "start": 35.266625,
+   "self": 0.0008330000000000837
+  },
+  {
+   "name": "src/plugins/updater-digest.ts",
+   "start": 35.273041,
+   "self": 0.0003340000000022769
+  },
+  {
+   "name": "src/plugins/updater-node.ts",
+   "start": 35.275541,
+   "self": 0.00020900000000523278
+  },
+  {
+   "name": "src/plugins/updater-receipt.ts",
+   "start": 35.279416,
+   "self": 0.00045899999999932106
+  },
+  {
+   "name": "src/plugins/updater-relaunch-command.ts",
+   "start": 35.2815,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/updater-temp.ts",
+   "start": 35.285458,
+   "self": 0.0003330000000048017
+  },
+  {
+   "name": "src/plugins/updater-types.ts",
+   "start": 35.288833,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/updater.ts",
+   "start": 35.289416,
+   "self": 0.061458999999999264
+  },
+  {
+   "name": "src/plugins/barrel-system.ts",
+   "start": 35.351333,
+   "self": 0.0002920000000017353
+  },
+  {
+   "name": "src/plugins/index.ts",
+   "start": 35.352041,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/keychain-ffi.ts",
+   "start": 35.439,
+   "self": 0.002082999999998947
+  },
+  {
+   "name": "src/platform/darwin/keychain.ts",
+   "start": 35.441541,
+   "self": 0.0003340000000022769
+  },
+  {
+   "name": "src/platform/darwin/notifications-ffi.ts",
+   "start": 35.677875,
+   "self": 0.008457999999997412
+  },
+  {
+   "name": "src/platform/darwin/notifications.ts",
+   "start": 35.686708,
+   "self": 0.001082999999994172
+  },
+  {
+   "name": "src/platform/darwin/status-bar-ffi.ts",
+   "start": 35.727625,
+   "self": 0.013249999999999318
+  },
+  {
+   "name": "src/platform/darwin/status-bar-readback.ts",
+   "start": 35.7465,
+   "self": 0.016583000000004233
+  },
+  {
+   "name": "src/platform/darwin/status-bar-item.ts",
+   "start": 35.764,
+   "self": 0.0002499999999940883
+  },
+  {
+   "name": "src/platform/darwin/status-bar-symbols.ts",
+   "start": 35.765625,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/status-bar.ts",
+   "start": 35.766166,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/clipboard.ts",
+   "start": 35.791166,
+   "self": 0.0006669999999999732
+  },
+  {
+   "name": "src/platform/darwin/os-info.ts",
+   "start": 35.794791,
+   "self": 0.0002500000000011937
+  },
+  {
+   "name": "src/platform/darwin/shortcut-keycodes.ts",
+   "start": 35.803833,
+   "self": 0.04504200000000225
+  },
+  {
+   "name": "src/platform/darwin/shortcuts.ts",
+   "start": 35.851625,
+   "self": 0.0007080000000030395
+  },
+  {
+   "name": "src/platform/darwin/screen.ts",
+   "start": 35.862083,
+   "self": 0.0004580000000018458
+  },
+  {
+   "name": "src/platform/darwin/theme.ts",
+   "start": 35.8825,
+   "self": 0.0007909999999995421
+  },
+  {
+   "name": "src/platform/darwin/dock-ffi.ts",
+   "start": 35.893083,
+   "self": 0.0006249999999994316
+  },
+  {
+   "name": "src/platform/darwin/dock.ts",
+   "start": 35.894083,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/platform/darwin/power-ffi.ts",
+   "start": 35.921166,
+   "self": 0.0028750000000030695
+  },
+  {
+   "name": "src/platform/darwin/power-events.ts",
+   "start": 35.924791,
+   "self": 0.0012090000000029022
+  },
+  {
+   "name": "src/platform/darwin/power.ts",
+   "start": 35.9265,
+   "self": 0.0001660000000001105
+  },
+  {
+   "name": "src/platform/darwin/accessibility-ffi.ts",
+   "start": 35.93625,
+   "self": 0.0005000000000023874
+  },
+  {
+   "name": "src/platform/darwin/accessibility-page-ffi.ts",
+   "start": 35.958208,
+   "self": 0.003667000000000087
+  },
+  {
+   "name": "src/platform/darwin/accessibility.ts",
+   "start": 35.962416,
+   "self": 0.0005000000000023874
+  },
+  {
+   "name": "src/platform/darwin/navigation.ts",
+   "start": 35.967416,
+   "self": 0.0012090000000029022
+  },
+  {
+   "name": "src/platform/darwin/find-unit.ts",
+   "start": 35.999916,
+   "self": 0.006959000000001936
+  },
+  {
+   "name": "src/platform/darwin/find.ts",
+   "start": 36.007541,
+   "self": 0.00037499999999823785
+  },
+  {
+   "name": "src/platform/darwin/downloads-ffi.ts",
+   "start": 36.039375,
+   "self": 0.013291000000002384
+  },
+  {
+   "name": "src/platform/darwin/downloads.ts",
+   "start": 36.054291,
+   "self": 0.0005000000000023874
+  },
+  {
+   "name": "src/platform/darwin/crash.ts",
+   "start": 36.066333,
+   "self": 0.005124999999999602
+  },
+  {
+   "name": "src/platform/darwin/locale.ts",
+   "start": 36.080333,
+   "self": 0.0002919999999946299
+  },
+  {
+   "name": "src/platform/darwin/network.ts",
+   "start": 36.0905,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/platform/darwin/network-status-ffi.ts",
+   "start": 36.098166,
+   "self": 0.00041699999999877946
+  },
+  {
+   "name": "src/platform/darwin/network-status.ts",
+   "start": 36.099166,
+   "self": 0.0005840000000034706
+  },
+  {
+   "name": "src/runtime-network.ts",
+   "start": 36.100083,
+   "self": 0.00016700000000469117
+  },
+  {
+   "name": "src/plugins/testing-resolve.ts",
+   "start": 36.156916,
+   "self": 0.0002499999999940883
+  },
+  {
+   "name": "src/plugins/testing-click-native.ts",
+   "start": 36.165083,
+   "self": 0.000499999999995282
+  },
+  {
+   "name": "src/plugins/testing-click-darwin.ts",
+   "start": 36.165916,
+   "self": 0.00016699999999758575
+  },
+  {
+   "name": "src/plugins/testing-label-queue.ts",
+   "start": 36.17,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/testing-eval-queue.ts",
+   "start": 36.170625,
+   "self": 0.0002080000000006521
+  },
+  {
+   "name": "src/plugins/testing-darwin.ts",
+   "start": 36.171416,
+   "self": 0.002874999999995964
+  },
+  {
+   "name": "src/platform/darwin/deep-link-unit.ts",
+   "start": 86.885666,
+   "self": 0.009749999999996817
+  },
+  {
+   "name": "src/platform/darwin/deep-link-status.ts",
+   "start": 86.899833,
+   "self": 0.004333000000002585
+  },
+  {
+   "name": "src/platform/darwin/deep-link.ts",
+   "start": 86.904916,
+   "self": 0.00020899999999812735
+  },
+  {
+   "name": "src/platform/darwin/lifecycle.ts",
+   "start": 216.100875,
+   "self": 0.002125000000006594
+  }
+ ]
+}
