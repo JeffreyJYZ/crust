@@ -92,3 +92,24 @@ the gate that authorises a landing has not existed tonight.
 
 Landing three product branches on unit tests alone, to claim a number that still reads four
 milliseconds above target, is the trade this record declines.
+
+## The confirmation did not confirm
+
+The five-round matched-span run fired at load 2.60, with the five-minute average still at 14.87
+and the fifteen-minute at 25.06 because the machine was draining a large build.
+
+```
+appOverheadP50 25.51   appAfterSnapshotOverheadP50 31.00   p95 42
+bareP50 384.30         appP50 417.79
+segments: -19.01  +1.99  -12.93  +53.77
+```
+
+That is 17 ms away from the 14.0 measured at load 5.81 on the same instrument, in the same week, on
+the same tree modulo one eager plugin. Two runs of one instrument disagreeing by 17 ms is a larger
+spread than every effect measured tonight combined, and it is the plainest statement of why this
+objective cannot be settled on this host.
+
+Neither figure is withdrawn: 14.0 was taken while the machine was quiet enough for its own gate
+comparison, and 31.0 was taken while the five-minute average still read 14.87. What they establish
+together is that the instrument needs a host with a settled load, not a low one-minute number on a
+machine that was busy four minutes ago.
