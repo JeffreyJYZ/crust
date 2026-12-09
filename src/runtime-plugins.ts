@@ -9,8 +9,8 @@ import type { BridgeHandle } from "@/bridge/server.ts";
 import type { CrustConfig, ShellConfig } from "@/config";
 import { warnStartupRisks } from "@/plugins/capability-warning.ts";
 import type { PluginDefinition } from "@/plugins/define";
+import { lazyPlugin } from "@/plugins/lazy.ts";
 import type { PluginRegistry } from "@/plugins/registry";
-import { createSidecarPlugin } from "@/plugins/sidecar";
 import { defaultStateRoot } from "@/plugins/window-persist-store";
 import { dataPlugins } from "@/runtime-data-plugins.ts";
 import { featurePlugins } from "@/runtime-feature-plugins.ts";
@@ -24,6 +24,7 @@ import {
 	otherPlatformPlugins,
 } from "@/runtime-plugins-other.ts";
 import { selectedPlugins } from "@/runtime-shim.ts";
+import { registerLateHandlers } from "@/runtime-host.ts";
 import { darwinPlugins } from "./runtime-plugins-darwin.ts";
 
 export type { NativePluginOptions } from "@/runtime-plugins-other.ts";
@@ -77,24 +78,35 @@ export async function nativePlugins(
 	// `fs` and `i18n.load` share the configured boundary and the app's own state root; with no
 	// scope both behave as before. The root keeps persisted grants per app (finding 10).
 	const { scope: fsScope, i18n, scoped } = scopedPlugins(fs, { root: appRoot, app: appId });
-	const { createShellPlugin } = await import("@/plugins/shell");
-	const shellPlugin = createShellPlugin(shellPluginOptions(shell));
-	// The sidecar plugin reads its declared names from the manifest `crust build` copied
-	// beside the binary. It is always registered: with no manifest it declares no names and
-	// refuses every spawn, which is the same deny-by-default shape as shell with no allowlist.
-	const sidecarPlugin = createSidecarPlugin(sidecarPluginOptions(sidecar));
+	// The shell allowlist and the sidecar manifest are read on the first call that needs them, not at
+	// launch: a namespace a page never reaches costs nothing, and one it does reach still answers.
+	const shellPlugin = lazyPlugin("shell", () => {
+		const { createShellPlugin } =
+			require("./plugins/shell.ts") as typeof import("./plugins/shell.ts");
+		return createShellPlugin(shellPluginOptions(shell));
+	});
+	const sidecarPlugin = lazyPlugin("sidecar", () => {
+		const { createSidecarPlugin } =
+			require("./plugins/sidecar.ts") as typeof import("./plugins/sidecar.ts");
+		return createSidecarPlugin(sidecarPluginOptions(sidecar));
+	});
 	const updaterPlugins: PluginDefinition[] = [];
 	if (updater !== undefined) {
-		const { createUpdaterPlugin } = await import("@/plugins/updater");
-		updaterPlugins.push(createUpdaterPlugin(undefined, updater));
+		updaterPlugins.push(
+			lazyPlugin("updater", () => {
+				const { createUpdaterPlugin } =
+					require("./plugins/updater.ts") as typeof import("./plugins/updater.ts");
+				return createUpdaterPlugin(undefined, updater);
+			}),
+		);
 	}
 	// The two halves of the allow-all-beside-a-config-key pair, named once at startup.
 	warnStartupRisks(updater, security);
 	await yieldBetween();
 	// `store`, `database` and `stronghold` all own a file; dataPlugins gives them one per-app root
 	// rather than the machine-wide `crust/` path the bare registrations used.
-	const data = await dataPlugins(appRoot);
-	const keychainPlugin = await platformKeychainPlugin();
+	const data = dataPlugins(appRoot);
+	const keychainPlugin = platformKeychainPlugin();
 	await yieldBetween();
 	// `os` is a parameter so the win32 arm is provable on a machine that is not Windows: the
 	// registry picks the adapter by OS, and no adapter branches on `process.platform` itself.
@@ -173,9 +185,5 @@ export async function mountNativePlugins(input: {
 	await yieldToEventLoop();
 	const late = selectedPlugins(input.config, built);
 	input.registry.register(...late);
-	for (const plugin of late) {
-		for (const [command, handler] of Object.entries(plugin.commands)) {
-			input.bridge.handlers.register(`${plugin.name}.${command}`, handler);
-		}
-	}
+	for (const plugin of late) registerLateHandlers(input.bridge, plugin);
 }

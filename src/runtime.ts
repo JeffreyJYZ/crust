@@ -21,6 +21,7 @@ import {
 	readIndex,
 	resolveEntry,
 	originOf,
+	registerLateHandlers,
 	withHandshakeCleanup,
 } from "./runtime-host.ts";
 import { runCrashGuardIfMarked } from "./runtime-crash-guard.ts";
@@ -88,10 +89,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 		// native mount does, instead of answering `unknown-command` when the page calls.
 		app.setPluginSink((plugin) => {
 			registry.register(plugin);
-			if (bridge === undefined) return;
-			for (const [command, handler] of Object.entries(plugin.commands)) {
-				bridge.handlers.register(`${plugin.name}.${command}`, handler);
-			}
+			if (bridge !== undefined) registerLateHandlers(bridge, plugin);
 		});
 		const preferred = preferredPortFor(runConfig.app.id);
 		let bindError: unknown;
