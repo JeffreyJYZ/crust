@@ -157,9 +157,6 @@ navigation-to-first-frame segment.
 Bytecode did not move the number: entry 18.6 to 4.6 ms, overhead 13.08 to 12.36. Likely the frame
 is gated by WebKit's web process, as the inline-document and paint-wait results both showed.
 
-`--keep` writes warm-ups, measured samples and a summary since `#234`, so a figure can be
-reconstructed from the tree; the twelfth reading rebuilt its median exactly.
-
 **The swing, named (2026-12-09).** The first row predates the warm-up pairs. WebKit warms per
 client kind: bare and platform share the bun kind, the compiled app is the other, and the old
 rotation gave a warm platform against a cold floor, the `-4.95`, whose cold cost lands only in
