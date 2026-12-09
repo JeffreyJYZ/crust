@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { Conditions, RunConditions } from "./conditions.ts";
-import { appSample, type AppSample, paintedFrames } from "./startup-app-sample.ts";
+import {
+	appSample,
+	type AppSample,
+	NATIVE_MARK_NAMES,
+	nativeMarkRecord,
+	nativeMarksEnabled,
+	paintedFrames,
+} from "./startup-app-sample.ts";
 import { shimRoute } from "./startup-budget-arms.ts";
 import { unshippedArms } from "./startup-budget.ts";
 
@@ -84,6 +91,61 @@ describe("the app arm record", () => {
 			"shim",
 			"totalMs",
 		]);
+	});
+
+	test("carries native marks additively, with every budget field still present", () => {
+		const nativeMarks = { shimLoaded: 0, loadRequestIssued: 1_500_000 };
+		const record = stored(sample({ nativeMarks, nativeOriginOffsetMs: 2.5 }));
+		expect(record.nativeMarks).toEqual(nativeMarks);
+		expect(record.nativeOriginOffsetMs).toBe(2.5);
+		expect(record.totalMs).toBe(100);
+		expect(record.afterSnapshotMs).toBe(60);
+		expect(record.painted).toBe(true);
+		expect(record.framesDrawn).toBe(4);
+		expect(record.shim).toEqual(SHIM);
+		expect(shimRoute(record)).toEqual(SHIM);
+		expect(record.conditions).toEqual(conditions());
+		expect(record.marks).toEqual({ processStart: 0, conditionsDone: 40, firstRafAt: 100 });
+	});
+});
+
+describe("nativeMarksEnabled", () => {
+	const both = { CRUST_STARTUP_PROBE_OCCLUSION: "1", CRUST_TEST: "1" };
+
+	test("is off by default and off with either flag alone", () => {
+		expect(nativeMarksEnabled({})).toBe(false);
+		expect(nativeMarksEnabled({ CRUST_STARTUP_PROBE_OCCLUSION: "1" })).toBe(false);
+		expect(nativeMarksEnabled({ CRUST_TEST: "1" })).toBe(false);
+	});
+
+	test("is off for any spelling but exactly 1 on either flag", () => {
+		expect(nativeMarksEnabled({ ...both, CRUST_TEST: "true" })).toBe(false);
+		expect(nativeMarksEnabled({ ...both, CRUST_STARTUP_PROBE_OCCLUSION: "yes" })).toBe(false);
+		expect(nativeMarksEnabled({ ...both, CRUST_TEST: "1 " })).toBe(false);
+	});
+
+	test("is on only with both flags exactly 1, the occlusion probe pair", () => {
+		expect(nativeMarksEnabled(both)).toBe(true);
+	});
+});
+
+describe("nativeMarkRecord", () => {
+	test("a fake monotonic clock yields ordered, non-decreasing marks in C order", () => {
+		let tick = 0;
+		const record = nativeMarkRecord(() => (tick += 1_000));
+		expect(Object.keys(record)).toEqual([...NATIVE_MARK_NAMES]);
+		const values = NATIVE_MARK_NAMES.map((name) => record[name] ?? -1);
+		expect(values).toEqual([...values].sort((a, b) => a - b));
+		expect(values[0]).toBe(1000);
+	});
+
+	test("an unset or non-finite delta omits that mark instead of recording it", () => {
+		const record = nativeMarkRecord((index) =>
+			index === 0 ? -1 : index === 1 ? Number.NaN : index * 1000,
+		);
+		expect(record.shimLoaded).toBeUndefined();
+		expect(record.appLoadEntered).toBeUndefined();
+		expect(record.appLoadDone).toBe(2000);
 	});
 });
 

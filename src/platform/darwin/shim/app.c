@@ -1,6 +1,11 @@
 // --- application ----------------------------------------------------------
 
-int shim_app_load(void) { return (int)NSApplicationLoad(); }
+int shim_app_load(void) {
+	shim_startup_set(SHIM_MARK_APP_LOAD_ENTERED);
+	int loaded = (int)NSApplicationLoad();
+	shim_startup_set(SHIM_MARK_APP_LOAD_DONE);
+	return loaded;
+}
 
 /**
  * Set the dock icon from a file path. Butter does the same at window creation from `BUTTER_ICON`, and
@@ -140,6 +145,7 @@ static int shim_any_window_painting(obj_t app) {
 // several other shim units leave their +0 objects "to the pool the pump drains". Passing a nil date
 // removes the two NSDate allocations and, more importantly, the 4 ms wait when the queue is empty.
 int shim_pump(obj_t mode) {
+	shim_startup_set_once(SHIM_MARK_FIRST_PUMP_ENTERED);
 	obj_t pool = shim_pool_new();
 	int result = 0;
 	if (pool) shim_pool_init(pool);

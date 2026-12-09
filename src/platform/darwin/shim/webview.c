@@ -16,7 +16,9 @@ obj_t shim_webview_configuration(void) {
 	obj_t allocated = ((obj_t (*)(void *, void *))objc_msgSend)(
 	    objc_getClass("WKWebViewConfiguration"), sel_registerName("alloc"));
 	if (!allocated) return 0;
-	return ((obj_t (*)(void *, void *))objc_msgSend)(allocated, sel_registerName("init"));
+	obj_t config = ((obj_t (*)(void *, void *))objc_msgSend)(allocated, sel_registerName("init"));
+	if (config) shim_startup_set(SHIM_MARK_WEBVIEW_CONFIG_DONE);
+	return config;
 }
 
 // A nil configuration is refused, not defaulted: the webview WebKit builds for itself is
@@ -28,8 +30,10 @@ obj_t shim_webview_new(obj_t configuration, double w, double h) {
 	allocated = ((obj_t (*)(void *, void *))objc_msgSend)(objc_getClass("WKWebView"),
 	                                                     sel_registerName("alloc"));
 	if (!allocated) return 0;
-	return ((obj_t (*)(void *, void *, shim_web_rect, obj_t))objc_msgSend)(
+	obj_t web = ((obj_t (*)(void *, void *, shim_web_rect, obj_t))objc_msgSend)(
 	    allocated, sel_registerName("initWithFrame:configuration:"), frame, configuration);
+	if (web) shim_startup_set(SHIM_MARK_WEBVIEW_CREATED);
+	return web;
 }
 
 // --- URL chain, entirely inside C -----------------------------------------
@@ -50,6 +54,7 @@ static void web_release(obj_t object) {
 // Returns 1 on success, 0 if any step returned null. Encoding 4 is
 // NSUTF8StringEncoding.
 int shim_webview_load(obj_t web, const char *url) {
+	shim_startup_set(SHIM_MARK_LOAD_REQUEST_ENTERED);
 	obj_t allocd = ((obj_t (*)(void *, void *))objc_msgSend)(objc_getClass("NSString"),
 	                                                        sel_registerName("alloc"));
 	if (!allocd) return 0;
@@ -65,7 +70,9 @@ int shim_webview_load(obj_t web, const char *url) {
 	obj_t req = ((obj_t (*)(void *, void *, obj_t))objc_msgSend)(
 	    objc_getClass("NSURLRequest"), sel_registerName("requestWithURL:"), nsurl);
 	if (!req) return 0;
+	shim_startup_set(SHIM_MARK_LOAD_REQUEST_BUILT);
 	((obj_t (*)(void *, void *, obj_t))objc_msgSend)(web, sel_registerName("loadRequest:"), req);
+	shim_startup_set(SHIM_MARK_LOAD_REQUEST_ISSUED);
 	return 1;
 }
 
