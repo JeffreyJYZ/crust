@@ -166,9 +166,26 @@ Record: `docs/reviews/perf/33-matched-spans.md`.
 
 ## What would change the answer
 
-A quiet host, meaning a machine where the gate passes as written, and one change worth more than
-8 ms of CPU. Nothing measured tonight is that change; the largest was 6.8 ms and the second largest
-was a redirect whose wire cost is under a millisecond.
+The old answer here was "a quiet host and one change worth more than 8 ms of CPU". Both halves were
+wrong, and the record says so.
+
+The largest single improvement tonight came from correcting the harness rather than the product: the
+fixture's early `await` put its mount before AppKit and charged crust about 14 ms of launch that a
+scaffold app spends inside WebKit's wait. No product change came close to that.
+
+So what would change the answer now, in order of size:
+
+1. Four milliseconds of app-only serial work. The remaining candidates are the crash guard's 1.8 to
+   3.2 ms return, deep-link's 1.9 to 7.1 ms install, and config's redundant `stat`. Each is small and
+   each has to survive a five-round matched-span measurement to count.
+2. A quiet host, meaning one where the gate passes as written, so the 14.0 ms figure can be confirmed
+   rather than argued. That has never happened while an agent session runs on this machine.
+3. Anything that removes wall without CPU from the launch path, which is the only kind of change that
+   has ever moved this number.
+
+Until then the honest statement is that crust's launch overhead is 14.0 ms on matched spans at load
+5.81, four milliseconds above the objective, with one 47 ms outlier round named, and that the gate
+valid readings of 20.42 and 18.19 were taken on an instrument that charged crust for the harness.
 
 Until then the honest statement is the one the ledger already carries: crust startup is about 10 to
 20 ms of paired overhead at loads between 1.9 and 5.4, against a 10 ms target, with the composition
