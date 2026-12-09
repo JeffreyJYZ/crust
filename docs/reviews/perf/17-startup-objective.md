@@ -140,6 +140,10 @@ missing it.
 | earlier | 13.08 | 132.65 | 404.00 | 410.30 | 1.96 |
 | middle | 12.36 | 31.86 | 332.84 | 346.48 | 1.81 |
 | latest, primed | 15.38 | 33.41 | 319.74 | 335.05 | 1.82 |
+| with native marks | 19.10 | 32.03 | 325.23 | 346.62 | 1.96 |
+
+The spread across five clean runs is 8.9 to 19.1 ms, so run-to-run variance is larger than the
+distance to the target and no reading in this table resolves 10 ms from 12.
 
 Three gate-clean runs of the primed instrument read 8.91, 12.78 and 11.68, so clean readings span
 8.9 to 15.4 ms and the first row is not comparable: it predates the warm-up pairs.
@@ -167,9 +171,11 @@ against 4.3 to 7.8 warm. Adding the prime naively shifted the kept rotation by o
 shifted-phase runs read app overhead 17.68 to 20.56 against a baseline near 11; indexing kept
 rounds by rotation removes it. The prime costs about 2 s of wall, 29 to 30 against 27 to 28.
 
-The largest crust-owned row left is module evaluation of the runtime graph, now 100 modules for
-the fixture and 77 for the crust entry after `#218`, against 266 before. Still to be shown: whether
-any of it reaches the first frame, given bytecode's 14 ms did not.
+The nanosecond marks (`#228`) at last split the path, and no crust-owned phase exceeds 2 ms:
+menu install 1.88, shim load 4.77, the rest under 2. The large spans are window and webview
+creation at 18.8, 18.6 and 18.3 ms and WebKit's document-to-first-frame at 233.7 ms, which the
+launch floor pays too, so the remaining overhead is inside shared platform work rather than a
+crust phase a change could cut.
 
 ## 7. What would make the number wrong again
 
