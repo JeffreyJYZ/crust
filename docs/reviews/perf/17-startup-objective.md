@@ -193,8 +193,8 @@ the first of each arm's two launches per round. The budget also discards the who
 never reach the kept set.
 
 **The app arm being a compiled build.** A dev-mode TypeScript entry is not what a user starts: it
-imports the runtime graph and may TinyCC-compile the shim. The shipped arm does neither, and the
--86.4 to -39.2 correction is this check applied once.
+imports the runtime graph and may TinyCC-compile the shim. The shipped arm does neither, and
+-86.4 to -39.2 is this check applied once.
 
 **The floor default.** `bare-launch`, never `bare-inline`: the old floor skips
 `finishLaunching` and the menu, about 18 ms of work crust must do, and charges it to crust.
