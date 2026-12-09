@@ -6,19 +6,19 @@
  * verdict reads the app total and after-snapshot totals falling, not marks merely shifting.
  *
  * Refuses with exit 2 and no verdict when load is over the ceiling at the start or at any
- * single launch, when an inherited dial or ceiling env value is misspelled, or when any
- * sample lacks a required mark, rode the 100 ms fallback, or took a path other than the
- * platform `createWindow` one: each measured the wrong thing. Pump segments whose
- * endpoints are the treatment are dropped; the printed header says why. Warm-ups too.
+ * single launch, when an inherited dial or ceiling env value is misspelled, when a launch
+ * produces no sample, or when any sample lacks a required mark, rode the 100 ms fallback,
+ * or took a path other than the platform `createWindow` one: each measured the wrong thing.
+ * Pump segments whose endpoints are the treatment are dropped; the header says why. Warm-ups too.
  *
  *   probe-run bun scripts/perf/startup-pump-ab.ts [--rounds 8] [--keep <dir>]
  */
-import { readFileSync } from "node:fs";
 import { loadavg, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { cac } from "cac";
 import {
 	firstPumpAfterLoad,
+	missingSampleRefusal,
 	type PumpCell,
 	SEGMENTS,
 	SEGMENT_HEADER,
@@ -26,8 +26,7 @@ import {
 	validateSample,
 } from "./startup-pump-ab-check.ts";
 import { envRefusal, loadCeiling, loadRefusal, REFUSED_EXIT } from "./startup-pump-ab-env.ts";
-import { buildAppArm, measureArm } from "./startup-budget-arms.ts";
-import { keepSamplePath } from "./startup-budget-keep.ts";
+import { buildAppArm, measureArm, NoSampleError } from "./startup-budget-arms.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
 
 const CELLS: readonly PumpCell[] = [
@@ -40,7 +39,7 @@ const CELLS: readonly PumpCell[] = [
 interface Sample {
 	totalMs: number;
 	afterSnapshotMs: number;
-	marks: Record<string, number>;
+	marks?: Record<string, number>;
 	nativeMarks?: Record<string, number>;
 }
 
@@ -84,18 +83,21 @@ async function launchOnce(
 	const label = `startup-pump-ab-${cell.name}-${stamp}-${seq}`;
 	const where = `cell=${cell.name} seq=${seq} warmup=${warmup} label=${label}`;
 	applyEnv(cell);
-	const before = frontmost();
 	const load = loadavg()[0] ?? 0;
 	launchLoads.push(load);
 	const overCeiling = loadRefusal(load, ceiling, where);
 	if (overCeiling !== undefined) throw new Error(overCeiling);
 	console.log(
-		`launch seq=${seq} cell=${cell.name} warmup=${warmup} load=${load.toFixed(2)} frontmost.before=${before}`,
+		`launch seq=${seq} cell=${cell.name} warmup=${warmup} load=${load.toFixed(2)} frontmost.before=${frontmost()}`,
 	);
-	await measureArm("app", label, stamp, "bare-launch", { keepDir, warmup });
-	const sample = JSON.parse(
-		readFileSync(keepSamplePath(keepDir, label, warmup), "utf8"),
-	) as Sample;
+	let sample: Sample;
+	try {
+		sample = await measureArm("app", label, stamp, "bare-launch", { keepDir, warmup });
+	} catch (error) {
+		if (error instanceof NoSampleError)
+			throw new Error(missingSampleRefusal(where, cell.name, error));
+		throw error;
+	}
 	const refused = validateSample(cell, sample, where);
 	if (refused !== undefined) throw new Error(refused);
 	console.log(
