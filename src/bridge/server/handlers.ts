@@ -35,10 +35,17 @@ export class HandlerTable {
 	private readonly handlers: Map<string, CommandHandler>;
 	private readonly waiters = new Map<string, Set<Waiter>>();
 	private readonly waitMs: number;
+	/** Last chance for a key no map entry answers: a plugin built on the first call that names it. */
+	private readonly lookup: ((key: string) => CommandHandler | undefined) | undefined;
 
-	constructor(initial: Map<string, CommandHandler>, waitMs = 0) {
+	constructor(
+		initial: Map<string, CommandHandler>,
+		waitMs = 0,
+		lookup?: (key: string) => CommandHandler | undefined,
+	) {
 		this.handlers = initial;
 		this.waitMs = Number.isFinite(waitMs) && waitMs > 0 ? waitMs : 0;
+		this.lookup = lookup;
 	}
 
 	get size(): number {
@@ -46,11 +53,11 @@ export class HandlerTable {
 	}
 
 	has(key: string): boolean {
-		return this.handlers.has(key);
+		return this.handlers.has(key) || this.lookup?.(key) !== undefined;
 	}
 
 	get(key: string): CommandHandler | undefined {
-		return this.handlers.get(key);
+		return this.handlers.get(key) ?? this.lookup?.(key);
 	}
 
 	/**

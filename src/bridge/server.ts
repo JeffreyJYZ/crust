@@ -3,7 +3,8 @@
  * Security posture: ephemeral port + per-launch bearer token + an Origin check that refuses a *present* and foreign header and allows an absent one (a browser always sends `Origin` on a cross-origin request; WebKitGTK's `EventSource` sends none on a same-origin GET) + an explicit CSP. Loopback is reachable by any local process, so the token is what actually protects IPC, and the document route, which carries that token in its inline bootstrap, *requires the same token in its own query string* before it will serve anything, so fetching `/` yields a `401` rather than a credential. The residual is a process that can read the app's own launch arguments, its temp handshake at `devHandshakePath()` (0600) or the page's URL: those hold the token by design, and the boundary is the OS account.
  */
 
-import { handlerMap } from "../plugins/registry";
+import { handlerMap } from "../plugins/registry-handlers";
+import { PluginRegistry } from "../plugins/registry";
 import { CrustError } from "./errors";
 import { HOST, normalizeDevOrigins } from "./server/cors.ts";
 import { Events } from "./server/events.ts";
@@ -39,8 +40,13 @@ export { DEFAULT_CSP, defaultCsp } from "./server/csp.ts";
 export function startBridge(options: StartBridgeOptions): BridgeHandle {
 	// The table stays live after start: a plugin mounted while the page loads registers into it,
 	// and an invoke that beats the mount waits `handlerWaitMs` instead of refusing (handlers.ts).
-	const handlers = new HandlerTable(handlerMap(options.handlers), options.handlerWaitMs);
-	if (handlers.size === 0) {
+	// A registry also answers keys it has not listed, which is how a plugin built on first use is
+	// reached without building it at launch.
+	const source = options.handlers;
+	const lookup =
+		source instanceof PluginRegistry ? (key: string) => source.handler(key) : undefined;
+	const handlers = new HandlerTable(handlerMap(source), options.handlerWaitMs, lookup);
+	if (handlers.size === 0 && (source instanceof PluginRegistry ? source.size === 0 : true)) {
 		throw new CrustError("bad-request", "startBridge needs at least one handler");
 	}
 	const token = crypto.randomUUID();
