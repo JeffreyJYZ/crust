@@ -138,3 +138,65 @@ install inside that span), and the menu install. Document response and first
 paint sit inside the final span; the cross-check row places the page's
 millisecond `docServedAt` anchor inside it, and the native marks bound that
 span at nanosecond resolution.
+
+## Addendum (2026-12-09): the four zero-frame launches were off the active Space
+
+The four warmup launches above each exited 1 after about 20 seconds with no
+sample: the window was created, its page loaded, and no first frame ever
+reported. Reproduced on `main` the same day, the launch line names why:
+
+```
+window    main number 12851, visible 1, on active space 0, collection behavior 130, fullscreen false
+startup-app: FAIL no first-frame report within 20000 ms: zero frames drawn, the page loaded but rAF never ran
+```
+
+Frontmost stayed `ghostty` before, during, and after every probe launch in
+this addendum (the probe config never activates), and the machine load sat at
+2.9 to 4.3 with `mds_stores` indexing, so no timing in this section is a
+budget reading. The one display showed Space 116 as current, with Spaces
+[1, 116, 515, 101, 7]; the probe window sat on Space 1 from creation and
+`CGWindowListCopyWindowInfo` optionOnScreenOnly never listed it.
+
+Variants tried in fresh launches, each read back with `isOnActiveSpace`,
+`SLSCopySpacesForWindows`, and the on-screen listing, with the page report
+raced to 1.5 s or more after each send:
+
+| send after creation | window space after | report |
+| --- | --- | --- |
+| none, polled 16 s | 1, on active space 0 throughout | never |
+| `orderFrontRegardless` again | 1, 0 | never |
+| `setCollectionBehavior:` 130 again, then order front | 1, 0 | never |
+| `makeKeyAndOrderFront:` | 1, 0 | never in 10 s |
+| `SLSMoveWindowsToManagedSpace` to current Space 116 | 1, 0 (the call answered 1) | never |
+| `orderOut:` then `orderFrontRegardless`, after the occlusion disable | 1, 0, still never listed on screen | yes, within one 250 ms poll, 3 of 3 launches |
+
+So `moveToActiveSpace` (in the 130 set before the load request and the first
+order front) never lands this window on a shown Space: a never-activated
+app's window keeps the Space WindowServer assigned at creation, through every
+re-send tried, including an explicit SkyLight move to the current Space. Any
+placement that did put it on Space 116 would list it on screen, over the
+owner's desktop, which is not acceptable while he is at the machine. The
+order-out/order-in wake is not a placement: the window stays on Space 1,
+unlisted on screen, the app never activates, and WebKit paints because its
+visibility state is re-evaluated after occlusion detection is already off.
+
+The record, stated plainly: the four zero-frame launches above, the
+zero-frame timeouts in `18-startup-userscripts.md` (which already named a
+window on a non-active Space with rAF suspended), and the earlier zero-frame
+reports from other lanes are all consistent with this signature. A run whose
+window is not on an active space, and which never gets the wake, is
+unmeasurable rather than slow, and no phase number should be read from it.
+
+What shipped with this addendum (branch `fix/window-not-on-active-space`):
+the fixture entry orders an off-active-Space window out and back in after its
+occlusion disable (the `testing.space: "own"` arm is exempt, it paints
+through the harness hold), and both arms bound the first-frame wait by a 3 s
+grace in that state. A page still silent at the grace refuses by name,
+`window not on active space after creation (isOnActiveSpace=0) ... this run
+is unmeasurable, not slow`, instead of waiting out 20 s. The budget names
+that state `no-active-space` (`SKIPPED no-active-space`), ahead of the
+page-level paint words, and the paint decision skips by the same signature.
+After the wake, both arms also prove every woken window unlisted in the
+`CGWindowListCopyWindowInfo` optionOnScreenOnly listing, or refuse by the
+distinct on-screen guard name and stop, so invisibility is enforced by the
+code rather than inferred from the desktop state.

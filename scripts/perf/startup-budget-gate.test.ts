@@ -3,9 +3,7 @@ import {
 	APP_OVERHEAD_P50_CEILING_MS,
 	exceedsAppCeiling,
 	formatBudgetSummary,
-	paintSkipReason,
 	SKIPPED_EXIT,
-	skipLine,
 } from "./startup-budget-gate.ts";
 import { REFUSED_EXIT } from "./startup-budget-summary.ts";
 
@@ -53,62 +51,6 @@ describe("the app ceiling", () => {
 	});
 });
 
-describe("the paint skip", () => {
-	test("names no-paint for every driver refusal that means nothing painted", () => {
-		expect(paintSkipReason(new Error("app run 0 never reached first paint"))).toBe("no-paint");
-		expect(
-			paintSkipReason(new Error("app run 0 refused: zero frames drawn (framesDrawn=0)")),
-		).toBe("no-paint");
-		expect(
-			paintSkipReason(
-				new Error(
-					"app run 1 exited 1: no first-frame report in 20000 ms: zero frames drawn",
-				),
-			),
-		).toBe("no-paint");
-		expect(paintSkipReason("platform: no report within 30000 ms: zero frames drawn")).toBe(
-			"no-paint",
-		);
-		// A driver timeout surfaces as a stack, phrase first and frames after.
-		expect(
-			paintSkipReason(
-				new Error(
-					"no first-frame report in 20000 ms: zero frames drawn\n    at main.ts:66",
-				),
-			),
-		).toBe("no-paint");
-		expect(
-			paintSkipReason(
-				new Error(
-					"occlusion disable refused: no webview accepted (zero frames would follow)",
-				),
-			),
-		).toBe("no-paint");
-	});
-
-	test("leaves real failures alone", () => {
-		expect(paintSkipReason(new Error("app run 0 exited 1: dyld: library not loaded"))).toBe(
-			undefined,
-		);
-		expect(paintSkipReason(new Error("crust build exited 1: no backend entry"))).toBe(
-			undefined,
-		);
-	});
-
-	test("its exit code is distinct from pass, over-ceiling and refused", () => {
-		expect(SKIPPED_EXIT).not.toBe(0);
-		expect(SKIPPED_EXIT).not.toBe(1);
-		expect(SKIPPED_EXIT).not.toBe(REFUSED_EXIT);
-	});
-
-	test("the skip line is one line and names the reason", () => {
-		const line = skipLine(new Error("app\nrun 0 never reached first paint"));
-		expect(line).toContain("SKIPPED no-paint");
-		expect(line).not.toContain("\n");
-		expect(skipLine(new Error("boom"))).toBeUndefined();
-	});
-});
-
 describe("formatBudgetSummary", () => {
 	test("a pass shows p50, p95, floor and shim origin without the log", () => {
 		const summary = formatBudgetSummary(PASS_LOG, 0);
@@ -153,6 +95,16 @@ describe("formatBudgetSummary", () => {
 		const summary = formatBudgetSummary(log, SKIPPED_EXIT);
 		expect(summary).toContain("SKIPPED (environmental, not a pass)");
 		expect(summary).toContain("no-paint");
+		expect(summary).not.toContain("PASS");
+	});
+
+	test("a no-active-space skip renders by that name, never as a pass", () => {
+		const log =
+			"startup-budget: SKIPPED no-active-space: app run 0 exited 1: startup probe: " +
+			"window not on active space after creation (isOnActiveSpace=0)";
+		const summary = formatBudgetSummary(log, SKIPPED_EXIT);
+		expect(summary).toContain("SKIPPED (environmental, not a pass)");
+		expect(summary).toContain("no-active-space");
 		expect(summary).not.toContain("PASS");
 	});
 

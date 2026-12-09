@@ -13,11 +13,17 @@
  */
 import { writeFileSync } from "node:fs";
 import { app, definePlugin } from "crust";
+import { testingSpace } from "../../../../src/plugins/space-policy.ts";
 import { shim } from "../../../../src/platform/darwin/shim-instance.ts";
 import { shimOrigin } from "../../../../src/platform/darwin/shim-loader.ts";
 import { snapshot } from "../../conditions.ts";
 import { mark, occlusionViews, probeMarks, report } from "./probe.ts";
 import { disableProbeOcclusion, restoreProbeOcclusion } from "./probe-occlusion.ts";
+import {
+	firstFrameTimeoutMessage,
+	firstFrameWaitMs,
+	wakeOffActiveSpaceWindows,
+} from "./probe-space.ts";
 import {
 	FIRST_FRAME_REPORT_MARK,
 	nativeMarkRecord,
@@ -88,16 +94,23 @@ async function main(): Promise<void> {
 	for (const view of disableProbeOcclusion()) occlusionViews.push(view);
 	if (occlusionViews.length > 0) mark("occlusionDisabled");
 
+	// A window created off every display's current Space stays suspended even with
+	// occlusion detection off: `moveToActiveSpace` does not rescue a never-activated
+	// app's window (measured 2026-12-09, it keeps its creation Space through every
+	// re-send tried). Ordering out and back in re-evaluates WebKit visibility
+	// without placing the window on a shown Space or activating the app, so the
+	// page paints offscreen. The Space arm is exempt: its window is off the active
+	// Space on purpose and paints through the harness hold instead.
+	const offActiveSpace = testingSpace() !== "own" && wakeOffActiveSpaceWindows();
+	if (offActiveSpace) mark("windowOffActiveSpace");
+
 	if (shippedOut !== undefined) {
 		const anchors = await Promise.race([
 			report.promise,
 			new Promise<never>((_, reject) =>
 				setTimeout(
-					() =>
-						reject(
-							new Error("no first-frame report in 20000 ms: zero frames drawn, rAF never ran"),
-						),
-					20_000,
+					() => reject(new Error(firstFrameTimeoutMessage(offActiveSpace))),
+					firstFrameWaitMs(offActiveSpace),
 				),
 			),
 		]).finally(() => restoreProbeOcclusion(occlusionViews));
