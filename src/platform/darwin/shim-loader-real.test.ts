@@ -96,3 +96,44 @@ test.skipIf(clang.exitCode !== 0)(
 		}
 	},
 );
+
+/**
+ * The CI failure of 2026-12-09, at the mechanism: `crust build` fetched the v0.2.45
+ * prebuilt shim by package-version tag, and that library has none of the four
+ * probe-only startup marks added after the tag. The built hello app died in
+ * `platform.start()` with a missing-symbol error after its bridge line, so the page
+ * never opened and `greet` never answered. A library missing only those marks must
+ * load, with the marks answering their gate-off values, and every other symbol
+ * staying required (the test above).
+ */
+test.skipIf(clang.exitCode !== 0)(
+	"a library missing only the probe startup marks loads, marks answering disabled",
+	() => {
+		const root = mkdtempSync(join(tmpdir(), "crust-shim-"));
+		try {
+			const library = join(root, shimName(process.platform, process.arch));
+			tinyLibrary(root, "int shim_probe(void) { return 42; }\n", library);
+			const shim = openShim(library, {
+				shim_probe: { args: [], returns: FFIType.i32 },
+				shim_startup_marks_enabled: { args: [], returns: FFIType.i32 },
+				shim_startup_enable: { args: [], returns: FFIType.i32 },
+				shim_startup_mark_ns: { args: [FFIType.i32], returns: FFIType.i64 },
+				shim_startup_mark_now: { args: [FFIType.i32], returns: FFIType.i64 },
+			});
+			const symbols = shim.symbols as unknown as {
+				shim_probe: () => number;
+				shim_startup_marks_enabled: () => number;
+				shim_startup_enable: () => number;
+				shim_startup_mark_ns: (index: number) => number;
+				shim_startup_mark_now: (index: number) => number;
+			};
+			expect(symbols.shim_probe()).toBe(42);
+			expect(Number(symbols.shim_startup_marks_enabled())).toBe(0);
+			expect(Number(symbols.shim_startup_enable())).toBe(0);
+			expect(Number(symbols.shim_startup_mark_now(0))).toBe(-1);
+			expect(Number(symbols.shim_startup_mark_ns(999))).toBe(-1);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	},
+);

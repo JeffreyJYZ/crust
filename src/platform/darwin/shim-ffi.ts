@@ -48,14 +48,56 @@ export function compileShim(symbols: Symbols): Shim {
 	}) as unknown as Shim;
 }
 
-/** Bind a shipped library against the same table TinyCC compiled against. */
-export function openShim(path: string, symbols: Symbols): Shim {
-	const library = dlopen(path, symbols);
-	const bound = library.symbols as Record<string, unknown>;
+/**
+ * The probe-only startup marks (#228): no shipped code calls them outside the perf
+ * fixture, and a prebuilt shim fetched by tag predates them whenever main has moved
+ * past that tag (v0.2.45's asset has none of the four). Binding them unconditionally
+ * made `dlopen` refuse the whole library, so a built app died at `platform.start()`
+ * after printing its bridge line and never opened a window. They are optional: a
+ * library without them loads with stubs answering the gate-off values the C answers
+ * when the marks are off (0 for enabled/enable, -1 for an unset mark). Every other
+ * symbol stays required, and a library missing one still fails with its path.
+ */
+const OPTIONAL_STARTUP_MARKS: Record<string, () => number> = {
+	shim_startup_marks_enabled: () => 0,
+	shim_startup_enable: () => 0,
+	shim_startup_mark_ns: () => -1,
+	shim_startup_mark_now: () => -1,
+};
+
+function assertBound(path: string, bound: Record<string, unknown>, symbols: Symbols): void {
 	for (const name of Object.keys(symbols)) {
 		if (typeof bound[name] !== "function") {
 			throw new Error(`crust: shim ${path} does not export ${name}`);
 		}
 	}
-	return library as unknown as Shim;
+}
+
+/** Bind a shipped library against the same table TinyCC compiled against. */
+export function openShim(path: string, symbols: Symbols): Shim {
+	try {
+		const library = dlopen(path, symbols);
+		assertBound(path, library.symbols as Record<string, unknown>, symbols);
+		return library as unknown as Shim;
+	} catch (error) {
+		const optional = Object.keys(symbols).filter((name) => name in OPTIONAL_STARTUP_MARKS);
+		if (optional.length === 0) throw error;
+		const core = Object.fromEntries(
+			Object.entries(symbols).filter(([name]) => !(name in OPTIONAL_STARTUP_MARKS)),
+		) as Symbols;
+		let library: ReturnType<typeof dlopen>;
+		try {
+			library = dlopen(path, core);
+		} catch {
+			// The failure is not the optional marks: surface the original error, by name.
+			throw error;
+		}
+		assertBound(path, library.symbols as Record<string, unknown>, core);
+		const stubs: Record<string, () => number> = {};
+		for (const name of optional) stubs[name] = OPTIONAL_STARTUP_MARKS[name] as () => number;
+		return {
+			symbols: { ...library.symbols, ...stubs },
+			close: () => library.close(),
+		} as unknown as Shim;
+	}
 }
