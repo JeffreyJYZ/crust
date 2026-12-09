@@ -179,9 +179,9 @@ so the remaining overhead is inside shared platform work rather than a crust pha
 ## 7. What would make the number wrong again
 
 **The load gate.** Only the start reading gates: over 2.0 refuses with exit 2, the end reading is
-recorded but never refuses, since the run raises it. The same tree read 37.31 ms loaded and 12.36
-quiet. Below 1.5 is unreachable from inside the agent, because `opencode` holds 40 percent of a core
-and puts the one-minute average near 2.7 before any probe launches.
+recorded but never refuses. Start load does not explain the spread either: across eight readings it
+ranged only 1.81 to 1.98 while overhead ranged 8.91 to 19.10 (r 0.49), so the variance is intra-run,
+and below 1.5 is unreachable anyway because `opencode` holds 40 percent of a core.
 
 **The pairing.** Arms interleave with alternating order. Unpaired p50s drift, and a 5-run pair
 once disagreed in sign with the direct pairing (`16-startup-floor-launch.md`). WebKit warms
