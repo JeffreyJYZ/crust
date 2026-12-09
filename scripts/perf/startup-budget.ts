@@ -1,20 +1,20 @@
 /**
  * Startup budget: crust's launch overhead over the bare AppKit floor. A bare AppKit window
  * plus stock WKWebView already costs 536-568 ms to first frame (`10-startup-bare.md`), so total
- * startup can never be 10 ms: crust owns its overhead over that floor (`BUDGET_MS`). Five arms
+ * startup can never be 10 ms: crust owns its overhead over that floor (`BUDGET_MS`). Six arms
  * run as child processes of the existing drivers (one arm per process):
  *   bare     stock AppKit + inline page (`startup-bare.ts`), default `bare-launch` (finished
  *            launch under a main menu); legacy `bare-inline` still selectable.
- *   webview-only / bridge-static  intermediate arms on that driver (`startup-budget-arms-
- *            intermediate.ts`): inline page, then it served by the bridge, no runtime injected.
- *            They bisect floor-to-app into three named segments in the JSON report.
+ *   webview-only / bridge-static / bridge-primed  intermediate arms on that driver
+ *            (`startup-budget-arms-intermediate.ts`): inline page, then the bridge serving it,
+ *            then the same bridge load with crust's configuration. Four named segments result.
  *   platform old crust scaffold: platform, bridge, window, page (`startup.ts`).
  *   app      fixture built by `crust build`, binary started directly, never the dev entry.
  *            Build runs once before sampling; a failed build refuses the run.
  *   bun scripts/perf/startup-budget.ts --runs 5 [--floor bare-launch|bare-inline] [--keep <dir>]
  * A checkout has no dist/native, so the shim would TinyCC-compile at launch (~21.5 ms charged
  * to crust). The script builds the prebuilt shim once before any arm when absent, outside every
- * sample; a run that still compiled is refused. The first round is prime (`PRIME_ROUNDS`, 10
+ * sample; a run that still compiled is refused. The first round is prime (`PRIME_ROUNDS`, 12
  * launches discarded), so session-start costs miss the kept set. Every arm records its
  * conditions snapshot and both origins; `appAfterSnapshot*` repeats the app arm on the second,
  * where harness rows both arms pay drop out of the difference.
@@ -107,6 +107,7 @@ export async function measure(runs: number, floor: string = BARE_ARM, keep = "")
 		bare: [],
 		"webview-only": [],
 		"bridge-static": [],
+		"bridge-primed": [],
 		platform: [],
 		app: [],
 	};

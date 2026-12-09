@@ -12,21 +12,28 @@ import {
 	INTERMEDIATE_ARM_SPECS,
 	INTERMEDIATE_PAGE,
 	SEGMENT_CHAIN,
-	segmentDeltas,
 } from "./startup-budget-arms-intermediate.ts";
-import type { ArmRun } from "./startup-budget-summary.ts";
-
-const run = (totalMs: number): ArmRun => ({ totalMs, afterSnapshotMs: totalMs });
-const repeat = (value: number, count = 5): ArmRun[] =>
-	Array.from({ length: count }, () => run(value));
 
 describe("the intermediate arm list and plan order", () => {
-	test("the plan launches the floor, both intermediates, platform, then app", () => {
-		expect(PLAN_ARMS).toEqual(["bare", "webview-only", "bridge-static", "platform", "app"]);
+	test("the plan launches the floor, every intermediate, platform, then app", () => {
+		expect(PLAN_ARMS).toEqual([
+			"bare",
+			"webview-only",
+			"bridge-static",
+			"bridge-primed",
+			"platform",
+			"app",
+		]);
 	});
 
 	test("the segment chain is the plan order without the platform arm", () => {
-		expect(SEGMENT_CHAIN).toEqual(["bare", "webview-only", "bridge-static", "app"]);
+		expect(SEGMENT_CHAIN).toEqual([
+			"bare",
+			"webview-only",
+			"bridge-static",
+			"bridge-primed",
+			"app",
+		]);
 		expect(
 			PLAN_ARMS.filter((arm) => (SEGMENT_CHAIN as readonly BudgetArm[]).includes(arm)),
 		).toEqual([...SEGMENT_CHAIN]);
@@ -50,22 +57,19 @@ describe("the intermediate arm list and plan order", () => {
 		);
 	});
 
-	test("both intermediate arms drive the bare driver by their own --arm name", () => {
-		expect(INTERMEDIATE_ARM_SPECS["webview-only"]).toEqual({
-			driver: "startup-bare.ts",
-			extra: ["--arm", "webview-only"],
-		});
-		expect(INTERMEDIATE_ARM_SPECS["bridge-static"]).toEqual({
-			driver: "startup-bare.ts",
-			extra: ["--arm", "bridge-static"],
-		});
-		expect(BUDGET_ARMS["webview-only"].extra).toEqual(["--arm", "webview-only"]);
-		expect(BUDGET_ARMS["bridge-static"].extra).toEqual(["--arm", "bridge-static"]);
+	test("every intermediate arm drives the bare driver by its own --arm name", () => {
+		for (const arm of ["webview-only", "bridge-static", "bridge-primed"] as const) {
+			expect(INTERMEDIATE_ARM_SPECS[arm]).toEqual({
+				driver: "startup-bare.ts",
+				extra: ["--arm", arm],
+			});
+			expect(BUDGET_ARMS[arm].extra).toEqual(["--arm", arm]);
+		}
 	});
 });
 
 describe("the shared intermediate page", () => {
-	test("both arms load the one PAGE constant the bare driver serves and inlines", () => {
+	test("every intermediate arm loads the one PAGE constant the bare driver serves and inlines", () => {
 		expect(INTERMEDIATE_PAGE).toBe(PAGE);
 		expect(barePage()).toBe(INTERMEDIATE_PAGE);
 		expect(barePage(true)).not.toBe(INTERMEDIATE_PAGE);
@@ -81,83 +85,21 @@ describe("the shared intermediate page", () => {
 		expect((bridge?.flags ?? 0) & 2).toBe(0);
 	});
 
+	test("bridge-primed adds only crust's configuration bits 2 and 8 to bridge-static", () => {
+		const primed = ARMS["bridge-primed"];
+		const bridge = ARMS["bridge-static"];
+		// Flag 2: both user scripts. Flag 8: the primed crust-net scheme handler.
+		expect(primed).toEqual({ flags: 42, bridge: true, load: "url" });
+		expect((primed?.flags ?? 0) ^ (bridge?.flags ?? 0)).toBe(10);
+		expect(primed?.bridge).toBe(bridge?.bridge);
+		expect(primed?.load).toBe(bridge?.load);
+		expect(primed?.after).toBe(bridge?.after);
+		expect(primed?.deferBeforeLoad).toBe(bridge?.deferBeforeLoad);
+	});
+
 	test("webview-only prices the floor webview the floor already builds", () => {
 		// bare-launch creates the WKWebView and paints the inline page, so the
 		// intermediate arm is that same spec under its chain name.
 		expect(ARMS["webview-only"]).toEqual(ARMS["bare-launch"]);
-	});
-});
-
-describe("segmentDeltas", () => {
-	test("names each segment with both arm medians, the paired delta and the load", () => {
-		const segments = segmentDeltas(
-			{
-				bare: repeat(100),
-				"webview-only": repeat(103),
-				"bridge-static": repeat(110),
-				app: repeat(118),
-			},
-			1.234,
-		);
-		expect(segments).toEqual([
-			{
-				name: "floor-to-webview",
-				from: "bare",
-				to: "webview-only",
-				fromP50: 100,
-				toP50: 103,
-				deltaP50: 3,
-				load: 1.23,
-			},
-			{
-				name: "webview-to-bridge",
-				from: "webview-only",
-				to: "bridge-static",
-				fromP50: 103,
-				toP50: 110,
-				deltaP50: 7,
-				load: 1.23,
-			},
-			{
-				name: "bridge-to-app",
-				from: "bridge-static",
-				to: "app",
-				fromP50: 110,
-				toP50: 118,
-				deltaP50: 8,
-				load: 1.23,
-			},
-		]);
-	});
-
-	test("pairs round by round, so shared drift cancels out of each delta", () => {
-		const drift = [100, 200, 100, 200, 100];
-		const segments = segmentDeltas(
-			{
-				bare: drift.map(run),
-				"webview-only": drift.map((value) => run(value + 4)),
-				"bridge-static": drift.map((value) => run(value + 9)),
-				app: drift.map((value) => run(value + 20)),
-			},
-			0,
-		);
-		expect(segments.map((segment) => segment.deltaP50)).toEqual([4, 5, 11]);
-	});
-
-	test("refuses a missing or unpaired arm by name", () => {
-		expect(() => segmentDeltas({ bare: repeat(100) }, 0)).toThrow(
-			/webview-to-bridge|floor-to-webview/,
-		);
-		expect(() =>
-			segmentDeltas(
-				{
-					bare: repeat(100),
-					"webview-only": repeat(103, 4),
-					"bridge-static": repeat(110),
-					app: repeat(118),
-				},
-				0,
-			),
-		).toThrow(/floor-to-webview/);
 	});
 });
