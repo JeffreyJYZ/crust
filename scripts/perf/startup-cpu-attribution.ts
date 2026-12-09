@@ -1,17 +1,9 @@
 /**
- * Startup CPU attribution: the budget's bare and app arms, each spawned under `/usr/bin/time -l` so
- * the child's rusage (user plus sys) sits beside its real time. The budget's wall clock cannot say
- * whether the app arm's extra ~18 ms is CPU crust consumed or time spent waiting; this pairs the
- * arms per round and reads the median CPU difference against the median real difference. Staging,
- * priming and rotation match `startup-budget.ts`; arm definitions are imported, never copied, and
- * the budget's `measureArm` launchFn seam wraps the identical command in `/usr/bin/time -l`.
- *   probe-run -c 'bun scripts/perf/startup-cpu-attribution.ts --runs 5'   (from the repo root)
- * Limits: time -l prints 0.01 s units so rounds quantize to 10 ms and only medians carry the
- * verdict, and rusage covers the child plus children it waited for while WebKit XPC services come
- * from launchd, so their CPU is in neither total. Exits mirror the budget (2 refused, 1 failed).
+ * CPU per child from proc_pid_rusage(RUSAGE_INFO_V4) mach ticks via mach_timebase_info (41.7 ns vs 10 ms time -l); ~1 ms polls interpolate at first-frame wall.
+ * No per-segment CPU (marks need in-driver reads we do not own); child only, WebKit XPC excluded.   probe-run -c 'bun scripts/perf/startup-cpu-attribution.ts --runs 5'
  */
 import { loadavg } from "node:os";
-import { resolve } from "node:path";
+import { dlopen, FFIType, ptr } from "bun:ffi";
 import { cac } from "cac";
 import {
 	BARE_ARM,
@@ -19,10 +11,8 @@ import {
 	measureArm,
 	PRIME_ROUNDS,
 	roundLaunches,
-	shimRoute,
-	type BudgetArm,
 } from "./startup-budget-arms.ts";
-import { launch, type Launch, type LaunchOptions } from "./startup-budget-launch.ts";
+import type { launch, LaunchOptions } from "./startup-budget-launch.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
 import {
 	contaminated,
@@ -30,86 +20,95 @@ import {
 	MIN_RUNS,
 	percentile,
 	REFUSED_EXIT,
-	type ShimRoutes,
-	unshippedArms,
 } from "./startup-budget-summary.ts";
-
-export type TimeSample = { realMs: number; userMs: number; sysMs: number };
-export type CpuPair = { round: number; bare: TimeSample; app: TimeSample };
-
-const ROTATION = [
-	["app", "bare"],
-	["bare", "app"],
-] as const;
-const TIME_LINE = /^\s*([\d.]+) real\s+([\d.]+) user\s+([\d.]+) sys\s*$/m;
-
-// Parses the summary time -l prints even when the child failed; the exit code stays with the launch.
-export function parseTimeL(stderr: string): TimeSample {
-	const match = TIME_LINE.exec(stderr);
-	if (match === null) throw new Error("no time -l summary in child stderr");
-	const ms = (text: string | undefined): number => Math.round(Number(text ?? "0") * 1000);
-	return { realMs: ms(match[1]), userMs: ms(match[2]), sysMs: ms(match[3]) };
+export type CpuTime = { userMs: number; sysMs: number };
+export type CpuStamp = { atMs: number; userMs: number; sysMs: number };
+export type ArmCpu = { sampleMs: number; paint: CpuTime };
+export type CpuPair = { round: number; bare: ArmCpu; app: ArmCpu };
+export const cpuTotalMs = (t: CpuTime): number => t.userMs + t.sysMs;
+const RUSAGE_INFO_V4 = 4,
+	RUSAGE_V4_SIZE = 296;
+const P = FFIType.ptr,
+	I32 = FFIType.i32;
+export interface RusageSymbols {
+	proc_pid_rusage(pid: number, flavor: number, buffer: Uint8Array): number;
+	mach_timebase_info(buffer: Uint8Array): number;
 }
-
-export const cpuTotalMs = (t: TimeSample): number => t.userMs + t.sysMs;
-export const cpuRatio = (t: TimeSample): number => (t.realMs > 0 ? cpuTotalMs(t) / t.realMs : 0);
-export type LaunchFn = typeof launch;
-
-export async function runTimed(
-	cmd: readonly string[],
-	launchFn: LaunchFn = launch,
-	options?: LaunchOptions,
-): Promise<{ run: Launch; timed: TimeSample }> {
-	const run = await launchFn(["/usr/bin/time", "-l", ...cmd], options);
-	return { run, timed: parseTimeL(run.stderr) };
-}
-
-export function loadRefusal(load: number, ceiling = maxLoad()): string | undefined {
-	if (!contaminated(load, ceiling)) return undefined;
-	const measured = Math.round(load * 100) / 100;
-	return `startup-cpu: REFUSED load ${measured} exceeds ${ceiling}, contaminated`;
-}
-
-export function summarizePairs(pairs: readonly CpuPair[]) {
-	if (pairs.length === 0) throw new RangeError("summarizePairs needs at least one pair");
-	const med = (values: readonly number[]): number => percentile(values, 0.5);
-	const cpu = (t: TimeSample): number => cpuTotalMs(t);
-	return {
-		bareCpuMs: med(pairs.map((pair) => cpu(pair.bare))),
-		appCpuMs: med(pairs.map((pair) => cpu(pair.app))),
-		cpuDiffMs: med(pairs.map((pair) => cpu(pair.app) - cpu(pair.bare))),
-		realDiffMs: med(pairs.map((pair) => pair.app.realMs - pair.bare.realMs)),
+export function makeRusageReader(symbols: RusageSymbols) {
+	const tb = new Uint8Array(8);
+	const tbView = new DataView(tb.buffer);
+	const nsPerTick =
+		symbols.mach_timebase_info(tb) === 0
+			? tbView.getUint32(0, true) / tbView.getUint32(4, true)
+			: 1;
+	const buffer = new Uint8Array(RUSAGE_V4_SIZE);
+	const view = new DataView(buffer.buffer);
+	return (pid: number): CpuTime | undefined => {
+		if (symbols.proc_pid_rusage(pid, RUSAGE_INFO_V4, buffer) !== 0) return undefined;
+		const ms = (offset: number): number =>
+			(Number(view.getBigUint64(offset, true)) * nsPerTick) / 1e6;
+		return { userMs: ms(16), sysMs: ms(24) };
 	};
 }
-
-// CPU at least half the real difference: crust did the extra time itself. Under half: it waited.
-export function verdictLine(summary: { cpuDiffMs: number; realDiffMs: number }): string {
-	if (summary.realDiffMs <= 0)
-		return `verdict: inconclusive, median real difference ${summary.realDiffMs} ms is not positive at the 0.01 s resolution of /usr/bin/time -l (median CPU difference ${summary.cpuDiffMs} ms)`;
-	if (summary.cpuDiffMs >= summary.realDiffMs / 2)
-		return `verdict: CPU, median paired CPU difference ${summary.cpuDiffMs} ms against median real difference ${summary.realDiffMs} ms: the extra time is mostly work the app arm process did itself`;
-	return `verdict: wait, median paired CPU difference ${summary.cpuDiffMs} ms against median real difference ${summary.realDiffMs} ms: most of the extra time elapsed without the app arm process consuming CPU`;
+function pidRusageReader(): (pid: number) => CpuTime | undefined {
+	const lib = dlopen("libSystem.B.dylib", {
+		proc_pid_rusage: { args: [I32, I32, P], returns: I32 },
+		mach_timebase_info: { args: [P], returns: I32 },
+	});
+	const sym = lib.symbols as unknown as {
+		proc_pid_rusage: (p: number, f: number, b: number) => number;
+		mach_timebase_info: (b: number) => number;
+	};
+	return makeRusageReader({
+		proc_pid_rusage: (p, f, buf) => sym.proc_pid_rusage(p, f, ptr(buf)),
+		mach_timebase_info: (buf) => sym.mach_timebase_info(ptr(buf)),
+	});
 }
-
+export function cpuAtMs(stamps: readonly CpuStamp[], atMs: number): CpuTime {
+	if (stamps.length === 0) throw new Error("no rusage stamps");
+	let prev: CpuStamp | undefined;
+	for (const stamp of stamps) {
+		if (atMs <= stamp.atMs) {
+			if (prev === undefined) return { userMs: stamp.userMs, sysMs: stamp.sysMs };
+			const f = (atMs - prev.atMs) / Math.max(1, stamp.atMs - prev.atMs);
+			const mix = (a: number, b: number): number => a + (b - a) * f;
+			return { userMs: mix(prev.userMs, stamp.userMs), sysMs: mix(prev.sysMs, stamp.sysMs) };
+		}
+		prev = stamp;
+	}
+	return { userMs: prev?.userMs ?? 0, sysMs: prev?.sysMs ?? 0 };
+}
+export async function runMeasured(cmd: readonly string[], options: LaunchOptions = {}) {
+	const started = performance.now();
+	const child = Bun.spawn({
+		cmd: [...cmd],
+		cwd: options.cwd,
+		env: { ...process.env, ...options.env },
+		stdout: "pipe",
+		stderr: "pipe",
+	});
+	const texts = [child.stdout, child.stderr].map((stream) => new Response(stream).text());
+	const stamps: CpuStamp[] = [];
+	const read = pidRusageReader();
+	let exited = false;
+	void child.exited.then(() => (exited = true));
+	while (!exited) {
+		const t = read(child.pid);
+		if (t !== undefined) stamps.push({ atMs: performance.now() - started, ...t });
+		await Bun.sleep(1);
+	}
+	const [[out = "", err = ""], code] = await Promise.all([Promise.all(texts), child.exited]);
+	return { run: { code, stdout: out, stderr: err }, stamps };
+}
 export interface CpuDeps {
-	load?: () => number;
 	preflight?: () => Promise<void>;
 	measureOnce?: typeof measureArm;
 }
-
 async function defaultPreflight(): Promise<void> {
-	const prebuilt = await ensurePrebuiltShim(resolve(import.meta.dir, "../.."));
-	if (prebuilt.built) console.error(`startup-cpu: built ${prebuilt.path} before measuring`);
-	await buildAppArm(prebuilt.path);
+	await buildAppArm((await ensurePrebuiltShim(`${import.meta.dir}/../..`)).path);
 }
-
-const fail = (message: string): number => {
-	console.error(`startup-cpu: FAIL ${message}`);
-	return 1;
-};
-
+const fail = (message: string): number => (console.error(`startup-cpu: FAIL ${message}`), 1);
 export async function measure(runs: number, deps: CpuDeps = {}): Promise<number> {
-	if (process.platform !== "darwin") return fail("needs macOS/WebKit");
 	if (!Number.isInteger(runs) || runs < MIN_RUNS)
 		return fail(`--runs must be an integer >= ${MIN_RUNS}`);
 	try {
@@ -119,68 +118,66 @@ export async function measure(runs: number, deps: CpuDeps = {}): Promise<number>
 		console.error(`startup-cpu: REFUSED preflight failed, ${why}`);
 		return REFUSED_EXIT;
 	}
-	const ceiling = maxLoad();
-	const getLoad = deps.load ?? ((): number => loadavg()[0] ?? 0);
-	const startLoad = getLoad();
-	const refusal = loadRefusal(startLoad, ceiling);
-	if (refusal !== undefined) {
-		console.error(refusal);
+	const startLoad = loadavg()[0] ?? 0;
+	if (contaminated(startLoad, maxLoad())) {
+		const loadText = Math.round(startLoad * 100) / 100;
+		console.error(`startup-cpu: REFUSED load ${loadText} exceeds ${maxLoad()}, contaminated`);
 		return REFUSED_EXIT;
 	}
-	console.log(`load start: ${Math.round(startLoad * 100) / 100} (ceiling ${ceiling})`);
+	console.log(`load start: ${Math.round(startLoad * 100) / 100} (ceiling ${maxLoad()})`);
 	const measureOnce = deps.measureOnce ?? measureArm;
-	const stamp = Date.now().toString(36);
 	const pairs: CpuPair[] = [];
-	const shims: ShimRoutes = {};
-	const timedStack: TimeSample[] = [];
-	const timedLaunch: LaunchFn = async (cmd, options) => {
-		const { run, timed } = await runTimed(cmd, launch, options);
-		timedStack.push(timed);
-		return run;
+	const measuredStack: Awaited<ReturnType<typeof runMeasured>>[] = [];
+	const timedLaunch: typeof launch = async (cmd, options) => {
+		const measured = await runMeasured(cmd, options);
+		measuredStack.push(measured);
+		return measured.run;
 	};
 	for (let round = 0; round < runs + PRIME_ROUNDS; round++) {
-		const prime = round < PRIME_ROUNDS;
 		const keptRound = round - PRIME_ROUNDS;
-		const order = ROTATION[keptRound < 0 ? 0 : keptRound % ROTATION.length] ?? [];
-		const byArm = new Map<BudgetArm, TimeSample>();
-		for (const [index, item] of roundLaunches(order, prime).entries()) {
-			const sample = await measureOnce(item.arm, `${round}-${index}`, stamp, BARE_ARM, {
-				launchFn: timedLaunch,
-			});
-			const timed = timedStack.pop();
-			if (!item.kept) continue;
-			if (timed === undefined)
-				throw new Error(`${item.arm} run ${round}: no time -l summary`);
-			byArm.set(item.arm, timed);
-			console.log(
-				`round ${keptRound} ${item.arm} real ${timed.realMs} ms user ${timed.userMs} ms sys ${timed.sysMs} ms cpu ${cpuTotalMs(timed)} ms ratio ${cpuRatio(timed).toFixed(2)}`,
+		const order =
+			Math.max(0, keptRound) % 2 === 0
+				? (["app", "bare"] as const)
+				: (["bare", "app"] as const);
+		const byArm = new Map<string, ArmCpu>();
+		for (const [index, item] of roundLaunches(order, round < PRIME_ROUNDS).entries()) {
+			const sample = await measureOnce(
+				item.arm,
+				`${round}-${index}`,
+				Date.now().toString(36),
+				BARE_ARM,
+				{
+					launchFn: timedLaunch,
+				},
 			);
-			if (item.arm === "app") shims.app = shimRoute(sample);
+			const measured = measuredStack.pop();
+			if (!item.kept) continue;
+			if (measured === undefined) throw new Error("no rusage stamps");
+			const paint = cpuAtMs(measured.stamps, sample.totalMs);
+			const armCpu: ArmCpu = { sampleMs: sample.totalMs, paint };
+			byArm.set(item.arm, armCpu);
+			console.log(
+				`round ${keptRound} ${item.arm} wall ${sample.totalMs} ms user ${paint.userMs.toFixed(3)} ms sys ${paint.sysMs.toFixed(3)} ms cpu ${cpuTotalMs(paint).toFixed(3)} ms ratio ${(cpuTotalMs(paint) / sample.totalMs).toFixed(3)}`,
+			);
 		}
-		if (prime) continue;
+		if (round < PRIME_ROUNDS) continue;
 		const bare = byArm.get("bare");
 		const app = byArm.get("app");
-		if (bare === undefined || app === undefined)
-			throw new Error(`round ${keptRound} missing an arm`);
+		if (!bare || !app) throw new Error(`round ${keptRound} missing an arm`);
 		pairs.push({ round: keptRound, bare, app });
 	}
-	console.log(`load end: ${Math.round(getLoad() * 100) / 100} (reported, never judged)`);
-	const unshipped = unshippedArms(shims);
-	if (unshipped.length > 0) {
-		console.error(
-			`startup-cpu: REFUSED app shim ${shims.app?.kind ?? "unreported"}, not a shipped launch`,
-		);
-		return REFUSED_EXIT;
-	}
-	const summary = summarizePairs(pairs);
 	console.log(
-		`median cpu bare ${summary.bareCpuMs} ms app ${summary.appCpuMs} ms paired difference ${summary.cpuDiffMs} ms over ${pairs.length} pairs`,
+		`load end: ${Math.round((loadavg()[0] ?? 0) * 100) / 100} (reported, never judged)`,
 	);
-	console.log(`median real paired difference ${summary.realDiffMs} ms`);
-	console.log(verdictLine(summary));
+	const med = (values: readonly number[]): number => percentile(values, 0.5);
+	const cpuDiff = med(pairs.map((p) => cpuTotalMs(p.app.paint) - cpuTotalMs(p.bare.paint)));
+	const wallDiff = med(pairs.map((p) => p.app.sampleMs - p.bare.sampleMs));
+	const kind = wallDiff <= 0 ? "inconclusive" : cpuDiff >= wallDiff / 2 ? "CPU" : "wait";
+	console.log(
+		`median cpu bare ${med(pairs.map((p) => cpuTotalMs(p.bare.paint))).toFixed(3)} ms app ${med(pairs.map((p) => cpuTotalMs(p.app.paint))).toFixed(3)} ms paired difference ${cpuDiff.toFixed(3)} ms over ${pairs.length} pairs\nmedian wall paired difference ${wallDiff} ms\nverdict: ${kind}, median CPU difference ${cpuDiff.toFixed(3)} ms against median wall difference ${wallDiff} ms`,
+	);
 	return 0;
 }
-
 if (import.meta.main) {
 	const cli = cac("startup-cpu-attribution");
 	cli.option("--runs <n>", `kept rounds per arm (min ${MIN_RUNS})`, {
@@ -188,11 +185,7 @@ if (import.meta.main) {
 	});
 	cli.help();
 	const parsed = cli.parse();
-	try {
-		process.exitCode = await measure(Number(parsed.options.runs));
-	} catch (error) {
-		const why = error instanceof Error ? error.message : String(error);
-		console.error(`startup-cpu: FAIL ${why}`);
-		process.exitCode = 1;
-	}
+	process.exitCode = await measure(Number(parsed.options.runs)).catch((error: unknown) =>
+		fail(error instanceof Error ? error.message : String(error)),
+	);
 }

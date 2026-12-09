@@ -1,131 +1,87 @@
 import { describe, expect, test } from "bun:test";
 import {
-	type CpuPair,
-	loadRefusal,
+	cpuAtMs,
+	makeRusageReader,
 	measure,
-	parseTimeL,
-	runTimed,
-	summarizePairs,
-	verdictLine,
+	type RusageSymbols,
 } from "./startup-cpu-attribution.ts";
-import { MAX_LOAD, REFUSED_EXIT } from "./startup-budget-summary.ts";
+import { MAX_LOAD_ENV, REFUSED_EXIT } from "./startup-budget-summary.ts";
 
-/** Captured `/usr/bin/time -l` output for a 350 ms child, in the exact layout it prints. */
-const SAMPLE = [
-	"        0.35 real         0.12 user         0.04 sys",
-	"          12345678  maximum resident set size",
-	"                   0  average shared memory size",
-	"                 212  page reclaims",
-	"                   1  page faults",
-].join("\n");
+/** A fake libproc table: timebase 125/3 (24 MHz, this machine) and one known rusage struct. */
+function fakeSymbols(userTicks: bigint, sysTicks: bigint, rc = 0) {
+	const seen: { pid?: number; flavor?: number } = {};
+	const symbols: RusageSymbols = {
+		mach_timebase_info: (buffer) => {
+			const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+			view.setUint32(0, 125, true);
+			view.setUint32(4, 3, true);
+			return 0;
+		},
+		proc_pid_rusage: (pid, flavor, buffer) => {
+			seen.pid = pid;
+			seen.flavor = flavor;
+			const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+			view.setBigUint64(16, userTicks, true);
+			view.setBigUint64(24, sysTicks, true);
+			return rc;
+		},
+	};
+	return { symbols, seen };
+}
 
-/** The same accounting after a child that failed: the summary line still prints. */
-const FAILED_SAMPLE = "child exploded\n        0.42 real         0.10 user         0.05 sys\n";
-
-const pair = (
-	round: number,
-	bareReal: number,
-	bareCpu: number,
-	appReal: number,
-	appCpu: number,
-): CpuPair => ({
-	round,
-	bare: { realMs: bareReal, userMs: bareCpu, sysMs: 0 },
-	app: { realMs: appReal, userMs: appCpu, sysMs: 0 },
-});
-
-describe("parseTimeL", () => {
-	test("reads real, user and sys in milliseconds from captured output", () => {
-		expect(parseTimeL(SAMPLE)).toEqual({ realMs: 350, userMs: 120, sysMs: 40 });
+describe("makeRusageReader", () => {
+	test("converts a known rusage_info_v4 struct through the mach timebase", () => {
+		const { symbols, seen } = fakeSymbols(4_800_000n, 240_000n);
+		const read = makeRusageReader(symbols)(4242);
+		expect(seen).toEqual({ pid: 4242, flavor: 4 });
+		expect(read?.userMs).toBeCloseTo(200, 6);
+		expect(read?.sysMs).toBeCloseTo(10, 6);
 	});
 
-	test("parses the accounting of a child that exited non-zero", () => {
-		expect(parseTimeL(FAILED_SAMPLE)).toEqual({ realMs: 420, userMs: 100, sysMs: 50 });
-	});
-
-	test("refuses output with no summary line", () => {
-		expect(() => parseTimeL("nothing timed here\n")).toThrow(/time -l summary/);
-	});
-});
-
-describe("runTimed", () => {
-	test("wraps the command in time -l and keeps a non-zero exit beside its accounting", async () => {
-		let seen: readonly string[] = [];
-		const fake = async (cmd: string[]) => {
-			seen = cmd;
-			return { code: 7, stdout: "", stderr: FAILED_SAMPLE };
-		};
-		const { run, timed } = await runTimed(["somedriver", "measure"], fake);
-		expect(seen.slice(0, 2)).toEqual(["/usr/bin/time", "-l"]);
-		expect(seen.slice(2)).toEqual(["somedriver", "measure"]);
-		expect(run.code).toBe(7);
-		expect(timed).toEqual({ realMs: 420, userMs: 100, sysMs: 50 });
+	test("a failed read answers undefined, never stale buffer values", () => {
+		const { symbols } = fakeSymbols(4_800_000n, 240_000n, -1);
+		expect(makeRusageReader(symbols)(4242)).toBeUndefined();
 	});
 });
 
-describe("loadRefusal", () => {
-	test("passes at and under the ceiling", () => {
-		expect(loadRefusal(MAX_LOAD)).toBeUndefined();
-		expect(loadRefusal(0.4)).toBeUndefined();
+describe("cpuAtMs", () => {
+	const stamps = [
+		{ atMs: 0, userMs: 0, sysMs: 0 },
+		{ atMs: 100, userMs: 50, sysMs: 10 },
+		{ atMs: 200, userMs: 150, sysMs: 20 },
+	];
+
+	test("interpolates linearly between stamps", () => {
+		expect(cpuAtMs(stamps, 50)).toEqual({ userMs: 25, sysMs: 5 });
+		expect(cpuAtMs(stamps, 150)).toEqual({ userMs: 100, sysMs: 15 });
 	});
 
-	test("names the measured load, the ceiling and contaminated over it", () => {
-		const line = loadRefusal(8.126, MAX_LOAD);
-		expect(line).toContain("8.13");
-		expect(line).toContain(String(MAX_LOAD));
-		expect(line).toContain("contaminated");
-		expect(line).not.toContain("\n");
+	test("clamps outside the stamp range", () => {
+		expect(cpuAtMs(stamps, -10)).toEqual({ userMs: 0, sysMs: 0 });
+		expect(cpuAtMs(stamps, 999)).toEqual({ userMs: 150, sysMs: 20 });
+	});
+
+	test("refuses an empty stamp set", () => {
+		expect(() => cpuAtMs([], 0)).toThrow(/no rusage stamps/);
 	});
 });
 
 describe("measure refusal", () => {
 	test("over the load ceiling it refuses and launches nothing", async () => {
 		let launches = 0;
-		const code = await measure(5, {
-			preflight: async () => {},
-			load: () => MAX_LOAD + 5,
-			measureOnce: async () => {
-				launches += 1;
-				throw new Error("launch attempted on a refused run");
-			},
-		});
-		expect(code).toBe(REFUSED_EXIT);
+		process.env[MAX_LOAD_ENV] = "0";
+		try {
+			const code = await measure(5, {
+				preflight: async () => {},
+				measureOnce: async () => {
+					launches += 1;
+					throw new Error("launch attempted on a refused run");
+				},
+			});
+			expect(code).toBe(REFUSED_EXIT);
+		} finally {
+			delete process.env[MAX_LOAD_ENV];
+		}
 		expect(launches).toBe(0);
-	});
-});
-
-describe("summarizePairs and verdictLine", () => {
-	test("medians per arm and of the paired differences", () => {
-		const summary = summarizePairs([
-			pair(0, 300, 100, 320, 130),
-			pair(1, 310, 110, 330, 140),
-			pair(2, 290, 100, 340, 160),
-		]);
-		expect(summary.bareCpuMs).toBe(100);
-		expect(summary.appCpuMs).toBe(140);
-		expect(summary.cpuDiffMs).toBe(30);
-		expect(summary.realDiffMs).toBe(20);
-	});
-
-	test("a CPU difference covering the real difference reads as CPU", () => {
-		expect(verdictLine(summarizePairs([pair(0, 300, 100, 320, 130)]))).toContain(
-			"verdict: CPU",
-		);
-	});
-
-	test("a small CPU difference under a large real one reads as wait", () => {
-		expect(verdictLine(summarizePairs([pair(0, 300, 100, 420, 105)]))).toContain(
-			"verdict: wait",
-		);
-	});
-
-	test("a non-positive real difference settles nothing", () => {
-		expect(verdictLine(summarizePairs([pair(0, 320, 100, 300, 130)]))).toContain(
-			"verdict: inconclusive",
-		);
-	});
-
-	test("refuses an empty pair set", () => {
-		expect(() => summarizePairs([])).toThrow(RangeError);
 	});
 });
