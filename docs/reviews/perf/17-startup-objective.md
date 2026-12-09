@@ -142,8 +142,10 @@ missing it.
 | latest, primed | 15.38 | 33.41 | 319.74 | 335.05 | 1.82 |
 | with native marks | 19.10 | 32.03 | 325.23 | 346.62 | 1.96 |
 
-The spread across five clean runs is 8.9 to 19.1 ms, so run-to-run variance is larger than the
-distance to the target and no reading in this table resolves 10 ms from 12.
+Eight clean readings now span 8.91 to 19.10 ms p50, median 13.87, mean 14.32, standard deviation
+3.31 and a range of 10.2 ms, so the run-to-run spread is wider than the distance to the target and
+no reading here resolves 10 ms from 12. Three consecutive primed runs in one desktop state read
+17.08, 12.33 and 17.75, which is the same band rather than a tightening one.
 
 Three gate-clean runs of the primed instrument read 8.91, 12.78 and 11.68, so clean readings span
 8.9 to 15.4 ms and the first row is not comparable: it predates the warm-up pairs.

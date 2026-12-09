@@ -1,0 +1,54 @@
+{
+  "label": "startup-budget-bare-mxfxl66j-2-0",
+  "arm": "bare-launch",
+  "mode": "bare-launch",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 8.99462890625,
+    "cliParsed": 9.99462890625,
+    "conditionsDone": 29.99462890625,
+    "bridgeDone": 30.99462890625,
+    "nativeReady": 44.99462890625,
+    "windowCreated": 169.99462890625,
+    "loadIssued": 194.99462890625,
+    "firstRaf": 336.99462890625,
+    "menuRead": 336.99462890625
+  },
+  "segments": {
+    "prelude": 8.99462890625,
+    "conditions": 21,
+    "bridge": 1,
+    "cc": 14,
+    "window": 125,
+    "loadIssue": 25,
+    "firstRaf": 142
+  },
+  "totalMs": 336.99462890625,
+  "painted": true,
+  "menuItems": 2,
+  "page": "plain",
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-09T09:34:00.393Z",
+      "load": {
+        "one": 2.23,
+        "five": 2.14,
+        "fifteen": 1.89
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-09T09:34:00.718Z",
+      "load": {
+        "one": 2.23,
+        "five": 2.14,
+        "fifteen": 1.89
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}
