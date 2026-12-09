@@ -32,7 +32,7 @@ import { invokeCommand, type PluginDefinition } from "./plugins/define.ts";
 import { frameMemory } from "./plugins/window-frame-memory.ts";
 import { installLifecycleWatches } from "./app-watches.ts";
 import { PluginHost } from "./app-plugins.ts";
-import { bootMark } from "./boot-marks.ts";
+import { bootMark, joinMount } from "./boot-marks.ts";
 
 export type { AppInfo } from "./app-info.ts";
 export type { MountTask } from "./app-loop.ts";
@@ -80,7 +80,8 @@ export class App extends PluginHost {
 
 	/** Queue a mount for after the windows exist and before `ready`; each runs in order, once. */
 	deferMount(mount: MountTask): this {
-		if (this.#started) throw new Error("crust: cannot defer a mount after app.run() has started");
+		if (this.#started)
+			throw new Error("crust: cannot defer a mount after app.run() has started");
 		this.#mounts.push(mount);
 		return this;
 	}
@@ -154,7 +155,7 @@ export class App extends PluginHost {
 			await openWindows(platform, config, this.#bridge, frameMemory());
 			bootMark("windowsOpened");
 			// The navigation is out; build what was deferred while the document loads.
-			await runMounts(this.#mounts, config);
+			await joinMount(() => runMounts(this.#mounts, config));
 			// A signal restart never reaches a clean shutdown, so the frame is also saved on ⌘Q here.
 			const frameQuit = frameQuitListener();
 			if (frameQuit !== undefined) this.on("before-quit", frameQuit);

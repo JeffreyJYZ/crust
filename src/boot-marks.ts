@@ -38,6 +38,36 @@ export function bootCpuMarks(): Record<string, CpuMark> {
 	return { ...cpuMarks };
 }
 
+/**
+ * The deferred-mount experiment gate: the probe pair above plus
+ * `CRUST_STARTUP_DEFER_MOUNT=1`, a variable no launcher sets today. A normal
+ * launch, and a probe launch without the experiment variable, both join the
+ * mount before `ready` exactly as before.
+ */
+export function mountJoinDeferred(env: Record<string, string | undefined> = process.env): boolean {
+	return bootMarksEnabled(env) && env.CRUST_STARTUP_DEFER_MOUNT === "1";
+}
+
+/**
+ * Run one mount task. With the experiment gate on, start it and return without
+ * joining: the mount still runs from the same point (after the windows exist,
+ * while the page loads) and stamps its marks, but `ready` no longer waits for
+ * it, and a mount failure is named on stderr instead of failing the launch.
+ * Page invokes that arrive meanwhile still wait in the bridge handler table
+ * (`handlerWaitMs`), exactly as they already do while a mount is in flight.
+ */
+export async function joinMount(task: () => Promise<void>): Promise<void> {
+	if (!mountJoinDeferred()) {
+		await task();
+		return;
+	}
+	bootMark("mountsJoinDeferred");
+	task().catch((error: unknown) => {
+		const why = error instanceof Error ? error.message : String(error);
+		console.error(`startup probe: deferred mount failed: ${why}`);
+	});
+}
+
 /** Forget every recorded mark; tests only, so one test cannot leak marks into the next. */
 export function clearBootMarks(): void {
 	for (const name of Object.keys(marks)) delete marks[name];
