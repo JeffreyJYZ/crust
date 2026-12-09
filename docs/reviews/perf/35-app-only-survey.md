@@ -56,3 +56,13 @@ per-round launch-only values of 3.0, 47.0, 13.0, 14.0 and 16.0 and one outlier n
 No re-run was possible. The first attempt was refused at load 18.45 and the machine then sat between
 load 13 and 80 for over fifteen minutes while another session's Rust build held every core, one
 `rustc` at 753 percent. A reading from that window would have been worse than none.
+## A correction that moves the number slightly
+
+The independent egress review found that deferring `window-state` broke the save half of a resized
+window in `crust dev`, because it is the only caller of `setFrameMemory` and `app.run` reads the
+frame memory after the mount. That plugin is eager again, which restores the behaviour and puts a
+little launch cost back.
+
+So the 14.0 ms above was measured on a tree where `window-state` was still deferred. The direction is
+a millisecond or less in the wrong one, and the figure needs one matched-span run on the corrected
+tree to be quoted with confidence. Recorded here rather than adjusted by guesswork.
