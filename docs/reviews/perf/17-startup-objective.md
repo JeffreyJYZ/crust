@@ -196,6 +196,5 @@ never reach the kept set.
 imports the runtime graph and may TinyCC-compile the shim. The shipped arm does neither, and
 -86.4 to -39.2 is this check applied once.
 
-**The floor default.** `bare-launch`, never `bare-inline`: the old floor skips
-`finishLaunching` and the menu, about 18 ms of work crust must do, and charges it to crust.
-`--floor bare-inline` stays selectable for comparison only.
+**The floor default.** `bare-launch`, never `bare-inline`: the old floor skipped `finishLaunching`
+and the menu, about 18 ms crust must do, and `--floor bare-inline` stays for comparison only.
