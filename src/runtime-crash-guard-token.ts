@@ -10,7 +10,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** The environment half of the token, for a compiled app whose argv belongs to the app. */
-export const GUARD_TOKEN_VAR = "CRUST_CRASH_GUARD_TOKEN";
+export { GUARD_TOKEN_VAR } from "./runtime-crash-guard-mark.ts";
 
 const TOKEN_FILE = "crash-guard.token";
 

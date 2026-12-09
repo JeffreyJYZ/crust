@@ -18,7 +18,6 @@ import {
 	setTestingActivation,
 } from "./plugins/activation-policy.ts";
 import { requireSpaceSupport, setTestingSpace } from "./plugins/space-policy.ts";
-import { defaultStateRoot } from "./plugins/window-persist-store.ts";
 
 /** How often `run` checks whether every window has closed, when someone listens. */
 const WINDOW_CHECK_INTERVAL_MS = 250;
@@ -62,6 +61,9 @@ export async function loadPlatform(config: CrustConfig): Promise<Platform> {
 			// when they happened to be built under the same executable name. It is the same
 			// per-app root the store, crash records and window state already use.
 			const windows = await import("@/platform/windows");
+			// The state root lives with the window store, which no other platform's boot needs: a
+			// darwin launch never reads it, and a built Windows app mounts the store when it saves.
+			const { defaultStateRoot } = await import("./plugins/window-persist-store.ts");
 			return windows.createPlatform({
 				...config,
 				appName: config.app.name,

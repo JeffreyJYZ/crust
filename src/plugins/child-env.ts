@@ -5,9 +5,8 @@
  * an app opts in to more names with `envPassthrough`. The source environment is never mutated.
  */
 
-import { DEV_HANDSHAKE_FILE_VAR } from "../dev-handshake-path.ts";
-import { GUARD_TOKEN_VAR } from "../runtime-crash-guard-token.ts";
-import { BRIDGE_TOKEN_VAR } from "../dev-handshake-path.ts";
+import { BRIDGE_TOKEN_VAR, DEV_HANDSHAKE_FILE_VAR } from "../dev-handshake-path.ts";
+import { GUARD_TOKEN_VAR } from "../runtime-crash-guard-mark.ts";
 
 /**
  * One removal list for every secret a child must never see. Scrubbed after the overlay and the

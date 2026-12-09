@@ -24,7 +24,7 @@ import {
 	registerLateHandlers,
 	withHandshakeCleanup,
 } from "./runtime-host.ts";
-import { runCrashGuardIfMarked } from "./runtime-crash-guard.ts";
+import { runCrashGuardIfMarked } from "./runtime-crash-guard-mark.ts";
 import { createAppNamespacePlugin } from "./runtime-app-deep-link.ts";
 import { runRuntimeCli } from "./runtime-cli.ts";
 import { registerShutdownSignals } from "./runtime-process.ts";

@@ -7,14 +7,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { withFileLock } from "./store-file.ts";
-
-/** A window's frame in screen points, `y` growing upward as AppKit's does. */
-export interface WindowFrame {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
-}
+import { readFrame, type WindowFrame } from "./window-frame.ts";
 
 /** One file for every label, so a save never scans a directory. */
 export const STATE_FILE = "window-state.json";
@@ -44,17 +37,8 @@ export function devWindowStateRoot(): string | undefined {
 	return override !== undefined && override.length > 0 ? override : undefined;
 }
 
-function isNumber(value: unknown): value is number {
-	return typeof value === "number" && Number.isFinite(value);
-}
-
-/** A usable frame, or `undefined` for anything a corrupt entry could hold. */
-export function readFrame(value: unknown): WindowFrame | undefined {
-	if (typeof value !== "object" || value === null) return undefined;
-	const { x, y, width, height } = value as Record<string, unknown>;
-	if (!isNumber(x) || !isNumber(y) || !isNumber(width) || !isNumber(height)) return undefined;
-	return width > 0 && height > 0 ? { x, y, width, height } : undefined;
-}
+export { readFrame } from "./window-frame.ts";
+export type { WindowFrame } from "./window-frame.ts";
 
 /**
  * A state map with no inherited keys. A window label is any non-empty string, so

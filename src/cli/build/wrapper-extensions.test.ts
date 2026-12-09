@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 import { extensionEntrySource, renderExtensionImports } from "@/extensions/entry-source.ts";
 
-const guardPath = fileURLToPath(new URL("../../runtime-crash-guard.ts", import.meta.url));
+const guardPath = fileURLToPath(new URL("../../runtime-crash-guard-mark.ts", import.meta.url));
 
 /** An extension that records its own evaluation, so a launch that never loads it leaves no file. */
 async function fakeExtension(dir: string, log: string): Promise<string> {

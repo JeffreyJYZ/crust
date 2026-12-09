@@ -15,6 +15,26 @@ export interface FrameRect {
 	height: number;
 }
 
+/** A window's frame in screen points, `y` growing upward as AppKit's does. */
+export interface WindowFrame {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+function isNumber(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value);
+}
+
+/** A usable frame, or `undefined` for anything a corrupt entry could hold. */
+export function readFrame(value: unknown): WindowFrame | undefined {
+	if (typeof value !== "object" || value === null) return undefined;
+	const { x, y, width, height } = value as Record<string, unknown>;
+	if (!isNumber(x) || !isNumber(y) || !isNumber(width) || !isNumber(height)) return undefined;
+	return width > 0 && height > 0 ? { x, y, width, height } : undefined;
+}
+
 /**
  * The overlap a frame needs. One point, not a fraction: a zero-area intersection is exactly the
  * gone-monitor case, while a window hanging mostly off an edge is one the user can still grab, and
