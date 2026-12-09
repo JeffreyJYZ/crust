@@ -5,7 +5,7 @@
  */
 
 import type { BridgeTarget } from "@/bridge/server.ts";
-import { withToken, withWindowLabel } from "@/bridge/window-identity.ts";
+import { windowLabelFromSearch, withToken, withWindowLabel } from "@/bridge/window-identity.ts";
 import type { CrustConfig, WindowConfig } from "@/config";
 import { logEvent } from "@/logging/logger";
 import { windowRecord } from "@/logging/records";
@@ -25,6 +25,16 @@ import type { FrameMemory } from "./plugins/window-frame-memory.ts";
  * A bridge-served URL also carries `?token=<token>`: the document route refuses a request that
  * cannot present one, so a page fetched without it is a `401`, and a local process fetching `/`
  * never receives the credential. A dev-server page is served by Vite, so it needs no token.
+ *
+ * The token minted here is a per-document token bound to this window's effective label, minted
+ * host-side before the navigation (the same mint `window.create` and the dev handshake already
+ * use), so the first GET presents a non-seed token and the document serves in one request. The
+ * seed itself never rides on a real bridge's navigation URL. Serving the document on the seed
+ * request instead would leave the seed in the page-visible URL: the client bootstrap and the
+ * darwin isolated world both read their credential out of `location.search`, so the page would
+ * hold the mint-capable process token, bound to `main` whatever `?window=` named. A target with
+ * no mint (a test double) falls back to the seed token, and the handler's seed redirect still
+ * serves it, as it serves any client that navigates with a seed URL by hand.
  */
 export function windowUrl(
 	window: WindowConfig,
@@ -40,7 +50,14 @@ export function windowUrl(
 		);
 	}
 	const url = `${bridge.url.replace(/\/+$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
-	return withToken(withWindowLabel(url, window.label), bridge.token);
+	const labelled = withWindowLabel(url, window.label);
+	// Bind the minted token to the label the URL itself names: a configured URL carrying its own
+	// `?window=` keeps that label (withWindowLabel left it byte-exact), and the handler binds a
+	// redirect-minted token to the same value, so the two paths must agree.
+	const effectiveLabel = windowLabelFromSearch(new URL(labelled).search) ?? window.label;
+	const token =
+		bridge.mintPageToken === undefined ? bridge.token : bridge.mintPageToken(effectiveLabel);
+	return withToken(labelled, token);
 }
 
 /**
