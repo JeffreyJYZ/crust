@@ -5,14 +5,18 @@
  * `moveToActiveSpace` ordering, and the page stays suspended for 16 s). Ordering
  * such a window out and back in after the occlusion disable re-evaluates WebKit
  * visibility without placing it on a shown Space: the report arrives offscreen,
- * never listed on screen, the app never activates. When no report arrives within
- * the short grace, the arms refuse by that name instead of waiting out the full
- * first-frame deadline, because a run in that state is unmeasurable, not slow.
+ * the app never activates. That invisibility is enforced here, not inferred
+ * from the desktop state: after the wake, the on-screen window listing must
+ * prove every woken window unlisted, or the run refuses by that name and stops.
+ * When no report arrives within the short grace, the arms refuse by the Space
+ * name instead of waiting out the full first-frame deadline, because a run in
+ * that state is unmeasurable, not slow.
  *
  * Same launcher-environment gate as `probe-occlusion.ts`, imported from there:
  * no config key turns any of this on, and a normal launch sends nothing.
  */
 import { S } from "../../../../src/platform/darwin/objc.ts";
+import { slsNative } from "../../../../src/cli/perf/sls-native.ts";
 import { appWindows, probeOcclusionEnabled } from "./probe-occlusion.ts";
 
 /** The full first-frame wait on a Space the window can paint on: a suspended page is the only miss. */
@@ -80,24 +84,55 @@ export function probeWindowsOffActiveSpace(
 }
 
 /**
+ * The guard refusal for one on-screen listing read: listed or unreadable refuses,
+ * unlisted passes. Distinct from the cannot-paint refusal above, so a reader can
+ * tell "no report will come" from "the wake appeared over the owner's work".
+ */
+export function onScreenGuardRefusal(read: number): string | undefined {
+	if (read === 0) return undefined;
+	return read > 0
+		? "startup probe: probe window on-screen guard refused: " +
+				"CGWindowListCopyWindowInfo optionOnScreenOnly lists the woken window, " +
+				"so the wake put a window over the owner's work"
+		: "startup probe: probe window on-screen guard refused: " +
+				"the on-screen listing could not be read, so the wake cannot be proven invisible";
+}
+
+/**
+ * Prove the wake left every woken window off every display, or throw by name.
+ * One listing read per woken window, on the wake path only; the SkyLight unit
+ * compiles on first guard call, never on a run whose window needed no wake.
+ */
+function refuseIfWokenOnScreen(woken: readonly number[]): void {
+	if (woken.length === 0) return;
+	const sls = slsNative();
+	for (const win of woken) {
+		const refusal = onScreenGuardRefusal(Number(sls.sls_cg_listed_on_screen(win) ?? -1));
+		if (refusal !== undefined) throw new Error(refusal);
+	}
+}
+
+/**
  * Order every off-active-Space window out and back in, without activation and
- * without moving it to a shown Space. Answers whether any window was sent, so
- * the caller can bound its first-frame wait by the short grace and mark the run.
+ * without moving it to a shown Space, then prove none of them is on screen.
+ * Answers whether any window was sent, so the caller can bound its first-frame
+ * wait by the short grace and mark the run.
  */
 export function wakeOffActiveSpaceWindows(
 	env: Record<string, string | undefined> = process.env,
 ): boolean {
 	if (!probeOcclusionEnabled(env)) return false;
-	let woke = false;
+	const woken: number[] = [];
 	for (const win of appWindows()) {
 		if (readOnActiveSpace(win) !== 0) continue;
 		try {
 			S.v0(win, "orderOut:");
 			S.v0(win, "orderFrontRegardless");
-			woke = true;
+			woken.push(win);
 		} catch {
 			// A window that closed mid-probe needs no wake.
 		}
 	}
-	return woke;
+	refuseIfWokenOnScreen(woken);
+	return woken.length > 0;
 }

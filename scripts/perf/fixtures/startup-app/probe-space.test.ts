@@ -5,6 +5,7 @@ import {
 	firstFrameTimeoutMessage,
 	firstFrameWaitMs,
 	offActiveSpaceRefusal,
+	onScreenGuardRefusal,
 	probeWindowSpace,
 	probeWindowsOffActiveSpace,
 	wakeOffActiveSpaceWindows,
@@ -29,6 +30,18 @@ describe("the probe off-active-Space wait", () => {
 		expect(offSpace).toContain("not on active space");
 		expect(offSpace).toContain("unmeasurable, not slow");
 		expect(offSpace).not.toContain("zero frames");
+	});
+
+	test("the on-screen guard passes only an unlisted read, and refuses by its own name", () => {
+		expect(onScreenGuardRefusal(0)).toBeUndefined();
+		const listed = onScreenGuardRefusal(1);
+		expect(listed).toContain("on-screen guard refused");
+		expect(listed).toContain("over the owner's work");
+		expect(listed).not.toContain("not on active space");
+		const unreadable = onScreenGuardRefusal(-1);
+		expect(unreadable).toContain("on-screen guard refused");
+		expect(unreadable).toContain("could not be read");
+		expect(unreadable).not.toContain("not on active space");
 	});
 
 	test("the off-active-Space helpers stay inert without both probe flags", () => {

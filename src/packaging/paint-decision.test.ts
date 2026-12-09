@@ -96,6 +96,27 @@ describe("paint decision", () => {
 		expect(verdict.reason).toContain("not on active space");
 	});
 
+	test("wake appeared on screen skips by the guard name, no sample", () => {
+		// The shipped fixture entry's on-screen guard refusal (`probe-space.ts`):
+		// the wake listed the window on a display, so the run stopped before any
+		// paint question. Environmental, never a product failure.
+		const verdict = decidePaintResult(
+			fakeLaunch({
+				code: 1,
+				stdout: "",
+				stderr:
+					"Error: startup probe: probe window on-screen guard refused: " +
+					"CGWindowListCopyWindowInfo optionOnScreenOnly lists the woken window, " +
+					"so the wake put a window over the owner's work",
+				sample: undefined,
+			}),
+		);
+		expect(verdict.kind).toBe("skip");
+		if (verdict.kind !== "skip") throw new Error("expected a skip");
+		expect(verdict.reason).toContain("SKIPPED");
+		expect(verdict.reason).toContain("on-screen guard refused");
+	});
+
 	test("crash fails, and never becomes a skip", () => {
 		const verdict = decidePaintResult(
 			fakeLaunch({
