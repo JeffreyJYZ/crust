@@ -38,13 +38,13 @@ export const SINGLE_INSTANCE =
 export const AUTOSTART_ENABLE =
 	"writes a RunAtLoad plist into the user's real ~/Library/LaunchAgents, which would add a login item on this machine; e2e:parity proves the write against a temp home";
 
-/** Whether this run may activate the app. Off unless CI opts in: activation is what `AXWindows` needs. */
+/** Whether this run activates the app: on by default now that the restore wrapper is proven (butter-sweep-focus.ts), and `CRUST_SWEEP_ACTIVATE=0` is the opt out. */
 export const sweepActivates = (env: Record<string, string | undefined> = process.env): boolean =>
-	env.CRUST_SWEEP_ACTIVATE === "1";
+	env.CRUST_SWEEP_ACTIVATE !== "0";
 
-/** The AX row's skip when the run does not activate: a named reason, never a silent pass. */
+/** The AX row's skip when activation is turned off: a named reason, never a silent pass. */
 export const AX_NEEDS_ACTIVATION =
-	"needs the app active on its Space for AXWindows to list its window; set CRUST_SWEEP_ACTIVATE=1 to opt in (the macOS CI gate does)";
+	"needs the app active on its Space for AXWindows to list its window; activation is off because CRUST_SWEEP_ACTIVATE=0 (unset or 1 activates by default, with the frontmost app restored after the run)";
 
 /** Where the sweep writes its i18n catalogue; the runner creates it beside the case table. */
 export const LOCALES_DIR = ".sweep-tmp/locales";
@@ -97,9 +97,9 @@ const isRefusal = (answer) => {
   if (typeof answer.code === "string" && REFUSAL_CODES.has(answer.code)) return true;
   return answer.code === undefined && typeof answer.message === "string" && answer.requires !== undefined;
 };
-const ACTIVATE = process.env.CRUST_SWEEP_ACTIVATE === "1";
+const ACTIVATE = process.env.CRUST_SWEEP_ACTIVATE !== "0";
 // AppKit answers AXWindows only for a window on the active Space, so an inactive app lists none.
-// CRUST_SWEEP_ACTIVATE=1 opts into the activation that makes the tree readable; the default never does.
+// Activation is on by default now: the parent captures frontmost before this child and restores it after, so CRUST_SWEEP_ACTIVATE=0 alone stays inactive (AX row skips).
 const platform = new DarwinPlatform({
   appName: "crust-butter-sweep",
   activate: ACTIVATE ? "always" : "never",
@@ -120,6 +120,8 @@ let lastDbHandle;
 
 // The same sends window-create.ts uses: -activateIgnoringOtherApps: is the call that lands for a
 // directly-exec'd process, where -activate is silently refused. raiseApp guards it on !isActive.
+// This child cannot hand focus back: the parent captures frontmost before spawning it and restores
+// that app around the spawn (runSweepWithFocus). No caller probe-run wrapping is required.
 const appSends = {
   sharedApp: () => S.p0(cls("NSApplication"), "sharedApplication", true),
   isActive: (app) => S.b0(app, "isActive"),

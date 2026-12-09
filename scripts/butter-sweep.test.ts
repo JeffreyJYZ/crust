@@ -11,13 +11,15 @@ import { afterAll, describe, expect, test } from "bun:test";
 
 import { SWEEP } from "./butter-sweep-commands.ts";
 import { AX_NEEDS_ACTIVATION, childScript, sweepActivates } from "./butter-sweep-helpers.ts";
-import { captureFrontmost, restoreFocus } from "./harness/focus.ts";
+import { runSweepWithFocus } from "./butter-sweep-focus.ts";
+import { captureFrontmost } from "./harness/focus.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
 
 /**
- * Activation is opt-in (CI sets `CRUST_SWEEP_ACTIVATE=1`): the AX tree read needs the app on the
- * active Space, and every other row runs without it, so a local run never takes the owner's focus.
+ * Activation is on by default now: the restore wrapper captures the frontmost app before the
+ * child spawns and restores it after, which is what makes activating acceptable. The AX tree read
+ * needs the app on the active Space; `CRUST_SWEEP_ACTIVATE=0` turns activation off and skips that row.
  */
 const ACTIVATE = sweepActivates();
 
@@ -45,7 +47,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 	let exitCode = -1;
 
 	afterAll(() => {
-		// Focus is restored in the spawn test's finally, which also covers a child crash.
+		// Focus is restored by runSweepWithFocus around the spawn, which also covers a child crash.
 	});
 
 	test("the child drives every case and reports one answer each", async () => {
@@ -63,43 +65,40 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		await Bun.write(casesPath, JSON.stringify(cases));
 
 		// An activating child starts a real AppKit platform with activate: "always", so it takes
-		// focus. Capture before it launches; the parent restores after it exits, because the child
-		// is a separate process and cannot hand focus back for itself (not even on a crash). With
-		// activation off nothing is raised, so nothing is restored either: the default run must
-		// leave focus exactly where the owner put it.
-		const frontmost = await captureFrontmost();
-		console.log(`frontmost before sweep child: ${frontmost?.name ?? "(none)"}`);
+		// focus. `runSweepWithFocus` captures the frontmost app before the spawn and restores that
+		// same app from a finally around the whole spawn, so a throw, a failed assertion in this
+		// test body and a timed out child all restore. No caller `probe-run` wrapping is required:
+		// this test restores itself, and that is the guarantee, not a convention. With activation
+		// off nothing is captured or restored: the default run must leave focus where the owner put it.
 		let out = "";
 		let err = "";
-		try {
-			const child = Bun.spawn(["bun", "-e", childScript(casesPath)], {
-				cwd: REPO,
-				stdout: "pipe",
-				stderr: "pipe",
-				env: {
-					...process.env,
-					// Only an activating run declares itself a shipped app: AppKit lists a window
-					// in AXWindows only while the app is active, and activation.ts's test-run
-					// guard reads NODE_ENV. Off, the child stays a test run and activates nothing.
-					...(ACTIVATE ? { NODE_ENV: "production" } : {}),
-					CRUST_TEST_CHILD: "1",
-					CRUST_DATA_DIR: dir,
-					CRUST_SIDECARS_DIR: dir,
-				},
-			});
-			out = await new Response(child.stdout).text();
-			err = await new Response(child.stderr).text();
-			await child.exited;
-			exitCode = child.exitCode ?? -1;
-		} finally {
-			if (ACTIVATE) {
-				await restoreFocus(frontmost);
-				// `open -a` returns before activation settles; let the app come forward.
-				await Bun.sleep(100);
-			}
-			const after = await captureFrontmost();
-			console.log(`frontmost after sweep child:  ${after?.name ?? "(none)"}`);
-		}
+		await runSweepWithFocus(
+			async () => {
+				const child = Bun.spawn(["bun", "-e", childScript(casesPath)], {
+					cwd: REPO,
+					stdout: "pipe",
+					stderr: "pipe",
+					env: {
+						...process.env,
+						// Only an activating run declares itself a shipped app: AppKit lists a window
+						// in AXWindows only while the app is active, and activation.ts's test-run
+						// guard reads NODE_ENV. Off, the child stays a test run and activates nothing.
+						...(ACTIVATE ? { NODE_ENV: "production" } : {}),
+						CRUST_TEST_CHILD: "1",
+						CRUST_DATA_DIR: dir,
+						CRUST_SIDECARS_DIR: dir,
+					},
+				});
+				out = await new Response(child.stdout).text();
+				err = await new Response(child.stderr).text();
+				await child.exited;
+				exitCode = child.exitCode ?? -1;
+			},
+			{ restore: ACTIVATE },
+		);
+		if (ACTIVATE) await Bun.sleep(100);
+		const after = await captureFrontmost();
+		console.log(`frontmost after sweep child:  ${after?.name ?? "(none)"}`);
 
 		answers = out
 			.split("\n")
