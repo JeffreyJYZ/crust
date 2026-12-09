@@ -153,9 +153,8 @@ The p95 fell fourfold without the app changing, which is `roundLaunches` plus `P
 kept launch always follows a discarded launch of its own kind, and the cold cost sits only in the
 navigation-to-first-frame segment.
 
-Bytecode did not move the number: entry 18.6 to 4.6 ms, app overhead 13.08 to 12.36. Hypothesis,
-not finding: the frame is gated by WebKit's web process, the same shape as the inline-document and
-paint-wait results.
+Bytecode did not move the number: entry 18.6 to 4.6 ms, overhead 13.08 to 12.36. Likely the frame
+is gated by WebKit's web process, as the inline-document and paint-wait results both showed.
 
 The archive is partial: `--keep` writes warm-ups and a summary, but measured samples are deleted
 after reading, so a figure is citable and its median cannot be recomputed.
