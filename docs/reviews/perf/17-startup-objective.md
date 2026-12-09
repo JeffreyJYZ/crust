@@ -29,10 +29,10 @@ difference (`11-startup-baseline.md`, load 9.34 to 9.80). The floor prototype la
 2.2 ms over bare across 15 rounds, under the objective, which moved the work from the floor to
 the crust rows (`12-startup-floor.md`, branch `perf/startup-floor`).
 
-## 2. Four instrument corrections
+## 2. Five instrument corrections
 
-Four readings shrank once the instrument was fixed rather than the app: each earlier reading had
-something that was not crust, or not the app's steady state, inside the difference.
+Five readings were wrong for reasons that were not the app: each earlier reading had something that
+was not crust, or not the app's steady state, inside the difference.
 
 | Correction | Size | Why the earlier reading was wrong | Carried by |
 |---|---:|---|---|
@@ -40,6 +40,7 @@ something that was not crust, or not the app's steady state, inside the differen
 | TinyCC compile of the shim | 21.5 ms on the app arm | A checkout has no `dist/native`, so the shim compiles at launch; a built app dlopens it | `15-startup-attribution.md`, branch `perf/startup-attr2` |
 | Floor that skipped `finishLaunching` | about 18 ms | The floor ordered its window after `NSApplicationLoad` alone, with no finish and no menu | `16-startup-floor-launch.md`, main |
 | WebKit warming per client kind | 67 of 104 ms in the worst pair | A warm floor was paired against a cold app, or the reverse | PR #215 body, branch `perf/startup-tail`; no doc on main |
+| Probe window on no active space | every run in that state, unmeasurable | The window was visible and its page loaded, but it landed on a space no display showed, so `rAF` never fired and the arm reported a page failure after 20 s | `46e88548`, main |
 
 Each row's measurement, the pairs it rests on and the per-arm figures are in the document it
 names; the table is the summary, not a substitute for them.
