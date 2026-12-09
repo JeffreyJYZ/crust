@@ -178,3 +178,22 @@ export function validateSample(
 		`and windowNewEntered=${windowNew}: this launch did not run the control pump`
 	);
 }
+
+/**
+ * Refusal for a launch that wrote no sample at its env-named path. A wrong-stamp
+ * write is named, never read as absence; a runner with no Aqua session fails
+ * earlier with an exited-code error, not here.
+ */
+export function missingSampleRefusal(
+	where: string,
+	cellName: string,
+	detail: { expectedPath: string; wrongStampPaths: readonly string[] },
+): string {
+	const expected = detail.expectedPath.split("/").at(-1);
+	const found = detail.wrongStampPaths.map((path) => path.split("/").at(-1)).join(", ");
+	const why =
+		found === ""
+			? "the launch exited but wrote no sample file, so the fixture never reached its write or CRUST_STARTUP_OUT named a path it did not use"
+			: `detected sample(s) written during this launch under a different stamp: ${found}: the env-named path and the written name disagree, so no sample from this launch can be pooled`;
+	return `startup-pump-ab: REFUSED ${where} cell=${cellName}: launch produced no sample: nothing was written at ${detail.expectedPath} (expected ${expected}); ${why}`;
+}

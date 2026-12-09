@@ -1,11 +1,14 @@
 /** One arm of the startup budget per process: each driver is single-shot and writes one sample. */
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { APP_BINARY, appFixtureDir as fixture, buildAppArm } from "./startup-budget-app-arm.ts";
 import { paintSkipReason } from "./startup-budget-gate.ts";
 import { keepSampleCopy } from "./startup-budget-keep.ts";
 import { appArmEnv, launch, tail } from "./startup-budget-launch.ts";
 import { INTERMEDIATE_ARM_SPECS } from "./startup-budget-arms-intermediate.ts";
+import { NoSampleError, wrongStampPathsIn } from "./startup-budget-nosample.ts";
+
+export { NoSampleError } from "./startup-budget-nosample.ts";
 import type { ShimRoute } from "./startup-budget-summary.ts";
 
 const root = resolve(import.meta.dir, "../..");
@@ -59,6 +62,13 @@ interface Sample {
 	framesDrawn?: number;
 	/** The shim the arm's own process loaded; absent on the bare arm, which loads none. */
 	shim?: ShimRoute;
+	/** Probe-only native mark deltas in ns; present only on a gated probe run. */
+	nativeMarks?: Record<string, number>;
+}
+
+/** The one owner of an arm sample's label: `measureArm` derives it, callers read it back from here. */
+export function armLabel(arm: BudgetArm, round: number | string, stamp: string): string {
+	return `startup-budget-${arm}-${stamp}-${round}`;
 }
 
 /** What one arm run contributed: both origins, and the shim route it took. */
@@ -66,6 +76,8 @@ export interface ArmSample {
 	totalMs: number;
 	afterSnapshotMs: number;
 	shim?: ShimRoute;
+	marks?: Record<string, number>;
+	nativeMarks?: Record<string, number>;
 }
 
 /** First frame from after the arm's own conditions snapshot, falling back to its marks. */
@@ -92,9 +104,11 @@ export async function measureArm(
 	options: { keepDir?: string; warmup?: boolean; launchFn?: typeof launch } = {},
 ): Promise<ArmSample> {
 	const launchChild = options.launchFn ?? launch;
-	const label = `startup-budget-${arm}-${stamp}-${round}`;
+	const label = armLabel(arm, round, stamp);
 	const path = join(samples, `${label}.json`);
 	mkdirSync(samples, { recursive: true });
+	const startedAtMs = Date.now();
+	let wrongStamp: string[] = [];
 	let kept: string | undefined;
 	try {
 		const run =
@@ -123,6 +137,16 @@ export async function measureArm(
 			const why = paint ?? tail(run.stderr || run.stdout);
 			throw new Error(`${arm} run ${round} exited ${run.code}: ${why}`);
 		}
+		if (!existsSync(path)) {
+			wrongStamp = wrongStampPathsIn(samples, arm, round, label, startedAtMs);
+			throw new NoSampleError({
+				arm,
+				round,
+				expectedLabel: label,
+				expectedPath: path,
+				wrongStampPaths: wrongStamp,
+			});
+		}
 		const sample = JSON.parse(readFileSync(path, "utf8")) as Sample;
 		if (sample.painted === false)
 			throw new Error(`${arm} run ${round} never reached first paint`);
@@ -146,8 +170,11 @@ export async function measureArm(
 			totalMs: sample.totalMs,
 			afterSnapshotMs,
 			...(sample.shim === undefined ? {} : { shim: sample.shim }),
+			...(sample.marks === undefined ? {} : { marks: sample.marks }),
+			...(sample.nativeMarks === undefined ? {} : { nativeMarks: sample.nativeMarks }),
 		};
 	} finally {
+		for (const stray of wrongStamp) rmSync(stray, { force: true });
 		// A run leaves none unless the kept copy is the sample itself.
 		if (kept === undefined || resolve(kept) !== resolve(path)) rmSync(path, { force: true });
 	}
