@@ -176,6 +176,65 @@ speed hides behind it, the same shape as the inline-document and paint-wait resu
 Between the two quiet sessions the floor moved 404 to 333 and the platform arm's overhead moved
 -4.95 to +34.51, swings larger than the metric, so neither figure is settled yet.
 
+**The swing, named (2026-12-09, `--keep` samples plus a transition probe).** The earlier reading
+predates the warm-up pairs: it is the reading quoted from PR #214, taken under the single-launch
+alternating instrument, before #215 paired like with like and before #218 and #220. The client
+kinds are bare and platform together (both bun-hosted drivers) against the compiled app binary:
+alternating bare and platform single launches stay warm (bare 330.1-349.9, platform 346.5-363.5
+after the first), while alternating either of them with the app is cold on every launch (bare
+413.5-421.7, app 377.2-417.8, platform 382.6-431.6). Under the old rotation the platform followed
+the bare in two of three slots and stayed warm, the bare followed the app and was cold in two of
+three, and the app followed a bun-kind arm and was cold always. That is the whole swing: the
+floor and app medians were cold-kind medians (404.00 and 410.30), the platform median was already
+warm, so the platform arm moved only about 6 ms between instruments while its paired overhead
+swung with the floor. The cold cost lands in the navigation-to-first-frame segment only (bare
+firstRaf 220-225 ms cold against 139-157 warm, platform navigation 197-206 against 154-156, app
+window-to-navigation 183-211 against 146-157); shim, snapshot, bridge and platform.start()
+segments are identical cold and warm.
+
+Under the warm-up-pair instrument the discarded launch absorbs that cost in every round: across
+three 11-run sessions (198 launches, start loads 1.84, gate-passed after a 2.06 shell reading,
+and 1.98) every kept launch is warm, round 0 kept launches are not elevated (bare 319.9-323.8,
+platform 345.4-353.4, app 330.4-334.8, all at or below their medians), and app overhead p50 reads
+8.91, 12.78 and 11.68 (spread 3.9 ms, inside the 10 ms metric) with platform overhead at 23.67,
+21.21 and 34.20. Session-start costs land on round 0 warm-ups: the rebuilt app binary's first
+exec records 24-26 ms to its entry line against 4.3-7.8 ms warm in every session, and the
+long-idle first session added a further ~52 ms inside the first app launch's window-create
+interval. One warm-up per kind switch is enough: in consecutive blocks the first launch after a
+switch is cold and the second is already at block-warm values in all six blocks measured.
+
+**Validation of the prime round (2026-12-09).** The budget now discards its first round
+(`PRIME_ROUNDS = 1`), and rotation indexes kept rounds so the kept sequence is identical to the
+pre-prime instrument: the prime round adds launches before measuring and changes nothing else.
+Cost, measured: walls 29-30 s against 27-28 s for the same 11 kept runs without it, i.e. the
+prime round's 6 launches at about 2 s. Readings (11 kept runs each; walls include both builds):
+
+| instrument | run | start load | bare p50 | platform overhead p50 | app overhead p50 | wall |
+|---|---|---:|---:|---:|---:|---:|
+| warm-up pairs, no prime | baseline 1 | 1.84 | 333.72 | 23.67 | 8.91 | 28 s |
+| warm-up pairs, no prime | baseline 2 | 2.06 shell, gate passed | 335.00 | 21.21 | 12.78 | 27 s |
+| warm-up pairs, no prime | baseline 3 | 1.98 | 335.37 | 34.20 | 11.68 | 27 s |
+| prime, rotation shifted (superseded) | val1 | 1.89 gate, intra-run spike 5.5-6.3 | 326.06 | 35.92 | 8.78 | 30 s |
+| prime, rotation shifted (superseded) | val2 | 1.91 gate, intra-run spike to 6.9 | 323.26 | 34.17 | 20.56 | 30 s |
+| prime, rotation shifted (superseded) | val3 | 1.99 shell, env ceiling 3.0 | 325.74 | 38.43 | 19.46 | 30 s |
+| prime, rotation shifted (superseded) | val4 | 2.09 shell, env ceiling 3.0 | 335.07 | 26.99 | 17.68 | 30 s |
+| prime, rotation restarted (current) | val5 | 2.80 shell, env ceiling 3.0 | 332.29 | 30.95 | 14.05 | 29 s |
+| prime, rotation restarted (current) | val6 | 2.86 shell, env ceiling 3.5 | 334.93 | 34.65 | 10.84 | 30 s |
+| prime, rotation restarted (current) | val7 | 3.49 shell, env ceiling 3.5 | 326.62 | 29.72 | 9.46 | 30 s |
+
+The current instrument's three readings span 4.6 ms on app overhead (14.05, 10.84, 9.46) and
+4.9 ms on platform overhead, inside the 10 ms metric; with the baseline trio, whose kept
+sequence the current instrument preserves by construction, six readings span 8.91-14.05 ms.
+The shifted-phase prime runs read app overhead 17.68-20.56 in three of four runs with pooled
+bare slot-1 kept medians of 315.1-322.9 ms against 333.7-335.8 baseline (val5's restarted slot-1
+median is 332.3, val6's 319.8, val7's 326.6, so the slot effect is suggestive rather than settled;
+the restart stands on construction, not on that slot). Contamination labels: val5-val7 ran under
+raised `STARTUP_BUDGET_MAX_LOAD` ceilings because ambient load stayed at 2.3-3.5 through the
+validation window (owner's Brave renderer, sibling lanes and system daemons; natural-gate
+refusals at 2.00, 2.07, 2.32 and 2.47 recorded, no samples taken), and val1/val2 passed the
+default gate then spiked intra-run. Every sample carries its own conditions snapshot, and the
+kept runs' per-round values are in the lane record (`docs/agents/startup-swing.md`).
+
 The largest crust-owned row left is module evaluation of the runtime graph, now 100 modules for
 the fixture and 77 for the crust entry after `#218`, against 266 before. Still to be shown: whether
 any of it reaches the first frame, given bytecode's 14 ms did not.
@@ -188,8 +247,11 @@ quiet, so a number without its start reading proves nothing.
 
 **The pairing.** Arms must be interleaved with alternating order. Unpaired p50s drift, and a 5-run
 pair once disagreed in sign with the direct pairing (`16-startup-floor-launch.md`). WebKit warms
-per client kind, so a warm floor against a cold app inflates the difference, and `roundLaunches`
-removes it.
+per client kind (bare and platform share one kind, the compiled app is the other), so a warm
+floor against a cold app inflates the difference, and `roundLaunches` removes it by discarding
+the first of each arm's two launches per round. The budget also discards the whole first round
+(`PRIME_ROUNDS` in `startup-budget-plan.ts`, 6 launches, about 2-3 s), so session-start costs
+never reach the kept set.
 
 **The app arm being a compiled build.** A dev-mode TypeScript entry is not what a user starts:
 it imports the runtime graph, takes the harness snapshot and may TinyCC-compile the shim. The

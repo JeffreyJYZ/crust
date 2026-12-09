@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { roundLaunches } from "./startup-budget-arms.ts";
+import { PRIME_ROUNDS, roundLaunches } from "./startup-budget-arms.ts";
 
 describe("the round launch plan", () => {
 	test("measures each arm only after a discarded launch of the same kind", () => {
@@ -20,6 +20,30 @@ describe("the round launch plan", () => {
 			.filter((launch) => launch.kept)
 			.map((launch) => launch.arm);
 		expect(kept).toEqual(["app", "bare", "platform"]);
+	});
+
+	test("a prime round keeps nothing and still pairs every launch", () => {
+		const plan = roundLaunches(["app", "bare", "platform"], true);
+		expect(plan.map((launch) => launch.arm)).toEqual([
+			"app",
+			"app",
+			"bare",
+			"bare",
+			"platform",
+			"platform",
+		]);
+		expect(plan.map((launch) => launch.kept)).toEqual([
+			false,
+			false,
+			false,
+			false,
+			false,
+			false,
+		]);
+	});
+
+	test("the budget primes one round before keeping samples", () => {
+		expect(PRIME_ROUNDS).toBe(1);
 	});
 
 	test("every kept launch is preceded by the same arm, discarded", () => {
