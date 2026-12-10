@@ -136,3 +136,13 @@ with that while WebKit waits do not.
 Conclusion, revised downwards for the objective rather than in its favour: crust launch overhead is
 between 14 and 31 ms depending on host state, it has never read under 10 ms on any instrument, and
 the 14.0 in the verdict doc should be read as the best cool-window figure rather than the answer.
+
+## Landed
+
+The chain merged as #254 at `423f5ba8`, with the macOS gate, ubuntu, windows, package and the
+startup budget all green on the merged tree, and again on main own push run after the merge.
+
+Two product defects were caught by that gate and by nothing else all night: a plugin namespace
+declared `shortcuts` while `createShortcutsPlugin` builds `shortcut`, so `shortcut.register` would
+have failed on a shipped app, and a baseline copier whose hand-kept import table broke when a module
+was split out of it. Eight rounds of local verification missed both.
