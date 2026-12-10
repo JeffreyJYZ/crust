@@ -28,6 +28,7 @@ export const LAUNCHERS = [
 	"e2e-window.ts",
 	"e2e-wrap-offline.ts",
 	"e2e-wrap-page.ts",
+	"e2e-wrap-appearance.ts",
 	"e2e.ts",
 	"capture-occlusion-probe.ts",
 	"capture-prime-probe.ts",
@@ -56,6 +57,14 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	{
 		reason: "builds or packages only: a bundle, a dmg or an extension is produced, never launched",
 		files: ["build-standalone.ts", "e2e-package.ts", "native-extensions.ts"],
+	},
+	{
+		reason: "a fixture or a decoder: it writes text, decodes a PNG or serves a stub page, and never opens a window",
+		files: [
+			"browser/wrap-appearance-color.ts",
+			"browser/wrap-appearance-fixture.ts",
+			"browser/wrap-stub.ts",
+		],
 	},
 	{
 		reason: "shim build helpers: they compile C against SDK frameworks and dlopen the result to read symbols, never opening a window, activating an app or creating an AppKit view",

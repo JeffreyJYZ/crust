@@ -35,9 +35,11 @@ export const STUB = `<script>(function () {
 		if (plugin === "browser" && command === "state") {
 			var found = states.get(label);
 			if (!found) return { ok: false, code: "not-found", message: "no surface " + label };
+			if (found.canGoBack === undefined) found.canGoBack = false;
+			if (found.canGoForward === undefined) found.canGoForward = false;
 			return {
 				ok: true, url: found.url, title: found.title,
-				loading: false, canGoBack: false, canGoForward: false
+				loading: false, canGoBack: found.canGoBack, canGoForward: found.canGoForward
 			};
 		}
 		if (plugin === "browser" && command === "navigate") {
@@ -46,12 +48,20 @@ export const STUB = `<script>(function () {
 			if (origin !== ORIGIN) {
 				return {
 					ok: false, code: "bad-request",
-					message: "crust: origin not in browser.origins, " + (origin || args.url)
+					message: "crust: origin not in browser.origins — " + (origin || args.url)
 				};
 			}
 			var tab = states.get(label);
-			if (tab) { tab.url = args.url; tab.title = titleFor(args.url); }
+			if (tab) { tab.url = args.url; tab.title = titleFor(args.url); tab.canGoBack = true; }
 			return { ok: true };
+		}
+		if (plugin === "browser" && command === "back") {
+			var t = states.get(label);
+			if (t) t.canGoBack = false;
+			return { ok: true, moved: true };
+		}
+		if (plugin === "browser" && command === "forward") {
+			return { ok: true, moved: true };
 		}
 		return { ok: true };
 	}

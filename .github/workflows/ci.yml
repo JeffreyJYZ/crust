@@ -256,6 +256,13 @@ jobs:
               if: steps.window.outputs.available == 'true'
               run: bun run e2e:browser
 
+            # The wrap e2e family was never wired into this job, which is how five scripts sat
+            # unrun for months. This one proves a wrapped offline bundle renders with its
+            # stylesheet applied rather than as a blank or unstyled frame.
+            - name: e2e wrap appearance
+              if: steps.window.outputs.available == 'true'
+              run: bun run e2e:wrap-appearance
+
             # This note exists so the ordering, after the install, after `bun check`, behind
             # the window probe, does not have to be rediscovered.
 
