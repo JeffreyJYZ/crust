@@ -171,6 +171,8 @@ A green gate is the only proof a landing is safe.
 - **`CRUST_TEST=1` makes the two `app.activate policy` tests fail** because `outsideTestRun` clears only `NODE_ENV`, so the failure is the env rather than the change (2026-12-09).
 - **A measurement that needs a quiet machine goes to CI, not this Mac** (2026-12-09): Actions is free and its runners do not compete with his rustc, so dispatch and record the load instead of waiting; a 40-minute vigil never saw the one-minute load below 2.57 while an agent session ran, so the 2.0 gate is unreachable from inside one. A budget run opens about 50 windows, two arms times two launches times thirteen rounds, so a local run is capped at `--runs 5` and about 28 windows; that is a ceiling, never a reason to stop measuring (2026-12-09).
 - **A CI measurement reads as a shape, never a magnitude** (2026-12-09): the runner is 4.9x slower and inflates the paired delta 9x (161 ms against 18 here) because contention multiplies crust's work, so use it to rank segments and take no millisecond figure from it.
+- **A `pull_request` workflow never runs on a PR that conflicts with `main`** (2026-12-10): with no merge ref there is nothing to test, so the PR shows only Vercel and the branch looks like a CI outage; prove the workflow with a fresh probe branch cut from main.
+- **Check the whole repo run list before saying CI produced nothing** (2026-12-10): pushes to main run the gate while a conflicted PR runs nothing, so a branch-scoped query reads as an outage that is not there.
 
 ## Demo apps
 
