@@ -120,6 +120,21 @@ describe("darwinBrowserAdapter", () => {
 		expect(adapter.state("docs")).toMatchObject({ ok: true, title: "Remote Title" });
 	});
 
+	test("back and forward step the view and report whether it moved", () => {
+		const native = new FakeNative();
+		const p = ports(native);
+		const adapter = darwinBrowserAdapter(p);
+		adapter.open({ label: "docs", url: "http://127.0.0.1:4321/", bounds });
+		expect(adapter.back("docs")).toEqual({ ok: true, moved: true });
+		expect(adapter.forward("docs")).toEqual({ ok: true, moved: true });
+		// The shim answers 0 at the end of the history, and that is a value, not a throw.
+		const empty = darwinBrowserAdapter({ ...p, navGoBack: () => 0, navGoForward: () => 0 });
+		empty.open({ label: "docs", url: "http://127.0.0.1:4321/", bounds });
+		expect(empty.back("docs")).toEqual({ ok: true, moved: false });
+		expect(empty.forward("docs")).toEqual({ ok: true, moved: false });
+		expect(adapter.back("gone")).toMatchObject({ ok: false, code: "not-found" });
+	});
+
 	test("close releases every owned object, not just the superview retainer", () => {
 		const native = new FakeNative();
 		const adapter = darwinBrowserAdapter(ports(native));

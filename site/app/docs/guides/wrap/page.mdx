@@ -62,11 +62,11 @@ An icon that cannot be fetched, is not a PNG, or is smaller than 1024x1024 is sk
 
 ## Bundle it with --offline
 
-`--offline` fetches the page once, then every same-origin asset that page names, and writes each one at the path its URL names under `public/site/`. Nothing is rewritten: an absolute `/static/app.js` and a relative `static/app.js` both resolve against the bundled origin exactly as they did against the source one, so the only thing the scaffold changes is which origin the surface loads.
+`--offline` fetches the page once, then every same-origin asset that page names, and writes each one at the path its URL names under `public/site/`. A root-absolute or same-origin-absolute reference is then rewritten to that prefix, `/static/app.js` becoming `/site/static/app.js`, because the surface loads the document from `/site/` and the unrewritten path would ask the bridge root for a file that is not there. A relative reference keeps its bytes and resolves at the depth it had before, and a cross-origin one is never moved.
 
 The page itself is written at its own path, with `index.html` for a path that names none, which is what keeps a relative reference resolving at the depth it had before.
 
-What is fetched: the `src` of `script`, `img`, `source`, `video`, `audio`, `embed`, `track`, `frame` and `iframe`, the `href` of `link`, and one level of `url(...)` inside a stylesheet it bundled. `srcset` is deliberately not read: it is a candidate list with density and width descriptors, and picking one of its URLs would be a rewrite rather than a mirror.
+What is fetched: the `src` of `script`, `img`, `source`, `video`, `audio`, `embed`, `track`, `frame` and `iframe`; the `href` of `link`, `a` and `area`; the `action` of `form`, plus `poster`, `formaction` and `cite` wherever they appear; every `srcset` candidate; every `url(...)` in a `style` attribute or an inline `<style>` block; every `data-*` attribute holding a URL; and one level deeper inside a document or stylesheet it bundled. Everything fetched is rewritten, or the rewrite would point at a file nobody wrote.
 
 Three caps apply, and every cap that bites is named in the output rather than silently truncating the bundle:
 
@@ -164,7 +164,7 @@ The chrome owns the strip, the address field and the refused-link banner. A tab 
 
 The surface is not in the page's DOM. The controller measures the header after drawing the new tab row and passes that height as the top inset, zero on the other three sides. `ResizeObserver` re-applies it when the header changes, and a window resize is resolved by the surface itself. Showing or dismissing the refused-link banner changes the header too, and the controller pushes the new insets to every live surface at once instead of waiting for the observer.
 
-Several things are absent. Tabs are not restored across launches, because a restored tab is a surface opened before the page had a chance to fail, and a URL that no longer resolves would leave a blank tab with no explanation. Per-site cookie isolation is absent too: a wrap app names one origin, so a second cookie store has nothing to separate it from, and the app's default persistent store is what keeps a wrapped site logged in. The back and forward buttons stay disabled because the surface has no history command yet, and the toolbar's external button stays disabled because no command hands a URL to the opener. The banner's Open button is that path.
+Several things are absent. Tabs are not restored across launches, because a restored tab is a surface opened before the page had a chance to fail, and a URL that no longer resolves would leave a blank tab with no explanation. Per-site cookie isolation is absent too: a wrap app names one origin, so a second cookie store has nothing to separate it from, and the app's default persistent store is what keeps a wrapped site logged in. The back and forward buttons step the surface through its own history and stay disabled until a state read says there is somewhere to go. The toolbar's external button stays disabled because no command hands a URL to the opener. The banner's Open button is that path.
 
 The wrapper also does not strip ads or paywalls, and it does not imitate the site. It shows the page the site serves.
 

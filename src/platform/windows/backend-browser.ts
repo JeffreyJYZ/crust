@@ -33,6 +33,9 @@ export interface WindowsBrowserShim {
 	shim_webview_title_text(handle: number, dst: Uint8Array, cap: number): number;
 	shim_webview_can_go_back(handle: number): number;
 	shim_webview_can_go_forward(handle: number): number;
+	/** `ICoreWebView2::GoBack` / `GoForward`, gated by their own flag: 1 stepped, 0 no history. */
+	shim_webview_go_back(handle: number): number;
+	shim_webview_go_forward(handle: number): number;
 	/** The flag the navigation events write: WebView2 has no synchronous `IsLoading`. */
 	shim_webview_loading(handle: number): number;
 	/**

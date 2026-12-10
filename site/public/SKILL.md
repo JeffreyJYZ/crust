@@ -269,7 +269,7 @@ stayed pending for the page's whole life.
 <!-- skill:commands:begin -->
 - `accessibility`, trusted prompt elementCount announce title focus
 - `autostart`, enable disable isEnabled
-- `browser`, open navigate state setBounds update close capture
+- `browser`, open navigate back forward state setBounds update close capture
 - `clipboard`, read write readImage writeImage
 - `crash-reporter`, last list report configure clear install uninstall
 - `database`, open close exec query get

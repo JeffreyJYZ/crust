@@ -90,6 +90,24 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 				return asFailure(error);
 			}
 		},
+		back(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = store.mine(label, releasePort(port(), decisions));
+			if ("ok" in surface) return surface;
+			try {
+				return { ok: true, moved: port().goBack(surface.web.handle) };
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
+		forward(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = store.mine(label, releasePort(port(), decisions));
+			if ("ok" in surface) return surface;
+			try {
+				return { ok: true, moved: port().goForward(surface.web.handle) };
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
 		state(label: string): (BrowserState & { ok: true }) | BrowserFailure | null {
 			const surface = store.mine(label, releasePort(port(), decisions));
 			if ("ok" in surface) return surface;
@@ -120,7 +138,11 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 				if (patch.insets) {
 					const owner = p.owner(surface.owner);
 					if (owner === undefined)
-						return { ok: false, code: "not-found", message: "browser: the host window closed" };
+						return {
+							ok: false,
+							code: "not-found",
+							message: "browser: the host window closed",
+						};
 					if (p.insets(surface.web.child, owner.hwnd, patch.insets) !== 1)
 						return asFailure(
 							new Error("browser.update: Win32 refused the surface insets"),

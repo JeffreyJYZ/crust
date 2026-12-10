@@ -23,7 +23,7 @@ await crust.invoke("browser", "open", {
 });
 ```
 
-`browser.open` creates one surface; `navigate` points it at another allowlisted origin; `state` answers `{ url, title, loading, canGoBack, canGoForward }`; `setBounds` moves and resizes it; `close` ends it. The app owns the chrome and re-applies bounds when the window resizes.
+`browser.open` creates one surface; `navigate` points it at another allowlisted origin; `back` and `forward` step it through its own history and answer `{ ok: true, moved }`, where `moved: false` is a typed `handler-error` naming the empty end rather than a silent success; `state` answers `{ url, title, loading, canGoBack, canGoForward }`; `setBounds` moves and resizes it; `close` ends it. The app owns the chrome and re-applies bounds when the window resizes.
 
 ## Capturing the surface
 

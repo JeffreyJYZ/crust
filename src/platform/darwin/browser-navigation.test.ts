@@ -59,6 +59,8 @@ function ports(): BrowserPorts {
 		navInstall: () => 0,
 		navUninstall: () => {},
 		navState: () => state,
+		navGoBack: () => 1,
+		navGoForward: () => 1,
 		opener: () => ({ status: 0, reason: "" }),
 		snapshot: async () => ({ width: 1, height: 1, scale: 1, png: "cG5n" }),
 	};

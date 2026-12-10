@@ -40,6 +40,8 @@ const PINNED = [
 	["WEBVIEW_ADD_NAV_COMPLETED", WEBVIEW, "add_NavigationCompleted"],
 	["WEBVIEW_CAN_GO_BACK", WEBVIEW, "get_CanGoBack"],
 	["WEBVIEW_CAN_GO_FORWARD", WEBVIEW, "get_CanGoForward"],
+	["WEBVIEW_GO_BACK", WEBVIEW, "GoBack"],
+	["WEBVIEW_GO_FORWARD", WEBVIEW, "GoForward"],
 	["WEBVIEW_ADD_NEW_WINDOW", WEBVIEW, "add_NewWindowRequested"],
 	["WEBVIEW_GET_TITLE", WEBVIEW, "get_DocumentTitle"],
 	["NEWWINDOW_GET_URI", NEW_WINDOW, "get_Uri"],

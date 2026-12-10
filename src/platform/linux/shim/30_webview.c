@@ -22,6 +22,8 @@ static const char *(*shim_view_uri)(WebKitWebView *);
 static int (*shim_view_loading)(WebKitWebView *);
 static int (*shim_view_can_back)(WebKitWebView *);
 static int (*shim_view_can_forward)(WebKitWebView *);
+static void (*shim_view_go_back)(WebKitWebView *);
+static void (*shim_view_go_forward)(WebKitWebView *);
 static void (*shim_widget_destroy)(void *);
 
 typedef const char *(*ShimTitleFn)(WebKitWebView *);
@@ -80,6 +82,10 @@ int shim_webkit_resolve(void) {
 	    (int (*)(WebKitWebView *))shim_sym_or_null(h, "webkit_web_view_can_go_back");
 	shim_view_can_forward =
 	    (int (*)(WebKitWebView *))shim_sym_or_null(h, "webkit_web_view_can_go_forward");
+	shim_view_go_back =
+	    (void (*)(WebKitWebView *))shim_sym_or_null(h, "webkit_web_view_go_back");
+	shim_view_go_forward =
+	    (void (*)(WebKitWebView *))shim_sym_or_null(h, "webkit_web_view_go_forward");
 	shim_widget_destroy = (void (*)(void *))shim_sym_or_null(shim_gtk_handle(), "gtk_widget_destroy");
 	shim_view_eval = (ShimEvalFn)shim_sym_or_null(h, "webkit_web_view_evaluate_javascript");
 	shim_view_eval_finish =
@@ -103,6 +109,8 @@ void shim_webkit_reset(void) {
 	shim_view_loading = 0;
 	shim_view_can_back = 0;
 	shim_view_can_forward = 0;
+	shim_view_go_back = 0;
+	shim_view_go_forward = 0;
 	shim_widget_destroy = 0;
 	shim_view_eval = 0;
 	shim_view_eval_finish = 0;

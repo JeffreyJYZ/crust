@@ -182,8 +182,8 @@ describe("the page's other no-DOM decisions", () => {
 	});
 });
 describe("the templates stay plain scripts", () => {
-	test("all three parse, none uses modules, and tabs.js holds no DOM", async () => {
-		for (const name of ["tabs.js", "chrome.js", "app.js"]) {
+	test("all four parse, none uses modules, and tabs.js holds no DOM", async () => {
+		for (const name of ["tabs.js", "chrome.js", "layout.js", "app.js"]) {
 			const source = await readFile(
 				new URL(`../../templates/wrap/public/${name}`, import.meta.url),
 				"utf8",

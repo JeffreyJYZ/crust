@@ -121,6 +121,27 @@ describe("windowsBrowserAdapter", () => {
 		});
 	});
 
+	test("back and forward step the surface and report whether it moved", () => {
+		const fake = new FakePorts();
+		const adapter = windowsBrowserAdapter(fake);
+		adapter.open({ label: "docs", url: STATE.url, bounds: BOUNDS });
+		expect(adapter.back("docs")).toEqual({ ok: true, moved: true });
+		expect(adapter.forward("docs")).toEqual({ ok: true, moved: true });
+		// No history is a value, not a throw: the shim answers 0 and the adapter passes it on.
+		class NoHistory extends FakePorts {
+			goBack(): boolean {
+				return false;
+			}
+			goForward(): boolean {
+				return false;
+			}
+		}
+		const empty = windowsBrowserAdapter(new NoHistory());
+		empty.open({ label: "docs", url: STATE.url, bounds: BOUNDS });
+		expect(empty.forward("docs")).toEqual({ ok: true, moved: false });
+		expect(adapter.back("gone")).toMatchObject({ ok: false, code: "not-found" });
+	});
+
 	test("a window that closed prunes its surface rather than answering a stale title", () => {
 		const fake = new FakePorts();
 		fake.windowOpen = () => false;

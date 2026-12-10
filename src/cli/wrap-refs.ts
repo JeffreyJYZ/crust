@@ -2,13 +2,15 @@
  * The reference extraction and path mirroring `crust wrap --offline` needs, kept apart from the
  * fetch loop so both are testable without a network.
  *
- * Nothing here rewrites a reference. Every asset is written at the path its URL names, so an
- * absolute `/static/app.js` and a relative `static/app.js` both keep resolving against the bundled
- * origin exactly as they did against the source one, the only thing that changes is the origin.
+ * Extraction is separate from rewriting: this file only says which URLs a document names, and
+ * `wrap-rewrite.ts` is what moves a same-origin one under the bundle prefix. A document's own
+ * relative references keep their depth because the page itself is written at its original path.
  */
 
-/** Attributes that name one URL, by tag. `link` uses `href`, the rest `src`. */
+/** Attributes that name one URL, by tag. `link` and `a` use `href`, the rest `src`. */
 const TAG_URLS: Record<string, string> = {
+	a: "href",
+	area: "href",
 	script: "src",
 	img: "src",
 	source: "src",
@@ -19,6 +21,7 @@ const TAG_URLS: Record<string, string> = {
 	frame: "src",
 	iframe: "src",
 	link: "href",
+	form: "action",
 };
 
 /** One attribute value from a tag, with double, single and bare quoting all read. */
@@ -33,12 +36,19 @@ function tags(html: string): string[] {
 	return html.match(/<[a-z][^>]*>/gi) ?? [];
 }
 
+/** Add one resolved candidate, when it resolved to something fetchable. */
+function add(found: Set<string>, raw: string, base: string): void {
+	const resolved = absolute(raw, base);
+	if (resolved !== undefined) found.add(resolved);
+}
+
 /**
  * Every URL a document names, resolved absolute against the page's own final URL.
  *
- * `srcset` is deliberately absent: it is a candidate list with density and width descriptors, and
- * picking one of its URLs would be a rewrite rather than a mirror. Such an image is reported by the
- * caller as an unbundled reference instead.
+ * The rewriter moves all of these under `/site`, so the bundler has to fetch all of them: a
+ * rewritten `href` that nobody fetched is a link to a file that does not exist. That covers a
+ * `srcset` candidate list, which is read as its URLs with the density and width descriptors left on
+ * the candidate, and a `style` attribute's `url(...)` targets.
  */
 export function refsInHtml(html: string, pageUrl: string): string[] {
 	const found = new Set<string>();
@@ -46,11 +56,32 @@ export function refsInHtml(html: string, pageUrl: string): string[] {
 		const name = /^<\s*([a-z0-9]+)/i.exec(tag)?.[1]?.toLowerCase();
 		if (name === undefined) continue;
 		const attribute = TAG_URLS[name];
-		if (attribute === undefined) continue;
-		const raw = attrOf(tag, attribute);
-		if (raw === undefined) continue;
-		const resolved = absolute(raw, pageUrl);
-		if (resolved !== undefined) found.add(resolved);
+		if (attribute !== undefined) {
+			const raw = attrOf(tag, attribute);
+			if (raw !== undefined) add(found, raw, pageUrl);
+		}
+		const srcset = attrOf(tag, "srcset");
+		if (srcset !== undefined) {
+			for (const part of srcset.split(",")) {
+				const candidate = part.trim().split(/\s+/)[0];
+				if (candidate === undefined || candidate.length === 0) continue;
+				add(found, candidate, pageUrl);
+			}
+		}
+		for (const attr of ["poster", "action", "formaction", "cite"]) {
+			const raw = attrOf(tag, attr);
+			if (raw !== undefined) add(found, raw, pageUrl);
+		}
+		const style = attrOf(tag, "style");
+		if (style !== undefined) for (const target of refsInCss(style, pageUrl)) found.add(target);
+		for (const match of tag.matchAll(/\bdata-[\w-]+\s*=\s*("([^"]*)"|'([^']*)')/gi)) {
+			const value = match[2] ?? match[3] ?? "";
+			if (value.trim().length === 0) continue;
+			add(found, value, pageUrl);
+		}
+	}
+	for (const match of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+		for (const target of refsInCss(match[1] ?? "", pageUrl)) found.add(target);
 	}
 	return [...found];
 }
@@ -61,8 +92,7 @@ export function refsInCss(css: string, cssUrl: string): string[] {
 	for (const match of css.matchAll(/url\(\s*("([^"]*)"|'([^']*)'|([^)"']*))\s*\)/gi)) {
 		const raw = (match[2] ?? match[3] ?? match[4] ?? "").trim();
 		if (raw.length === 0) continue;
-		const resolved = absolute(raw, cssUrl);
-		if (resolved !== undefined) found.add(resolved);
+		add(found, raw, cssUrl);
 	}
 	return [...found];
 }

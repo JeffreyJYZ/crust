@@ -35,6 +35,8 @@ export interface BrowserPorts {
 	navInstall(web: number): number;
 	navUninstall(web: number): void;
 	navState(web: number): BrowserState;
+	navGoBack(web: number): number;
+	navGoForward(web: number): number;
 	opener(url: string): { status: number; reason: string };
 	/** One render of the surface's own webview; `takeSnapshot` on the real one. */
 	snapshot(web: number): Promise<{ width: number; height: number; scale: number; png: string }>;
@@ -87,6 +89,8 @@ export function realPorts(): BrowserPorts {
 				canGoForward: Number(nav.crust_nav_can_go_forward(web) ?? 0) === 1,
 			};
 		},
+		navGoBack: (web) => Number(navigationUnit().symbols.crust_nav_go_back(web) ?? 0),
+		navGoForward: (web) => Number(navigationUnit().symbols.crust_nav_go_forward(web) ?? 0),
 		opener: (url) => opener.openUrl(url),
 		snapshot: (web) => takeSnapshot(web),
 	};

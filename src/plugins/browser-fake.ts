@@ -47,6 +47,30 @@ export class FakeBrowser implements BrowserAdapter {
 		const committed = this.commit(label, url);
 		return { ok: true as const, loaded: committed === url };
 	}
+	back(label: string) {
+		const state = this.state_[label];
+		if (state === undefined)
+			return {
+				ok: false as const,
+				code: "not-found" as const,
+				message: `browser.back: no surface called ${JSON.stringify(label)} is open`,
+			};
+		if (!state.canGoBack) return { ok: true as const, moved: false as const };
+		state.canGoBack = false;
+		return { ok: true as const, moved: true as const };
+	}
+	forward(label: string) {
+		const state = this.state_[label];
+		if (state === undefined)
+			return {
+				ok: false as const,
+				code: "not-found" as const,
+				message: `browser.forward: no surface called ${JSON.stringify(label)} is open`,
+			};
+		if (!state.canGoForward) return { ok: true as const, moved: false as const };
+		state.canGoForward = false;
+		return { ok: true as const, moved: true as const };
+	}
 	state(label: string) {
 		const state = this.state_[label];
 		return state === undefined ? null : { ok: true as const, ...state };

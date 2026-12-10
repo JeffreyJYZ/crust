@@ -81,7 +81,7 @@ export interface BrowserOpenInput {
 	 *
 	 * EVERY adapter MUST consult it before committing EVERY navigation of this surface: the first
 	 * load, clicks, scripted `location =`, every hop of a redirect chain, and the `target=_blank`
-	 * handoff to the system opener. When it answers false the adapter MUST refuse the navigation  - 
+	 * handoff to the system opener. When it answers false the adapter MUST refuse the navigation  -
 	 * cancel it, never load the target, never hand the URL on. An adapter that merely stores this
 	 * callback and ignores it leaves `browser.origins` gating entry only, which is the HIGH finding
 	 * this contract exists to close; a real platform that skips it is broken in every built app.
@@ -114,6 +114,10 @@ export interface BrowserExternalOutcome {
 export interface BrowserAdapter {
 	open(input: BrowserOpenInput): { ok: true; label: string } | BrowserFailure;
 	navigate(label: string, url: string): { ok: true; loaded: boolean } | BrowserFailure;
+	/** Move one surface back through its own history. `moved` is false on an empty history. */
+	back(label: string): { ok: true; moved: boolean } | BrowserFailure;
+	/** Move one surface forward through its own history. `moved` is false on an empty history. */
+	forward(label: string): { ok: true; moved: boolean } | BrowserFailure;
 	/** The state now, or `null` when no surface carries that label. */
 	state(label: string): (BrowserState & { ok: true }) | BrowserFailure | null;
 	setBounds(label: string, bounds: BrowserBounds): { ok: true } | BrowserFailure;

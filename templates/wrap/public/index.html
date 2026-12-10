@@ -32,10 +32,10 @@
 				</button>
 			</div>
 			<div id="bar">
-				<!-- No history command exists on the surface yet, so these two stay disabled
-				     and say why rather than pretending a click did something. -->
-				<button id="back" type="button" disabled title="no history command yet">‹</button>
-				<button id="forward" type="button" disabled title="no history command yet">
+				<!-- Disabled until a state read says the surface has history either way; the view
+				     enables each one from `canGoBack` / `canGoForward`. -->
+				<button id="back" type="button" disabled title="Back">‹</button>
+				<button id="forward" type="button" disabled title="Forward">
 					›
 				</button>
 				<button id="reload" type="button" title="Reload">⟳</button>
@@ -68,12 +68,13 @@
 			</div>
 		</header>
 		<main id="surface" aria-label="{{name_html}}"></main>
-		<!-- tabs.js, strip.js, motion.js and chrome.js are plain scripts, loaded before app.js.
-		     No bundler. -->
+		<!-- tabs.js, strip.js, motion.js, chrome.js and layout.js are plain scripts, loaded before
+		     app.js. No bundler. -->
 		<script src="/tabs.js"></script>
 		<script src="/strip.js"></script>
 		<script src="/motion.js"></script>
 		<script src="/chrome.js"></script>
+		<script src="/layout.js"></script>
 		<script src="/app.js"></script>
 	</body>
 </html>

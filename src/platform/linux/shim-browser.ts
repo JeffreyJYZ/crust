@@ -27,6 +27,9 @@ export interface LinuxBrowserShim {
 	shim_webview_title?(web: bigint): string | null;
 	shim_webview_can_back?(web: bigint): number;
 	shim_webview_can_forward?(web: bigint): number;
+	/** Step one view through its own history; 0 when that entry point is missing or it could not. */
+	shim_webview_go_back?(web: bigint): number;
+	shim_webview_go_forward?(web: bigint): number;
 	/** Destroy one surface's widget, which removes it from the window's container too. */
 	shim_webview_close?(web: bigint): number;
 	/** Refuse every new window this view asks for, reporting its URL instead. */

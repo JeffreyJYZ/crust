@@ -44,6 +44,9 @@ export interface WindowsBrowserPorts {
 	watch(handle: number): boolean;
 	refusePopups(handle: number): boolean;
 	state(handle: number): BrowserState;
+	/** Step one surface back through its own history; false when there is none to step to. */
+	goBack(handle: number): boolean;
+	goForward(handle: number): boolean;
 	opener(url: string): { status: number; reason: string };
 	sink(pointer: number): void;
 	popupUrl(handle: number): string;
@@ -174,6 +177,8 @@ export function realPorts(): WindowsBrowserPorts {
 			canGoBack: Number(shim().shim_webview_can_go_back(handle) ?? 0) === 1,
 			canGoForward: Number(shim().shim_webview_can_go_forward(handle) ?? 0) === 1,
 		}),
+		goBack: (handle) => Number(shim().shim_webview_go_back(handle) ?? 0) === 1,
+		goForward: (handle) => Number(shim().shim_webview_go_forward(handle) ?? 0) === 1,
 		opener: (url) => {
 			const outcome = opener.openUrl(url);
 			// `external` answers synchronously by contract: a promise here would mean the desktop had

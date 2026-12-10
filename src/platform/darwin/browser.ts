@@ -24,7 +24,13 @@ import type {
 } from "@/plugins/browser";
 import { absent, asFailure } from "@/plugins/browser-failures";
 import { type BrowserPorts, realPorts, setFrames, setInsets } from "./browser-ports";
-import { type Surface, SurfaceStore, releaseSurfacesFor, teardown, setActiveSurfaces } from "./browser-surface";
+import {
+	type Surface,
+	SurfaceStore,
+	releaseSurfacesFor,
+	teardown,
+	setActiveSurfaces,
+} from "./browser-surface";
 import { registerBrowserRelease } from "../browser-owner-registry.ts";
 import type { BrowserNative } from "./browser-unit";
 import { buildDarwinSurface } from "./browser-build.ts";
@@ -93,6 +99,24 @@ export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 					ok: true,
 					loaded: port().load(surface.web, url) === 1,
 				};
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
+		back(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = surfaces.mine(label, port());
+			if ("ok" in surface) return surface;
+			try {
+				return { ok: true, moved: port().navGoBack(surface.web) === 1 };
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
+		forward(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = surfaces.mine(label, port());
+			if ("ok" in surface) return surface;
+			try {
+				return { ok: true, moved: port().navGoForward(surface.web) === 1 };
 			} catch (error) {
 				return asFailure(error);
 			}
