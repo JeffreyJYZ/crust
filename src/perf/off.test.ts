@@ -43,12 +43,15 @@ interface Row {
 }
 
 async function baseline(): Promise<typeof createRunner> {
-	const source = await Bun.file(join(import.meta.dir, "../bridge/server/invoke.ts")).text();
-	const stripped = baselineSource(source);
+	const sourceDir = join(import.meta.dir, "../bridge/server");
+	const source = await Bun.file(join(sourceDir, "invoke.ts")).text();
+	const stripped = baselineSource(source, sourceDir);
 	if (stripped.includes("perfCollector"))
 		throw new Error("baseline still carries instrumentation");
 	await Bun.write(BASELINE, stripped);
-	const module = (await import(BASELINE)) as { createRunner: typeof createRunner };
+	const module = (await import(BASELINE)) as {
+		createRunner: typeof createRunner;
+	};
 	return module.createRunner;
 }
 

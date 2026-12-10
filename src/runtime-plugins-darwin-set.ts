@@ -78,7 +78,7 @@ export function darwinLazyPlugins(input: DarwinSetInput): PluginDefinition[] {
 				require("./platform/darwin/os-info.ts") as typeof import("./platform/darwin/os-info.ts");
 			return createOsPlugin(darwinOsAdapter());
 		}),
-		lazyPlugin("shortcuts", () => {
+		lazyPlugin("shortcut", () => {
 			const { createShortcutsPlugin } =
 				require("./plugins/shortcuts.ts") as typeof import("./plugins/shortcuts.ts");
 			const { darwinShortcutsAdapter } =
