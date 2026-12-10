@@ -1,0 +1,334 @@
+{
+  "at": "2026-12-10T12:39:55.741Z",
+  "failure": null,
+  "info": "{\"ready\":true,\"dpr\":2,\"width\":900,\"height\":640,\"visibility\":\"visible\",\"webgl\":true,\"webglReason\":null}",
+  "window": {
+    "width": 900,
+    "height": 640,
+    "x": -12000,
+    "y": -12000,
+    "ordered": "back"
+  },
+  "pids": {
+    "web": 15882,
+    "gpu": 15878
+  },
+  "occlusionDisabled": true,
+  "occlusionState": 8194,
+  "keepAwake": true,
+  "frontmost": {
+    "before": "ghostty",
+    "after": "ghostty"
+  },
+  "conditions": {
+    "start": {
+      "at": "2026-12-10T12:38:58.672Z",
+      "load": {
+        "one": 15.14,
+        "five": 10.04,
+        "fifteen": 11.19
+      },
+      "bunProcesses": 12,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-10T12:39:51.980Z",
+      "load": {
+        "one": 13.07,
+        "five": 10.33,
+        "fifteen": 11.23
+      },
+      "bunProcesses": 11,
+      "probePids": []
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "before": {
+          "load": 15.37,
+          "bun": 12,
+          "pids": 0
+        },
+        "after": {
+          "load": 14.83,
+          "bun": 12,
+          "pids": 0
+        }
+      },
+      {
+        "round": 2,
+        "before": {
+          "load": 14.83,
+          "bun": 12,
+          "pids": 0
+        },
+        "after": {
+          "load": 14.42,
+          "bun": 11,
+          "pids": 0
+        }
+      },
+      {
+        "round": 3,
+        "before": {
+          "load": 14.42,
+          "bun": 11,
+          "pids": 0
+        },
+        "after": {
+          "load": 13.07,
+          "bun": 11,
+          "pids": 0
+        }
+      }
+    ]
+  },
+  "rows": [
+    {
+      "scene": "static",
+      "durationMs": 3003,
+      "frames": 164,
+      "fps": 54.61205461205461,
+      "frameP50Ms": 18,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 1,
+      "webCpu": 0.019354193460632194,
+      "gpuCpu": 0.003702448497858032
+    },
+    {
+      "scene": "transform",
+      "durationMs": 3012,
+      "frames": 156,
+      "fps": 51.79282868525896,
+      "frameP50Ms": 19,
+      "frameP95Ms": 20,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 1,
+      "webCpu": 0.093108695715878,
+      "gpuCpu": 0.005247747982292326
+    },
+    {
+      "scene": "canvas2d",
+      "durationMs": 3011,
+      "frames": 162,
+      "fps": 53.802723347725006,
+      "frameP50Ms": 19,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 1,
+      "webCpu": 0.03742842408149594,
+      "gpuCpu": 0.06542742111738588
+    },
+    {
+      "scene": "webgl",
+      "durationMs": 3011,
+      "frames": 161,
+      "fps": 53.47060777150448,
+      "frameP50Ms": 19,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 1,
+      "webCpu": 0.07224227916703511,
+      "gpuCpu": 0.044091924221749464
+    },
+    {
+      "scene": "baseline",
+      "durationMs": 3014,
+      "frames": 162,
+      "fps": 53.74917053749171,
+      "frameP50Ms": 19,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 1,
+      "webCpu": 0.10389993262803256,
+      "gpuCpu": 0.09139297641463855
+    },
+    {
+      "scene": "transform",
+      "durationMs": 3001,
+      "frames": 157,
+      "fps": 52.31589470176608,
+      "frameP50Ms": 19,
+      "frameP95Ms": 20,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 2,
+      "webCpu": 0.08611837079216915,
+      "gpuCpu": 0.0036031039159336495
+    },
+    {
+      "scene": "canvas2d",
+      "durationMs": 3016,
+      "frames": 163,
+      "fps": 54.04509283819629,
+      "frameP50Ms": 19,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 2,
+      "webCpu": 0.03215046629685497,
+      "gpuCpu": 0.0550667960588545
+    },
+    {
+      "scene": "webgl",
+      "durationMs": 3013,
+      "frames": 158,
+      "fps": 52.43942914039164,
+      "frameP50Ms": 19,
+      "frameP95Ms": 20,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 2,
+      "webCpu": 0.06367657200288084,
+      "gpuCpu": 0.04741790367381533
+    },
+    {
+      "scene": "baseline",
+      "durationMs": 3015,
+      "frames": 164,
+      "fps": 54.39469320066335,
+      "frameP50Ms": 18,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 2,
+      "webCpu": 0.10267335963738622,
+      "gpuCpu": 0.08844499974435409
+    },
+    {
+      "scene": "static",
+      "durationMs": 3002,
+      "frames": 164,
+      "fps": 54.63024650233178,
+      "frameP50Ms": 18,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 2,
+      "webCpu": 0.015703429292801867,
+      "gpuCpu": 0.0029796745353224976
+    },
+    {
+      "scene": "canvas2d",
+      "durationMs": 3017,
+      "frames": 164,
+      "fps": 54.35863440503812,
+      "frameP50Ms": 18,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 3,
+      "webCpu": 0.03165852164386525,
+      "gpuCpu": 0.054148275845722904
+    },
+    {
+      "scene": "webgl",
+      "durationMs": 3017,
+      "frames": 163,
+      "fps": 54.027179317202524,
+      "frameP50Ms": 19,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 3,
+      "webCpu": 0.07490957209870841,
+      "gpuCpu": 0.04205518938257613
+    },
+    {
+      "scene": "baseline",
+      "durationMs": 3017,
+      "frames": 163,
+      "fps": 54.027179317202524,
+      "frameP50Ms": 19,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 3,
+      "webCpu": 0.10080982076941325,
+      "gpuCpu": 0.08904350294478304
+    },
+    {
+      "scene": "static",
+      "durationMs": 3007,
+      "frames": 164,
+      "fps": 54.53940804788826,
+      "frameP50Ms": 18,
+      "frameP95Ms": 19,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 3,
+      "webCpu": 0.017592150797896777,
+      "gpuCpu": 0.003267470623958537
+    },
+    {
+      "scene": "transform",
+      "durationMs": 3005,
+      "frames": 156,
+      "fps": 51.91347753743761,
+      "frameP50Ms": 19,
+      "frameP95Ms": 20,
+      "longTasks": 0,
+      "longTaskSupported": true,
+      "longFrames": 0,
+      "visibility": "visible",
+      "dpr": 2,
+      "round": 3,
+      "webCpu": 0.08387082944661618,
+      "gpuCpu": 0.004361481405546587
+    }
+  ],
+  "processGate": {
+    "childrenBefore": 0,
+    "childrenAfter": 0,
+    "leaked": [],
+    "survivors": []
+  }
+}

@@ -1,0 +1,341 @@
+{
+  "binary": "/Users/jyz/dev/crust/scripts/perf/gpu/metal/frame/build/metal-frame",
+  "host": "Apple M4",
+  "rounds": 3,
+  "roundLoads": [
+    {
+      "round": 1,
+      "before": 5.44,
+      "after": 9.09
+    },
+    {
+      "round": 2,
+      "before": 9.09,
+      "after": 18.7
+    },
+    {
+      "round": 3,
+      "before": 18.7,
+      "after": 15.37
+    }
+  ],
+  "rows": {
+    "throughput": {
+      "runs": 3,
+      "failures": 0,
+      "fps": {
+        "p50": 120.04,
+        "p95": 120.05
+      },
+      "cpuPerFrameMs": {
+        "p50": 0.131,
+        "p95": 0.141
+      },
+      "gpuPerFrameMs": {
+        "p50": 0.919,
+        "p95": 0.973
+      },
+      "acquirePerFrameMs": {
+        "p50": 8.187,
+        "p95": 8.254
+      },
+      "intervalP50Ms": {
+        "p50": 7.915,
+        "p95": 8.412
+      },
+      "intervalP95Ms": {
+        "p50": 9.338,
+        "p95": 9.351
+      },
+      "droppedFrames": {
+        "p50": 0,
+        "p95": 2
+      },
+      "frames": {
+        "p50": 2000,
+        "p95": 2000
+      }
+    },
+    "vsync": {
+      "runs": 3,
+      "failures": 0,
+      "fps": {
+        "p50": 120.13,
+        "p95": 120.13
+      },
+      "cpuPerFrameMs": {
+        "p50": 0.123,
+        "p95": 0.141
+      },
+      "gpuPerFrameMs": {
+        "p50": 0.787,
+        "p95": 0.964
+      },
+      "acquirePerFrameMs": {
+        "p50": 8.18,
+        "p95": 8.202
+      },
+      "intervalP50Ms": {
+        "p50": 8.136,
+        "p95": 8.361
+      },
+      "intervalP95Ms": {
+        "p50": 9.327,
+        "p95": 9.354
+      },
+      "droppedFrames": {
+        "p50": 0,
+        "p95": 1
+      },
+      "frames": {
+        "p50": 601,
+        "p95": 601
+      }
+    },
+    "clear-only": {
+      "runs": 3,
+      "failures": 0,
+      "fps": {
+        "p50": 120.04,
+        "p95": 120.04
+      },
+      "cpuPerFrameMs": {
+        "p50": 0.099,
+        "p95": 0.104
+      },
+      "gpuPerFrameMs": {
+        "p50": 0.147,
+        "p95": 0.15
+      },
+      "acquirePerFrameMs": {
+        "p50": 8.217,
+        "p95": 8.227
+      },
+      "intervalP50Ms": {
+        "p50": 8.312,
+        "p95": 8.427
+      },
+      "intervalP95Ms": {
+        "p50": 9.257,
+        "p95": 9.265
+      },
+      "droppedFrames": {
+        "p50": 2,
+        "p95": 3
+      },
+      "frames": {
+        "p50": 2000,
+        "p95": 2000
+      }
+    }
+  },
+  "samples": [
+    {
+      "acquireP95Ms": 9.124,
+      "acquirePerFrameMs": 8.254,
+      "cpuP95Ms": 0.13,
+      "cpuPerFrameMs": 0.068,
+      "cpuTotalMs": 135.243,
+      "displaySync": false,
+      "drawables": 3,
+      "droppedFrames": 0,
+      "execToStartMs": 100.774,
+      "fps": 120.04,
+      "frames": 2000,
+      "gpuP95Ms": 2.134,
+      "gpuPerFrameMs": 0.973,
+      "gpuTotalMs": 1946.552,
+      "intervalP50Ms": 8.412,
+      "intervalP95Ms": 9.231,
+      "presented": 2000,
+      "quads": 200,
+      "row": "throughput",
+      "wallMs": 16776.884958,
+      "load": 5.44
+    },
+    {
+      "acquireP95Ms": 9.152,
+      "acquirePerFrameMs": 8.202,
+      "cpuP95Ms": 0.165,
+      "cpuPerFrameMs": 0.118,
+      "cpuTotalMs": 71.002,
+      "displaySync": true,
+      "drawables": 3,
+      "droppedFrames": 0,
+      "execToStartMs": 132.839,
+      "fps": 120.13,
+      "frames": 601,
+      "gpuP95Ms": 0.715,
+      "gpuPerFrameMs": 0.769,
+      "gpuTotalMs": 462.317,
+      "intervalP50Ms": 8.361,
+      "intervalP95Ms": 9.286,
+      "presented": 601,
+      "quads": 200,
+      "row": "vsync",
+      "wallMs": 5151.8818329999995,
+      "load": 5.44
+    },
+    {
+      "acquireP95Ms": 9.145,
+      "acquirePerFrameMs": 8.227,
+      "cpuP95Ms": 0.14,
+      "cpuPerFrameMs": 0.099,
+      "cpuTotalMs": 198.359,
+      "displaySync": false,
+      "drawables": 3,
+      "droppedFrames": 2,
+      "execToStartMs": 112.606,
+      "fps": 120.04,
+      "frames": 2000,
+      "gpuP95Ms": 0.563,
+      "gpuPerFrameMs": 0.137,
+      "gpuTotalMs": 273.402,
+      "intervalP50Ms": 8.312,
+      "intervalP95Ms": 9.265,
+      "presented": 2000,
+      "quads": 0,
+      "row": "clear-only",
+      "wallMs": 16788.097041999998,
+      "load": 5.44
+    },
+    {
+      "acquireP95Ms": 9.139,
+      "acquirePerFrameMs": 8.216,
+      "cpuP95Ms": 0.148,
+      "cpuPerFrameMs": 0.104,
+      "cpuTotalMs": 207.861,
+      "displaySync": false,
+      "drawables": 3,
+      "droppedFrames": 0,
+      "execToStartMs": 111.704,
+      "fps": 120.03,
+      "frames": 2000,
+      "gpuP95Ms": 0.577,
+      "gpuPerFrameMs": 0.147,
+      "gpuTotalMs": 293.615,
+      "intervalP50Ms": 8.427,
+      "intervalP95Ms": 9.257,
+      "presented": 2000,
+      "quads": 0,
+      "row": "clear-only",
+      "wallMs": 16792.102791000005,
+      "load": 9.09
+    },
+    {
+      "acquireP95Ms": 9.208,
+      "acquirePerFrameMs": 8.18,
+      "cpuP95Ms": 0.201,
+      "cpuPerFrameMs": 0.141,
+      "cpuTotalMs": 84.513,
+      "displaySync": true,
+      "drawables": 3,
+      "droppedFrames": 1,
+      "execToStartMs": 164.923,
+      "fps": 120.13,
+      "frames": 601,
+      "gpuP95Ms": 1.583,
+      "gpuPerFrameMs": 0.787,
+      "gpuTotalMs": 473.076,
+      "intervalP50Ms": 7.942,
+      "intervalP95Ms": 9.354,
+      "presented": 601,
+      "quads": 200,
+      "row": "vsync",
+      "wallMs": 5187.006207999999,
+      "load": 9.09
+    },
+    {
+      "acquireP95Ms": 9.188,
+      "acquirePerFrameMs": 8.187,
+      "cpuP95Ms": 0.194,
+      "cpuPerFrameMs": 0.141,
+      "cpuTotalMs": 281.891,
+      "displaySync": false,
+      "drawables": 3,
+      "droppedFrames": 0,
+      "execToStartMs": 145.736,
+      "fps": 120.05,
+      "frames": 2000,
+      "gpuP95Ms": 1.312,
+      "gpuPerFrameMs": 0.778,
+      "gpuTotalMs": 1556.259,
+      "intervalP50Ms": 7.896,
+      "intervalP95Ms": 9.338,
+      "presented": 2000,
+      "quads": 200,
+      "row": "throughput",
+      "wallMs": 16823.394792000006,
+      "load": 9.09
+    },
+    {
+      "acquireP95Ms": 9.198,
+      "acquirePerFrameMs": 8.178,
+      "cpuP95Ms": 0.189,
+      "cpuPerFrameMs": 0.131,
+      "cpuTotalMs": 262.619,
+      "displaySync": false,
+      "drawables": 3,
+      "droppedFrames": 2,
+      "execToStartMs": 153.651,
+      "fps": 120.01,
+      "frames": 2000,
+      "gpuP95Ms": 2.064,
+      "gpuPerFrameMs": 0.919,
+      "gpuTotalMs": 1838.856,
+      "intervalP50Ms": 7.915,
+      "intervalP95Ms": 9.351,
+      "presented": 2000,
+      "quads": 200,
+      "row": "throughput",
+      "wallMs": 16836.845166,
+      "load": 18.7
+    },
+    {
+      "acquireP95Ms": 9.188,
+      "acquirePerFrameMs": 8.177,
+      "cpuP95Ms": 0.165,
+      "cpuPerFrameMs": 0.123,
+      "cpuTotalMs": 73.713,
+      "displaySync": true,
+      "drawables": 3,
+      "droppedFrames": 0,
+      "execToStartMs": 210.433,
+      "fps": 120.12,
+      "frames": 601,
+      "gpuP95Ms": 2.151,
+      "gpuPerFrameMs": 0.964,
+      "gpuTotalMs": 579.274,
+      "intervalP50Ms": 8.136,
+      "intervalP95Ms": 9.327,
+      "presented": 601,
+      "quads": 200,
+      "row": "vsync",
+      "wallMs": 5228.654500000004,
+      "load": 18.7
+    },
+    {
+      "acquireP95Ms": 9.146,
+      "acquirePerFrameMs": 8.217,
+      "cpuP95Ms": 0.136,
+      "cpuPerFrameMs": 0.096,
+      "cpuTotalMs": 192.844,
+      "displaySync": false,
+      "drawables": 3,
+      "droppedFrames": 3,
+      "execToStartMs": 146.382,
+      "fps": 120.04,
+      "frames": 2000,
+      "gpuP95Ms": 0.611,
+      "gpuPerFrameMs": 0.15,
+      "gpuTotalMs": 299.46,
+      "intervalP50Ms": 8.304,
+      "intervalP95Ms": 9.246,
+      "presented": 2000,
+      "quads": 0,
+      "row": "clear-only",
+      "wallMs": 16823.522916999995,
+      "load": 18.7
+    }
+  ]
+}

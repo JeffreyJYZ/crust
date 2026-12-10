@@ -1,0 +1,2 @@
+# Build output and per-pass samples are regenerable; never commit them.
+build/

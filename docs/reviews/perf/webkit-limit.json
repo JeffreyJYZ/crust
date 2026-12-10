@@ -1,0 +1,2472 @@
+{
+  "at": "2026-12-10T13:05:17.189Z",
+  "failure": null,
+  "info": "{\"ready\":true,\"error\":null,\"dpr\":2,\"width\":1800,\"height\":1280,\"visibility\":\"visible\",\"gl\":{\"renderer\":\"WebKit WebGL\",\"vendor\":\"WebKit\",\"version\":\"WebGL 2.0\",\"drawingBuffer\":[3600,2560]},\"c2d\":{\"backing\":[3600,2560]},\"specVersion\":1}",
+  "window": {
+    "width": 1800,
+    "height": 1280,
+    "scale": 2,
+    "backing": [
+      3600,
+      2560
+    ],
+    "x": -12000,
+    "y": -12000,
+    "ordered": "back"
+  },
+  "pids": {
+    "web": 79573,
+    "gpu": 79568
+  },
+  "occlusionDisabled": true,
+  "occlusionState": 8194,
+  "keepAwake": true,
+  "frontmost": {
+    "before": "ghostty",
+    "after": "Pages"
+  },
+  "conditions": {
+    "start": {
+      "at": "2026-12-10T13:03:14.241Z",
+      "load": {
+        "one": 4.21,
+        "five": 8.52,
+        "fifteen": 10.38
+      },
+      "bunProcesses": 6,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-10T13:05:13.421Z",
+      "load": {
+        "one": 5.79,
+        "five": 7.5,
+        "fifteen": 9.71
+      },
+      "bunProcesses": 6,
+      "probePids": []
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "before": {
+          "load": 4.33,
+          "bun": 6,
+          "pids": 0
+        },
+        "after": {
+          "load": 4.44,
+          "bun": 6,
+          "pids": 0
+        }
+      },
+      {
+        "round": 2,
+        "before": {
+          "load": 4.44,
+          "bun": 6,
+          "pids": 0
+        },
+        "after": {
+          "load": 4.81,
+          "bun": 6,
+          "pids": 0
+        }
+      },
+      {
+        "round": 3,
+        "before": {
+          "load": 4.81,
+          "bun": 6,
+          "pids": 0
+        },
+        "after": {
+          "load": 5.79,
+          "bun": 6,
+          "pids": 0
+        }
+      }
+    ]
+  },
+  "crossings": {
+    "geometry": null,
+    "fill": 516,
+    "calls": 28217,
+    "canvas2d": 29818
+  },
+  "rows": [
+    {
+      "id": "null",
+      "axis": "null",
+      "value": 0,
+      "frames": 1551,
+      "elapsedMs": 1501,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.014045997113035742,
+      "gpuCpu": 0.09993076837663788,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-200",
+      "axis": "geometry",
+      "value": 200,
+      "frames": 1321,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.009498416666666646,
+      "gpuCpu": 0.06473947222222219,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-1000",
+      "axis": "geometry",
+      "value": 1000,
+      "frames": 1383,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.009154194444444404,
+      "gpuCpu": 0.06035166666666646,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-5000",
+      "axis": "geometry",
+      "value": 5000,
+      "frames": 1260,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.010832861111111092,
+      "gpuCpu": 0.06053950000000016,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-20000",
+      "axis": "geometry",
+      "value": 20000,
+      "frames": 998,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.008182527777777825,
+      "gpuCpu": 0.05054555555555574,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-100000",
+      "axis": "geometry",
+      "value": 100000,
+      "frames": 936,
+      "elapsedMs": 1501,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 2,
+      "costP50": 2,
+      "costP95": 2,
+      "costMax": 5,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.00851665556295803,
+      "gpuCpu": 0.05557767044192734,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-1",
+      "axis": "fill",
+      "value": 1,
+      "frames": 1766,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.017190194444444386,
+      "gpuCpu": 0.12238897222222234,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-16",
+      "axis": "fill",
+      "value": 16,
+      "frames": 992,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 6,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.012550250000000082,
+      "gpuCpu": 0.07889583333333333,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-64",
+      "axis": "fill",
+      "value": 64,
+      "frames": 393,
+      "elapsedMs": 1503,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 4,
+      "readP95": 5,
+      "costP50": 4,
+      "costP95": 5,
+      "costMax": 9,
+      "fps": 250,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.01566633399866928,
+      "gpuCpu": 0.09823974273674847,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-256",
+      "axis": "fill",
+      "value": 256,
+      "frames": 134,
+      "elapsedMs": 1508,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 11,
+      "readP95": 13,
+      "costP50": 11,
+      "costP95": 13,
+      "costMax": 16,
+      "fps": 90.9090909090909,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.00996452254641906,
+      "gpuCpu": 0.05309455128205123,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-1",
+      "axis": "calls",
+      "value": 1,
+      "frames": 1639,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.035568472222222224,
+      "gpuCpu": 0.25246266666666695,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-10",
+      "axis": "calls",
+      "value": 10,
+      "frames": 1169,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.015085972222222306,
+      "gpuCpu": 0.10347763888888889,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-100",
+      "axis": "calls",
+      "value": 100,
+      "frames": 1170,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.023533777777777685,
+      "gpuCpu": 0.09112491666666635,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-1000",
+      "axis": "calls",
+      "value": 1000,
+      "frames": 1039,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.0977755833333334,
+      "gpuCpu": 0.2106601111111116,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-10000",
+      "axis": "calls",
+      "value": 10000,
+      "frames": 315,
+      "elapsedMs": 1501,
+      "encP50": 1,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 4,
+      "readP95": 5,
+      "costP50": 5,
+      "costP95": 6,
+      "costMax": 7,
+      "fps": 200,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.29710373639795684,
+      "gpuCpu": 0.5431461525649562,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-200",
+      "axis": "canvas2d",
+      "value": 200,
+      "frames": 764,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 3,
+      "costP50": 2,
+      "costP95": 3,
+      "costMax": 4,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.02306322222222237,
+      "gpuCpu": 0.08084697222222227,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-1000",
+      "axis": "canvas2d",
+      "value": 1000,
+      "frames": 628,
+      "elapsedMs": 1502,
+      "encP50": 0,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 4,
+      "costP50": 2,
+      "costP95": 4,
+      "costMax": 4,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.07448019307589863,
+      "gpuCpu": 0.18967620949844663,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-5000",
+      "axis": "canvas2d",
+      "value": 5000,
+      "frames": 364,
+      "elapsedMs": 1501,
+      "encP50": 1,
+      "encP95": 2,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 3,
+      "readP95": 4,
+      "costP50": 4,
+      "costP95": 5,
+      "costMax": 6,
+      "fps": 250,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.2669009549189433,
+      "gpuCpu": 0.6348859371530093,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-20000",
+      "axis": "canvas2d",
+      "value": 20000,
+      "frames": 136,
+      "elapsedMs": 1502,
+      "encP50": 5,
+      "encP95": 6,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 6,
+      "readP95": 8,
+      "costP50": 11,
+      "costP95": 13,
+      "costMax": 14,
+      "fps": 90.9090909090909,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.46491921881935205,
+      "gpuCpu": 1.0945727086107409,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-100000",
+      "axis": "canvas2d",
+      "value": 100000,
+      "frames": 40,
+      "elapsedMs": 1528,
+      "encP50": 22,
+      "encP95": 25,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 16,
+      "readP95": 17,
+      "costP50": 37,
+      "costP95": 42,
+      "costMax": 43,
+      "fps": 27.027027027027028,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 1,
+      "webCpu": 0.7056014397905757,
+      "gpuCpu": 1.650143188263525,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-200",
+      "axis": "geometry",
+      "value": 200,
+      "frames": 1383,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.010009166666666715,
+      "gpuCpu": 0.06932458333333488,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-1000",
+      "axis": "geometry",
+      "value": 1000,
+      "frames": 1402,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.009098749999999807,
+      "gpuCpu": 0.06051697222222113,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-5000",
+      "axis": "geometry",
+      "value": 5000,
+      "frames": 1282,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.008289861111111047,
+      "gpuCpu": 0.05628005555555623,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-20000",
+      "axis": "geometry",
+      "value": 20000,
+      "frames": 1005,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 3,
+      "costP50": 1,
+      "costP95": 3,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.0070124444444445546,
+      "gpuCpu": 0.0459873055555557,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-100000",
+      "axis": "geometry",
+      "value": 100000,
+      "frames": 926,
+      "elapsedMs": 1501,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 2,
+      "costP50": 2,
+      "costP95": 2,
+      "costMax": 5,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.007418637574949928,
+      "gpuCpu": 0.04930993226737651,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-1",
+      "axis": "fill",
+      "value": 1,
+      "frames": 1794,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.019613361111111467,
+      "gpuCpu": 0.12614280555555646,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-16",
+      "axis": "fill",
+      "value": 16,
+      "frames": 930,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 3,
+      "costP50": 2,
+      "costP95": 3,
+      "costMax": 6,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.009158916666666603,
+      "gpuCpu": 0.06254941666666612,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-64",
+      "axis": "fill",
+      "value": 64,
+      "frames": 487,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 3,
+      "readP95": 4,
+      "costP50": 3,
+      "costP95": 4,
+      "costMax": 6,
+      "fps": 333.3333333333333,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.011983999999999773,
+      "gpuCpu": 0.06864613888888925,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-256",
+      "axis": "fill",
+      "value": 256,
+      "frames": 144,
+      "elapsedMs": 1505,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 10,
+      "readP95": 12,
+      "costP50": 10,
+      "costP95": 12,
+      "costMax": 19,
+      "fps": 100,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.007328820598006761,
+      "gpuCpu": 0.041940448504982464,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-1",
+      "axis": "calls",
+      "value": 1,
+      "frames": 1994,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costMax": 5,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.03103269444444474,
+      "gpuCpu": 0.22636688888888967,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-10",
+      "axis": "calls",
+      "value": 10,
+      "frames": 1276,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 8,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.015205777777777258,
+      "gpuCpu": 0.10303505555555481,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-100",
+      "axis": "calls",
+      "value": 100,
+      "frames": 1430,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.02415383333333375,
+      "gpuCpu": 0.09264650000000013,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-1000",
+      "axis": "calls",
+      "value": 1000,
+      "frames": 1177,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.09615566666666625,
+      "gpuCpu": 0.20945297222222267,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-10000",
+      "axis": "calls",
+      "value": 10000,
+      "frames": 324,
+      "elapsedMs": 1503,
+      "encP50": 1,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 4,
+      "readP95": 5,
+      "costP50": 5,
+      "costP95": 6,
+      "costMax": 7,
+      "fps": 200,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.3006770070969173,
+      "gpuCpu": 0.5522051175426927,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-200",
+      "axis": "canvas2d",
+      "value": 200,
+      "frames": 787,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 2,
+      "costP50": 2,
+      "costP95": 2,
+      "costMax": 5,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.023254611111111444,
+      "gpuCpu": 0.07920391666666668,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-1000",
+      "axis": "canvas2d",
+      "value": 1000,
+      "frames": 678,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 3,
+      "costP50": 2,
+      "costP95": 3,
+      "costMax": 5,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.076021388888889,
+      "gpuCpu": 0.19998252777777817,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-5000",
+      "axis": "canvas2d",
+      "value": 5000,
+      "frames": 458,
+      "elapsedMs": 1503,
+      "encP50": 1,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 3,
+      "costP50": 3,
+      "costP95": 4,
+      "costMax": 6,
+      "fps": 333.3333333333333,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.27969447216677745,
+      "gpuCpu": 0.662039421157683,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-20000",
+      "axis": "canvas2d",
+      "value": 20000,
+      "frames": 165,
+      "elapsedMs": 1508,
+      "encP50": 4,
+      "encP95": 5,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 5,
+      "readP95": 6,
+      "costP50": 9,
+      "costP95": 10,
+      "costMax": 12,
+      "fps": 111.11111111111111,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.4464397656940759,
+      "gpuCpu": 1.048737704465075,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-100000",
+      "axis": "canvas2d",
+      "value": 100000,
+      "frames": 44,
+      "elapsedMs": 1530,
+      "encP50": 21,
+      "encP95": 22,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 14,
+      "readP95": 15,
+      "costP50": 35,
+      "costP95": 36,
+      "costMax": 37,
+      "fps": 28.571428571428573,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.7074425653594771,
+      "gpuCpu": 1.652721377995643,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-200000",
+      "axis": "geometry",
+      "value": 200000,
+      "frames": 653,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 3,
+      "costP50": 2,
+      "costP95": 3,
+      "costMax": 9,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.0068488888888884195,
+      "gpuCpu": 0.048607888888890255,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-512",
+      "axis": "fill",
+      "value": 512,
+      "frames": 92,
+      "elapsedMs": 1513,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 16,
+      "readP95": 17,
+      "costP50": 16,
+      "costP95": 17,
+      "costMax": 18,
+      "fps": 62.5,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.0020388576779029185,
+      "gpuCpu": 0.011823006168759916,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-20000",
+      "axis": "calls",
+      "value": 20000,
+      "frames": 179,
+      "elapsedMs": 1505,
+      "encP50": 2,
+      "encP95": 3,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 6,
+      "readP95": 7,
+      "costP50": 8,
+      "costP95": 9,
+      "costMax": 10,
+      "fps": 125,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.39920227021040977,
+      "gpuCpu": 0.7182691029900327,
+      "cpuWindows": 1
+    },
+    {
+      "id": "null",
+      "axis": "null",
+      "value": 0,
+      "frames": 1513,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 2,
+      "webCpu": 0.009988055555556154,
+      "gpuCpu": 0.07231052777777706,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-1000",
+      "axis": "geometry",
+      "value": 1000,
+      "frames": 1504,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.010343138888888158,
+      "gpuCpu": 0.073426444444444,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-5000",
+      "axis": "geometry",
+      "value": 5000,
+      "frames": 1384,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.009178055555556057,
+      "gpuCpu": 0.06445041666666657,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-20000",
+      "axis": "geometry",
+      "value": 20000,
+      "frames": 1055,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.007874777777777732,
+      "gpuCpu": 0.049361694444443854,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-100000",
+      "axis": "geometry",
+      "value": 100000,
+      "frames": 945,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 2,
+      "costP50": 2,
+      "costP95": 3,
+      "costMax": 5,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.007130972222222529,
+      "gpuCpu": 0.04682861111111075,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-1",
+      "axis": "fill",
+      "value": 1,
+      "frames": 1930,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.016703305555556047,
+      "gpuCpu": 0.12027775000000111,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-16",
+      "axis": "fill",
+      "value": 16,
+      "frames": 989,
+      "elapsedMs": 1501,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.007760132134131372,
+      "gpuCpu": 0.05282317343992737,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-64",
+      "axis": "fill",
+      "value": 64,
+      "frames": 568,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 3,
+      "readP95": 3,
+      "costP50": 3,
+      "costP95": 3,
+      "costMax": 4,
+      "fps": 333.3333333333333,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.006171527777777859,
+      "gpuCpu": 0.038581555555555196,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-256",
+      "axis": "fill",
+      "value": 256,
+      "frames": 169,
+      "elapsedMs": 1503,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 9,
+      "readP95": 10,
+      "costP50": 9,
+      "costP95": 10,
+      "costMax": 10,
+      "fps": 111.11111111111111,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.004334913506320053,
+      "gpuCpu": 0.018236305167443893,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-1",
+      "axis": "calls",
+      "value": 1,
+      "frames": 2324,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.02349288888888865,
+      "gpuCpu": 0.17420908333333499,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-10",
+      "axis": "calls",
+      "value": 10,
+      "frames": 1368,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.013933083333333344,
+      "gpuCpu": 0.08431594444444636,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-100",
+      "axis": "calls",
+      "value": 100,
+      "frames": 1481,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.021211916666665883,
+      "gpuCpu": 0.08541019444444585,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-1000",
+      "axis": "calls",
+      "value": 1000,
+      "frames": 1198,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 2,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.09545280555555534,
+      "gpuCpu": 0.20724330555555448,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-10000",
+      "axis": "calls",
+      "value": 10000,
+      "frames": 351,
+      "elapsedMs": 1503,
+      "encP50": 1,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 3,
+      "readP95": 4,
+      "costP50": 4,
+      "costP95": 5,
+      "costMax": 5,
+      "fps": 250,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.2976399977822134,
+      "gpuCpu": 0.5484860833887786,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-200",
+      "axis": "canvas2d",
+      "value": 200,
+      "frames": 801,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 2,
+      "costP50": 2,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.021831972222223463,
+      "gpuCpu": 0.07474730555555531,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-1000",
+      "axis": "canvas2d",
+      "value": 1000,
+      "frames": 752,
+      "elapsedMs": 1501,
+      "encP50": 0,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 2,
+      "costP50": 2,
+      "costP95": 3,
+      "costMax": 3,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.0823332778147898,
+      "gpuCpu": 0.21242746502331764,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-5000",
+      "axis": "canvas2d",
+      "value": 5000,
+      "frames": 447,
+      "elapsedMs": 1500,
+      "encP50": 1,
+      "encP95": 1,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 3,
+      "costP50": 3,
+      "costP95": 4,
+      "costMax": 4,
+      "fps": 333.3333333333333,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.31032983333333325,
+      "gpuCpu": 0.733610138888888,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-20000",
+      "axis": "canvas2d",
+      "value": 20000,
+      "frames": 148,
+      "elapsedMs": 1501,
+      "encP50": 5,
+      "encP95": 6,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 5,
+      "readP95": 6,
+      "costP50": 10,
+      "costP95": 11,
+      "costMax": 11,
+      "fps": 100,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.4890871085942704,
+      "gpuCpu": 1.1406179213857435,
+      "cpuWindows": 1
+    },
+    {
+      "id": "canvas-100000",
+      "axis": "canvas2d",
+      "value": 100000,
+      "frames": 41,
+      "elapsedMs": 1530,
+      "encP50": 22,
+      "encP95": 26,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 15,
+      "readP95": 17,
+      "costP50": 37,
+      "costP95": 41,
+      "costMax": 41,
+      "fps": 27.027027027027028,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.72572126906318,
+      "gpuCpu": 1.674247412854028,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-200000",
+      "axis": "geometry",
+      "value": 200000,
+      "frames": 640,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 2,
+      "readP95": 3,
+      "costP50": 2,
+      "costP95": 3,
+      "costMax": 11,
+      "fps": 500,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.008976138888888575,
+      "gpuCpu": 0.06651488888889193,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-512",
+      "axis": "fill",
+      "value": 512,
+      "frames": 91,
+      "elapsedMs": 1506,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 17,
+      "readP95": 17,
+      "costP50": 17,
+      "costP95": 17,
+      "costMax": 18,
+      "fps": 58.8235294117647,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.003908726206287226,
+      "gpuCpu": 0.02218755533421828,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-20000",
+      "axis": "calls",
+      "value": 20000,
+      "frames": 130,
+      "elapsedMs": 1502,
+      "encP50": 3,
+      "encP95": 5,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 8,
+      "readP95": 9,
+      "costP50": 11,
+      "costP95": 13,
+      "costMax": 14,
+      "fps": 90.9090909090909,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.4288395195295166,
+      "gpuCpu": 0.7853053151353747,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-400000",
+      "axis": "geometry",
+      "value": 400000,
+      "frames": 306,
+      "elapsedMs": 1503,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 5,
+      "readP95": 6,
+      "costP50": 5,
+      "costP95": 6,
+      "costMax": 15,
+      "fps": 200,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.013062486138832702,
+      "gpuCpu": 0.0836600410290515,
+      "cpuWindows": 1
+    },
+    {
+      "id": "fill-1024",
+      "axis": "fill",
+      "value": 1024,
+      "frames": 45,
+      "elapsedMs": 1502,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 34,
+      "readP95": 35,
+      "costP50": 34,
+      "costP95": 35,
+      "costMax": 35,
+      "fps": 29.41176470588235,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.003670522636484348,
+      "gpuCpu": 0.018889231025301868,
+      "cpuWindows": 1
+    },
+    {
+      "id": "calls-40000",
+      "axis": "calls",
+      "value": 40000,
+      "frames": 62,
+      "elapsedMs": 1512,
+      "encP50": 8,
+      "encP95": 12,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 15,
+      "readP95": 18,
+      "costP50": 24,
+      "costP95": 28,
+      "costMax": 36,
+      "fps": 41.666666666666664,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.47898638668430327,
+      "gpuCpu": 0.8537627590388005,
+      "cpuWindows": 1
+    },
+    {
+      "id": "null",
+      "axis": "null",
+      "value": 0,
+      "frames": 1268,
+      "elapsedMs": 1501,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 3,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.016914862314013294,
+      "gpuCpu": 0.15194598045747335,
+      "cpuWindows": 1
+    },
+    {
+      "id": "geometry-200",
+      "axis": "geometry",
+      "value": 200,
+      "frames": 1136,
+      "elapsedMs": 1500,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "finP95": 0,
+      "readP50": 1,
+      "readP95": 2,
+      "costP50": 1,
+      "costP95": 2,
+      "costMax": 4,
+      "fps": 1000,
+      "visibility": "visible",
+      "viewport": [
+        1800,
+        1280
+      ],
+      "dpr": 2,
+      "backing": [
+        3600,
+        2560
+      ],
+      "round": 3,
+      "webCpu": 0.01904783333333277,
+      "gpuCpu": 0.14256672222222067,
+      "cpuWindows": 1
+    }
+  ],
+  "spec": {
+    "version": 1,
+    "purpose": "Per-frame capacity of a crust webview at 1800x1280 points, scale 2. Each frame's work is issued then forced to completion and the completion is timed; no rAF pacing.",
+    "surface": {
+      "windowPoints": {
+        "width": 1800,
+        "height": 1280
+      },
+      "scale": 2,
+      "backingDevicePx": {
+        "width": 3600,
+        "height": 2560
+      },
+      "pixelFormat": "bgra8unorm",
+      "webglContextAttributes": {
+        "alpha": false,
+        "antialias": false,
+        "depth": false,
+        "stencil": false,
+        "premultipliedAlpha": false,
+        "preserveDrawingBuffer": false
+      }
+    },
+    "timing": {
+      "durationMsPerConfig": 1500,
+      "rounds": 3,
+      "batchMs": 40,
+      "basis": "clock is performance.now() in the page",
+      "webglForcedCompletion": "gl.finish(), then gl.readPixels(0, 0, 1, 1, RGBA, UNSIGNED_BYTE, px)",
+      "canvas2dForcedCompletion": "ctx.getImageData(0, 0, 1, 1)"
+    },
+    "axes": {
+      "geometry": {
+        "stack": "webgl2",
+        "instanced": true,
+        "drawCallsPerFrame": 1,
+        "drawMode": "TRIANGLE_STRIP",
+        "verticesPerInstance": 4,
+        "values": [
+          200,
+          1000,
+          5000,
+          20000,
+          100000
+        ],
+        "ramp": {
+          "multiplier": 2,
+          "untilCostMs": 16.7,
+          "cap": 400000
+        },
+        "quadDevicePx": {
+          "width": 24,
+          "height": 16
+        },
+        "perFrameUniforms": {
+          "uTick": "increments by 1 per frame",
+          "uRes": [
+            3600,
+            2560
+          ],
+          "uQuadSize": [
+            24,
+            16
+          ]
+        },
+        "vertexShaderLines": [
+          "#version 300 es",
+          "in vec2 aQuad;",
+          "out vec2 vUv;",
+          "uniform float uTick;",
+          "uniform vec2 uRes;",
+          "uniform vec2 uQuadSize;",
+          "void main() {",
+          "  float fi = float(gl_InstanceID);",
+          "  float a = uTick * 0.017 + fi * 0.37;",
+          "  vec2 base = vec2(mod(fi * 17.0, uRes.x), mod(fi * 13.0, uRes.y));",
+          "  base += vec2(cos(a), sin(a)) * 120.0;",
+          "  vec2 c = (aQuad - 0.5) * uQuadSize;",
+          "  vec2 p = base + vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a));",
+          "  vUv = aQuad;",
+          "  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);",
+          "}"
+        ],
+        "fragmentShaderLines": [
+          "#version 300 es",
+          "precision highp float;",
+          "in vec2 vUv;",
+          "uniform float uTick;",
+          "out vec4 outColor;",
+          "void main() {",
+          "  outColor = vec4(vUv.x, vUv.y, fract(uTick * 0.01), 1.0);",
+          "}"
+        ]
+      },
+      "fill": {
+        "stack": "webgl2",
+        "coverage": "one quad covering the whole backing surface",
+        "values": [
+          1,
+          16,
+          64,
+          256
+        ],
+        "ramp": {
+          "multiplier": 2,
+          "untilCostMs": 16.7,
+          "cap": 4096
+        },
+        "iterations": "uK dependent iterations of arithmetic per pixel",
+        "vertexShaderLines": [
+          "#version 300 es",
+          "in vec2 aQuad;",
+          "out vec2 vUv;",
+          "void main() {",
+          "  vUv = aQuad;",
+          "  gl_Position = vec4(aQuad * 2.0 - 1.0, 0.0, 1.0);",
+          "}"
+        ],
+        "fragmentShaderLines": [
+          "#version 300 es",
+          "precision highp float;",
+          "in vec2 vUv;",
+          "uniform int uK;",
+          "uniform float uTick;",
+          "out vec4 outColor;",
+          "void main() {",
+          "  float v = vUv.x * 0.7071 + vUv.y * 0.2929 + uTick * 0.0001;",
+          "  for (int i = 0; i < uK; i++) {",
+          "    v = v * 0.999 + 0.001;",
+          "    v = fract(v * 1.0001 + 0.0001);",
+          "  }",
+          "  outColor = vec4(v, 1.0 - v, fract(v * 3.0), 1.0);",
+          "}"
+        ]
+      },
+      "drawCalls": {
+        "stack": "webgl2",
+        "instanced": false,
+        "drawCallsPerFrame": "D",
+        "values": [
+          1,
+          10,
+          100,
+          1000,
+          10000
+        ],
+        "ramp": {
+          "multiplier": 2,
+          "untilCostMs": 16.7,
+          "cap": 300000
+        },
+        "quadDevicePx": {
+          "width": 24,
+          "height": 16
+        },
+        "perDraw": "uniform1f(uIndex, i) then drawArrays(TRIANGLE_STRIP, 0, 4)",
+        "perFrameUniforms": {
+          "uTick": "increments by 1 per frame",
+          "uRes": [
+            3600,
+            2560
+          ],
+          "uQuadSize": [
+            24,
+            16
+          ]
+        },
+        "vertexShaderLines": [
+          "#version 300 es",
+          "in vec2 aQuad;",
+          "out vec2 vUv;",
+          "uniform float uIndex;",
+          "uniform float uTick;",
+          "uniform vec2 uRes;",
+          "uniform vec2 uQuadSize;",
+          "void main() {",
+          "  float fi = uIndex;",
+          "  float a = uTick * 0.017 + fi * 0.37;",
+          "  vec2 base = vec2(mod(fi * 17.0, uRes.x), mod(fi * 13.0, uRes.y));",
+          "  base += vec2(cos(a), sin(a)) * 120.0;",
+          "  vec2 c = (aQuad - 0.5) * uQuadSize;",
+          "  vec2 p = base + vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a));",
+          "  vUv = aQuad;",
+          "  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);",
+          "}"
+        ],
+        "fragmentShaderLines": [
+          "#version 300 es",
+          "precision highp float;",
+          "in vec2 vUv;",
+          "uniform float uTick;",
+          "out vec4 outColor;",
+          "void main() {",
+          "  outColor = vec4(vUv.x, vUv.y, fract(uTick * 0.01), 1.0);",
+          "}"
+        ]
+      },
+      "canvas2d": {
+        "stack": "canvas2d",
+        "values": [
+          200,
+          1000,
+          5000,
+          20000,
+          100000
+        ],
+        "ramp": {
+          "multiplier": 2,
+          "untilCostMs": 16.7,
+          "cap": 400000
+        },
+        "rectDevicePx": {
+          "width": 24,
+          "height": 16
+        },
+        "perFrame": "clearRect(0,0,3600,2560), then N fillRect; fillStyle alternates #3a6ea5 / #a53a6e by (i + tick) % 2",
+        "rectOrigin": {
+          "x": "(i * 17 + tick) mod 3600",
+          "y": "(i * 13) mod 2560"
+        }
+      },
+      "null": {
+        "stack": "webgl2",
+        "perFrame": "clear(COLOR_BUFFER_BIT) only, then the same forced completion",
+        "purpose": "timer and clear floor"
+      }
+    }
+  },
+  "processGate": {
+    "childrenBefore": 0,
+    "childrenAfter": 0,
+    "leaked": [],
+    "survivors": []
+  }
+}
