@@ -9,6 +9,8 @@
 #define SHIM_SLOT_WEBVIEW_ADD_NAV_COMPLETED 15 // ICoreWebView2::add_NavigationCompleted
 #define SHIM_SLOT_WEBVIEW_CAN_GO_BACK 38      // ICoreWebView2::get_CanGoBack
 #define SHIM_SLOT_WEBVIEW_CAN_GO_FORWARD 39   // ICoreWebView2::get_CanGoForward
+#define SHIM_SLOT_WEBVIEW_GO_BACK 40          // ICoreWebView2::GoBack
+#define SHIM_SLOT_WEBVIEW_GO_FORWARD 41       // ICoreWebView2::GoForward
 #define SHIM_SLOT_WEBVIEW_ADD_NEW_WINDOW 44   // ICoreWebView2::add_NewWindowRequested
 #define SHIM_SLOT_WEBVIEW_GET_TITLE 48        // ICoreWebView2::get_DocumentTitle
 // ICoreWebView2NewWindowRequestedEventArgs, after IUnknown: get_Uri, put_NewWindow, get_NewWindow,

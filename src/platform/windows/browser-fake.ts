@@ -79,6 +79,14 @@ export class FakePorts implements WindowsBrowserPorts {
 	state() {
 		return STATE;
 	}
+	goBack(handle: number) {
+		this.calls.push(`go_back:${handle}`);
+		return true;
+	}
+	goForward(handle: number) {
+		this.calls.push(`go_forward:${handle}`);
+		return true;
+	}
 	opener(url: string) {
 		return {
 			status: url.includes("bad") ? 2 : 0,

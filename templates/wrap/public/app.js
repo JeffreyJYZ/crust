@@ -14,7 +14,6 @@ const WINDOW_LABEL = "main";
 const page = window.crustTabs;
 
 const tabs = page.create();
-let headerHeight = 0;
 /** A newer state read supersedes an older one, so a stale reply cannot paint the chrome. */
 let readToken = 0;
 
@@ -31,20 +30,6 @@ function ok(answer) {
 	return answer && answer.ok !== false;
 }
 
-function insets() {
-	return page.insetsFor(headerHeight);
-}
-
-/**
- * Read the header's height in the order the page paints it, after the strip shows the tab the
- * surface belongs to, never from the height of the strip before that row existed. The header a
- * person sees when the surface appears is the one it must be placed at.
- */
-function place() {
-	headerHeight = view.measure();
-	return insets();
-}
-
 /** Open the wrapped origin in a new tab, place it below the chrome, and read its title. */
 async function openTab(url) {
 	const from = tabs.active();
@@ -55,7 +40,7 @@ async function openTab(url) {
 	const answer = await call("browser", "open", {
 		label: tab.label,
 		url: tab.url,
-		insets: place(),
+		insets: geo.place(),
 	});
 	if (!ok(answer)) {
 		tabs.close(tab.label);
@@ -140,24 +125,26 @@ async function navigateActive(text) {
 	setTimeout(readState, 150);
 }
 
-/**
- * Push the header's height to every live surface. `force` re-applies it even when the number did
- * not change, which is what the banner needs: a row appearing or leaving is a deterministic
- * height change, not something to wait for an observer to notice.
- */
-function layout(force) {
-	const height = view.measure();
-	if (!force && height === headerHeight) return;
-	headerHeight = height;
-	for (const tab of tabs.list()) {
-		call("browser", "update", { label: tab.label, insets: insets() });
-	}
-}
-
 function reload() {
 	const label = tabs.active();
 	const tab = label ? tabs.get(label) : undefined;
 	if (tab) navigateActive(tab.url || WRAPPED_URL);
+}
+
+/**
+ * Step the active surface through its own history. The surface answers `moved: false` at either end,
+ * which is a refusal worth naming rather than a click that quietly does nothing.
+ */
+async function goHistory(command, refused) {
+	const label = tabs.active();
+	if (!label) return;
+	const answer = await call("browser", command, { label: label });
+	if (!ok(answer)) {
+		view.refused(page.messageOf(answer, refused));
+		return;
+	}
+	view.clean();
+	setTimeout(readState, 150);
 }
 
 const view = window.crustChrome.mount(tabs, {
@@ -174,15 +161,20 @@ const view = window.crustChrome.mount(tabs, {
 		navigateActive(text);
 	},
 	reload: reload,
+	back: () => goHistory("back", "back refused"),
+	forward: () => goHistory("forward", "forward refused"),
 	layout: () => {
-		layout(false);
+		geo.layout(false);
 	},
 	// The banner is a chrome row of its own, so its show or hide re-applies insets right now.
 	relayout: () => {
-		layout(true);
+		geo.layout(true);
 	},
 	openExternal: (url) => call("opener", "openUrl", { url: url }),
 });
+
+/** The header's height and the insets every surface is placed with, owned by `layout.js`. */
+const geo = window.crustLayout.create({ view: view, tabs: tabs, call: call });
 
 (async function boot() {
 	await window.crust.ready;

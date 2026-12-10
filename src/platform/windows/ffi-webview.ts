@@ -91,6 +91,8 @@ export const webviewSymbols = {
 	shim_webview_title_text: { args: [I32, P, I32], returns: I32 },
 	shim_webview_can_go_back: { args: [I32], returns: I32 },
 	shim_webview_can_go_forward: { args: [I32], returns: I32 },
+	shim_webview_go_back: { args: [I32], returns: I32 },
+	shim_webview_go_forward: { args: [I32], returns: I32 },
 	shim_webview_loading: { args: [I32], returns: I32 },
 	shim_browser_surface_new: { args: [P, CS, CS], returns: I32 },
 	shim_webview_watch: { args: [I32], returns: I32 },

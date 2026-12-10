@@ -120,6 +120,15 @@
 			actions.reload();
 		});
 
+		// The two history buttons stay disabled until a state read says there is somewhere to go.
+		back.addEventListener("click", () => {
+			actions.back();
+		});
+
+		forward.addEventListener("click", () => {
+			actions.forward();
+		});
+
 		node("popup-open").addEventListener("click", async () => {
 			if (pending.length === 0) return;
 			const answer = await actions.openExternal(pending);

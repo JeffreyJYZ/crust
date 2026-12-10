@@ -75,6 +75,14 @@ export class FakePorts implements LinuxBrowserPorts {
 	state() {
 		return STATE;
 	}
+	goBack(web: bigint) {
+		this.calls.push(`go_back:${web.toString(16)}`);
+		return true;
+	}
+	goForward(web: bigint) {
+		this.calls.push(`go_forward:${web.toString(16)}`);
+		return true;
+	}
 	close(web: bigint) {
 		this.calls.push(`close:${web.toString(16)}`);
 	}

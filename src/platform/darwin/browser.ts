@@ -97,6 +97,24 @@ export function darwinBrowserAdapter(ports?: BrowserPorts): BrowserAdapter {
 				return asFailure(error);
 			}
 		},
+		back(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = surfaces.mine(label, port());
+			if ("ok" in surface) return surface;
+			try {
+				return { ok: true, moved: port().navGoBack(surface.web) === 1 };
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
+		forward(label: string): { ok: true; moved: boolean } | BrowserFailure {
+			const surface = surfaces.mine(label, port());
+			if ("ok" in surface) return surface;
+			try {
+				return { ok: true, moved: port().navGoForward(surface.web) === 1 };
+			} catch (error) {
+				return asFailure(error);
+			}
+		},
 		state(label: string): (BrowserState & { ok: true }) | BrowserFailure | null {
 			const surface = surfaces.mine(label, port());
 			if ("ok" in surface) return surface;

@@ -42,6 +42,8 @@ export type FakeWebViewShim = Pick<
 	| "shim_webview_title_text"
 	| "shim_webview_can_go_back"
 	| "shim_webview_can_go_forward"
+	| "shim_webview_go_back"
+	| "shim_webview_go_forward"
 	| "shim_webview_loading"
 	| "shim_browser_surface_new"
 	| "shim_webview_watch"
@@ -162,6 +164,14 @@ export function fakeWebView(calls: string[], options: FakeOptions = {}): FakeWeb
 		shim_webview_title_text: (handle, dst) => writeText(dst, stateTitle[Number(handle)] ?? ""),
 		shim_webview_can_go_back: () => 0,
 		shim_webview_can_go_forward: () => 0,
+		shim_webview_go_back: (handle) => {
+			calls.push(`go_back:${Number(handle)}`);
+			return 0;
+		},
+		shim_webview_go_forward: (handle) => {
+			calls.push(`go_forward:${Number(handle)}`);
+			return 0;
+		},
 		shim_webview_loading: (handle) => (live(Number(handle)) ? 0 : 0),
 		shim_browser_surface_new: (_child, url) => {
 			calls.push(`surface:${text(url)}`);

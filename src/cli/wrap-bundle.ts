@@ -2,11 +2,11 @@
  * The offline bundler `crust wrap --offline` runs at scaffold time: one page read, then every
  * same-origin asset that page names, each written at the path its URL names under `public/site/`.
  *
- * Nothing is rewritten, which is the whole design: an absolute `/static/app.js` and a relative
- * `static/app.js` both resolve against the bundled origin exactly as they did against the source
- * one, so the only thing the scaffold changes is which origin the surface loads.
+ * Root-absolute and same-origin references are rewritten to the bundle prefix by `wrap-rewrite.ts`
+ * so they resolve inside `public/site/`, which is where the surface loads the document from. A
+ * relative reference needs no rewriting: it already resolves against the document's own path.
  *
- * Three caps, applied in `wrap-bundle-fetch.ts`: a count, a per-asset byte ceiling and a total.
+ * Three caps, applied in `wrap-bundle-assets.ts`: a count, a per-asset byte ceiling and a total.
  * Every cap that bites is named in the output rather than silently truncating, and a cross-origin
  * asset is reported as the honest limitation it is.
  */
@@ -14,23 +14,21 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
+import { assetTaker, type Deferred, decoder, encoder } from "./wrap-bundle-assets.ts";
 import {
-	ASSET_BYTE_CAP,
-	ASSET_COUNT_CAP,
+	BUNDLE_PAGE_BYTE_CAP,
 	type BundleNote,
 	type BundleResult,
-	BUNDLE_PAGE_BYTE_CAP,
 	type Fetched,
 	fetchCapped,
 	isHtml,
 	reason,
-	sameOrigin,
 	SITE_DIR,
-	TOTAL_BYTE_CAP,
 	write,
 } from "./wrap-bundle-fetch.ts";
 import type { PageRead } from "./wrap-page.ts";
-import { mirrorPath, pageBundlePath, refsInCss, refsInHtml } from "./wrap-refs.ts";
+import { pageBundlePath, refsInCss, refsInHtml } from "./wrap-refs.ts";
+import { rewriteHtml } from "./wrap-rewrite.ts";
 
 export type { BundleNote, BundleResult } from "./wrap-bundle-fetch.ts";
 
@@ -55,8 +53,7 @@ export async function bundlePage(
 	const site = join(root, SITE_DIR);
 	const notes: BundleNote[] = [];
 	const files: string[] = [];
-	let bytes = 0;
-	let assets = 0;
+	const total = { bytes: 0, assets: 0 };
 
 	let fetched: Fetched;
 	if (page?.bytes !== undefined) {
@@ -85,6 +82,7 @@ export async function bundlePage(
 		};
 	}
 
+	const origin = new URL(url).origin;
 	const entry = pageBundlePath(new URL(url).pathname);
 	// A truncated document is the one thing that must never be written: it renders wrong and
 	// nothing in the scaffold says why. Refuse before the first byte reaches disk, and name the
@@ -99,83 +97,39 @@ export async function bundlePage(
 		};
 	}
 	await mkdir(site, { recursive: true });
-	files.push(await write(root, `${SITE_DIR}/${entry}`, fetched.bytes));
-	bytes += fetched.bytes.byteLength;
+	const pageBytes = encoder.encode(rewriteHtml(decoder.decode(fetched.bytes), origin));
+	files.push(await write(root, `${SITE_DIR}/${entry}`, pageBytes));
+	total.bytes += pageBytes.byteLength;
 
-	// One asset, every cap applied, every skip named. Returns the URL when it was a stylesheet,
-	// so the caller can queue its own `url(...)` targets for a second pass.
-	const take = async (target: string): Promise<string | undefined> => {
-		if (!sameOrigin(target, url)) {
-			notes.push({ url: target, text: `cross-origin, not bundled, ${target}` });
-			return undefined;
-		}
-		const relative = mirrorPath(new URL(target).pathname);
-		if (relative === undefined) {
-			notes.push({ url: target, text: `path cannot be mirrored, skipped, ${target}` });
-			return undefined;
-		}
-		if (assets >= ASSET_COUNT_CAP) {
-			notes.push({
-				url: target,
-				text: `asset cap ${ASSET_COUNT_CAP} reached, skipped, ${target}`,
-			});
-			return undefined;
-		}
-		let fetched: Fetched;
-		try {
-			fetched = await fetchCapped(target, ASSET_BYTE_CAP);
-		} catch (caught) {
-			notes.push({
-				url: target,
-				text: `fetch failed, skipped, ${target} (${reason(caught)})`,
-			});
-			return undefined;
-		}
-		if (fetched.bytes.byteLength >= ASSET_BYTE_CAP) {
-			notes.push({
-				url: target,
-				text: `asset cap ${ASSET_BYTE_CAP} bytes reached, skipped, ${target}`,
-			});
-			return undefined;
-		}
-		if (bytes + fetched.bytes.byteLength > TOTAL_BYTE_CAP) {
-			notes.push({
-				url: target,
-				text: `total cap ${TOTAL_BYTE_CAP} bytes reached, skipped, ${target}`,
-			});
-			return undefined;
-		}
-		files.push(await write(root, `${SITE_DIR}/${relative}`, fetched.bytes));
-		bytes += fetched.bytes.byteLength;
-		assets++;
-		const type = fetched.contentType.toLowerCase();
-		return type.includes("css") || target.toLowerCase().endsWith(".css") ? target : undefined;
-	};
+	// The source text of each CSS or HTML asset, keyed by its URL, so the second pass reads its
+	// own targets from here rather than back off disk.
+	const text = new Map<string, string>();
+	const take = assetTaker({ root, pageUrl: url, origin, notes, files, total, text });
 
-	const queue = refsInHtml(new TextDecoder().decode(fetched.bytes), url);
+	const queue = refsInHtml(decoder.decode(fetched.bytes), url);
 	const seen = new Set<string>([url]);
-	const css: string[] = [];
+	const deferred: Deferred[] = [];
 	while (queue.length > 0) {
 		const target = queue.shift()!;
 		if (seen.has(target)) continue;
 		seen.add(target);
-		const sheet = await take(target);
-		if (sheet !== undefined) css.push(sheet);
+		const taken = await take(target);
+		if (taken !== undefined) deferred.push(taken);
 	}
 
-	// A stylesheet's own `url(...)` targets are same-origin refs too, one level deep.
-	for (const sheet of css) {
-		const relative = mirrorPath(new URL(sheet).pathname);
-		if (relative === undefined) continue;
-		const source = await Bun.file(join(root, SITE_DIR, relative)).text();
-		for (const target of refsInCss(source, sheet)) {
-			if (seen.has(target)) continue;
-			seen.add(target);
-			await take(target);
+	// A stylesheet's `url(...)` targets and a bundled page's own references, one level deep.
+	for (const { target, kind } of deferred) {
+		const source = text.get(target);
+		if (source === undefined) continue;
+		const refs = kind === "css" ? refsInCss(source, target) : refsInHtml(source, target);
+		for (const nested of refs) {
+			if (seen.has(nested)) continue;
+			seen.add(nested);
+			await take(nested);
 		}
 	}
 
-	if (assets === 0) {
+	if (total.assets === 0) {
 		return {
 			ok: false,
 			message:
@@ -184,5 +138,5 @@ export async function bundlePage(
 				"are fetchable from its own origin",
 		};
 	}
-	return { ok: true, value: { files, notes, entry, bytes } };
+	return { ok: true, value: { files, notes, entry, bytes: total.bytes } };
 }

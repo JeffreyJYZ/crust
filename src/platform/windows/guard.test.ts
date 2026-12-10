@@ -58,8 +58,9 @@ describe("the vtable guard", () => {
 		// get_DocumentTitle, the can-go-back/forward read, and the new-window argument's get_Uri and
 		// put_Handled.
 		// NavigationStarting adds get_Uri and put_Cancel, each guarded the same way. The AddRef
-		// and Release helpers in 34_slots.c add two more, on slots 1 and 2.
-		expect(source.match(/shim_slot_ok\(vt, /g)?.length).toBe(28);
+		// and Release helpers in 34_slots.c add two more, on slots 1 and 2. The history step adds
+		// one, the GoBack/GoForward call both commands go through.
+		expect(source.match(/shim_slot_ok\(vt, /g)?.length).toBe(29);
 		for (const slot of [
 			"SHIM_SLOT_ENV_CREATE_CONTROLLER",
 			"SHIM_SLOT_CONTROLLER_WEBVIEW",
@@ -140,8 +141,9 @@ describe("an unreadable object is a verdict, not a fault", () => {
 		// guard because a handler is the same untrusted object a WebView2 controller is. The browser
 		// surface adds four: the string read, the flag read, the new-window argument and the event add.
 		// NavigationStarting adds the argument's vtable read and the cancel call's. The AddRef
-		// and Release helpers in 34_slots.c add one each.
-		expect(source.match(/shim_object_vtbl\(/g)?.length).toBe(30);
+		// and Release helpers in 34_slots.c add one each. The history step adds one, for the
+		// surface whose GoBack/GoForward it calls.
+		expect(source.match(/shim_object_vtbl\(/g)?.length).toBe(31);
 	});
 });
 

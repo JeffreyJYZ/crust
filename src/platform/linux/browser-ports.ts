@@ -40,6 +40,9 @@ export interface LinuxBrowserPorts {
 	/** The same load call, by address: a navigation is not a new view. */
 	navigate(web: bigint, url: string): boolean;
 	state(web: bigint): BrowserState;
+	/** Step one view back through its own history; false when there is none to step to. */
+	goBack(web: bigint): boolean;
+	goForward(web: bigint): boolean;
 	close(web: bigint): void;
 	sink(pointer: number): void;
 	decisionSink(pointer: number): void;
@@ -139,6 +142,8 @@ export function realPorts(): LinuxBrowserPorts {
 			canGoBack: Number(symbols().shim_webview_can_back?.(web) ?? 0) === 1,
 			canGoForward: Number(symbols().shim_webview_can_forward?.(web) ?? 0) === 1,
 		}),
+		goBack: (web) => Number(symbols().shim_webview_go_back?.(web) ?? 0) === 1,
+		goForward: (web) => Number(symbols().shim_webview_go_forward?.(web) ?? 0) === 1,
 		close: (web) => {
 			symbols().shim_webview_close?.(web);
 		},

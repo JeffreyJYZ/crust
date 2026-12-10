@@ -153,3 +153,21 @@ int shim_browser_popup_url(char *dst, int cap) {
 int shim_browser_navigation_url(char *dst, int cap) {
 	return shim_browser_copy_url(shim_browser_navigation, dst, cap);
 }
+
+// One step through the view's own history. 1 when it moved, 0 when there is nothing to step to.
+// The gate is the same `can_go_*` read a `state` answers, so a caller never reports a move that did
+// not happen, and both entry points live here rather than in the webview part because a history
+// step is a surface command, not a property of the view.
+static int shim_browser_step(void *web, int (*can)(WebKitWebView *), void (*step)(WebKitWebView *)) {
+	if (!web || !can || !step || !can((WebKitWebView *)web)) return 0;
+	step((WebKitWebView *)web);
+	return 1;
+}
+
+int shim_webview_go_back(void *web) {
+	return shim_browser_step(web, shim_view_can_back, shim_view_go_back);
+}
+
+int shim_webview_go_forward(void *web) {
+	return shim_browser_step(web, shim_view_can_forward, shim_view_go_forward);
+}

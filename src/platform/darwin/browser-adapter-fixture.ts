@@ -104,6 +104,8 @@ export function ports(native: FakeNative): BrowserPorts {
 		navInstall: () => 0,
 		navUninstall: (web) => native.calls.push(`nav-uninstall:${web.toString(16)}`),
 		navState: () => state,
+		navGoBack: () => 1,
+		navGoForward: () => 1,
 		opener: (url) => ({ status: url.includes("bad") ? 2 : 0, reason: "NSWorkspace refused" }),
 		snapshot: async () => ({ width: 600, height: 420, scale: 2, png: "cG5n" }),
 	};

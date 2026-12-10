@@ -11,7 +11,14 @@ import { join, resolve } from "node:path";
 export const WRAPPED_URL = "https://wrap.test/start";
 export const WRAPPED_ORIGIN = "https://wrap.test";
 /** The scripts `index.html` must load, in order; anything else is a template change to fail on. */
-export const SCRIPTS = ["/tabs.js", "/strip.js", "/motion.js", "/chrome.js", "/app.js"] as const;
+export const SCRIPTS = [
+	"/tabs.js",
+	"/strip.js",
+	"/motion.js",
+	"/chrome.js",
+	"/layout.js",
+	"/app.js",
+] as const;
 
 const NAME = "Wrap Demo";
 const TEMPLATE = resolve(import.meta.dir, "../../templates/wrap/public");

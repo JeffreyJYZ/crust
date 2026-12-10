@@ -52,6 +52,8 @@ export const shimSymbols = {
 	shim_webview_is_loading: { args: [P], returns: I32 },
 	shim_webview_can_back: { args: [P], returns: I32 },
 	shim_webview_can_forward: { args: [P], returns: I32 },
+	shim_webview_go_back: { args: [P], returns: I32 },
+	shim_webview_go_forward: { args: [P], returns: I32 },
 	shim_webview_close: { args: [P], returns: I32 },
 	shim_browser_watch_popups: { args: [P], returns: I32 },
 	shim_browser_deny_capture: { args: [P], returns: I32 },

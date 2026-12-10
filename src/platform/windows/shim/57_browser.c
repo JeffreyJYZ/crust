@@ -143,5 +143,28 @@ int shim_webview_can_go_forward(int handle) {
 	return shim_webview_flag(handle, SHIM_SLOT_WEBVIEW_CAN_GO_FORWARD);
 }
 
+// One no-argument vtable call, gated by its own "can" flag: a surface at the end of its history
+// answers 0 instead of a call that does nothing while reporting a move. GoBack/GoForward answer an
+// HRESULT, and a failed call is a 0 here too.
+static int shim_webview_step(int handle, int canSlot, int callSlot) {
+	void *web;
+	void **vt;
+	if (!shim_webview_flag(handle, canSlot)) return 0;
+	web = shim_surface_web(handle);
+	if (!web) return 0;
+	vt = shim_object_vtbl(web);
+	if (!vt || !shim_slot_ok(vt, callSlot)) return 0;
+	return ((int (*)(void *))vt[callSlot])(web) >= 0 ? 1 : 0;
+}
+
+int shim_webview_go_back(int handle) {
+	return shim_webview_step(handle, SHIM_SLOT_WEBVIEW_CAN_GO_BACK, SHIM_SLOT_WEBVIEW_GO_BACK);
+}
+
+int shim_webview_go_forward(int handle) {
+	return shim_webview_step(
+	    handle, SHIM_SLOT_WEBVIEW_CAN_GO_FORWARD, SHIM_SLOT_WEBVIEW_GO_FORWARD);
+}
+
 // The flag `45_browser_events.c`'s two navigation handlers write, and `Navigate` sets.
 int shim_webview_loading(int handle) { return shim_surface_loading(handle); }

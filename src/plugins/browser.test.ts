@@ -102,6 +102,8 @@ describe("browser.open", () => {
 		const plugin = createBrowserPlugin({ origins: [ALLOWED] });
 		const answers = [
 			plugin.commands.navigate({ label: "docs", url: ALLOWED }, collector().ctx),
+			plugin.commands.back({ label: "docs" }, collector().ctx),
+			plugin.commands.forward({ label: "docs" }, collector().ctx),
 			plugin.commands.state({ label: "docs" }, collector().ctx),
 			plugin.commands.setBounds({ label: "docs", bounds: BOUNDS }, collector().ctx),
 			plugin.commands.close({ label: "docs" }, collector().ctx),
