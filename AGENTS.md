@@ -56,6 +56,7 @@ A green gate is the only proof a landing is safe.
 - **Every file stays at or under 200 lines, tests and examples included**, `bun run check:lines` is
   the measurement, so an oversized file fails the gate instead of relying on memory. Split by
   responsibility; never trim a comment that records a measured reason to reach the number.
+- **A change that will not fit the cap is split into another file, never dropped and never paid for by compressing unrelated comments** (user, 2026-12-10): reverting a fix because a file sat at 200 lines is the defect, since splitting is the documented remedy.
 - **`check:parity` reads every `| … |` table in the parity page as feature rows**, a status-count
   table made it report 48 rows and list `status, same, via Bun` as unlisted features; keep counts as
   bullets (2026-11-16).
