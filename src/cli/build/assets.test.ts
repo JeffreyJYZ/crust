@@ -6,7 +6,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { collectAssets } from "./assets.ts";
+import { collectAssets, assetsModuleSource } from "./assets.ts";
 
 const roots: string[] = [];
 
@@ -53,5 +53,26 @@ describe("collectAssets refuses what it cannot embed", () => {
 		const files = await collectAssets(dir);
 		expect(files.map((file) => file.path)).toEqual(["/index.html"]);
 		expect(files[0]!.text).toBe(true);
+	});
+});
+
+describe("the generated asset module", () => {
+	test("a binary asset decodes on first access and keeps the bytes", async () => {
+		const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 255, 128]);
+		const source = assetsModuleSource([
+			{ path: "/index.html", bytes: new TextEncoder().encode("<h1>hi</h1>"), text: true },
+			{ path: "/logo.png", bytes: png, text: false },
+		]);
+		// Nothing is decoded at module load: the entry is a getter, not a value.
+		expect(source).toContain('get "/logo.png"()');
+		expect(source).not.toContain('"/logo.png": decode(');
+		const js = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
+		const modulePath = join(await assetsDir(), "assets.mjs");
+		await writeFile(modulePath, js);
+		const module = await import(modulePath);
+		const first = module.assets["/logo.png"];
+		expect(first).toEqual(png);
+		// The getter replaced itself with the decoded value, so a second read decodes nothing.
+		expect(module.assets["/logo.png"]).toBe(first);
 	});
 });

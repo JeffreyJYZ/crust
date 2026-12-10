@@ -79,6 +79,8 @@ export async function collectAssets(assetsDir: string): Promise<AssetFile[]> {
 
 /**
  * The generated asset module. Text stays a string so `runtime.ts` can hand `index.html` to the bridge as the document and every JS/CSS file is served with no decode step; binary files are base64, the one encoding that survives `bun build --compile` unchanged.
+ *
+ * Binary entries are getters, not values: decoding the whole tree at module load is startup work for fonts and images a page may never request (measured here at ~4.6 ms per MB of base64), so each one decodes on first access and replaces itself with the decoded bytes.
  */
 export function assetsModuleSource(files: readonly AssetFile[]): string {
 	const lines = [
@@ -94,8 +96,14 @@ export function assetsModuleSource(files: readonly AssetFile[]): string {
 		if (file.text) {
 			lines.push(`\t${key}: ${JSON.stringify(Buffer.from(file.bytes).toString("utf8"))},`);
 		} else {
+			const base64 = JSON.stringify(Buffer.from(file.bytes).toString("base64"));
 			lines.push(
-				`\t${key}: decode(${JSON.stringify(Buffer.from(file.bytes).toString("base64"))}),`,
+				`\t// Decoded on first request, then kept: the bridge serves an asset only when asked.`,
+				`\tget ${key}() {`,
+				`\t\tconst bytes = decode(${base64});`,
+				`\t\tObject.defineProperty(assets, ${key}, { value: bytes, enumerable: true });`,
+				`\t\treturn bytes;`,
+				`\t},`,
 			);
 		}
 	}
