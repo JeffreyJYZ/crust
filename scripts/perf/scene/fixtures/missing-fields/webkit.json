@@ -1,0 +1,57 @@
+{
+	"stack": "webkit",
+	"load": {
+		"start": 1.1,
+		"end": 1.2
+	},
+	"readbackKind": "default-framebuffer",
+	"completion": "gl.finish+readPixels",
+	"latencyKind": "handler-to-frame-start",
+	"parity": {
+		"sha256": "669531c21a1c53fc0ebb1fcf32174cc6b72c4ba61b521e678df59f6d3eea4726",
+		"width": 4,
+		"height": 4,
+		"format": "raw",
+		"base64": "KDyA/0Y8gP9kPID/gjyA/yhagP9GWoD/ZFqA/4JagP8oeID/RniA/2R4gP+CeID/KJaA/0aWgP9kloD/gpaA/w=="
+	},
+	"variants": [
+		{
+			"name": "batched",
+			"frames": 600,
+			"cost": {
+				"p50": 11.2,
+				"p95": 14.8,
+				"p99": 17.4,
+				"max": 24.6
+			},
+			"over16_7": 38,
+			"over33": 0,
+			"latency": {
+				"p50": 4.1,
+				"p95": 7.789999999999999,
+				"samples": 200
+			},
+			"halfFloat": false,
+			"drawCalls": 8
+		},
+		{
+			"name": "unbatched",
+			"frames": 600,
+			"cost": {
+				"p50": 18.9,
+				"p95": 24.2,
+				"p99": 31,
+				"max": 44.1
+			},
+			"over16_7": 430,
+			"over33": 96,
+			"latency": {
+				"p50": 5.3,
+				"p95": 10.069999999999999,
+				"samples": 200
+			},
+			"halfFloat": false,
+			"drawCalls": 2007
+		}
+	]
+}
