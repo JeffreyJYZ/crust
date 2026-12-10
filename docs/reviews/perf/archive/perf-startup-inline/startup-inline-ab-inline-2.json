@@ -1,0 +1,43 @@
+{
+  "label": "startup-inline-ab-inline-2",
+  "mode": "app",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 4.769775390625,
+    "conditionsDone": 22.769775390625,
+    "entryRan": 56.769775390625,
+    "readyEvent": 374.769775390625,
+    "runReturned": 395.769775390625,
+    "startAppReturned": 395.769775390625,
+    "held": 399.769775390625,
+    "reportAt": 573.769775390625,
+    "navAt": 499.769775390625,
+    "readyAt": 499.769775390625,
+    "firstRafAt": 564.769775390625
+  },
+  "totalMs": 564.769775390625,
+  "painted": true,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T14:49:46.906Z",
+      "load": {
+        "one": 1.29,
+        "five": 1.74,
+        "fifteen": 1.75
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T14:49:47.475Z",
+      "load": {
+        "one": 1.99,
+        "five": 1.88,
+        "fifteen": 1.8
+      },
+      "bunProcesses": 1,
+      "probePids": []
+    },
+    "contaminated": false
+  }
+}

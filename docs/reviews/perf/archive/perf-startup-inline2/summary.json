@@ -1,0 +1,1207 @@
+{
+  "stamp": "mxfoq39y",
+  "root": "/Users/jyz/dev/worktrees/crust/startup-inline2",
+  "stoppedAt": null,
+  "runs": [
+    {
+      "arm": "inline",
+      "pair": 0,
+      "prime": true,
+      "label": "inline2r-plat-inline-mxfoq39y-0-prime",
+      "loadBefore": 4.48828125,
+      "loadAfter": 4.52880859375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 362.7099609375,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 13.7099609375,
+        "cliParsed": 14.7099609375,
+        "conditionsDone": 36.7099609375,
+        "nativeReady": 47.7099609375,
+        "platformStarted": 94.7099609375,
+        "bridgeReady": 95.7099609375,
+        "windowCreated": 199.7099609375,
+        "navAt": 315.7099609375,
+        "docServedAt": 315.7099609375,
+        "readyAt": 315.7099609375,
+        "firstRafAt": 362.7099609375
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:48.251Z",
+          "load": {
+            "one": 4.49,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:48.618Z",
+          "load": {
+            "one": 4.49,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-0-prime: 362.7099609375 ms, contaminated=true load 4.49 -> 4.49 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 0,
+      "prime": true,
+      "label": "inline2r-plat-http-mxfoq39y-0-prime",
+      "loadBefore": 4.52880859375,
+      "loadAfter": 4.52880859375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 343.47607421875,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 12.47607421875,
+        "cliParsed": 13.47607421875,
+        "conditionsDone": 32.47607421875,
+        "nativeReady": 42.47607421875,
+        "platformStarted": 88.47607421875,
+        "bridgeReady": 89.47607421875,
+        "windowCreated": 196.47607421875,
+        "navAt": 327.47607421875,
+        "docServedAt": 309.47607421875,
+        "readyAt": 327.47607421875,
+        "firstRafAt": 343.47607421875
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:49.097Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:49.438Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-0-prime: 343.47607421875 ms, contaminated=true load 4.53 -> 4.53 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 1,
+      "prime": true,
+      "label": "inline2r-plat-http-mxfoq39y-1-prime",
+      "loadBefore": 4.52880859375,
+      "loadAfter": 4.52880859375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 333.152587890625,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 14.152587890625,
+        "cliParsed": 14.152587890625,
+        "conditionsDone": 33.152587890625,
+        "nativeReady": 45.152587890625,
+        "platformStarted": 95.152587890625,
+        "bridgeReady": 97.152587890625,
+        "windowCreated": 202.152587890625,
+        "navAt": 333.152587890625,
+        "docServedAt": 314.152587890625,
+        "readyAt": 333.152587890625,
+        "firstRafAt": 333.152587890625
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:49.935Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:50.279Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-1-prime: 333.152587890625 ms, contaminated=true load 4.53 -> 4.53 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 1,
+      "prime": true,
+      "label": "inline2r-plat-inline-mxfoq39y-1-prime",
+      "loadBefore": 4.52880859375,
+      "loadAfter": 4.52880859375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 387.92919921875,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 13.92919921875,
+        "cliParsed": 13.92919921875,
+        "conditionsDone": 34.92919921875,
+        "nativeReady": 46.92919921875,
+        "platformStarted": 96.92919921875,
+        "bridgeReady": 97.92919921875,
+        "windowCreated": 206.92919921875,
+        "navAt": 342.92919921875,
+        "docServedAt": 342.92919921875,
+        "readyAt": 342.92919921875,
+        "firstRafAt": 387.92919921875
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:50.787Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:51.186Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-1-prime: 387.92919921875 ms, contaminated=true load 4.53 -> 4.53 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 2,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-2",
+      "loadBefore": 4.52880859375,
+      "loadAfter": 4.52880859375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 446.62744140625,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 13.62744140625,
+        "cliParsed": 14.62744140625,
+        "conditionsDone": 35.62744140625,
+        "nativeReady": 60.62744140625,
+        "platformStarted": 134.62744140625,
+        "bridgeReady": 135.62744140625,
+        "windowCreated": 245.62744140625,
+        "navAt": 385.62744140625,
+        "docServedAt": 385.62744140625,
+        "readyAt": 385.62744140625,
+        "firstRafAt": 446.62744140625
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:51.684Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:52.149Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-2: 446.62744140625 ms, contaminated=true load 4.53 -> 4.53 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 2,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-2",
+      "loadBefore": 4.52880859375,
+      "loadAfter": 4.52880859375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 387.770263671875,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 12.770263671875,
+        "cliParsed": 13.770263671875,
+        "conditionsDone": 34.770263671875,
+        "nativeReady": 46.770263671875,
+        "platformStarted": 106.770263671875,
+        "bridgeReady": 107.770263671875,
+        "windowCreated": 225.770263671875,
+        "navAt": 372.770263671875,
+        "docServedAt": 354.770263671875,
+        "readyAt": 373.770263671875,
+        "firstRafAt": 387.770263671875
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:52.654Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:53.045Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-2: 387.770263671875 ms, contaminated=true load 4.53 -> 4.53 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 3,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-3",
+      "loadBefore": 4.52880859375,
+      "loadAfter": 4.646484375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 386.49658203125,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 14.49658203125,
+        "cliParsed": 14.49658203125,
+        "conditionsDone": 35.49658203125,
+        "nativeReady": 48.49658203125,
+        "platformStarted": 105.49658203125,
+        "bridgeReady": 106.49658203125,
+        "windowCreated": 224.49658203125,
+        "navAt": 371.49658203125,
+        "docServedAt": 352.49658203125,
+        "readyAt": 371.49658203125,
+        "firstRafAt": 386.49658203125
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:53.571Z",
+          "load": {
+            "one": 4.53,
+            "five": 5.66,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:53.963Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-3: 386.49658203125 ms, contaminated=true load 4.53 -> 4.65 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 3,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-3",
+      "loadBefore": 4.646484375,
+      "loadAfter": 4.646484375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 397.73974609375,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 13.73974609375,
+        "cliParsed": 14.73974609375,
+        "conditionsDone": 34.73974609375,
+        "nativeReady": 46.73974609375,
+        "platformStarted": 100.73974609375,
+        "bridgeReady": 101.73974609375,
+        "windowCreated": 214.73974609375,
+        "navAt": 353.73974609375,
+        "docServedAt": 353.73974609375,
+        "readyAt": 353.73974609375,
+        "firstRafAt": 397.73974609375
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:54.488Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:54.896Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-3: 397.73974609375 ms, contaminated=true load 4.65 -> 4.65 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 4,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-4",
+      "loadBefore": 4.646484375,
+      "loadAfter": 4.646484375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 385.0546875,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 14.0546875,
+        "cliParsed": 15.0546875,
+        "conditionsDone": 35.0546875,
+        "nativeReady": 47.0546875,
+        "platformStarted": 94.0546875,
+        "bridgeReady": 95.0546875,
+        "windowCreated": 205.0546875,
+        "navAt": 339.0546875,
+        "docServedAt": 339.0546875,
+        "readyAt": 340.0546875,
+        "firstRafAt": 385.0546875
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:55.391Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 0,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:55.789Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-4: 385.0546875 ms, contaminated=true load 4.65 -> 4.65 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 4,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-4",
+      "loadBefore": 4.646484375,
+      "loadAfter": 4.646484375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 342.26611328125,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 12.26611328125,
+        "cliParsed": 12.26611328125,
+        "conditionsDone": 31.26611328125,
+        "nativeReady": 43.26611328125,
+        "platformStarted": 93.26611328125,
+        "bridgeReady": 94.26611328125,
+        "windowCreated": 199.26611328125,
+        "navAt": 327.26611328125,
+        "docServedAt": 308.26611328125,
+        "readyAt": 327.26611328125,
+        "firstRafAt": 342.26611328125
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:56.297Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:56.641Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-4: 342.26611328125 ms, contaminated=true load 4.65 -> 4.65 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 5,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-5",
+      "loadBefore": 4.646484375,
+      "loadAfter": 4.646484375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 359.7666015625,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 12.7666015625,
+        "cliParsed": 12.7666015625,
+        "conditionsDone": 32.7666015625,
+        "nativeReady": 45.7666015625,
+        "platformStarted": 94.7666015625,
+        "bridgeReady": 95.7666015625,
+        "windowCreated": 199.7666015625,
+        "navAt": 344.7666015625,
+        "docServedAt": 325.7666015625,
+        "readyAt": 344.7666015625,
+        "firstRafAt": 359.7666015625
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:57.150Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:57.519Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-5: 359.7666015625 ms, contaminated=true load 4.65 -> 4.65 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 5,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-5",
+      "loadBefore": 4.646484375,
+      "loadAfter": 4.646484375,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 361.5869140625,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 11.5869140625,
+        "cliParsed": 12.5869140625,
+        "conditionsDone": 31.5869140625,
+        "nativeReady": 43.5869140625,
+        "platformStarted": 93.5869140625,
+        "bridgeReady": 94.5869140625,
+        "windowCreated": 212.5869140625,
+        "navAt": 333.5869140625,
+        "docServedAt": 333.5869140625,
+        "readyAt": 333.5869140625,
+        "firstRafAt": 361.5869140625
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:58.022Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:58.407Z",
+          "load": {
+            "one": 4.65,
+            "five": 5.67,
+            "fifteen": 5.17
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-5: 361.5869140625 ms, contaminated=true load 4.65 -> 4.65 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 6,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-6",
+      "loadBefore": 4.83447265625,
+      "loadAfter": 4.83447265625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 416.15771484375,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 20.15771484375,
+        "cliParsed": 21.15771484375,
+        "conditionsDone": 44.15771484375,
+        "nativeReady": 57.15771484375,
+        "platformStarted": 116.15771484375,
+        "bridgeReady": 117.15771484375,
+        "windowCreated": 232.15771484375,
+        "navAt": 374.15771484375,
+        "docServedAt": 374.15771484375,
+        "readyAt": 374.15771484375,
+        "firstRafAt": 416.15771484375
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:58.943Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:25:59.359Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-6: 416.15771484375 ms, contaminated=true load 4.83 -> 4.83 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 6,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-6",
+      "loadBefore": 4.83447265625,
+      "loadAfter": 4.83447265625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 373.664306640625,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 15.664306640625,
+        "cliParsed": 15.664306640625,
+        "conditionsDone": 38.664306640625,
+        "nativeReady": 50.664306640625,
+        "platformStarted": 106.664306640625,
+        "bridgeReady": 107.664306640625,
+        "windowCreated": 223.664306640625,
+        "navAt": 358.664306640625,
+        "docServedAt": 340.664306640625,
+        "readyAt": 358.664306640625,
+        "firstRafAt": 373.664306640625
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:25:59.876Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:00.237Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-6: 373.664306640625 ms, contaminated=true load 4.83 -> 4.83 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 7,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-7",
+      "loadBefore": 4.83447265625,
+      "loadAfter": 4.83447265625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 371.756103515625,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 14.756103515625,
+        "cliParsed": 14.756103515625,
+        "conditionsDone": 38.756103515625,
+        "nativeReady": 52.756103515625,
+        "platformStarted": 106.756103515625,
+        "bridgeReady": 108.756103515625,
+        "windowCreated": 223.756103515625,
+        "navAt": 356.756103515625,
+        "docServedAt": 338.756103515625,
+        "readyAt": 356.756103515625,
+        "firstRafAt": 371.756103515625
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:00.761Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:01.121Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-7: 371.756103515625 ms, contaminated=true load 4.83 -> 4.83 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 7,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-7",
+      "loadBefore": 4.83447265625,
+      "loadAfter": 4.83447265625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 452.0712890625,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 15.0712890625,
+        "cliParsed": 16.0712890625,
+        "conditionsDone": 38.0712890625,
+        "nativeReady": 52.0712890625,
+        "platformStarted": 122.0712890625,
+        "bridgeReady": 123.0712890625,
+        "windowCreated": 253.0712890625,
+        "navAt": 393.0712890625,
+        "docServedAt": 393.0712890625,
+        "readyAt": 393.0712890625,
+        "firstRafAt": 452.0712890625
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:01.660Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 2,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:02.104Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-7: 452.0712890625 ms, contaminated=true load 4.83 -> 4.83 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 8,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-8",
+      "loadBefore": 4.83447265625,
+      "loadAfter": 4.83447265625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 412.503662109375,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 14.503662109375,
+        "cliParsed": 15.503662109375,
+        "conditionsDone": 36.503662109375,
+        "nativeReady": 48.503662109375,
+        "platformStarted": 106.503662109375,
+        "bridgeReady": 107.503662109375,
+        "windowCreated": 215.503662109375,
+        "navAt": 369.503662109375,
+        "docServedAt": 369.503662109375,
+        "readyAt": 369.503662109375,
+        "firstRafAt": 412.503662109375
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:02.674Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:03.093Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-8: 412.503662109375 ms, contaminated=true load 4.83 -> 4.83 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 8,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-8",
+      "loadBefore": 4.83447265625,
+      "loadAfter": 5.087890625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 365.751953125,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 13.751953125,
+        "cliParsed": 14.751953125,
+        "conditionsDone": 35.751953125,
+        "nativeReady": 46.751953125,
+        "platformStarted": 97.751953125,
+        "bridgeReady": 99.751953125,
+        "windowCreated": 217.751953125,
+        "navAt": 365.751953125,
+        "docServedAt": 348.751953125,
+        "readyAt": 365.751953125,
+        "firstRafAt": 365.751953125
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:03.619Z",
+          "load": {
+            "one": 4.83,
+            "five": 5.69,
+            "fifteen": 5.18
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:04.008Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-8: 365.751953125 ms, contaminated=true load 4.83 -> 5.09 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 9,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-9",
+      "loadBefore": 5.087890625,
+      "loadAfter": 5.087890625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 385.643798828125,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 13.643798828125,
+        "cliParsed": 13.643798828125,
+        "conditionsDone": 34.643798828125,
+        "nativeReady": 47.643798828125,
+        "platformStarted": 108.643798828125,
+        "bridgeReady": 109.643798828125,
+        "windowCreated": 224.643798828125,
+        "navAt": 370.643798828125,
+        "docServedAt": 352.643798828125,
+        "readyAt": 371.643798828125,
+        "firstRafAt": 385.643798828125
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:04.538Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:04.930Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-9: 385.643798828125 ms, contaminated=true load 5.09 -> 5.09 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 9,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-9",
+      "loadBefore": 5.087890625,
+      "loadAfter": 5.087890625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 388.96044921875,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 12.96044921875,
+        "cliParsed": 13.96044921875,
+        "conditionsDone": 33.96044921875,
+        "nativeReady": 45.96044921875,
+        "platformStarted": 94.96044921875,
+        "bridgeReady": 95.96044921875,
+        "windowCreated": 207.96044921875,
+        "navAt": 344.96044921875,
+        "docServedAt": 344.96044921875,
+        "readyAt": 344.96044921875,
+        "firstRafAt": 388.96044921875
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:05.467Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:05.867Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-9: 388.96044921875 ms, contaminated=true load 5.09 -> 5.09 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 10,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-10",
+      "loadBefore": 5.087890625,
+      "loadAfter": 5.087890625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 399.54736328125,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 12.54736328125,
+        "cliParsed": 12.54736328125,
+        "conditionsDone": 31.54736328125,
+        "nativeReady": 43.54736328125,
+        "platformStarted": 98.54736328125,
+        "bridgeReady": 100.54736328125,
+        "windowCreated": 229.54736328125,
+        "navAt": 355.54736328125,
+        "docServedAt": 355.54736328125,
+        "readyAt": 356.54736328125,
+        "firstRafAt": 399.54736328125
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:06.400Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:06.800Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-10: 399.54736328125 ms, contaminated=true load 5.09 -> 5.09 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 10,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-10",
+      "loadBefore": 5.087890625,
+      "loadAfter": 5.087890625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 367.82568359375,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 14.82568359375,
+        "cliParsed": 15.82568359375,
+        "conditionsDone": 35.82568359375,
+        "nativeReady": 48.82568359375,
+        "platformStarted": 106.82568359375,
+        "bridgeReady": 107.82568359375,
+        "windowCreated": 236.82568359375,
+        "navAt": 367.82568359375,
+        "docServedAt": 348.82568359375,
+        "readyAt": 367.82568359375,
+        "firstRafAt": 367.82568359375
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:07.340Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:07.717Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-10: 367.82568359375 ms, contaminated=true load 5.09 -> 5.09 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "http",
+      "pair": 11,
+      "prime": false,
+      "label": "inline2r-plat-http-mxfoq39y-11",
+      "loadBefore": 5.087890625,
+      "loadAfter": 5.08056640625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 369.74560546875,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 14.74560546875,
+        "cliParsed": 14.74560546875,
+        "conditionsDone": 36.74560546875,
+        "nativeReady": 49.74560546875,
+        "platformStarted": 104.74560546875,
+        "bridgeReady": 105.74560546875,
+        "windowCreated": 219.74560546875,
+        "navAt": 369.74560546875,
+        "docServedAt": 350.74560546875,
+        "readyAt": 369.74560546875,
+        "firstRafAt": 369.74560546875
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:08.290Z",
+          "load": {
+            "one": 5.09,
+            "five": 5.73,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:08.701Z",
+          "load": {
+            "one": 5.08,
+            "five": 5.72,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-http-mxfoq39y-11: 369.74560546875 ms, contaminated=true load 5.09 -> 5.08 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    },
+    {
+      "arm": "inline",
+      "pair": 11,
+      "prime": false,
+      "label": "inline2r-plat-inline-mxfoq39y-11",
+      "loadBefore": 5.08056640625,
+      "loadAfter": 5.08056640625,
+      "frontmostBefore": "Brave Browser\t1",
+      "frontmostAfter": "Brave Browser\t1",
+      "code": 0,
+      "totalMs": 410.294921875,
+      "marks": {
+        "processStart": 0,
+        "firstLine": 15.294921875,
+        "cliParsed": 16.294921875,
+        "conditionsDone": 37.294921875,
+        "nativeReady": 49.294921875,
+        "platformStarted": 107.294921875,
+        "bridgeReady": 108.294921875,
+        "windowCreated": 229.294921875,
+        "navAt": 368.294921875,
+        "docServedAt": 368.294921875,
+        "readyAt": 368.294921875,
+        "firstRafAt": 410.294921875
+      },
+      "conditions": {
+        "start": {
+          "at": "2026-12-09T05:26:09.258Z",
+          "load": {
+            "one": 5.08,
+            "five": 5.72,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "end": {
+          "at": "2026-12-09T05:26:09.688Z",
+          "load": {
+            "one": 5.08,
+            "five": 5.72,
+            "fifteen": 5.2
+          },
+          "bunProcesses": 1,
+          "probePids": []
+        },
+        "contaminated": true
+      },
+      "outputTail": "startup inline2r-plat-inline-mxfoq39y-11: 410.294921875 ms, contaminated=true load 5.08 -> 5.08 |  | probe-run: frontmost was Brave Browser (fullscreen); restore skipped"
+    }
+  ]
+}
