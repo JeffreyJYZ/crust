@@ -24,7 +24,13 @@ import type {
 } from "@/plugins/browser";
 import { absent, asFailure } from "@/plugins/browser-failures";
 import { type BrowserPorts, realPorts, setFrames, setInsets } from "./browser-ports";
-import { type Surface, SurfaceStore, releaseSurfacesFor, teardown, setActiveSurfaces } from "./browser-surface";
+import {
+	type Surface,
+	SurfaceStore,
+	releaseSurfacesFor,
+	teardown,
+	setActiveSurfaces,
+} from "./browser-surface";
 import { registerBrowserRelease } from "../browser-owner-registry.ts";
 import type { BrowserNative } from "./browser-unit";
 import { buildDarwinSurface } from "./browser-build.ts";

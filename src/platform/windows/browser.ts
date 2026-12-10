@@ -138,7 +138,11 @@ export function windowsBrowserAdapter(ports?: WindowsBrowserPorts): BrowserAdapt
 				if (patch.insets) {
 					const owner = p.owner(surface.owner);
 					if (owner === undefined)
-						return { ok: false, code: "not-found", message: "browser: the host window closed" };
+						return {
+							ok: false,
+							code: "not-found",
+							message: "browser: the host window closed",
+						};
 					if (p.insets(surface.web.child, owner.hwnd, patch.insets) !== 1)
 						return asFailure(
 							new Error("browser.update: Win32 refused the surface insets"),

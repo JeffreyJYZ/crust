@@ -137,7 +137,11 @@ export function linuxBrowserAdapter(ports?: LinuxBrowserPorts): BrowserAdapter {
 				const p = port();
 				const owner = p.owner(surface.owner);
 				if (owner === undefined)
-					return { ok: false, code: "not-found", message: "browser: the host window closed" };
+					return {
+						ok: false,
+						code: "not-found",
+						message: "browser: the host window closed",
+					};
 				if (patch.insets) {
 					if (!p.insets(owner.box, surface.web, patch.insets))
 						return asFailure(
