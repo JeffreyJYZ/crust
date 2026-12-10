@@ -14,19 +14,13 @@
 import { CrustError } from "../errors";
 import { logEvent } from "@/logging/logger";
 import { refuseRecord } from "@/logging/records";
-import { TOKEN_PARAM, tokenFromSearch, windowLabelFromSearch } from "../window-identity.ts";
-import { assetBody, documentResponse, hasDocument } from "./assets.ts";
+import { tokenFromSearch } from "../window-identity.ts";
+import { assetBody, documentBody } from "./assets.ts";
 import { isUnbundledPage } from "./assets-unbundled.ts";
 import { unbundledPageResponse } from "./unbundled-page.ts";
 import { allowedOrigin, corsHeaders, preflight, validatedOrigin } from "./cors.ts";
-import { mintDocumentToken } from "./document-tokens.ts";
-import {
-	bearer,
-	contentTypeOf,
-	errorResponse,
-	expiredDocumentResponse,
-	hasExtension,
-} from "./http.ts";
+import { serveDocument } from "./document-route.ts";
+import { bearer, contentTypeOf, errorResponse, hasExtension } from "./http.ts";
 import { invokeRequest } from "./invoke.ts";
 import { PAGE_LOG_PATH, pageLogRequest } from "./page-log.ts";
 import type { BridgeState } from "./state.ts";
@@ -38,57 +32,17 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 	// The process token is the only seed unless the caller says otherwise. Keep it explicit: a
 	// credential handed to a page is never allowed to mint a token for a label of the page's choosing.
 	const seeds = state.seedTokens ?? new Set([state.token]);
-	const { ledger } = state;
 
 	return async function fetch(request: Request): Promise<Response> {
-		const { options, csp, token, devOrigins, events } = state;
+		const { options, token, devOrigins, events } = state;
 		const url = new URL(request.url);
 		const origin = request.headers.get("origin");
 		const cors = corsHeaders(origin, devOrigins);
 
 		if (request.method === "OPTIONS") return preflight(request, devOrigins);
 
-		// Every document response is gated on the same token its navigation URL carries: the page
-		// reads it back out of `location.search`, and a request with none, or a wrong one  - 
-		// answers `401` instead of the HTML. That is what keeps the credential out of the reach of
-		// a local process that merely fetches `/`.
-		const serveDocument = async (): Promise<Response> => {
-			const presented = tokenFromSearch(url.search);
-			if (presented === undefined || !state.labels.has(presented)) {
-				// A navigation gets a page a person can read; an invoke gets the JSON envelope, because
-				// a program reads that and this branch is only the document route (8.5.3).
-				if (presented !== undefined) return expiredDocumentResponse(cors);
-				return errorResponse(
-					new CrustError("unauthorized", "missing or bad document token"),
-					cors,
-				);
-			}
-			const label = windowLabelFromSearch(url.search);
-			// Only a seed token may mint, and only on a real navigation (a top-level GET carries no
-			// Origin; a page's `fetch` does). By default that is the host's process token alone: it
-			// never reaches a page, because `crust dev` injects a minted document token instead and
-			// `window.create` replaces any page-chosen `?window=` before the seed is appended.
-			// Minting from a bound token would let a page holding `main` ask for `?window=admin` and
-			// read the admin token out of the redirect. A document token only re-serves its document.
-			if (seeds.has(presented) && origin === null) {
-				const documentToken = mintDocumentToken(ledger, label);
-				const location = new URL(request.url);
-				location.searchParams.set(TOKEN_PARAM, documentToken);
-				// Absolute, always. A path beginning `//` is protocol-relative: emitting it as a
-				// relative Location handed the freshly minted token to that foreign host.
-				// `new URL` keeps the path byte-exact, so the document still resolves on this bridge.
-				return new Response(null, {
-					status: 302,
-					headers: { location: location.toString() },
-				});
-			}
-			return await documentResponse({
-				options,
-				csp,
-				port: state.port(),
-				windowLabel: label,
-			});
-		};
+		const route = (document?: string | Uint8Array | ArrayBuffer | Blob): Promise<Response> =>
+			serveDocument({ state, request, url, origin, cors, seeds, document });
 
 		// The document is the one route that carries a credential, so it is the one route that
 		// demands one before serving anything. Every navigation URL `windowUrl` builds carries
@@ -107,7 +61,7 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 					);
 				}
 				if (url.pathname === "/" || url.pathname === "/index.html") {
-					return await serveDocument();
+					return await route();
 				}
 				// Assets stay token-free: they carry no credential and the page requests them with
 				// bare `<script src>` URLs.
@@ -122,11 +76,20 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 					});
 				}
 				// A route gets the document; a tokenless path into the bundle gets 404.
-				if (!hasExtension(url.pathname) && (await hasDocument(options))) {
-					if (await isUnbundledPage(url.pathname, tokenFromSearch(url.search) !== undefined, options)) {
-						return unbundledPageResponse(url.pathname, request.headers.get("accept"), cors);
+				if (!hasExtension(url.pathname)) {
+					// One lookup for both the existence check and the body the response serves.
+					const document = await documentBody(options);
+					if (document !== null) {
+						const hasToken = tokenFromSearch(url.search) !== undefined;
+						if (await isUnbundledPage(url.pathname, hasToken, options)) {
+							return unbundledPageResponse(
+								url.pathname,
+								request.headers.get("accept"),
+								cors,
+							);
+						}
+						return await route(document);
 					}
-					return await serveDocument();
 				}
 			} catch (error) {
 				return errorResponse(error, cors);
