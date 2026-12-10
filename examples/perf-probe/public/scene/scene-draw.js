@@ -87,9 +87,12 @@
 		return blurB;
 	}
 
-	function composite(scene, bloomed) {
+	function composite(scene, bloomed, present) {
 		var p = S.use(S.programs().composite);
-		S.bind(S.targets().final);
+		if (present) {
+			S.gl.bindFramebuffer(S.gl.FRAMEBUFFER, null);
+			S.gl.viewport(0, 0, S.W, S.H);
+		} else S.bind(S.targets().final);
 		S.bindTexture(0, scene, p.u.uScene);
 		S.bindTexture(1, bloomed, p.u.uBloom);
 		S.drawFull();
@@ -99,17 +102,23 @@
 	 * One frame's work. `kind` is `clear` (empty), `quad` (one full-surface quad) or the content
 	 * variants `batched` / `unbatched`. No completion call here: the driver owns the clock.
 	 */
-	function frame(kind, f, count) {
+	function frame(kind, f, count, present) {
 		var targets = S.targets();
 		if (kind === "clear") {
-			S.bind(targets.final);
+			if (present) {
+				S.gl.bindFramebuffer(S.gl.FRAMEBUFFER, null);
+				S.gl.viewport(0, 0, S.W, S.H);
+			} else S.bind(targets.final);
 			S.gl.disable(S.gl.BLEND);
 			S.gl.clearColor(0.043, 0.071, 0.125, 1);
 			S.gl.clear(S.gl.COLOR_BUFFER_BIT);
 			return;
 		}
 		if (kind === "quad") {
-			S.bind(targets.final);
+			if (present) {
+				S.gl.bindFramebuffer(S.gl.FRAMEBUFFER, null);
+				S.gl.viewport(0, 0, S.W, S.H);
+			} else S.bind(targets.final);
 			S.gl.disable(S.gl.BLEND);
 			background();
 			return;
@@ -127,7 +136,7 @@
 		S.gl.blendFunc(S.gl.SRC_ALPHA, S.gl.ONE);
 		particles(6000, f);
 		S.gl.disable(S.gl.BLEND);
-		composite(scene, bloom(scene));
+		composite(scene, bloom(scene), present);
 	}
 
 	window.__sceneDraw = { frame: frame, CENTER: CENTER, SPRITE: SPRITE };

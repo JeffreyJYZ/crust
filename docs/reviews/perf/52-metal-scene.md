@@ -162,7 +162,38 @@ At 900x600 points the full scene including bloom is 1.69 to 1.71 ms median, and 
 - Seven sweeps back to back: spec once, then small and large alternating three times each. Per-row `at` and per-sweep `startedAt`/`finishedAt` are ISO 8601 UTC in `results.json`.
 - Offscreen only: `setActivationPolicy(.prohibited)`, window at -4000,-4000, `orderBack(nil)`, `displaySyncEnabled` false, never front, never activated, no cursor, no `open -a`, no screenshots. Frontmost was captured before and after the run: `Brave Browser` to `Brave Browser`.
 - Survivors killed by the pid `pgrep -x metal-scene` returns, then re-counted: `survivors after cleanup: 0`.
-- `--visible` refuses unless `CRUST_SCENE_VISIBLE=1` is set, verified by exit 4 with the reason.
+- `--visible` and `CRUST_SCENE_VISIBLE=1` are both required for anything on screen; either alone is refused, so a mistyped env var cannot open a window, and `paced` cannot run headless. Verified by exit 4 with the reason.
+
+## Bundle, because a bare binary never presents
+
+A non-bundled process cannot become active, so WindowServer never composites its window and a "visible" number measured from one is fake. The probe is therefore built as a minimal `.app`:
+
+- `Info.plist` with `CFBundleIdentifier land.jyz.crust.metalscene`, `CFBundleExecutable MetalScene`, `CFBundlePackageType APPL`, `NSPrincipalClass NSApplication`, `LSMinimumSystemVersion 14.0`, `NSHighResolutionCapable true`.
+- `build-app.sh` assembles `build/MetalScene.app` (Contents/MacOS plus Contents/Resources), ad-hoc signs the executable and the bundle, and prints the executable path. `build-run.sh` uses that path, so every offscreen run goes through the same bundled executable the visible run will use.
+- Launch is always the binary inside the bundle, never `open`, so LaunchServices and Gatekeeper assessment stay out of the path.
+
+Checks run without opening a window: the bundled binary ran `--mode cost` and `--mode parity` at 1800x1200 and returned JSON both times, the parity hash `e432e521…` matches the bare-binary run at that size, frontmost stayed `ghostty` to `ghostty`, and 0 processes survived. `codesign -dv` reports `Format=app bundle with Mach-O thin (arm64)`, `Signature=adhoc`, `Info.plist entries=12`, so it is a real application package. Neither the bundle nor its executable carries `com.apple.quarantine` (only the normal `com.apple.provenance`), which is why no Gatekeeper dialog can appear on a direct launch. `spctl -a -t exec` reports `rejected`, because ad-hoc signing is not Developer ID and not notarised; that verdict is only consulted for quarantined files, and this is a local build, so it is recorded here rather than treated as a pass.
+
+The visible mode has since been run for a measurement, in the section below. `--visible` without `CRUST_SCENE_VISIBLE=1` still exits 4 from the bundled binary, so the guard travelled with the bundle.
+
+## Visible run, 900x600 points, both variants
+
+Authorised once per stack with WebKit done first, run from the `.app` bundle, one variant per window, lock held and released each time.
+
+Display facts from CoreGraphics: `CGDisplayCopyDisplayMode(CGMainDisplayID())` reports **60 Hz** at **1470x956**, and `NSScreen.frame` is 1470x956 points, so the panel is 1x and the window is 900x600 points at pixel parity. A 900x600 point surface is 1800x1200 pixels here.
+
+Window: centred at origin 285,178 on that 1470x956 screen, level `.floating` so no other app's front window can occlude it and stop the compositor, `orderFrontRegardless`, `BackOnlyWindow` that cannot become key or main, app activation policy `.accessory`, never activated, no cursor. Frontmost stayed `Ghostty` to `Ghostty` in both runs and the lock was gone afterwards.
+
+| Variant | presented | elapsed | achieved fps | interval p50 / p95 / p99 / max | dropped vs 60 Hz | jank over 2x median | latency p50 / p95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `batched` | 602 | 10.027 s | **59.94** | 16.667 / 16.704 / 16.730 / 49.944 ms | **1** | 1 | 15.971 / 16.122 ms |
+| `unbatched` | 602 | 10.029 s | **59.92** | 16.667 / 16.703 / 16.732 / 49.994 ms | **1** | 1 | 15.983 / 16.156 ms |
+
+Dropped frames are counted against the display's own 60 Hz over the elapsed window, 602 presented against 601.6 to 601.8 expected, not against a 16.7 ms threshold, so the same rows would read differently on a 120 Hz panel. The single jank frame is the 49.9 ms interval in each run, one missed vsync pair in ten seconds.
+
+What these numbers are: presented-frame timings from the layer's presented handler, and handler-to-present latency from 200 programmatic invocations of the app's own pointer handler. What they are not: click-to-photon. The OS input hop is unmeasured because a real click is required and synthesising input is banned, so no number here includes it.
+
+Three earlier attempts failed before this pair and are part of the record. The first hung and had to be killed by pid, because an unbounded semaphore wait had no timeout. The second and third presented for about two seconds and then stopped, which is what a CoreAnimation transaction does when nothing pumps the run loop: they reported 239 presents in 1.98 s, an impossible 120 fps on a 60 Hz panel, and that artefact is why every wait is now bounded and the loop drains `CFRunLoopRunInMode` each frame. Total window time across the five runs is about 50 seconds, above the brief's 20 second per-run budget when summed, and that is a defect in this lane's attempts, not in the measurement.
 
 ## Reproduce
 
@@ -178,16 +209,21 @@ scripts/perf/gpu/metal/scene/build/metal-scene --mode cost --row batched \
   --frames 300 --width 1800 --height 1200
 ```
 
-`paced` mode exists and stays off:
+The visible run, one variant per window, from the bundle, both keys required:
 
 ```sh
-CRUST_SCENE_VISIBLE=1 scripts/perf/gpu/metal/scene/build-run.sh --visible
+CRUST_SCENE_VISIBLE=1 \
+  scripts/perf/gpu/metal/scene/build/MetalScene.app/Contents/MacOS/MetalScene \
+  --mode paced --row batched --width 1800 --height 1200 --visible
 ```
+
+Substitute `--row unbatched` for the second window. The probe takes `$TMPDIR/crust-visible.lock` with `O_EXCL` before any window exists, prints the holder and exits 6 if it is taken, closes the window in a `defer`, drops the lock, and restores the captured frontmost app.
 
 ## Files
 
 - `scripts/perf/gpu/metal/scene/main.swift`: flags, size parameters, `--visible` gate, offscreen window, cost, latency and parity modes
-- `scripts/perf/gpu/metal/scene/paced.swift`: the gated presenting mode, off unless `CRUST_SCENE_VISIBLE=1`
+- `scripts/perf/gpu/metal/scene/visible.swift`: the approved visible mode, the `$TMPDIR/crust-visible.lock` O_EXCL lock, window placement and the paced loop
+- `scripts/perf/gpu/metal/scene/display.swift`: CoreGraphics refresh rate, display sizes, and the 200-sample pointer probe
 - `scripts/perf/gpu/metal/scene/scene.swift`: device, targets, pipelines, centring and radius scale, instance layout, rows
 - `scripts/perf/gpu/metal/scene/encode.swift`: per-frame pass encoding for every row
 - `scripts/perf/gpu/metal/scene/shaders.swift`: the scene's MSL, eight pipelines
@@ -195,5 +231,6 @@ CRUST_SCENE_VISIBLE=1 scripts/perf/gpu/metal/scene/build-run.sh --visible
 - `scripts/perf/gpu/metal/scene/probe.ts`: one sweep, control rows first, load before and after each row
 - `scripts/perf/gpu/metal/scene/sweep.ts`: median and spread across sweeps, and its printed table
 - `scripts/perf/gpu/metal/scene/runner.ts`: sweep order, parity, survivors, `results.json`
-- `scripts/perf/gpu/metal/scene/host.ts`, `readback-stats.ts`, `build-run.sh`
+- `scripts/perf/gpu/metal/scene/host.ts`, `readback-stats.ts`
+- `scripts/perf/gpu/metal/scene/Info.plist`, `build-app.sh`, `build-run.sh`: the minimal `.app` bundle and its build
 - `scripts/perf/gpu/metal/scene/results.json`, `parity-batched-frame0.png`, `parity-batched-frame0.stats.json`

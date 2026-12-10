@@ -27,3 +27,5 @@ examples/native/extensions/generated/
 
 # Docs site build output
 site/.next/
+# generated scene assets root for the visible probe build
+examples/perf-probe/visible/

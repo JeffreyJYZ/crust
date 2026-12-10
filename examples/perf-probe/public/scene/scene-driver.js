@@ -8,6 +8,7 @@
  * posts its row to the harness's server, which wakes the waiter directly.
  */
 (() => {
+	console.log("scene-driver: script loaded");
 	var S = window.__sceneGl;
 	var D = window.__sceneDraw;
 	var M = window.__sceneModes;
@@ -114,6 +115,8 @@
 		} catch (error) {
 			bootError = String(error);
 		}
+		// The visible run reports its own failure too, so a broken scene is a row, not silence.
+		if (window.__scenePresent) window.__scenePresent.autoStart();
 	}
 
 	function gate(name, run) {

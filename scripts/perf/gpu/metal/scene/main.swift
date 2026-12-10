@@ -18,21 +18,34 @@ let rowName = flag("row") ?? "batched"
 let frames = Int(flag("frames") ?? "600") ?? 600
 let samples = Int(flag("samples") ?? "200") ?? 200
 let wantsVisible = args.contains("--visible")
-// Surface is a run parameter. 3600x2560 is the shared spec's; 2560x1664 is this panel fullscreen and
-// 1800x1200 is a game window, which is what a person would actually draw this scene at.
+// Surface is a run parameter: 3600x2560 is the shared spec's, 2560x1664 this panel, 1800x1200 a window.
 surfaceWidth = Int(flag("width") ?? "3600") ?? 3600
 surfaceHeight = Int(flag("height") ?? "2560") ?? 2560
 
-if wantsVisible, ProcessInfo.processInfo.environment["CRUST_SCENE_VISIBLE"] != "1" {
+let paced = mode == "paced"
+
+// Two keys are needed to put anything on screen: the --visible flag and CRUST_SCENE_VISIBLE=1. Either
+// one alone is refused, so a mistyped env var cannot open a window, and paced cannot run headless.
+if paced || wantsVisible, ProcessInfo.processInfo.environment["CRUST_SCENE_VISIBLE"] != "1" {
 	FileHandle.standardError.write(Data("""
-	refused: --visible needs CRUST_SCENE_VISIBLE=1 in the environment. The owner has not approved a \
-	window on his screen, so every run here is offscreen at -4000,-4000 with orderBack and \
-	activation policy .prohibited.
+	refused: visible mode needs both --visible and CRUST_SCENE_VISIBLE=1. Every other mode here is \
+	offscreen at -4000,-4000 with orderBack and activation policy .prohibited.
 
 	""".utf8))
 	exit(4)
 }
-let paced = mode == "paced"
+if paced, !wantsVisible {
+	FileHandle.standardError.write(Data("""
+	refused: paced presents frames, so it needs --visible as well as CRUST_SCENE_VISIBLE=1.
+
+	""".utf8))
+	exit(4)
+}
+
+// The visible lock is taken before any window exists, so a second lane is refused with no surface
+// created at all. Only the approved paced run ever reaches this.
+var visibleLock: Int32 = -1
+if paced { visibleLock = takeVisibleLockOrExit() }
 
 guard let device = MTLCreateSystemDefaultDevice() else {
 	emitJSON(["error": "no metal device", "mode": mode])
@@ -45,9 +58,12 @@ guard let scene = makeScene(device) else {
 
 // Offscreen window, never front, never activated. Only the paced mode ever draws into it.
 let app = NSApplication.shared
-app.setActivationPolicy(.prohibited)
+// The visible run needs a real app identity to be composited: accessory keeps it out of the Dock and
+// the menu bar while still letting WindowServer put its window on screen, and it is never activated.
+// Every offscreen mode stays `.prohibited`, which cannot appear at all.
+app.setActivationPolicy(paced ? .accessory : .prohibited)
 let windowRect = NSRect(x: -4000, y: -4000, width: surfaceWidth / 2, height: surfaceHeight / 2)
-let window = NSWindow(
+let window = BackOnlyWindow(
 	contentRect: windowRect, styleMask: .borderless, backing: .buffered, defer: false)
 window.isReleasedWhenClosed = false
 window.hasShadow = false
@@ -132,8 +148,10 @@ guard let row = Row(rawValue: rowName) else {
 }
 
 if paced {
-	var fields = runPaced(scene: scene, row: row, frames: frames, layer: layer)
+	var fields = runVisible(
+		scene: scene, row: row, window: window, layer: layer, lockFD: visibleLock)
 	fields["loadBefore"] = startLoad
+	fields["loadAfter"] = loadAverage()
 	emitJSON(fields)
 	exit(0)
 }

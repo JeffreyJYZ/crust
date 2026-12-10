@@ -50,6 +50,11 @@ export async function bootScene(
 	publicDir: string,
 	frame0Path: string,
 	surface: Surface = { width: 3600, height: 2560 },
+	options: {
+		at?: { x: number; y: number };
+		holdOcclusion?: boolean;
+		front?: boolean;
+	} = {},
 ): Promise<SceneBoot> {
 	setTestingActivation("none");
 	const webkitBefore = webkitNow();
@@ -105,11 +110,18 @@ export async function bootScene(
 		});
 		platform = new DarwinPlatform({
 			appName: "crust-scene-webkit",
-			activate: "never",
+			activate: options.front === true ? "always" : "never",
 		});
 		await platform.start();
 		platform.pump(16);
-		const view = createSceneView(surface.width, surface.height);
+		const view = createSceneView(
+			surface.width,
+			surface.height,
+			options.at ?? { x: -12000, y: -12000 },
+			options.holdOcclusion !== false,
+			options.front === true,
+		);
+		if (options.front === true) platform.activateOnce();
 		win = view.win;
 		web = view.web;
 		const { keepAwake, occlusion, occlusionState } = view;

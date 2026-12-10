@@ -50,11 +50,28 @@ Submission cost per draw call, around 0.15 microseconds against crust's 0.56, wh
 0.61 ms gap in the unbatched row. That is real, it lands on the page thread, and it grows with draw
 count. It is also removable by batching on either stack.
 
+## Presented frames, measured
+
+One visible 60 Hz run per stack, window 900x600 at (285,178), floating above other windows, panel
+confirmed at 60.000 Hz by CoreGraphics:
+
+| stack | frames | achieved fps | interval p50 | missed refresh slots | handler-to-frame |
+| --- | --- | --- | --- | --- | --- |
+| Metal | 602 in 10.027 s | 59.94 | 16.667 ms | 1 of 602 | 15.97 ms p50 |
+| crust | 549 in 10.013 s | 54.83 | 18 ms | 52 of 601 | 18 ms p50 |
+
+So crust leaves about 9 percent of the refresh slots empty while a frame costs 2 ms. That is a
+presentation-cadence gap, not a rendering-cost gap, and it is the largest real difference measured in
+this whole exercise. The cause is not identified: WebKit's own frame pacing is the suspect, and the
+earlier 53.6 and 55.1 readings were mispositioned windows and are not part of this table.
+
+Latency on both sides is handler-to-frame, because synthesising OS input is not allowed here, so
+click-to-photon remains unmeasured.
+
 ## What is still unmeasured
 
-Presentation and input. Both stacks were measured offscreen with forced completion, so no number here
-is a presented frame or an OS click-to-photon latency. That needs one visible 60 Hz run, which the
-owner deferred.
+Input through the OS path. Both stacks were measured handler to frame, so no number here is a
+click-to-photon latency. That needs real clicks from the owner.
 
 ## Recommendation
 
