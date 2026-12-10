@@ -1,0 +1,51 @@
+{
+  "label": "floor-pair-bare-mxel5812-3",
+  "arm": "bare-inline",
+  "mode": "bare-inline",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 10.710693359375,
+    "cliParsed": 11.710693359375,
+    "conditionsDone": 30.710693359375,
+    "bridgeDone": 30.710693359375,
+    "nativeReady": 45.710693359375,
+    "windowCreated": 158.710693359375,
+    "loadIssued": 187.710693359375,
+    "firstRaf": 361.710693359375
+  },
+  "segments": {
+    "prelude": 10.710693359375,
+    "conditions": 20,
+    "bridge": 0,
+    "cc": 15,
+    "window": 113,
+    "loadIssue": 29,
+    "firstRaf": 174
+  },
+  "totalMs": 361.710693359375,
+  "painted": true,
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T10:57:52.061Z",
+      "load": {
+        "one": 2.5,
+        "five": 3.6,
+        "fifteen": 4.59
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T10:57:52.410Z",
+      "load": {
+        "one": 2.5,
+        "five": 3.6,
+        "fifteen": 4.59
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "label": "floor-pair-floor-mxel4x1b-2",
+  "arm": "floor",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 9.642578125,
+    "cliParsed": 10.642578125,
+    "conditionsDone": 25.642578125,
+    "nativeReady": 41.642578125,
+    "served": 41.642578125,
+    "shimLoaded": 42.642578125,
+    "appLoaded": 82.642578125,
+    "windowCreated": 150.642578125,
+    "loadIssued": 176.642578125,
+    "firstRaf": 328.642578125
+  },
+  "segments": {
+    "process start to first line": 9.642578125,
+    "module graph and CLI parse": 1,
+    "conditions snapshot": 15,
+    "native unit compile": 16,
+    "page server bind": 0,
+    "shim load, prebuilt dylib": 1,
+    "NSApplicationLoad": 40,
+    "window, webview, content, order": 68,
+    "loadRequest issue": 26,
+    "navigation to first rAF": 152
+  },
+  "totalMs": 328.642578125,
+  "painted": true,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T10:57:36.791Z",
+      "load": {
+        "one": 2.36,
+        "five": 3.65,
+        "fifteen": 4.63
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T10:57:37.121Z",
+      "load": {
+        "one": 2.65,
+        "five": 3.69,
+        "fifteen": 4.63
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

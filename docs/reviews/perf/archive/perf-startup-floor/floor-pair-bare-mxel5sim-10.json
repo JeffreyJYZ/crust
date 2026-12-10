@@ -1,0 +1,51 @@
+{
+  "label": "floor-pair-bare-mxel5sim-10",
+  "arm": "bare-inline",
+  "mode": "bare-inline",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 10.936279296875,
+    "cliParsed": 11.936279296875,
+    "conditionsDone": 31.936279296875,
+    "bridgeDone": 32.936279296875,
+    "nativeReady": 47.936279296875,
+    "windowCreated": 162.936279296875,
+    "loadIssued": 191.936279296875,
+    "firstRaf": 370.936279296875
+  },
+  "segments": {
+    "prelude": 10.936279296875,
+    "conditions": 21,
+    "bridge": 1,
+    "cc": 15,
+    "window": 115,
+    "loadIssue": 29,
+    "firstRaf": 179
+  },
+  "totalMs": 370.936279296875,
+  "painted": true,
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T10:58:24.103Z",
+      "load": {
+        "one": 2.82,
+        "five": 3.58,
+        "fifteen": 4.54
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T10:58:24.461Z",
+      "load": {
+        "one": 2.82,
+        "five": 3.58,
+        "fifteen": 4.54
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

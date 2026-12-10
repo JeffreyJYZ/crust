@@ -1,0 +1,54 @@
+{
+  "label": "floor-pair-floor-mxel5812-3",
+  "arm": "floor",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 10.958740234375,
+    "cliParsed": 11.958740234375,
+    "conditionsDone": 30.958740234375,
+    "nativeReady": 47.958740234375,
+    "served": 47.958740234375,
+    "shimLoaded": 49.958740234375,
+    "appLoaded": 95.958740234375,
+    "windowCreated": 163.958740234375,
+    "loadIssued": 194.958740234375,
+    "firstRaf": 379.958740234375
+  },
+  "segments": {
+    "process start to first line": 10.958740234375,
+    "module graph and CLI parse": 1,
+    "conditions snapshot": 19,
+    "native unit compile": 17,
+    "page server bind": 0,
+    "shim load, prebuilt dylib": 2,
+    "NSApplicationLoad": 46,
+    "window, webview, content, order": 68,
+    "loadRequest issue": 31,
+    "navigation to first rAF": 185
+  },
+  "totalMs": 379.958740234375,
+  "painted": true,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T10:57:51.644Z",
+      "load": {
+        "one": 2.55,
+        "five": 3.63,
+        "fifteen": 4.6
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T10:57:52.020Z",
+      "load": {
+        "one": 2.5,
+        "five": 3.6,
+        "fifteen": 4.59
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

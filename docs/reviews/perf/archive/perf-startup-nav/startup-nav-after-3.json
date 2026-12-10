@@ -1,0 +1,53 @@
+{
+  "label": "startup-nav-after-3",
+  "mode": "page",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 17.83544921875,
+    "cliParsed": 18.83544921875,
+    "conditionsDone": 36.83544921875,
+    "nativeReady": 53.83544921875,
+    "platformStarted": 148.83544921875,
+    "bridgeReady": 148.83544921875,
+    "windowCreated": 275.83544921875,
+    "navAt": 455.83544921875,
+    "readyAt": 455.83544921875,
+    "firstRafAt": 456.83544921875
+  },
+  "segments": {
+    "process start → first crust line": 17.83544921875,
+    "module graph + CLI parse": 1,
+    "conditions snapshot (subprocesses)": 18,
+    "native shim cc compile": 17,
+    "platform.start()": 95,
+    "bridge bind": 0,
+    "window + WKWebView create": 127,
+    "navigation → first page script": 180,
+    "first page script → document complete": 0,
+    "document complete → first rAF": 1
+  },
+  "totalMs": 456.83544921875,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T07:43:08.725Z",
+      "load": {
+        "one": 4.18,
+        "five": 3.49,
+        "fifteen": 3.72
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T07:43:09.199Z",
+      "load": {
+        "one": 5.84,
+        "five": 3.85,
+        "fifteen": 3.84
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

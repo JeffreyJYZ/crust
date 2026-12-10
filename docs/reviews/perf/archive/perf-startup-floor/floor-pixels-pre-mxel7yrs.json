@@ -1,0 +1,74 @@
+{
+  "label": "floor-pixels-pre-mxel7yrs",
+  "mode": "pre",
+  "finishLaunching": false,
+  "menu": false,
+  "origin": -4000,
+  "occlusionHold": true,
+  "painted": true,
+  "waitedMs": 6000,
+  "windowNumber": 8108,
+  "occlusionState": 8194,
+  "composited": true,
+  "captured": true,
+  "pixel": {
+    "width": 480,
+    "height": 384,
+    "centre": "#f2e8d5",
+    "colours": [
+      {
+        "hex": "#1f8cbe",
+        "share": 61.7
+      },
+      {
+        "hex": "#f2e8d5",
+        "share": 20.8
+      },
+      {
+        "hex": "#2c2929",
+        "share": 15.2
+      },
+      {
+        "hex": "#489ac6",
+        "share": 0.5
+      },
+      {
+        "hex": "#555252",
+        "share": 0.4
+      },
+      {
+        "hex": "#4e4c4c",
+        "share": 0.2
+      }
+    ],
+    "distinct": 62,
+    "transparent": 0.4,
+    "expected": {
+      "page": true,
+      "block": true
+    }
+  },
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T10:59:57.274Z",
+      "load": {
+        "one": 4.02,
+        "five": 3.89,
+        "fifteen": 4.56
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T11:00:03.699Z",
+      "load": {
+        "one": 4.5,
+        "five": 3.99,
+        "fifteen": 4.6
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}
