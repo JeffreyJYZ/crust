@@ -5,7 +5,7 @@
  * instrument so each piece is unit-testable without launching anything.
  */
 import { percentile } from "./startup-budget-summary.ts";
-import type { CpuMark, CpuTime } from "./startup-cpu-rusage.ts";
+import type { CpuMark, CpuTime } from "../../src/cli/perf/cpu-rusage.ts";
 
 export const cpuTotalMs = (t: CpuTime): number => t.userMs + t.sysMs;
 

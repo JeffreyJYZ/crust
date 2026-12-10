@@ -34,6 +34,9 @@ import {
 } from "../../startup-app-sample.ts";
 
 async function main(): Promise<void> {
+	// At this arm's first line, the earliest point its own code runs, like the
+	// drivers. Skipping it would leave ~21 ms of harness in the dev arm alone.
+	mark("entryFirstLine");
 	const shippedOut = process.env.CRUST_STARTUP_OUT;
 	// Native marks ride the occlusion probe gate: this entry writes a sample
 	// only under CRUST_STARTUP_OUT, and both launcher flags must also be set.
@@ -42,8 +45,6 @@ async function main(): Promise<void> {
 	// measured path never loads it early.
 	const nativeProbe = shippedOut !== undefined && nativeMarksEnabled();
 	let nativeCalibration: { epochMs: number; nativeDeltaNs: number } | undefined;
-	// This arm's first line, the earliest point its own code runs, like the drivers.
-	if (shippedOut !== undefined) mark("entryFirstLine");
 
 	mark("entryRan");
 
@@ -78,6 +79,7 @@ async function main(): Promise<void> {
 	);
 
 	app.on("ready", () => mark("readyEvent"));
+	mark("fixtureRegistered");
 
 	// The snapshot opens this arm's span beside the launch, never in front of it: awaited here it
 	// resolved this entry with `app.started` false and `startApp` mounted ahead of AppKit, a shape
@@ -97,6 +99,7 @@ async function main(): Promise<void> {
 	// Occlusion only: the composited-bit prime is never sent on this path.
 	for (const view of disableProbeOcclusion()) occlusionViews.push(view);
 	if (occlusionViews.length > 0) mark("occlusionDisabled");
+	mark("occlusionDone");
 
 	// A window created off every display's current Space stays suspended even with
 	// occlusion detection off: `moveToActiveSpace` does not rescue a never-activated
@@ -107,6 +110,7 @@ async function main(): Promise<void> {
 	// Space on purpose and paints through the harness hold instead.
 	const offActiveSpace = testingSpace() !== "own" && wakeOffActiveSpaceWindows();
 	if (offActiveSpace) mark("windowOffActiveSpace");
+	mark("spaceWakeDone");
 
 	if (shippedOut !== undefined) {
 		const anchors = await Promise.race([

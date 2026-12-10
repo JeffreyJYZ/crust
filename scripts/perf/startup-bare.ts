@@ -23,7 +23,7 @@ import {
 import { summary } from "./startup-bare-summary.ts";
 import { runConditions, snapshot } from "./conditions.ts";
 import { bareNative } from "./startup-bare-native.ts";
-import { selfCpuMark, type CpuMark } from "./startup-cpu-rusage.ts";
+import { selfCpuMark, type CpuMark } from "../../src/cli/perf/cpu-rusage.ts";
 import { spanSnapshot } from "./span-snapshot.ts";
 
 const processStart =
