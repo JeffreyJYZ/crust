@@ -16,7 +16,7 @@ import type { SingleApp } from "@/single";
 import { singleWrapperSource } from "./wrapper.ts";
 
 const transpiler = new Bun.Transpiler({ loader: "ts" });
-const guardPath = fileURLToPath(new URL("../../runtime-crash-guard.ts", import.meta.url));
+const guardPath = fileURLToPath(new URL("../../runtime-crash-guard-mark.ts", import.meta.url));
 
 const app: SingleApp = {
 	file: "/p/app.tsx",
@@ -45,7 +45,7 @@ describe("singleWrapperSource", () => {
 
 		// One static import, the guard's own module, and the whole entry still parses.
 		expect(source.split("\n").filter((line) => line.startsWith("import "))).toEqual([
-			`import { runCrashGuardIfMarked } from ${JSON.stringify("/crust/src/runtime-crash-guard.ts")};`,
+			`import { runCrashGuardIfMarked } from ${JSON.stringify("/crust/src/runtime-crash-guard-mark.ts")};`,
 		]);
 		expect(() => transpiler.transformSync(source)).not.toThrow();
 	});
@@ -66,7 +66,7 @@ async function fakeFramework(dir: string, log: string): Promise<string> {
 	];
 	const write = (name: string, lines: string[]) => writeFile(join(src, name), lines.join("\n"));
 
-	await write("runtime-crash-guard.ts", [
+	await write("runtime-crash-guard-mark.ts", [
 		`export { runCrashGuardIfMarked } from ${JSON.stringify(guardPath)};`,
 		"",
 	]);

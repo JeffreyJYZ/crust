@@ -44,7 +44,7 @@ import {
 	roundLaunches,
 	shimRoute,
 } from "./startup-budget-arms.ts";
-import { segmentDeltas, segmentLines } from "./startup-budget-arms-intermediate.ts";
+import { segmentDeltas, segmentLines, spanLines, spanOf } from "./startup-budget-arms-intermediate.ts";
 import { writeKeepSummary } from "./startup-budget-keep.ts";
 import { ensurePrebuiltShim } from "./startup-budget-shim.ts";
 import {
@@ -135,6 +135,7 @@ export async function measure(runs: number, floor: string = BARE_ARM, keep = "")
 				samples[launch.arm].push({
 					totalMs: sample.totalMs,
 					afterSnapshotMs: sample.afterSnapshotMs,
+					span: spanOf(sample.marks),
 				});
 				// Only the crust arms that load a shim record a route; floor and intermediates load none.
 				if (launch.arm === "platform" || launch.arm === "app")
@@ -150,10 +151,9 @@ export async function measure(runs: number, floor: string = BARE_ARM, keep = "")
 	}
 	const endLoad = loadavg()[0] ?? 0;
 	const result = summarize(samples, reportedLoad(startLoad, endLoad), APP_BINARY, shims);
-	const segments = segmentDeltas(samples, result.load);
-	const report = { floor, ...result, segments };
+	const report = { floor, ...result, segments: segmentDeltas(samples, result.load) };
 	console.log(JSON.stringify(report));
-	for (const line of segmentLines(segments)) console.error(line);
+	for (const line of [...spanLines(samples), ...segmentLines(report.segments)]) console.error(line);
 	if (keep) writeKeepSummary(keep, stamp, report);
 	const unshipped = unshippedArms(result.shim);
 	if (unshipped.length > 0) {

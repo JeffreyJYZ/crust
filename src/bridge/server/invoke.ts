@@ -15,14 +15,10 @@ import {
 } from "./window-create-policy.ts";
 import { CrustError, toCrustError } from "../errors";
 import { logEvent } from "@/logging/logger";
-import { invokeRecord, platformRecord, refuseRecord } from "@/logging/records";
-import { candidateActions, effectiveAction } from "./actions.ts";
+import { invokeRecord, platformRecord } from "@/logging/records";
 import { byteLengthOf } from "./body.ts";
-import {
-	type CompiledCapabilities,
-	compileCapabilities,
-	forbiddenMessage,
-} from "./capabilities.ts";
+import { type CompiledCapabilities, compileCapabilities } from "./capabilities.ts";
+import { enforceCapability } from "./invoke-gate.ts";
 import { perfCollector } from "@/perf/collector"; // perf-hook
 
 export { MAX_BODY_BYTES } from "./body.ts";
@@ -64,7 +60,16 @@ export function createRunner(
 	capabilities: CompiledCapabilities = compileCapabilities(undefined),
 	windowPolicy?: WindowCreatePolicy,
 ): Run {
-	return async function run(plugin, command, args, routing, authority, bytesIn, credential, origin) {
+	return async function run(
+		plugin,
+		command,
+		args,
+		routing,
+		authority,
+		bytesIn,
+		credential,
+		origin,
+	) {
 		const key = `${plugin}.${command}`;
 		const started = performance.now();
 		perfCollector.beforeInvoke(plugin); // perf-hook
@@ -74,6 +79,12 @@ export function createRunner(
 		const hint = routing !== undefined && routing !== window ? routing : undefined;
 		const sizeIn = bytesIn ?? byteLengthOf(args);
 		try {
+			// Authorisation first: resolving is what builds a deferred plugin, so a refused call must
+			// pay nothing and a build failure cannot answer for a refusal.
+			enforceCapability({ plugin, command, args, authority, window, capabilities });
+			// A label in the body is a target, never an authority. The policy lives in one module so
+			// every window command, including those in other modules, is covered.
+			refuseForeignTarget(plugin, command, args, authority, capabilities, window);
 			// A handler registered after the bridge was built may still be on its way in: the
 			// bridge's table holds the call for a bounded time instead of refusing at once
 			// (handlers.ts). A plain Map has no `resolve`, so this is the same lookup as before.
@@ -81,31 +92,6 @@ export function createRunner(
 			if (handler === undefined) {
 				throw new CrustError("unknown-command", key);
 			}
-			// A dispatcher such as `app.invoke` names its real action in the arguments. Check every
-			// candidate: a narrow `app:notes.save` grant scopes one command, while the legacy flat
-			// `app:invoke` grant keeps reaching all of them. The refusal names the finest action.
-			const action = effectiveAction(plugin, command, args);
-			const allowed = candidateActions(plugin, command, args).some((candidate) =>
-				capabilities.allows(authority, candidate),
-			);
-			if (!allowed) {
-				logEvent(
-					refuseRecord({
-						reason: "capability",
-						window,
-						ns: plugin,
-						cmd: command,
-						detail: action,
-					}),
-				);
-				throw new CrustError(
-					"forbidden",
-					forbiddenMessage(action, authority, capabilities),
-				);
-			}
-			// A label in the body is a target, never an authority. The policy lives in one module so
-			// every window command, including those in other modules, is covered.
-			refuseForeignTarget(plugin, command, args, authority, capabilities, window);
 			// The calling window rides on the request, never in the handler's own arguments: it is a
 			// routing hint `window.label` answers, so no command can mistake it for a label it was given.
 			const base: BridgePluginContext = {

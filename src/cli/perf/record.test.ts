@@ -65,6 +65,13 @@ describe("perf record", () => {
 	// `record` keeps its own internal deadline; this is only the test's own budget. A host that cannot
 	// paint still has to fail honestly (exit 2, no file), the never-painted path is forced without
 	// WebKit in the verdict fixture above.
+	//
+	// On the GitHub macOS runner that happens often: three recent main runs all returned 2 from the
+	// launch below and took the early return, so the second launch was never reached there. Only a run
+	// whose first launch paints gets as far as the second, and the second is a cold CLI process of its
+	// own, so it can miss the first frame while the first launch did not. That is the host failing to
+	// paint, not the second window: both attempts print the same STALLED text, and the rule this test
+	// guards (drew then idle is a valid sample) is proven without WebKit in `verdict.test.ts`.
 	test("round-trip: a real run diffs to zero, including the second sample window", async () => {
 		if (process.platform !== "darwin") {
 			// No WebKit here: the same command must still refuse instead of writing a fake sample.
@@ -93,7 +100,9 @@ describe("perf record", () => {
 		// collide on the platform's global state and fail at page wait before any guard runs.
 		const out2 = join(dir, "two.json");
 		const run2 = await cli(["record", "--app", PROBE, "--seconds", "2", "--out", out2]);
-		expect(run2.code).toBe(0);
+		// The message carries both streams: the recorded answer names which stage failed (page wait,
+		// first frame, verdict), and a bare "expected 0, received 2" cannot tell them apart.
+		expect(run2.code, `second record exited ${run2.code}\n${run2.out}\n${run2.err}`).toBe(0);
 		const two = JSON.parse(await readFile(out2, "utf8")) as PerfRecordFile;
 		expect(two.summary.frame.framesDrawn).toBeGreaterThan(0);
 		expect(two.samples.length).toBe(2);

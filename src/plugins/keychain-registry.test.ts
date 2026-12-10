@@ -24,8 +24,8 @@ describe("the keychain plugin reaches a page", () => {
 	test("the platform builder picks the half each OS has, and refuses on the rest", () => {
 		const builder = read("src/runtime-keychain.ts");
 		expect(builder).toContain('process.platform === "win32"');
-		expect(builder).toContain("@/platform/windows/keychain");
-		expect(builder).toContain("@/platform/darwin/keychain");
+		expect(builder).toContain("./platform/windows/keychain.ts");
+		expect(builder).toContain("./platform/darwin/keychain.ts");
 		// The fallback is the bare plugin for an unrecognised platform; each command refuses by name.
 		expect(builder).toContain("return createKeychainPlugin()");
 	});

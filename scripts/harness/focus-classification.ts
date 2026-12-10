@@ -145,6 +145,10 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 		files: ["probe-shim-origin.ts"],
 	},
 	{
+		reason: "a unit test of two lists, the darwin lazy plugin names and the Butter case table: it reads names and arrays, builds no plugin and never launches a window",
+		files: ["butter-sweep-names.test.ts"],
+	},
+	{
 		reason: "a unit test that drives a GUI child: its own `finally` restores that child's focus, and arming a process-wide exit handler inside the shared `bun test` runner would activate an app at the end of every run",
 		files: ["butter-sweep.test.ts"],
 	},

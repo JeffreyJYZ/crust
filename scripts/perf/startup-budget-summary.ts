@@ -52,6 +52,8 @@ export interface ArmRun {
 	totalMs: number;
 	/** First frame from after the arm's own conditions snapshot, so the harness rows drop out. */
 	afterSnapshotMs: number;
+	/** This arm's first line and its span start, from its own marks; absent when it recorded none. */
+	span?: { firstMark: number; firstMarkName: string; spanStart: number };
 }
 
 /**

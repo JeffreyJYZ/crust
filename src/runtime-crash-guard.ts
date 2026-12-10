@@ -8,27 +8,27 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { CrustError } from "./bridge/errors";
 import { trackChild } from "./child-reap.ts";
 import { crashRecordPath } from "./platform/darwin/crash-record";
-import { armGuardToken, disarmGuardToken, GUARD_TOKEN_VAR } from "./runtime-crash-guard-token.ts";
+import { armGuardToken, disarmGuardToken } from "./runtime-crash-guard-token.ts";
 import {
 	GUARD_PID_VAR,
 	GUARD_ROOT_VAR,
 	GUARD_SINCE_VAR,
-	processStartTime,
-	type GuardTarget,
+	GUARD_TOKEN_VAR,
 	guardTarget,
-	watchCrashTarget,
-} from "./runtime-crash-guard-watch.ts";
+	type GuardTarget,
+} from "./runtime-crash-guard-mark.ts";
+import { processStartTime, watchCrashTarget } from "./runtime-crash-guard-watch.ts";
 
 export {
 	GUARD_PID_VAR,
 	GUARD_ROOT_VAR,
 	GUARD_SINCE_VAR,
-	processStartTime,
+	GUARD_TOKEN_VAR,
 	guardTarget,
 	runCrashGuardIfMarked,
-	watchCrashTarget,
 	type GuardTarget,
-} from "./runtime-crash-guard-watch.ts";
+} from "./runtime-crash-guard-mark.ts";
+export { processStartTime, watchCrashTarget } from "./runtime-crash-guard-watch.ts";
 
 export interface CrashGuardOptions {
 	/** The app's data directory; the record, the log and `last-crash.json` live directly in it. */
@@ -193,6 +193,8 @@ export async function guardWatchExit(
 if (import.meta.main) {
 	const target = guardTarget(process.env, process.argv.slice(2));
 	if (target === null) process.exit(2);
-	// No top-level await: this module is the entry's one static import, so its graph must stay `--bytecode`-compilable.
+	// No top-level await: this file is the guard entry a checkout runs (`bun
+	// src/runtime-crash-guard.ts --guard`), and that path must stay `--bytecode`-compilable. A built
+	// app's static import is `runtime-crash-guard-mark.ts`, which has no top-level await either.
 	guardWatchExit(target).catch((error: unknown) => { console.error(error); process.exit(1); });
 }

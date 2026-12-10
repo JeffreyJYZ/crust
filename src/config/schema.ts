@@ -21,7 +21,7 @@ import { validateWindows } from "./validate-windows.ts";
 import { Validator } from "./validator.ts";
 
 export { ConfigError } from "./issues.ts";
-export * from "./types.ts";
+export type * from "./types.ts";
 
 const ROOT_KEYS = [
 	"app",

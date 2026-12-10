@@ -6,7 +6,24 @@ import { chmodSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { AssetTable, BridgeHandle } from "@/bridge/server.ts";
 import { DEFAULT_WINDOW_LABEL } from "@/bridge/window-identity.ts";
+import type { PluginDefinition } from "@/plugins/define.ts";
+import { isLazyPlugin } from "@/plugins/registry.ts";
 import { BRIDGE_TOKEN_VAR, BRIDGE_URL_VAR, devHandshakePath } from "./dev-handshake-path.ts";
+
+/**
+ * Register one late plugin's commands into a bridge that is already serving. A deferred plugin is
+ * skipped on purpose: the bridge's registry lookup builds it when a page names one of its commands,
+ * and listing its commands here would build every one of them at that moment.
+ */
+export function registerLateHandlers(
+	bridge: Pick<BridgeHandle, "handlers">,
+	plugin: PluginDefinition,
+): void {
+	if (isLazyPlugin(plugin)) return;
+	for (const [command, handler] of Object.entries(plugin.commands)) {
+		bridge.handlers.register(`${plugin.name}.${command}`, handler);
+	}
+}
 
 /** The origin a dev server serves from, or undefined when the URL is unusable. */
 export function originOf(url: string): string | undefined {

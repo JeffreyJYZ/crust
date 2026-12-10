@@ -88,6 +88,21 @@ A green gate is the only proof a landing is safe.
   `moveToActiveSpace | fullScreenPrimary` = 130 is the pair that keeps the launch-on-active-Space
   behaviour and the real button; `canJoinAllSpaces` contradicts `fullScreenPrimary` because a window
   on every Space has none to transition into (2026-11-19).
+- **A plugin factory that arms state another launch-path reader needs cannot be deferred**:
+  `createWindowStatePlugin` is the only caller of `setFrameMemory`, and `app.run` reads it after the
+  mount on a dev restart, so `window-state` stays eager (2026-12-09).
+- **Run the capability gate before resolving a handler**: resolving builds a deferred plugin, so
+  gate-first keeps a refused call free and answers `forbidden`, never a build's `handler-error`
+  (2026-12-09).
+- **A deferred plugin must build synchronously**: `lazyPlugin`'s build uses `require`, because a
+  handler that returns a value has to answer in the same turn, and an async build would turn that
+  return into a promise (2026-12-09).
+- **Never import `@/platform/darwin`'s index on an eager path**: the barrel re-exports every native
+  module, so one index import pulls the whole set; source mode measured 8 to 11 ms wall and 17 to
+  24 ms CPU against 4.1 ms and 8.6 ms for `window-adapter` alone (2026-12-09).
+- **`bun:test` rewrites `error.message` to a diff object after `toMatchObject({ message:
+  expect.stringContaining(...) })`**: capture with `.catch` and assert `String(error.message)`
+  instead, or a later bridge response serialises `"message":{}` (measured 2026-12-09).
 - A short ASCII `NSString` is a tagged pointer and cannot cross `bun:ffi`; objects stay in C.
 - `-windowNumber` never clears after `-close`; liveness is `visible || miniaturized || appHidden`.
 - Every `bun:ffi` declaration's arity must match its C prototype, `src/platform/darwin/arity.test.ts`

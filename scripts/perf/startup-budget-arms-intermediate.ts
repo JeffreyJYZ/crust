@@ -116,3 +116,46 @@ export function segmentLines(segments: readonly SegmentDelta[]): string[] {
 			`${segment.to} p50 ${segment.toP50} ms, delta ${segment.deltaP50} ms, load ${segment.load}`,
 	);
 }
+
+/** The marks that define one arm's span: its own first line and the point the span starts. */
+export type SpanMark = NonNullable<ArmRun["span"]>;
+
+/**
+ * One arm's span from its sample marks. The drivers open the span at `conditionsDone`, after
+ * their own first line and with the conditions snapshot already spawned beside the launch; the
+ * app arm does the same at its entry. A sample that recorded neither mark has no span.
+ */
+export function spanOf(marks: Record<string, number> | undefined): SpanMark | undefined {
+	if (marks === undefined) return undefined;
+	const firstMarkName = marks.entryFirstLine === undefined ? "firstLine" : "entryFirstLine";
+	const firstMark = marks[firstMarkName];
+	const spanStart = marks.conditionsDone;
+	if (firstMark === undefined || spanStart === undefined) return undefined;
+	return { firstMark, firstMarkName, spanStart };
+}
+
+/**
+ * One evidence line per arm: its own first line, its span start and the work between them, so a
+ * reader can see every arm's span begin at the same kind of point instead of trusting it does.
+ */
+export function spanLines(runs: Readonly<Partial<Record<BudgetArm, readonly ArmRun[]>>>): string[] {
+	const round = (value: number): number => Math.round(value * 100) / 100;
+	const order: readonly BudgetArm[] = [...SEGMENT_CHAIN, "platform"];
+	return order.flatMap((arm) => {
+		const spans = (runs[arm] ?? []).flatMap((run) => (run.span === undefined ? [] : [run.span]));
+		if (spans.length === 0) return [];
+		const first = percentile(
+			spans.map((span) => span.firstMark),
+			0.5,
+		);
+		const start = percentile(
+			spans.map((span) => span.spanStart),
+			0.5,
+		);
+		const name = spans[0]?.firstMarkName ?? "firstLine";
+		return [
+			`startup-budget: span ${arm} ${name} ${round(first)} ms -> conditionsDone ` +
+				`${round(start)} ms, pre-launch ${round(start - first)} ms, n ${spans.length}`,
+		];
+	});
+}

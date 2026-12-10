@@ -24,7 +24,7 @@ export type {
 	SidecarConfig,
 	SingleInstanceConfig,
 } from "./types-extra.ts";
-export * from "./types-testing.ts";
+export type * from "./types-testing.ts";
 
 /** One window the app opens at startup. `label` is the key `app.window(label)` uses. */
 export interface WindowConfig {

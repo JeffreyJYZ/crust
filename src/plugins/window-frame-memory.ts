@@ -16,14 +16,7 @@
  * memory unless the dev runner lent it a directory.
  */
 
-import { type FrameRect, restorableFrame } from "./window-frame.ts";
-import {
-	readFrame,
-	readState,
-	type WindowFrame,
-	withStateLock,
-	writeState,
-} from "./window-persist-store.ts";
+import { type FrameRect, readFrame, restorableFrame, type WindowFrame } from "./window-frame.ts";
 
 /** How often every open window's frame is read. Cheap: four numbers per label. */
 export const FRAME_POLL_MS = 400;
@@ -102,6 +95,10 @@ export function createFrameMemory(options: FrameMemoryOptions): FrameMemory {
 			if (frame !== undefined) frames.set(label, frame);
 		}
 		if (frames.size === 0) return;
+		// The disk half is imported here, not at module scope: a built app builds no memory, so its
+		// boot never evaluates the store, the lock or `node:fs`; `crust dev` loads them on the first
+		// save, which is after the window exists.
+		const { readState, withStateLock, writeState } = await import("./window-persist-store.ts");
 		await withStateLock(file, async () => {
 			const state = await readState(file);
 			for (const [label, frame] of frames) state[label] = frame;
@@ -135,6 +132,7 @@ export function createFrameMemory(options: FrameMemoryOptions): FrameMemory {
 
 	return {
 		async restorable() {
+			const { readState } = await import("./window-persist-store.ts");
 			const areas = workAreas();
 			const usable: Record<string, WindowFrame> = Object.create(null);
 			for (const [label, frame] of Object.entries(await readState(file))) {

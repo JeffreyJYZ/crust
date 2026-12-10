@@ -21,4 +21,5 @@ export {
 	type ResultOf,
 	type SchemaOf,
 } from "./define";
-export { type HandlerSource, handlerMap, PluginRegistry } from "./registry";
+export { type HandlerSource, PluginRegistry } from "./registry";
+export { handlerMap } from "./registry-handlers";

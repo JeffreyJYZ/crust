@@ -10,7 +10,10 @@ import {
 	type PluginContext,
 	type PluginDefinition,
 } from "./define";
+import { builtPlugin, isLazyPlugin, materialisePlugin } from "./lazy";
 import { reportNativeGaps } from "./native-gaps";
+
+export { isLazyPlugin } from "./lazy";
 
 export { nativeGaps } from "./native-gaps";
 
@@ -35,7 +38,9 @@ export class PluginRegistry {
 			}
 			this.plugins.set(plugin.name, plugin);
 		}
-		reportNativeGaps(plugins);
+		// A deferred plugin reports its own gaps the moment it is built, because reading its `native`
+		// here would build it now and put the launch cost back.
+		reportNativeGaps(plugins.filter((plugin) => !isLazyPlugin(plugin)));
 		return this;
 	}
 
@@ -59,6 +64,26 @@ export class PluginRegistry {
 		const plugin = this.plugins.get(name);
 		if (!plugin) throw new CrustError("unknown-plugin", `no plugin named "${name}"`);
 		return Object.keys(plugin.commands);
+	}
+
+	/**
+	 * One handler by its wire key, building a deferred plugin if that key names it. This is what the
+	 * bridge asks when a page calls a command no table entry answers: the plugin exists, so the call
+	 * builds it and runs, instead of waiting out the mount deadline and refusing.
+	 */
+	handler(key: string): CommandHandler | undefined {
+		const dot = key.indexOf(".");
+		if (dot <= 0) return undefined;
+		const plugin = this.plugins.get(key.slice(0, dot));
+		const command = key.slice(dot + 1);
+		if (plugin === undefined || !Object.hasOwn(plugin.commands, command)) return undefined;
+		return plugin.commands[command];
+	}
+
+	/** Build every plugin now. Nothing at launch does this; a test or a dump that wants it asks. */
+	materialise(): this {
+		for (const plugin of this.plugins.values()) materialisePlugin(plugin);
+		return this;
 	}
 
 	/**
@@ -95,87 +120,15 @@ export class PluginRegistry {
 		return result;
 	}
 
-	/** Flat `"<plugin>.<command>"` → handler table. */
+	/** Flat `"<plugin>.<command>"` → handler table. A deferred plugin is listed only once built. */
 	handlers(): Map<string, CommandHandler> {
 		const table = new Map<string, CommandHandler>();
 		for (const plugin of this.plugins.values()) {
+			if (isLazyPlugin(plugin) && builtPlugin(plugin) === undefined) continue;
 			for (const [command, handler] of Object.entries(plugin.commands)) {
 				table.set(`${plugin.name}.${command}`, handler);
 			}
 		}
 		return table;
 	}
-}
-
-function addHandler(
-	table: Map<string, CommandHandler>,
-	key: string,
-	handler: CommandHandler,
-): void {
-	if (table.has(key)) throw new CrustError("bad-request", `duplicate handler "${key}"`);
-	table.set(key, handler);
-}
-
-/**
- * Resolve a `HandlerSource` to a flat table. A registry is used as-is and a plugin list expanded the same way; a record carries either `"plugin.command"` keys pointing at functions or plugin names pointing at command maps, the dotted form being the escape hatch for internal commands that do not warrant a plugin object.
- */
-export function handlerMap(source: HandlerSource): Map<string, CommandHandler> {
-	const table = new Map<string, CommandHandler>();
-
-	if (source instanceof PluginRegistry) {
-		for (const [key, handler] of source.handlers()) addHandler(table, key, handler);
-		return table;
-	}
-
-	if (Array.isArray(source)) {
-		for (const plugin of source as readonly PluginDefinition[]) {
-			if (!plugin || typeof plugin.name !== "string" || typeof plugin.commands !== "object") {
-				throw new CrustError(
-					"bad-request",
-					"handlers: an entry is not a plugin definition",
-				);
-			}
-			for (const [command, handler] of Object.entries(plugin.commands)) {
-				if (typeof handler !== "function") {
-					throw new CrustError(
-						"bad-request",
-						`handlers: ${plugin.name}.${command} is not a function`,
-					);
-				}
-				addHandler(table, `${plugin.name}.${command}`, handler);
-			}
-		}
-		return table;
-	}
-
-	for (const [key, value] of Object.entries(
-		source as Record<string, CommandHandler | CommandMap>,
-	)) {
-		if (typeof value === "function") {
-			if (!key.includes(".")) {
-				throw new CrustError(
-					"bad-request",
-					`handlers: "${key}" needs a "plugin.command" form`,
-				);
-			}
-			addHandler(table, key, value);
-			continue;
-		}
-		if (typeof value !== "object" || value === null) {
-			throw new CrustError(
-				"bad-request",
-				`handlers: "${key}" is neither a handler nor a command map`,
-			);
-		}
-		for (const [command, handler] of Object.entries(value)) {
-			if (typeof handler !== "function") {
-				throw new CrustError(
-					"bad-request",
-					`handlers: ${key}.${command} is not a function`,
-				);
-			}
-			addHandler(table, `${key}.${command}`, handler);
-		}
-	}
-	return table;
 }

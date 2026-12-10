@@ -1,23 +1,28 @@
 /**
- * The darwin arm of `nativePlugins`: AppKit's adapted core set plus every native plugin whose
- * adapter this platform provides. Split from `runtime-plugins.ts` at the 200-line cap.
+ * The darwin arm of `nativePlugins`: AppKit's window wiring, the crash handlers armed before any
+ * page call, and the native set itself, which `runtime-plugins-darwin-set.ts` builds on first use.
+ * Split from `runtime-plugins.ts` at the 200-line cap.
  *
- * Every plugin module is imported at the point its plugin is built, never through the barrel, so
- * a namespace this launch does not register is never loaded, and the platform modules load
- * together instead of one await at a time. Nothing here is deferred past this function: the
- * bridge snapshots its handler table when the window is created, and every plugin below is
- * registered before `nativePlugins` returns, which is before that snapshot. The two adapters
- * whose unit compiles at construction are the exception, and only their native unit waits.
+ * What stays eager is the part a launch cannot defer: the window adapter and the webview resolver
+ * (`window` and `deep-link` are built here), the crash handlers, which must be installed before a
+ * fault rather than after one, and the testing adapter, whose install is gated by `CRUST_TEST`.
+ * Everything else is a name in the lazy set, so an app that never calls `menu` or `downloads` pays
+ * nothing for them.
  */
 
 import type { DarwinPlatform } from "@/platform/darwin";
+import * as crash from "@/platform/darwin/crash";
 import { crashRecordPath } from "@/platform/darwin/crash-record";
+import { deepLink } from "@/plugins/deep-link";
 import type { PluginDefinition } from "@/plugins/define";
 import type { ScopeCheck } from "@/plugins/fs-scope-in-force";
+import { lazyPlugin } from "@/plugins/lazy.ts";
+import type { WindowNative } from "@/plugins/window";
+import { startCrashGuard } from "@/runtime-crash-guard";
 import { startCrashPart } from "@/runtime-crash-start";
 import type { DataPlugins } from "@/runtime-data-plugins.ts";
-import { darwinI18n } from "@/runtime-i18n-scope.ts";
 import { darwinWebviews, installTestingAdapter } from "@/runtime-testing.ts";
+import { darwinLazyPlugins } from "./runtime-plugins-darwin-set.ts";
 
 export interface DarwinPluginsInput {
 	core: readonly PluginDefinition[];
@@ -32,25 +37,8 @@ export interface DarwinPluginsInput {
 	updaterPlugins: PluginDefinition[];
 	keychainPlugin: PluginDefinition;
 	data: DataPlugins;
-}
-
-/**
- * An adapter built on first command. `darwinNavigationAdapter` and `darwinFindAdapter` compile
- * their TinyCC unit in a default argument, and a page that never asks for navigation or find
- * pays that compile for nothing; both plugin factories only store the adapter, so the unit can
- * wait for the first call that reads it. The Proxy forwards optional members exactly as the real
- * adapter has them, which a hand-written stub cannot do without loading it.
- */
-function lazyAdapter<T extends object>(make: () => T): T {
-	let real: T | undefined;
-	const load = (): T => (real ??= make());
-	return new Proxy({} as T, {
-		get: (_target, key) => {
-			const adapter = load();
-			const value = Reflect.get(adapter, key);
-			return typeof value === "function" ? value.bind(adapter) : value;
-		},
-	});
+	/** The platform's window adapter; a test passes a fake, a launch lets it build from `platform`. */
+	windowAdapter?: WindowNative;
 }
 
 export async function darwinPlugins(input: DarwinPluginsInput): Promise<PluginDefinition[]> {
@@ -68,48 +56,27 @@ export async function darwinPlugins(input: DarwinPluginsInput): Promise<PluginDe
 		keychainPlugin,
 		data,
 	} = input;
-	// Independent modules, so they load together: seventeen sequential awaits spent their
-	// latency one after another.
-	const [
-		darwin,
-		notifications,
-		statusBar,
-		clipboard,
-		opener,
-		osInfo,
-		shortcuts,
-		screen,
-		theme,
-		dock,
-		power,
-		accessibility,
-		navigation,
-		find,
-		downloads,
-		crash,
-		locale,
-	] = await Promise.all([
-		import("@/platform/darwin"),
-		import("@/platform/darwin/notifications"),
-		import("@/platform/darwin/status-bar"),
-		import("@/platform/darwin/clipboard"),
-		import("@/platform/darwin/opener"),
-		import("@/platform/darwin/os-info"),
-		import("@/platform/darwin/shortcuts"),
-		import("@/platform/darwin/screen"),
-		import("@/platform/darwin/theme"),
-		import("@/platform/darwin/dock"),
-		import("@/platform/darwin/power"),
-		import("@/platform/darwin/accessibility"),
-		import("@/platform/darwin/navigation"),
-		import("@/platform/darwin/find"),
-		import("@/platform/darwin/downloads"),
-		import("@/platform/darwin/crash"),
-		import("@/platform/darwin/locale"),
-	]);
-	const { startCrashGuard } = await import("@/runtime-crash-guard");
-	const { darwinNetworkPlugin } = await import("@/runtime-network");
-	const windowAdapter = darwin.darwinWindowAdapter(platform);
+	// The window adapter is built on first use: no window needs it to open (the platform does that
+	// itself), so only a page's `window.*` call or the state plugins pay for it. One instance, memoised
+	// so `window`, `window-state` and `positioner` share the same native handle.
+	let adapter: WindowNative | undefined = input.windowAdapter;
+	const windowAdapter = (): WindowNative =>
+		(adapter ??= (
+			require("./platform/darwin/window-adapter.ts") as typeof import("./platform/darwin/window-adapter.ts")
+		).darwinWindowAdapter(platform));
+	// Eager, unlike the rest: constructing this plugin is what arms the frame memory `app.run` reads
+	// after the mount when a dev restart quits. Deferred, `crust dev` would open windows and never
+	// save the size the human left them at.
+	const windowStatePlugin = (
+		require("./plugins/window-persist.ts") as typeof import("./plugins/window-persist.ts")
+	).createWindowStatePlugin({
+		native: windowAdapter(),
+		app: appId,
+		root: appRoot,
+		workAreas: (
+			require("./platform/darwin/screen.ts") as typeof import("./platform/darwin/screen.ts")
+		).windowWorkAreas,
+	});
 	const webviewFor = darwinWebviews(platform);
 	await installTestingAdapter(webviewFor);
 	const crashNative = {
@@ -119,76 +86,32 @@ export async function darwinPlugins(input: DarwinPluginsInput): Promise<PluginDe
 	const crashPart = startCrashPart({
 		root: appRoot,
 		record: crashRecordPath(appRoot),
-		start: (input) => startCrashGuard(input),
+		start: (options) => startCrashGuard(options),
 		native: crashNative,
 	});
-	const guard = crashPart.guard;
-	const { createDialogPlugin } = await import("@/plugins/dialog");
-	const { createTrayPlugin } = await import("@/plugins/tray");
-	const { createNotificationPlugin } = await import("@/plugins/notification");
-	const adaptedCore = core.map(scoped).map((plugin) => {
-		switch (plugin.name) {
-			case "dialog":
-				return createDialogPlugin(darwin.darwinDialogAdapter());
-			case "tray":
-				return createTrayPlugin(statusBar.createStatusBar());
-			case "notification":
-				return createNotificationPlugin(notifications.darwinNotificationAdapter());
-			default:
-				return plugin;
-		}
-	});
-
-	const { createWindowPlugin } = await import("@/plugins/window");
-	const { createClipboardPlugin } = await import("@/plugins/clipboard");
-	const { createOpenerPlugin } = await import("@/plugins/opener");
-	const { createOsPlugin } = await import("@/plugins/os");
-	const { createShortcutsPlugin } = await import("@/plugins/shortcuts");
-	const { createWindowStatePlugin } = await import("@/plugins/window-persist");
-	const { createPositionerPlugin } = await import("@/plugins/positioner");
-	const { createScreenPlugin } = await import("@/plugins/screen");
-	const { createMenuPlugin } = await import("@/plugins/menu");
-	const { createThemePlugin } = await import("@/plugins/theme");
-	const { createDockPlugin } = await import("@/plugins/dock");
-	const { createPowerPlugin } = await import("@/plugins/power");
-	const { createAccessibilityPlugin } = await import("@/plugins/accessibility");
-	const { createNavigationPlugin } = await import("@/plugins/navigation");
-	const { createFindInPagePlugin } = await import("@/plugins/findinpage");
-	const { createDownloadsPlugin } = await import("@/plugins/downloads");
-	const { createCrashReporterPlugin } = await import("@/plugins/crash-reporter");
-	const { deepLink } = await import("@/plugins/deep-link");
-
+	const adaptedCore = core.map((plugin) => scoped(plugin));
+	// The lazy set carries its own copies of `dialog`, `tray` and `notification`; a core list that
+	// deliberately dropped one (a test filtering `tray`) must not get it back.
+	const adapted = new Set(["dialog", "tray", "notification"]);
 	return [
-		...adaptedCore,
-		createWindowPlugin(windowAdapter),
-		createClipboardPlugin(clipboard.darwinClipboardAdapter()),
-		createOpenerPlugin(opener.darwinOpenerAdapter()),
-		createOsPlugin(osInfo.darwinOsAdapter()),
-		createShortcutsPlugin(shortcuts.darwinShortcutsAdapter()),
-		// A dev restart reads the frame back; the work areas keep a frame from a gone monitor off screen.
-		createWindowStatePlugin({
-			native: windowAdapter,
-			app: appId,
-			root: appRoot,
-			workAreas: screen.windowWorkAreas,
+		...adaptedCore.filter((plugin) => !adapted.has(plugin.name)),
+		...darwinLazyPlugins({
+			appRoot,
+			appId,
+			fsScope,
+			guard: crashPart.guard,
+			crashNative,
+			webviewFor,
+			windowAdapter,
 		}),
-		createPositionerPlugin({ native: windowAdapter, screen: screen.mainScreenFrame }),
-		createScreenPlugin({ adapter: { list: screen.listScreens }, requires: "NSScreen screens" }),
-		createMenuPlugin(darwin.darwinMenuAdapter()),
-		createThemePlugin(theme.darwinThemeAdapter()),
-		createDockPlugin(dock.darwinDockAdapter()),
-		createPowerPlugin(power.darwinPowerAdapter()),
-		createAccessibilityPlugin(accessibility.darwinAccessibilityAdapter()),
-		createNavigationPlugin(lazyAdapter(() => navigation.darwinNavigationAdapter(webviewFor))),
-		createFindInPagePlugin(lazyAdapter(() => find.darwinFindAdapter(webviewFor))),
-		createDownloadsPlugin(downloads.darwinDownloadsAdapter({ webview: webviewFor }), {
-			app: appId,
-		}),
-		darwinNetworkPlugin({ configuration: darwin.webviewConfiguration }),
-		createCrashReporterPlugin({ root: appRoot, guard, native: crashNative }),
-		darwinI18n(fsScope, locale.darwinLocaleAdapter()),
-		keychainPlugin,
+		lazyPlugin("window", () =>
+			(
+				require("./plugins/window.ts") as typeof import("./plugins/window.ts")
+			).createWindowPlugin(windowAdapter()),
+		),
+		windowStatePlugin,
 		deepLink.plugin,
+		keychainPlugin,
 		data.store,
 		data.database,
 		data.stronghold,

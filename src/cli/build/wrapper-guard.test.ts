@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { wrapperSource } from "./wrapper.ts";
 
-const guardPath = fileURLToPath(new URL("../../runtime-crash-guard.ts", import.meta.url));
+const guardPath = fileURLToPath(new URL("../../runtime-crash-guard-mark.ts", import.meta.url));
 const transpiler = new Bun.Transpiler({ loader: "ts" });
 
 const base = {
@@ -49,7 +49,7 @@ describe("wrapperSource guard ordering", () => {
 
 		// The guard is the only static import, and the whole entry still parses.
 		expect(source.split("\n").filter((line) => line.startsWith("import "))).toEqual([
-			`import { runCrashGuardIfMarked } from ${JSON.stringify("/crust/src/runtime-crash-guard.ts")};`,
+			`import { runCrashGuardIfMarked } from ${JSON.stringify("/crust/src/runtime-crash-guard-mark.ts")};`,
 		]);
 		expect(() => transpiler.transformSync(source)).not.toThrow();
 	});
@@ -73,7 +73,7 @@ async function fakeProject(dir: string, log: string): Promise<void> {
 	]);
 	await write("crust-assets.ts", [...record("assets"), "export const assets = {};", ""]);
 	await write("main.ts", record("main"));
-	await write("runtime-crash-guard.ts", [
+	await write("runtime-crash-guard-mark.ts", [
 		`export { runCrashGuardIfMarked } from ${JSON.stringify(guardPath)};`,
 		"",
 	]);
