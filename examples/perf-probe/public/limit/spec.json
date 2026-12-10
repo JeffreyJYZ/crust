@@ -1,0 +1,161 @@
+{
+	"version": 1,
+	"purpose": "Per-frame capacity of a crust webview at 1800x1280 points, scale 2. Each frame's work is issued then forced to completion and the completion is timed; no rAF pacing.",
+	"surface": {
+		"windowPoints": { "width": 1800, "height": 1280 },
+		"scale": 2,
+		"backingDevicePx": { "width": 3600, "height": 2560 },
+		"pixelFormat": "bgra8unorm",
+		"webglContextAttributes": {
+			"alpha": false,
+			"antialias": false,
+			"depth": false,
+			"stencil": false,
+			"premultipliedAlpha": false,
+			"preserveDrawingBuffer": false
+		}
+	},
+	"timing": {
+		"durationMsPerConfig": 1500,
+		"rounds": 3,
+		"basis": "clock is performance.now() in the page",
+		"webglForcedCompletion": "gl.finish(), then gl.readPixels(0, 0, 1, 1, RGBA, UNSIGNED_BYTE, px)",
+		"canvas2dForcedCompletion": "ctx.getImageData(0, 0, 1, 1)"
+	},
+	"axes": {
+		"geometry": {
+			"stack": "webgl2",
+			"instanced": true,
+			"drawCallsPerFrame": 1,
+			"drawMode": "TRIANGLE_STRIP",
+			"verticesPerInstance": 4,
+			"values": [200, 1000, 5000, 20000, 100000],
+			"ramp": { "multiplier": 2, "untilCostMs": 16.7, "cap": 400000 },
+			"quadDevicePx": { "width": 24, "height": 16 },
+			"perFrameUniforms": {
+				"uTick": "increments by 1 per frame",
+				"uRes": [3600, 2560],
+				"uQuadSize": [24, 16]
+			},
+			"vertexShaderLines": [
+				"#version 300 es",
+				"in vec2 aQuad;",
+				"out vec2 vUv;",
+				"uniform float uTick;",
+				"uniform vec2 uRes;",
+				"uniform vec2 uQuadSize;",
+				"void main() {",
+				"  float fi = float(gl_InstanceID);",
+				"  float a = uTick * 0.017 + fi * 0.37;",
+				"  vec2 base = vec2(mod(fi * 17.0, uRes.x), mod(fi * 13.0, uRes.y));",
+				"  base += vec2(cos(a), sin(a)) * 120.0;",
+				"  vec2 c = (aQuad - 0.5) * uQuadSize;",
+				"  vec2 p = base + vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a));",
+				"  vUv = aQuad;",
+				"  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);",
+				"}"
+			],
+			"fragmentShaderLines": [
+				"#version 300 es",
+				"precision highp float;",
+				"in vec2 vUv;",
+				"uniform float uTick;",
+				"out vec4 outColor;",
+				"void main() {",
+				"  outColor = vec4(vUv.x, vUv.y, fract(uTick * 0.01), 1.0);",
+				"}"
+			]
+		},
+		"fill": {
+			"stack": "webgl2",
+			"coverage": "one quad covering the whole backing surface",
+			"values": [1, 16, 64, 256],
+			"ramp": { "multiplier": 2, "untilCostMs": 16.7, "cap": 4096 },
+			"iterations": "uK dependent iterations of arithmetic per pixel",
+			"vertexShaderLines": [
+				"#version 300 es",
+				"in vec2 aQuad;",
+				"out vec2 vUv;",
+				"void main() {",
+				"  vUv = aQuad;",
+				"  gl_Position = vec4(aQuad * 2.0 - 1.0, 0.0, 1.0);",
+				"}"
+			],
+			"fragmentShaderLines": [
+				"#version 300 es",
+				"precision highp float;",
+				"in vec2 vUv;",
+				"uniform int uK;",
+				"uniform float uTick;",
+				"out vec4 outColor;",
+				"void main() {",
+				"  float v = vUv.x * 0.7071 + vUv.y * 0.2929 + uTick * 0.0001;",
+				"  for (int i = 0; i < uK; i++) {",
+				"    v = v * 0.999 + 0.001;",
+				"    v = fract(v * 1.0001 + 0.0001);",
+				"  }",
+				"  outColor = vec4(v, 1.0 - v, fract(v * 3.0), 1.0);",
+				"}"
+			]
+		},
+		"drawCalls": {
+			"stack": "webgl2",
+			"instanced": false,
+			"drawCallsPerFrame": "D",
+			"values": [1, 10, 100, 1000, 10000],
+			"ramp": { "multiplier": 2, "untilCostMs": 16.7, "cap": 300000 },
+			"quadDevicePx": { "width": 24, "height": 16 },
+			"perDraw": "uniform1f(uIndex, i) then drawArrays(TRIANGLE_STRIP, 0, 4)",
+			"perFrameUniforms": {
+				"uTick": "increments by 1 per frame",
+				"uRes": [3600, 2560],
+				"uQuadSize": [24, 16]
+			},
+			"vertexShaderLines": [
+				"#version 300 es",
+				"in vec2 aQuad;",
+				"out vec2 vUv;",
+				"uniform float uIndex;",
+				"uniform float uTick;",
+				"uniform vec2 uRes;",
+				"uniform vec2 uQuadSize;",
+				"void main() {",
+				"  float fi = uIndex;",
+				"  float a = uTick * 0.017 + fi * 0.37;",
+				"  vec2 base = vec2(mod(fi * 17.0, uRes.x), mod(fi * 13.0, uRes.y));",
+				"  base += vec2(cos(a), sin(a)) * 120.0;",
+				"  vec2 c = (aQuad - 0.5) * uQuadSize;",
+				"  vec2 p = base + vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a));",
+				"  vUv = aQuad;",
+				"  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);",
+				"}"
+			],
+			"fragmentShaderLines": [
+				"#version 300 es",
+				"precision highp float;",
+				"in vec2 vUv;",
+				"uniform float uTick;",
+				"out vec4 outColor;",
+				"void main() {",
+				"  outColor = vec4(vUv.x, vUv.y, fract(uTick * 0.01), 1.0);",
+				"}"
+			]
+		},
+		"canvas2d": {
+			"stack": "canvas2d",
+			"values": [200, 1000, 5000, 20000, 100000],
+			"ramp": { "multiplier": 2, "untilCostMs": 16.7, "cap": 400000 },
+			"rectDevicePx": { "width": 24, "height": 16 },
+			"perFrame": "clearRect(0,0,3600,2560), then N fillRect; fillStyle alternates #3a6ea5 / #a53a6e by (i + tick) % 2",
+			"rectOrigin": {
+				"x": "(i * 17 + tick) mod 3600",
+				"y": "(i * 13) mod 2560"
+			}
+		},
+		"null": {
+			"stack": "webgl2",
+			"perFrame": "clear(COLOR_BUFFER_BIT) only, then the same forced completion",
+			"purpose": "timer and clear floor"
+		}
+	}
+}

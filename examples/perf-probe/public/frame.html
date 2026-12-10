@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>crust frame attribution</title>
+		<style>
+			:root { color-scheme: dark; }
+			body { background: #12151a; color: #e8ecf2; font: 13px ui-monospace, monospace; margin: 8px; }
+			#stage { position: relative; width: 880px; height: 360px; overflow: hidden; }
+			#stage span { position: absolute; width: 12px; height: 8px; background: #3a6ea5; will-change: transform, opacity; }
+			canvas { position: absolute; inset: 0; display: block; background: #1b2028; }
+			#gl { display: none; }
+			#c2d { display: none; }
+			#rows { display: none; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: 8px; }
+			#rows span { background: #202733; padding: 2px 4px; }
+		</style>
+	</head>
+	<body>
+		<div id="stage"></div>
+		<div id="rows"></div>
+		<canvas id="c2d" width="880" height="360"></canvas>
+		<canvas id="gl" width="880" height="360"></canvas>
+		<script src="/frame-scenes.js"></script>
+		<script src="/frame.js"></script>
+	</body>
+</html>

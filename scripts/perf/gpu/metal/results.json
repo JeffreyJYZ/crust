@@ -1,0 +1,1085 @@
+{
+  "binary": "/Users/jyz/dev/crust/scripts/perf/gpu/metal/build/metal-first-frame",
+  "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1) Target: arm64-apple-macosx27.2.0",
+  "host": "Apple M4",
+  "rounds": 21,
+  "contaminatedRounds": 21,
+  "roundLoads": [
+    {
+      "round": 1,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 2,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 3,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 4,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 5,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 6,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 7,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 8,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 9,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 10,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 11,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 12,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 13,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 14,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 15,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 16,
+      "before": 6.61,
+      "after": 6.61
+    },
+    {
+      "round": 17,
+      "before": 6.61,
+      "after": 6.64
+    },
+    {
+      "round": 18,
+      "before": 6.64,
+      "after": 6.64
+    },
+    {
+      "round": 19,
+      "before": 6.64,
+      "after": 6.64
+    },
+    {
+      "round": 20,
+      "before": 6.64,
+      "after": 6.64
+    },
+    {
+      "round": 21,
+      "before": 6.64,
+      "after": 6.64
+    }
+  ],
+  "rows": {
+    "device": {
+      "launches": 21,
+      "failures": 0,
+      "execToMain": {
+        "p50": 7.78,
+        "p95": 9.02
+      },
+      "mainToPresent": null,
+      "execToPresent": null,
+      "wall": {
+        "p50": 58,
+        "p95": 62.42
+      },
+      "surfaces": [],
+      "libraryMs": null,
+      "pipelineStateMs": null,
+      "stages": {
+        "mainToQueueMs": {
+          "p50": 47.98,
+          "p95": 51.99
+        },
+        "mainToWindowMs": null,
+        "mainToDrawableMs": null,
+        "drawableWaitMs": null,
+        "encodeMs": null,
+        "commitToScheduledMs": null,
+        "libraryMs": null,
+        "pipelineStateMs": null
+      }
+    },
+    "present": {
+      "launches": 21,
+      "failures": 0,
+      "execToMain": {
+        "p50": 8.06,
+        "p95": 8.73
+      },
+      "mainToPresent": {
+        "p50": 100.95,
+        "p95": 109.7
+      },
+      "execToPresent": {
+        "p50": 108.33,
+        "p95": 120.14
+      },
+      "wall": {
+        "p50": 111.51,
+        "p95": 123.11
+      },
+      "surfaces": [
+        "drawable"
+      ],
+      "libraryMs": null,
+      "pipelineStateMs": null,
+      "stages": {
+        "mainToQueueMs": {
+          "p50": 47.21,
+          "p95": 53.04
+        },
+        "mainToWindowMs": {
+          "p50": 93.94,
+          "p95": 102.16
+        },
+        "mainToDrawableMs": {
+          "p50": 95.45,
+          "p95": 103.69
+        },
+        "drawableWaitMs": {
+          "p50": 1.41,
+          "p95": 1.53
+        },
+        "encodeMs": {
+          "p50": 1.64,
+          "p95": 1.82
+        },
+        "commitToScheduledMs": {
+          "p50": 3.85,
+          "p95": 4.27
+        },
+        "libraryMs": null,
+        "pipelineStateMs": null
+      }
+    },
+    "pipeline": {
+      "launches": 21,
+      "failures": 0,
+      "execToMain": {
+        "p50": 7.85,
+        "p95": 8.6
+      },
+      "mainToPresent": {
+        "p50": 105.94,
+        "p95": 112.17
+      },
+      "execToPresent": {
+        "p50": 113.92,
+        "p95": 121.31
+      },
+      "wall": {
+        "p50": 116.87,
+        "p95": 126.07
+      },
+      "surfaces": [
+        "drawable"
+      ],
+      "libraryMs": {
+        "p50": 0.98,
+        "p95": 1.15
+      },
+      "pipelineStateMs": {
+        "p50": 0.92,
+        "p95": 1.18
+      },
+      "stages": {
+        "mainToQueueMs": {
+          "p50": 47.75,
+          "p95": 52.73
+        },
+        "mainToWindowMs": {
+          "p50": 97.82,
+          "p95": 103.42
+        },
+        "mainToDrawableMs": {
+          "p50": 101.11,
+          "p95": 107.06
+        },
+        "drawableWaitMs": {
+          "p50": 1.4,
+          "p95": 1.53
+        },
+        "encodeMs": {
+          "p50": 0.74,
+          "p95": 0.88
+        },
+        "commitToScheduledMs": {
+          "p50": 3.86,
+          "p95": 4.48
+        },
+        "libraryMs": {
+          "p50": 0.98,
+          "p95": 1.15
+        },
+        "pipelineStateMs": {
+          "p50": 0.92,
+          "p95": 1.18
+        }
+      }
+    }
+  },
+  "samples": [
+    {
+      "row": "device",
+      "execToMainMs": 8.22,
+      "mainToQueueMs": 48.216083,
+      "wallMs": 58.750958000000004,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.285,
+      "mainToQueueMs": 51.250333,
+      "mainToWindowMs": 92.753291,
+      "mainToDrawableMs": 94.257,
+      "mainToPresentMs": 100.0405,
+      "encodeMs": 1.681833,
+      "commitToScheduledMs": 4.101667,
+      "drawableWaitMs": 1.500834,
+      "execToPresentMs": 108.32549999999999,
+      "wallMs": 111.185375,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.711,
+      "mainToQueueMs": 52.730792,
+      "mainToWindowMs": 97.621417,
+      "mainToDrawableMs": 100.568625,
+      "mainToPresentMs": 105.211542,
+      "encodeMs": 0.675542,
+      "commitToScheduledMs": 3.967375,
+      "drawableWaitMs": 1.274542,
+      "execToPresentMs": 112.92254199999999,
+      "wallMs": 115.919959,
+      "libraryMs": 0.870375,
+      "pipelineStateMs": 0.723125,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.721,
+      "mainToQueueMs": 46.508583,
+      "mainToWindowMs": 95.419917,
+      "mainToDrawableMs": 98.980958,
+      "mainToPresentMs": 103.326708,
+      "encodeMs": 0.666667,
+      "commitToScheduledMs": 3.679083,
+      "drawableWaitMs": 1.457416,
+      "execToPresentMs": 111.047708,
+      "wallMs": 114.24549999999999,
+      "libraryMs": 1.055875,
+      "pipelineStateMs": 0.957625,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.91,
+      "mainToQueueMs": 46.856875,
+      "mainToWindowMs": 92.868291,
+      "mainToDrawableMs": 94.272791,
+      "mainToPresentMs": 100.119291,
+      "encodeMs": 1.5735,
+      "commitToScheduledMs": 4.273,
+      "drawableWaitMs": 1.402166,
+      "execToPresentMs": 108.029291,
+      "wallMs": 111.963459,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 9.127,
+      "mainToQueueMs": 51.854084,
+      "wallMs": 63.21249999999998,
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.557,
+      "mainToQueueMs": 45.061333,
+      "wallMs": 54.74908300000004,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.157,
+      "mainToQueueMs": 46.215625,
+      "mainToWindowMs": 93.997375,
+      "mainToDrawableMs": 95.487041,
+      "mainToPresentMs": 100.522,
+      "encodeMs": 1.612167,
+      "commitToScheduledMs": 3.422792,
+      "drawableWaitMs": 1.48575,
+      "execToPresentMs": 108.679,
+      "wallMs": 111.50566700000002,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.942,
+      "mainToQueueMs": 46.258334,
+      "mainToWindowMs": 98.573834,
+      "mainToDrawableMs": 101.881709,
+      "mainToPresentMs": 106.780334,
+      "encodeMs": 0.803958,
+      "commitToScheduledMs": 4.094667,
+      "drawableWaitMs": 1.343375,
+      "execToPresentMs": 114.72233399999999,
+      "wallMs": 117.75037499999996,
+      "libraryMs": 0.977416,
+      "pipelineStateMs": 0.903583,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.855,
+      "mainToQueueMs": 50.329584,
+      "mainToWindowMs": 101.510959,
+      "mainToDrawableMs": 104.79625,
+      "mainToPresentMs": 109.23425,
+      "encodeMs": 0.748417,
+      "commitToScheduledMs": 3.689583,
+      "drawableWaitMs": 1.388666,
+      "execToPresentMs": 117.08925,
+      "wallMs": 120.11266699999999,
+      "libraryMs": 0.984833,
+      "pipelineStateMs": 0.814125,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.424,
+      "mainToQueueMs": 45.398375,
+      "mainToWindowMs": 91.789667,
+      "mainToDrawableMs": 93.276875,
+      "mainToPresentMs": 98.7325,
+      "encodeMs": 1.601125,
+      "commitToScheduledMs": 3.8545,
+      "drawableWaitMs": 1.485041,
+      "execToPresentMs": 107.1565,
+      "wallMs": 110.09533299999998,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.535,
+      "mainToQueueMs": 46.542,
+      "wallMs": 56.19612499999994,
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.541,
+      "mainToQueueMs": 45.641792,
+      "wallMs": 55.37258300000008,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.259,
+      "mainToQueueMs": 48.831292,
+      "mainToWindowMs": 93.941042,
+      "mainToDrawableMs": 95.453292,
+      "mainToPresentMs": 100.96925,
+      "encodeMs": 1.816792,
+      "commitToScheduledMs": 3.699166,
+      "drawableWaitMs": 1.510083,
+      "execToPresentMs": 108.22825,
+      "wallMs": 111.3392080000001,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.584,
+      "mainToQueueMs": 48.183083,
+      "mainToWindowMs": 96.579791,
+      "mainToDrawableMs": 99.87225,
+      "mainToPresentMs": 104.434208,
+      "encodeMs": 0.743083,
+      "commitToScheduledMs": 3.818875,
+      "drawableWaitMs": 1.357625,
+      "execToPresentMs": 112.018208,
+      "wallMs": 115.61104099999989,
+      "libraryMs": 0.959542,
+      "pipelineStateMs": 0.882833,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.65,
+      "mainToQueueMs": 45.524,
+      "mainToWindowMs": 87.036375,
+      "mainToDrawableMs": 90.449792,
+      "mainToPresentMs": 94.596417,
+      "encodeMs": 0.709833,
+      "commitToScheduledMs": 3.436792,
+      "drawableWaitMs": 1.336625,
+      "execToPresentMs": 102.24641700000001,
+      "wallMs": 105.29237499999999,
+      "libraryMs": 1.026833,
+      "pipelineStateMs": 0.954541,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.206,
+      "mainToQueueMs": 47.735583,
+      "mainToWindowMs": 101.91675,
+      "mainToDrawableMs": 103.198958,
+      "mainToPresentMs": 108.558125,
+      "encodeMs": 1.59075,
+      "commitToScheduledMs": 3.768417,
+      "drawableWaitMs": 1.279917,
+      "execToPresentMs": 116.764125,
+      "wallMs": 120.08629100000007,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.683,
+      "mainToQueueMs": 48.741292,
+      "wallMs": 58.58858299999997,
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.076,
+      "mainToQueueMs": 51.070541,
+      "wallMs": 60.131624999999985,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.362,
+      "mainToQueueMs": 44.632375,
+      "mainToWindowMs": 88.998417,
+      "mainToDrawableMs": 90.070292,
+      "mainToPresentMs": 95.148667,
+      "encodeMs": 1.409958,
+      "commitToScheduledMs": 3.668417,
+      "drawableWaitMs": 1.068,
+      "execToPresentMs": 102.510667,
+      "wallMs": 105.43054200000006,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.312,
+      "mainToQueueMs": 46.866625,
+      "mainToWindowMs": 99.589459,
+      "mainToDrawableMs": 103.366917,
+      "mainToPresentMs": 107.861959,
+      "encodeMs": 0.634625,
+      "commitToScheduledMs": 3.860417,
+      "drawableWaitMs": 1.53025,
+      "execToPresentMs": 115.173959,
+      "wallMs": 118.22929199999999,
+      "libraryMs": 1.096166,
+      "pipelineStateMs": 1.055459,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.972,
+      "mainToQueueMs": 46.059375,
+      "mainToWindowMs": 93.469416,
+      "mainToDrawableMs": 96.795458,
+      "mainToPresentMs": 101.202708,
+      "encodeMs": 0.764583,
+      "commitToScheduledMs": 3.642667,
+      "drawableWaitMs": 1.435542,
+      "execToPresentMs": 109.174708,
+      "wallMs": 112.46595799999977,
+      "libraryMs": 0.971125,
+      "pipelineStateMs": 0.831,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.542,
+      "mainToQueueMs": 47.103083,
+      "mainToWindowMs": 92.950792,
+      "mainToDrawableMs": 94.343292,
+      "mainToPresentMs": 99.924458,
+      "encodeMs": 1.637916,
+      "commitToScheduledMs": 3.94325,
+      "drawableWaitMs": 1.388625,
+      "execToPresentMs": 107.466458,
+      "wallMs": 110.40283399999998,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 8.255,
+      "mainToQueueMs": 43.989125,
+      "wallMs": 54.412166999999954,
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.783,
+      "mainToQueueMs": 52.400208,
+      "wallMs": 62.41641699999991,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.221,
+      "mainToQueueMs": 53.206292,
+      "mainToWindowMs": 106.0795,
+      "mainToDrawableMs": 107.4595,
+      "mainToPresentMs": 112.921542,
+      "encodeMs": 1.6365,
+      "commitToScheduledMs": 3.825542,
+      "drawableWaitMs": 1.3775,
+      "execToPresentMs": 120.142542,
+      "wallMs": 123.10795800000005,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.972,
+      "mainToQueueMs": 46.729,
+      "mainToWindowMs": 95.658583,
+      "mainToDrawableMs": 99.151667,
+      "mainToPresentMs": 104.295208,
+      "encodeMs": 0.943875,
+      "commitToScheduledMs": 4.199666,
+      "drawableWaitMs": 1.413167,
+      "execToPresentMs": 112.267208,
+      "wallMs": 116.03345899999977,
+      "libraryMs": 0.822584,
+      "pipelineStateMs": 1.178208,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 8.264,
+      "mainToQueueMs": 46.594458,
+      "mainToWindowMs": 91.850291,
+      "mainToDrawableMs": 94.925708,
+      "mainToPresentMs": 100.231833,
+      "encodeMs": 0.826917,
+      "commitToScheduledMs": 4.479208,
+      "drawableWaitMs": 1.429292,
+      "execToPresentMs": 108.49583299999999,
+      "wallMs": 111.72125000000005,
+      "libraryMs": 0.837625,
+      "pipelineStateMs": 0.7235,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.953,
+      "mainToQueueMs": 47.21225,
+      "mainToWindowMs": 100.741083,
+      "mainToDrawableMs": 102.208416,
+      "mainToPresentMs": 108.029875,
+      "encodeMs": 1.731209,
+      "commitToScheduledMs": 4.09025,
+      "drawableWaitMs": 1.464875,
+      "execToPresentMs": 115.982875,
+      "wallMs": 118.85437499999989,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 8.046,
+      "mainToQueueMs": 48.628417,
+      "wallMs": 58.71766699999989,
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 8.04,
+      "mainToQueueMs": 51.992709,
+      "wallMs": 62.16258299999981,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.454,
+      "mainToQueueMs": 51.579875,
+      "mainToWindowMs": 102.158125,
+      "mainToDrawableMs": 103.688333,
+      "mainToPresentMs": 109.259583,
+      "encodeMs": 1.486,
+      "commitToScheduledMs": 4.08525,
+      "drawableWaitMs": 1.528291,
+      "execToPresentMs": 117.713583,
+      "wallMs": 121.06704099999979,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 8.602,
+      "mainToQueueMs": 47.8195,
+      "mainToWindowMs": 103.415208,
+      "mainToDrawableMs": 107.05525,
+      "mainToPresentMs": 112.165083,
+      "encodeMs": 0.884583,
+      "commitToScheduledMs": 4.22525,
+      "drawableWaitMs": 1.430834,
+      "execToPresentMs": 120.767083,
+      "wallMs": 124.53229099999999,
+      "libraryMs": 1.007375,
+      "pipelineStateMs": 1.10175,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 9.846,
+      "mainToQueueMs": 51.443583,
+      "mainToWindowMs": 102.133125,
+      "mainToDrawableMs": 105.300458,
+      "mainToPresentMs": 111.734375,
+      "encodeMs": 0.776959,
+      "commitToScheduledMs": 5.656958,
+      "drawableWaitMs": 1.402833,
+      "execToPresentMs": 121.580375,
+      "wallMs": 127.52891599999975,
+      "libraryMs": 0.968042,
+      "pipelineStateMs": 0.705083,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 12.015,
+      "mainToQueueMs": 53.040625,
+      "mainToWindowMs": 102.081042,
+      "mainToDrawableMs": 103.562625,
+      "mainToPresentMs": 109.697792,
+      "encodeMs": 1.730792,
+      "commitToScheduledMs": 4.404375,
+      "drawableWaitMs": 1.477583,
+      "execToPresentMs": 121.71279200000001,
+      "wallMs": 125.19045800000004,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 9.022,
+      "mainToQueueMs": 50.42875,
+      "wallMs": 61.63679200000024,
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 8.087,
+      "mainToQueueMs": 48.024375,
+      "wallMs": 58.19029099999989,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.734,
+      "mainToQueueMs": 48.19425,
+      "mainToWindowMs": 99.806,
+      "mainToDrawableMs": 101.186542,
+      "mainToPresentMs": 107.113167,
+      "encodeMs": 1.742708,
+      "commitToScheduledMs": 4.183917,
+      "drawableWaitMs": 1.377958,
+      "execToPresentMs": 115.847167,
+      "wallMs": 118.89608399999997,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.797,
+      "mainToQueueMs": 47.746917,
+      "mainToWindowMs": 102.23275,
+      "mainToDrawableMs": 105.443625,
+      "mainToPresentMs": 109.723833,
+      "encodeMs": 0.649792,
+      "commitToScheduledMs": 3.630416,
+      "drawableWaitMs": 1.395917,
+      "execToPresentMs": 117.520833,
+      "wallMs": 121.27500000000009,
+      "libraryMs": 0.888292,
+      "pipelineStateMs": 0.84575,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.848,
+      "mainToQueueMs": 45.793958,
+      "mainToWindowMs": 99.049416,
+      "mainToDrawableMs": 102.712875,
+      "mainToPresentMs": 107.478458,
+      "encodeMs": 0.696291,
+      "commitToScheduledMs": 4.069292,
+      "drawableWaitMs": 1.455,
+      "execToPresentMs": 115.326458,
+      "wallMs": 118.41891600000008,
+      "libraryMs": 1.0855,
+      "pipelineStateMs": 1.024792,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.163,
+      "mainToQueueMs": 49.913875,
+      "mainToWindowMs": 94.700625,
+      "mainToDrawableMs": 96.22975,
+      "mainToPresentMs": 101.446959,
+      "encodeMs": 1.446209,
+      "commitToScheduledMs": 3.771,
+      "drawableWaitMs": 1.527416,
+      "execToPresentMs": 109.609959,
+      "wallMs": 113.23500000000013,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.707,
+      "mainToQueueMs": 47.047125,
+      "wallMs": 57.02429100000063,
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.536,
+      "mainToQueueMs": 44.888459,
+      "wallMs": 54.49095800000032,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.832,
+      "mainToQueueMs": 43.475417,
+      "mainToWindowMs": 96.83375,
+      "mainToDrawableMs": 98.233292,
+      "mainToPresentMs": 104.002042,
+      "encodeMs": 1.729416,
+      "commitToScheduledMs": 4.039334,
+      "drawableWaitMs": 1.389667,
+      "execToPresentMs": 111.834042,
+      "wallMs": 114.73791699999947,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.523,
+      "mainToQueueMs": 53.223708,
+      "mainToWindowMs": 102.763917,
+      "mainToDrawableMs": 106.503167,
+      "mainToPresentMs": 111.194167,
+      "encodeMs": 0.775625,
+      "commitToScheduledMs": 3.915375,
+      "drawableWaitMs": 1.421584,
+      "execToPresentMs": 118.71716699999999,
+      "wallMs": 121.84520800000064,
+      "libraryMs": 1.167667,
+      "pipelineStateMs": 1.050833,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.853,
+      "mainToQueueMs": 48.395584,
+      "mainToWindowMs": 105.541125,
+      "mainToDrawableMs": 109.085584,
+      "mainToPresentMs": 113.452334,
+      "encodeMs": 0.783166,
+      "commitToScheduledMs": 3.583584,
+      "drawableWaitMs": 1.460834,
+      "execToPresentMs": 121.30533399999999,
+      "wallMs": 126.07175000000007,
+      "libraryMs": 0.98925,
+      "pipelineStateMs": 0.998917,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.147,
+      "mainToQueueMs": 49.430708,
+      "mainToWindowMs": 92.176833,
+      "mainToDrawableMs": 93.588833,
+      "mainToPresentMs": 99.116667,
+      "encodeMs": 1.707542,
+      "commitToScheduledMs": 3.820292,
+      "drawableWaitMs": 1.4095,
+      "execToPresentMs": 107.26366700000001,
+      "wallMs": 110.35037499999999,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 8.083,
+      "mainToQueueMs": 48.449542,
+      "wallMs": 58.69416699999965,
+      "load": 6.61
+    },
+    {
+      "row": "device",
+      "execToMainMs": 8.021,
+      "mainToQueueMs": 45.673333,
+      "wallMs": 55.775291000000834,
+      "load": 6.61
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.061,
+      "mainToQueueMs": 44.95775,
+      "mainToWindowMs": 89.684208,
+      "mainToDrawableMs": 91.074625,
+      "mainToPresentMs": 96.513791,
+      "encodeMs": 1.4925,
+      "commitToScheduledMs": 3.946666,
+      "drawableWaitMs": 1.388459,
+      "execToPresentMs": 104.574791,
+      "wallMs": 107.85141599999952,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.541,
+      "mainToQueueMs": 46.315625,
+      "mainToWindowMs": 98.71025,
+      "mainToDrawableMs": 102.253292,
+      "mainToPresentMs": 106.453583,
+      "encodeMs": 0.611,
+      "commitToScheduledMs": 3.589291,
+      "drawableWaitMs": 1.382625,
+      "execToPresentMs": 113.99458299999999,
+      "wallMs": 117.27945900000032,
+      "libraryMs": 1.153833,
+      "pipelineStateMs": 0.895542,
+      "surface": "drawable",
+      "load": 6.61
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.986,
+      "mainToQueueMs": 49.048625,
+      "mainToWindowMs": 97.820834,
+      "mainToDrawableMs": 101.081292,
+      "mainToPresentMs": 105.935167,
+      "encodeMs": 0.743833,
+      "commitToScheduledMs": 4.110042,
+      "drawableWaitMs": 1.352208,
+      "execToPresentMs": 113.92116700000001,
+      "wallMs": 116.86541699999998,
+      "libraryMs": 0.90075,
+      "pipelineStateMs": 0.91825,
+      "surface": "drawable",
+      "load": 6.64
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.644,
+      "mainToQueueMs": 47.721666,
+      "mainToWindowMs": 98.179125,
+      "mainToDrawableMs": 99.60825,
+      "mainToPresentMs": 105.25275,
+      "encodeMs": 1.572916,
+      "commitToScheduledMs": 4.071584,
+      "drawableWaitMs": 1.423584,
+      "execToPresentMs": 112.89675000000001,
+      "wallMs": 116.00970899999993,
+      "surface": "drawable",
+      "load": 6.64
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.706,
+      "mainToQueueMs": 47.984083,
+      "wallMs": 57.632041999999274,
+      "load": 6.64
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.696,
+      "mainToQueueMs": 46.357959,
+      "wallMs": 56.29424999999992,
+      "load": 6.64
+    },
+    {
+      "row": "present",
+      "execToMainMs": 8.242,
+      "mainToQueueMs": 44.888,
+      "mainToWindowMs": 93.430916,
+      "mainToDrawableMs": 94.780958,
+      "mainToPresentMs": 100.086791,
+      "encodeMs": 1.469958,
+      "commitToScheduledMs": 3.835875,
+      "drawableWaitMs": 1.347708,
+      "execToPresentMs": 108.32879100000001,
+      "wallMs": 111.26620899999944,
+      "surface": "drawable",
+      "load": 6.64
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.745,
+      "mainToQueueMs": 47.134375,
+      "mainToWindowMs": 94.550875,
+      "mainToDrawableMs": 98.612959,
+      "mainToPresentMs": 103.230834,
+      "encodeMs": 0.770208,
+      "commitToScheduledMs": 3.847667,
+      "drawableWaitMs": 1.615,
+      "execToPresentMs": 110.975834,
+      "wallMs": 114.22800000000007,
+      "libraryMs": 1.059666,
+      "pipelineStateMs": 1.261458,
+      "surface": "drawable",
+      "load": 6.64
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.883,
+      "mainToQueueMs": 51.340291,
+      "mainToWindowMs": 95.519125,
+      "mainToDrawableMs": 98.543291,
+      "mainToPresentMs": 102.943333,
+      "encodeMs": 0.622875,
+      "commitToScheduledMs": 3.777167,
+      "drawableWaitMs": 1.22925,
+      "execToPresentMs": 110.82633299999999,
+      "wallMs": 113.92220799999996,
+      "libraryMs": 0.861417,
+      "pipelineStateMs": 0.85,
+      "surface": "drawable",
+      "load": 6.64
+    },
+    {
+      "row": "present",
+      "execToMainMs": 6.846,
+      "mainToQueueMs": 46.326833,
+      "mainToWindowMs": 93.5195,
+      "mainToDrawableMs": 94.959292,
+      "mainToPresentMs": 100.953458,
+      "encodeMs": 2.49125,
+      "commitToScheduledMs": 3.502916,
+      "drawableWaitMs": 1.436334,
+      "execToPresentMs": 107.799458,
+      "wallMs": 110.86658400000033,
+      "surface": "drawable",
+      "load": 6.64
+    },
+    {
+      "row": "device",
+      "execToMainMs": 8.215,
+      "mainToQueueMs": 47.788083,
+      "wallMs": 57.99920799999927,
+      "load": 6.64
+    },
+    {
+      "row": "device",
+      "execToMainMs": 7.578,
+      "mainToQueueMs": 45.842625,
+      "wallMs": 55.414999999999964,
+      "load": 6.64
+    },
+    {
+      "row": "present",
+      "execToMainMs": 7.496,
+      "mainToQueueMs": 43.429,
+      "mainToWindowMs": 90.060791,
+      "mainToDrawableMs": 91.397041,
+      "mainToPresentMs": 96.886083,
+      "encodeMs": 1.651792,
+      "commitToScheduledMs": 3.83725,
+      "drawableWaitMs": 1.334,
+      "execToPresentMs": 104.382083,
+      "wallMs": 107.41391700000077,
+      "surface": "drawable",
+      "load": 6.64
+    },
+    {
+      "row": "pipeline",
+      "execToMainMs": 7.797,
+      "mainToQueueMs": 48.81175,
+      "mainToWindowMs": 97.649542,
+      "mainToDrawableMs": 101.10575,
+      "mainToPresentMs": 105.813708,
+      "encodeMs": 0.686208,
+      "commitToScheduledMs": 4.02175,
+      "drawableWaitMs": 1.379292,
+      "execToPresentMs": 113.610708,
+      "wallMs": 116.83929199999966,
+      "libraryMs": 0.960167,
+      "pipelineStateMs": 1.02075,
+      "surface": "drawable",
+      "load": 6.64
+    }
+  ]
+}
