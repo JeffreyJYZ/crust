@@ -1,0 +1,51 @@
+{
+  "label": "startup-budget-bare-mxei4stt-3",
+  "arm": "bare-inline",
+  "mode": "bare-inline",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 7.409423828125,
+    "cliParsed": 7.409423828125,
+    "conditionsDone": 24.409423828125,
+    "bridgeDone": 24.409423828125,
+    "nativeReady": 42.409423828125,
+    "windowCreated": 133.409423828125,
+    "loadIssued": 162.409423828125,
+    "firstRaf": 303.409423828125
+  },
+  "segments": {
+    "prelude": 7.409423828125,
+    "conditions": 17,
+    "bridge": 0,
+    "cc": 18,
+    "window": 91,
+    "loadIssue": 29,
+    "firstRaf": 141
+  },
+  "totalMs": 303.409423828125,
+  "painted": true,
+  "scriptBytes": 8271,
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T09:33:35.085Z",
+      "load": {
+        "one": 3.81,
+        "five": 3.4,
+        "fifteen": 3.21
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T09:33:35.380Z",
+      "load": {
+        "one": 3.81,
+        "five": 3.4,
+        "fifteen": 3.21
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}

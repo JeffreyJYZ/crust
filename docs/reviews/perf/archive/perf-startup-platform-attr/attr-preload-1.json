@@ -1,0 +1,407 @@
+{
+  "label": "attr-preload-1",
+  "mode": "page",
+  "marks": {
+    "processStart": 0,
+    "firstLine": 61.520751953125,
+    "cliParsed": 63.520751953125,
+    "conditionsDone": 83.520751953125,
+    "nativeReady": 96.520751953125,
+    "platformStartCall": 97.520751953125,
+    "platformStarted": 147.520751953125,
+    "bridgeReady": 149.520751953125,
+    "pumpStarted": 164.520751953125,
+    "windowCreateCall": 165.520751953125,
+    "windowCreated": 262.520751953125,
+    "occlusionAcquired": 262.520751953125,
+    "reportWaitDone": 466.520751953125,
+    "cleanupStart": 466.520751953125,
+    "cleanupDone": 468.520751953125,
+    "navAt": 427.520751953125,
+    "readyAt": 427.520751953125,
+    "firstRafAt": 442.520751953125,
+    "documentResponseAt": 412.520751953125,
+    "documentCommitAt": -1,
+    "documentInteractiveAt": 394.520751953125
+  },
+  "segments": {
+    "process start → first crust line": 61.520751953125,
+    "module graph + CLI parse": 2,
+    "conditions snapshot (subprocesses)": 20,
+    "native shim cc compile": 13,
+    "platform.start()": 51,
+    "bridge bind": 2,
+    "window + WKWebView create": 113,
+    "navigation → first page script": 165,
+    "first page script → document complete": 0,
+    "document complete → first rAF": 15
+  },
+  "totalMs": 442.520751953125,
+  "startupMarks": [
+    {
+      "name": "preloadEntry",
+      "at": 32.520751953125
+    },
+    {
+      "name": "firstLine",
+      "at": 61.520751953125
+    },
+    {
+      "name": "cliParsed",
+      "at": 63.520751953125
+    },
+    {
+      "name": "conditionsDone",
+      "at": 83.520751953125
+    },
+    {
+      "name": "nativeReady",
+      "at": 96.520751953125
+    },
+    {
+      "name": "platformStartCall",
+      "at": 97.520751953125
+    },
+    {
+      "name": "platformStartEnter",
+      "at": 97.520751953125
+    },
+    {
+      "name": "shimLoadStart",
+      "at": 97.520751953125
+    },
+    {
+      "name": "shimLoadDone",
+      "at": 99.520751953125,
+      "note": "dist /Users/jyz/dev/worktrees/crust/startup-platform-attr/dist/native/libcrust-shim-darwin-arm64.dylib 2.344999999999999"
+    },
+    {
+      "name": "shimReady",
+      "at": 99.520751953125
+    },
+    {
+      "name": "appkitStart",
+      "at": 99.520751953125
+    },
+    {
+      "name": "preflightDone",
+      "at": 103.520751953125,
+      "note": "105 selectors"
+    },
+    {
+      "name": "appLoadDone",
+      "at": 134.520751953125
+    },
+    {
+      "name": "sharedAppDone",
+      "at": 134.520751953125
+    },
+    {
+      "name": "policyDone",
+      "at": 134.520751953125
+    },
+    {
+      "name": "finishLaunchingDone",
+      "at": 144.520751953125
+    },
+    {
+      "name": "menuInstallDone",
+      "at": 147.520751953125,
+      "note": "installed"
+    },
+    {
+      "name": "appkitReady",
+      "at": 147.520751953125
+    },
+    {
+      "name": "modeReady",
+      "at": 147.520751953125
+    },
+    {
+      "name": "dockIconDone",
+      "at": 147.520751953125
+    },
+    {
+      "name": "platformStartDone",
+      "at": 147.520751953125
+    },
+    {
+      "name": "platformStarted",
+      "at": 147.520751953125
+    },
+    {
+      "name": "bridgeReady",
+      "at": 149.520751953125
+    },
+    {
+      "name": "pumpStart",
+      "at": 149.520751953125,
+      "note": "16 ms"
+    },
+    {
+      "name": "pumpTick1.begin",
+      "at": 149.520751953125
+    },
+    {
+      "name": "pumpTick1.end",
+      "at": 163.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpStarted",
+      "at": 164.520751953125
+    },
+    {
+      "name": "windowCreateCall",
+      "at": 165.520751953125
+    },
+    {
+      "name": "cwEnter",
+      "at": 165.520751953125
+    },
+    {
+      "name": "wcWindowNew",
+      "at": 188.520751953125
+    },
+    {
+      "name": "wcReleasedFlag",
+      "at": 189.520751953125
+    },
+    {
+      "name": "wcConfigStart",
+      "at": 189.520751953125
+    },
+    {
+      "name": "cfgCreateStart",
+      "at": 189.520751953125
+    },
+    {
+      "name": "cfgCreated",
+      "at": 189.520751953125
+    },
+    {
+      "name": "netUnitStart",
+      "at": 189.520751953125
+    },
+    {
+      "name": "netUnitDone",
+      "at": 190.520751953125
+    },
+    {
+      "name": "netInstallDone",
+      "at": 190.520751953125,
+      "note": "registered"
+    },
+    {
+      "name": "cfgPrimed",
+      "at": 190.520751953125
+    },
+    {
+      "name": "wcConfigDone",
+      "at": 190.520751953125
+    },
+    {
+      "name": "wcWebNew",
+      "at": 214.520751953125
+    },
+    {
+      "name": "wcFirstMouse",
+      "at": 215.520751953125
+    },
+    {
+      "name": "wcMediaCapture",
+      "at": 215.520751953125
+    },
+    {
+      "name": "wcContentView",
+      "at": 215.520751953125
+    },
+    {
+      "name": "wcConstraintsBuilt",
+      "at": 215.520751953125
+    },
+    {
+      "name": "wcConstraintsActive",
+      "at": 216.520751953125
+    },
+    {
+      "name": "wcTitle",
+      "at": 216.520751953125
+    },
+    {
+      "name": "wcOrdered",
+      "at": 236.520751953125
+    },
+    {
+      "name": "wcCollection",
+      "at": 236.520751953125
+    },
+    {
+      "name": "wcActivated",
+      "at": 236.520751953125
+    },
+    {
+      "name": "wcContentWorld",
+      "at": 237.520751953125,
+      "note": "installed"
+    },
+    {
+      "name": "wcLoadIssued",
+      "at": 262.520751953125
+    },
+    {
+      "name": "cwNativeDone",
+      "at": 262.520751953125
+    },
+    {
+      "name": "cwTracked",
+      "at": 262.520751953125
+    },
+    {
+      "name": "cwPlaced",
+      "at": 262.520751953125
+    },
+    {
+      "name": "windowCreated",
+      "at": 262.520751953125
+    },
+    {
+      "name": "occlusionAcquired",
+      "at": 262.520751953125
+    },
+    {
+      "name": "pumpTick2.begin",
+      "at": 262.520751953125
+    },
+    {
+      "name": "pumpTick2.end",
+      "at": 283.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick3.begin",
+      "at": 300.520751953125
+    },
+    {
+      "name": "pumpTick3.end",
+      "at": 301.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick4.begin",
+      "at": 317.520751953125
+    },
+    {
+      "name": "pumpTick4.end",
+      "at": 318.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick5.begin",
+      "at": 335.520751953125
+    },
+    {
+      "name": "pumpTick5.end",
+      "at": 337.520751953125,
+      "note": "status 1"
+    },
+    {
+      "name": "pumpTick6.begin",
+      "at": 354.520751953125
+    },
+    {
+      "name": "pumpTick6.end",
+      "at": 355.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick7.begin",
+      "at": 372.520751953125
+    },
+    {
+      "name": "pumpTick7.end",
+      "at": 372.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick8.begin",
+      "at": 388.520751953125
+    },
+    {
+      "name": "pumpTick8.end",
+      "at": 389.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick9.begin",
+      "at": 406.520751953125
+    },
+    {
+      "name": "pumpTick9.end",
+      "at": 408.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick10.begin",
+      "at": 425.520751953125
+    },
+    {
+      "name": "pumpTick10.end",
+      "at": 425.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick11.begin",
+      "at": 441.520751953125
+    },
+    {
+      "name": "pumpTick11.end",
+      "at": 442.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "pumpTick12.begin",
+      "at": 459.520751953125
+    },
+    {
+      "name": "pumpTick12.end",
+      "at": 463.520751953125,
+      "note": "status 3"
+    },
+    {
+      "name": "reportWaitDone",
+      "at": 466.520751953125
+    },
+    {
+      "name": "cleanupStart",
+      "at": 466.520751953125
+    },
+    {
+      "name": "cleanupDone",
+      "at": 468.520751953125
+    }
+  ],
+  "conditions": {
+    "start": {
+      "at": "2026-12-08T09:35:10.562Z",
+      "load": {
+        "one": 3.29,
+        "five": 3.27,
+        "fifteen": 3.17
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-08T09:35:10.962Z",
+      "load": {
+        "one": 3.29,
+        "five": 3.27,
+        "fifteen": 3.17
+      },
+      "bunProcesses": 0,
+      "probePids": []
+    },
+    "contaminated": true
+  }
+}
