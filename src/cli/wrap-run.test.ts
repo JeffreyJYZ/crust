@@ -24,7 +24,7 @@ import { runLive } from "../../scripts/wrap-offline-run.ts";
 import {
 	type ObservedActivation,
 	inactiveVerdict,
-	isActivePid,
+	settleActivePid,
 } from "../platform/darwin/activation-state.ts";
 import { pidsWithArg } from "./wrap-offline-procs.ts";
 
@@ -105,10 +105,8 @@ test.skipIf(process.platform !== "darwin")(
 			match: /window\s+open/,
 			timeoutMs: 20_000,
 			during: async () => {
-				observed = pidsWithArg(configPath).map((pid) => ({
-					pid,
-					active: isActivePid(pid),
-				}));
+				// Bounded wait: a pid that just started has no running application yet.
+				observed = await Promise.all(pidsWithArg(configPath).map((pid) => settleActivePid(pid)));
 			},
 		});
 		const after = await survivorsOf(dir);
