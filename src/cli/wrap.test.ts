@@ -107,14 +107,14 @@ describe("the wrap template", () => {
 	});
 
 	test("the page files are scaffolded, without asserting their contents", async () => {
-		// `templates/wrap/public/*` belongs to the tab strip lane. This asserts only that
+		// `templates/wrap/public/*` belongs to the chrome lane. This asserts only that
 		// the scaffold writes them, a fact about `writeTemplate`, not about what the page
-		// does, so a rewrite there cannot redden this suite. `tabs.js` is the strip lane's.
+		// does, so a rewrite there cannot redden this suite.
 		const { wrap } = await import("./wrap");
 		const dir = await mkdtemp(join(tmpdir(), "crust-wrap-"));
 		scratch.push(dir);
 		expect(await wrap({ dir, url: "https://example.invalid", name: "hn" })).toBe(0);
-		for (const page of ["index.html", "app.js", "style.css", "tabs.js"]) {
+		for (const page of ["index.html", "app.js", "notice.js", "style.css"]) {
 			const stat = await Bun.file(join(dir, "hn", "public", page)).stat();
 			expect([page, stat.size > 0]).toEqual([page, true]);
 		}
@@ -152,8 +152,8 @@ describe("the wrap template", () => {
 		const config = validateConfig(new Function(body)());
 		expect(config.browser?.origins).toEqual(["https://example.invalid"]);
 		// The grants are the derived plugin set, so this reads the page rather than
-		// restating a list: `browser`, `opener` and `window` today, whatever the page
-		// calls after the strip lane's next rewrite.
+		// restating a list: `app`, `browser`, `opener` and `window` today, whatever the
+		// page calls after the chrome lane's next rewrite.
 		const granted = config.security?.grants?.main ?? [];
 		const declared = new Set(
 			(config.security?.capabilities ?? []).map((one) => one.name as string),

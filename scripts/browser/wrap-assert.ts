@@ -1,33 +1,21 @@
 /**
  * What the wrap-page run asserts, given the report the page posted. Kept apart from the launch so
- * the proof reads as its facts: every check names the calls and the chrome text it read, so a
- * failure says what the page did rather than that a boolean was false.
+ * the proof reads as its facts: every check names the calls and the chrome it read, so a failure
+ * says what the page did rather than that a boolean was false.
  */
 
 import type { Verdict } from "../e2e-harness.ts";
 import { POPUP_URL } from "./wrap-driver.ts";
 import type { Report } from "./wrap-report.ts";
-import { checkChrome } from "./wrap-assert-chrome.ts";
-import { WRAPPED_URL } from "./wrap-template.ts";
+import { APP_NAME, WRAPPED_URL } from "./wrap-template.ts";
 
 /** Every assertion the page's own report can answer. */
 export function checkReport(verdict: Verdict, report: Report | undefined): void {
 	const records = report?.records ?? [];
 	const phases = report?.phases ?? {};
-	const of = (command: string) =>
-		records.filter((record) => record.plugin === "browser" && record.command === command);
-	const indexed = (command: string) =>
-		records
-			.map((record, index) => ({ record, index }))
-			.filter(({ record }) => record.plugin === "browser" && record.command === command);
-	const opens = of("open");
-	const closes = indexed("close");
-	const updates = indexed("update").filter(
-		({ record }) => typeof record.args.visible === "boolean",
-	);
-	const first = opens[0];
-	const second = opens[1];
-	const openIndex = second ? records.indexOf(second) : -1;
+	const marks = report?.marks ?? {};
+	const of = (plugin: string, command: string) =>
+		records.filter((record) => record.plugin === plugin && record.command === command);
 
 	verdict.check(
 		"report",
@@ -36,141 +24,124 @@ export function checkReport(verdict: Verdict, report: Report | undefined): void 
 			? "the app printed no page report"
 			: (report.error ?? `${records.length} calls recorded`),
 	);
+
+	const opens = of("browser", "open");
+	const first = opens[0];
+	const boot = phases.boot;
+	verdict.check(
+		"one surface",
+		opens.length === 1 &&
+			first?.args.label === "main" &&
+			first?.args.url === WRAPPED_URL &&
+			!records.some((record) => record.plugin === "browser" && record.command === "close"),
+		`${opens.length} open(s)` +
+			(opens.length > 0 ? `: ${opens.map((one) => one.args.label + " " + one.args.url).join(", ")}` : ""),
+	);
 	verdict.check(
 		"first insets",
-		first !== undefined && first.args.insets?.top === first.header && !("bounds" in first.args),
+		first !== undefined &&
+			first.args.insets?.top === first.header &&
+			first.header === 28 &&
+			!("bounds" in first.args),
 		first === undefined
 			? "no open recorded"
-			: `open ${first.args.label} insets.top=${first.args.insets?.top} ` +
-					`header at open=${first.header}, ` +
+			: `insets.top=${first.args.insets?.top}, header at open=${first.header}, ` +
 					`bounds ${"bounds" in first.args ? "present" : "absent"}`,
 	);
+
 	verdict.check(
-		"second label",
-		second !== undefined &&
-			second.args.label === "tab-2" &&
-			first !== undefined &&
-			second.args.label !== first.args.label &&
-			second.args.url === WRAPPED_URL,
-		second === undefined
-			? "no second open recorded"
-			: `open ${second.args.label} url=${second.args.url}`,
-	);
-	const hideFirst = updates.find(
-		({ record, index }) =>
-			index > openIndex && record.args.label === "tab-1" && record.args.visible === false,
+		"bar is 28 points, config name",
+		boot !== undefined && boot.bar === 28 && boot.header === 28 && boot.title === APP_NAME,
+		boot === undefined
+			? "no boot phase"
+			: `bar ${boot.bar}pt, header ${boot.header}pt, label "${boot.title}"`,
 	);
 	verdict.check(
-		"first hidden",
-		hideFirst !== undefined,
-		hideFirst === undefined
-			? "tab-1 was never hidden after the second open"
-			: `update tab-1 visible:false at call ${hideFirst.index}`,
+		"no browser chrome",
+		boot !== undefined && boot.tabs === 0 && boot.controls === 0,
+		boot === undefined
+			? "no boot phase"
+			: `${boot.tabs} tab(s), ${boot.controls} visible control(s) outside the notice row`,
 	);
-	const switchHide = updates[1];
-	const switchShow = updates[2];
 	verdict.check(
-		"switch back",
-		switchHide !== undefined &&
-			switchHide.record.args.label === "tab-2" &&
-			switchHide.record.args.visible === false &&
-			switchShow !== undefined &&
-			switchShow.record.args.label === "tab-1" &&
-			switchShow.record.args.visible === true &&
-			!records
-				.slice(openIndex + 1, switchShow.index)
-				.some((record) => record.command === "open"),
-		switchHide === undefined || switchShow === undefined
-			? "the switch made no visible updates"
-			: `${switchHide.record.args.label}→false then ${switchShow.record.args.label}→true, ` +
-					"0 opens between",
+		"history from the keyboard",
+		of("browser", "back").length === 1 &&
+			of("browser", "forward").length === 1 &&
+			of("browser", "back")[0]?.args.label === "main" &&
+			of("browser", "forward")[0]?.args.label === "main" &&
+			phases.back !== undefined &&
+			phases.forward !== undefined,
+		`back ×${of("browser", "back").length}, forward ×${of("browser", "forward").length}`,
 	);
-	const closed = closes[0];
-	const nextVisible = closed ? updates.find(({ index }) => index > closed.index) : undefined;
-	const afterClose = closed ? records.slice(closed.index + 1) : [];
-	verdict.check(
-		"close neighbour",
-		closed !== undefined &&
-			closed.record.args.label === "tab-1" &&
-			nextVisible !== undefined &&
-			nextVisible.record.args.label === "tab-2" &&
-			nextVisible.record.args.visible === true &&
-			!afterClose.some((record) => record.args.label === "tab-1"),
-		closed === undefined
-			? "no close recorded"
-			: `close ${closed.record.args.label} → show ` +
-					`${nextVisible?.record.args.label ?? "nothing"}; tab-1 calls after close: ` +
-					`${afterClose.filter((record) => record.args.label === "tab-1").length}`,
-	);
-	const navigate = records.filter((record) => record.command === "navigate").at(-1);
-	const polled = phases.refusedAfterPoll;
-	const lastTab2 = records
-		.filter((record) => record.command === "state" && record.args.label === "tab-2")
-		.at(-1);
-	verdict.check(
-		"origin refused",
-		navigate?.answer?.ok === false &&
-			String(navigate.answer.message).includes("browser.origins") &&
-			String(navigate.answer.message).includes("other.test") &&
-			(phases.refused?.addressTitle ?? "").includes("other.test") &&
-			polled?.address === WRAPPED_URL &&
-			lastTab2?.answer?.url === WRAPPED_URL,
-		navigate === undefined
-			? "no navigate recorded"
-			: `refused "${navigate.answer?.message}"; address after poll ${polled?.address}`,
-	);
+
 	const popup = phases.popup;
 	verdict.check(
-		"banner names host",
-		popup?.popupHidden === false &&
-			(popup.popupText ?? "").includes("news.test") &&
+		"notice names host",
+		popup !== undefined &&
+			!popup.noticeHidden &&
+			popup.noticeText.includes("news.test") &&
+			!popup.openHidden &&
 			report?.openerBeforeClick === 0,
 		popup === undefined
 			? "no popup phase"
-			: `banner "${popup.popupText}" visible=${!popup.popupHidden}; ` +
-					`opener calls before the click: ${report?.openerBeforeClick}`,
+			: `notice "${popup.noticeText}" hidden=${popup.noticeHidden}; ` +
+					`Open hidden=${popup.openHidden}; opener calls before the click: ${report?.openerBeforeClick}`,
 	);
-	const openerCalls = records.filter(
-		(record) => record.plugin === "opener" && record.command === "openUrl",
-	);
+	const popupInsets = records
+		.slice(marks.popup ?? Number.MAX_SAFE_INTEGER)
+		.some((record) => record.command === "update" && record.args.insets?.top === popup?.header);
 	verdict.check(
-		"banner opener",
+		"notice grows the header and the surface follows",
+		popup !== undefined &&
+			boot !== undefined &&
+			popup.header > boot.header &&
+			popupInsets &&
+			popup.bar === boot.bar,
+		`header ${boot?.header}pt → ${popup?.header}pt with an update at it: ${popupInsets}`,
+	);
+	const openerCalls = of("opener", "openUrl");
+	const opened = phases.opened;
+	verdict.check(
+		"notice opener",
 		openerCalls.length === 1 &&
 			openerCalls[0]?.args.url === POPUP_URL &&
-			phases.opened?.popupHidden === true,
+			opened?.noticeHidden === true &&
+			opened.header === 28,
 		`opener.openUrl ×${openerCalls.length}` +
 			(openerCalls[0] ? ` → ${String(openerCalls[0].args.url)}` : "") +
-			`; banner hidden after: ${phases.opened?.popupHidden}`,
+			`; notice hidden after: ${opened?.noticeHidden}; header ${opened?.header}pt`,
 	);
 	verdict.check(
-		"close last",
-		phases.empty?.tabs.length === 0 && (phases.empty.state ?? "").includes("no tab open"),
-		`${phases.empty?.tabs.length ?? "?"} tab(s); state "${phases.empty?.state ?? ""}"`,
+		"an already-opened popup shows nothing",
+		phases.handed !== undefined && phases.handed.noticeHidden === true,
+		phases.handed === undefined
+			? "no handed phase"
+			: `notice hidden=${phases.handed.noticeHidden}, "${phases.handed.noticeText}"`,
 	);
-	const third = opens[2];
-	const reopened = phases.reopened;
+
+	const reloads = records
+		.slice(marks.reload ?? Number.MAX_SAFE_INTEGER)
+		.filter((record) => record.plugin === "browser" && record.command === "navigate");
 	verdict.check(
-		"reopen after empty",
-		reopened?.tabs.length === 1 &&
-			reopened.tabs[0]?.active === true &&
-			third?.args.label === "tab-3" &&
-			third.args.insets?.top === third.header &&
-			opens.map((record) => record.args.label).join(",") === "tab-1,tab-2,tab-3",
-		reopened === undefined
-			? "no reopen phase"
-			: `strip ${reopened.tabs.length}, label ${third?.args.label}, ` +
-					`labels ${opens.map((record) => record.args.label).join(",")}; ` +
-					`${report?.newTabButtons} control(s) named New tab`,
+		"reload re-issues the load",
+		reloads.length === 1 && reloads[0]?.args.url === WRAPPED_URL,
+		`${reloads.length} navigate(s) after the shortcut` +
+			(reloads[0] ? `: ${String(reloads[0].args.url)}` : ""),
 	);
-	const bootHeader = phases.boot?.header;
-	const corrected = records.some(
-		(record) => record.command === "update" && record.args.insets?.top === bootHeader,
-	);
+	const closes = of("window", "close");
 	verdict.check(
-		"insets re-applied",
-		first !== undefined && (bootHeader === first.header || corrected),
-		`header at open ${first?.header}, after the first tab ${bootHeader}; ` +
-			`insets update with the grown height: ${corrected}`,
+		"close ends the app",
+		closes.length === 1 && closes[0]?.args.label === "main",
+		`window.close ×${closes.length}` +
+			(closes[0] ? `: ${String(closes[0].args.label)}` : ""),
 	);
-	checkChrome(verdict, report);
+	const titled = of("window", "setTitle");
+	verdict.check(
+		"window title follows the page",
+		titled.length > 0 &&
+			titled.every((record) => record.args.label === "main") &&
+			typeof titled.at(-1)?.args.title === "string",
+		`${titled.length} setTitle call(s)` +
+			(titled.at(-1) ? `, last "${String(titled.at(-1)?.args.title)}"` : ""),
+	);
 }

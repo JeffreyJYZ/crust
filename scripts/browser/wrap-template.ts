@@ -11,20 +11,14 @@ import { join, resolve } from "node:path";
 export const WRAPPED_URL = "https://wrap.test/start";
 export const WRAPPED_ORIGIN = "https://wrap.test";
 /** The scripts `index.html` must load, in order; anything else is a template change to fail on. */
-export const SCRIPTS = [
-	"/tabs.js",
-	"/strip.js",
-	"/motion.js",
-	"/chrome.js",
-	"/layout.js",
-	"/app.js",
-] as const;
+export const SCRIPTS = ["/notice.js", "/app.js"] as const;
 
-const NAME = "Wrap Demo";
+/** The name the stub reports for `app.info`, so the bar's config-driven label is asserted. */
+export const APP_NAME = "Wrap Demo";
 const TEMPLATE = resolve(import.meta.dir, "../../templates/wrap/public");
 
 export interface Template {
-	/** The `<body>` markup, tokens applied: the header, the surface region, the three scripts. */
+	/** The `<body>` markup, tokens applied: the bar, the notice row, the surface, the scripts. */
 	body: string;
 	/** Every file to serve, keyed by its path in the page (`/app.js`), contents substituted. */
 	files: Map<string, string>;
@@ -32,11 +26,24 @@ export interface Template {
 	styles: string[];
 }
 
-/** Apply the two tokens `crust wrap` substitutes, in one pass, from the page's own constants. */
+/** Apply the tokens `crust wrap` substitutes, in one pass, from the page's own constants. */
 function tokens(text: string): string {
 	return text
-		.replaceAll("{{name_html}}", NAME)
+		.replaceAll("{{name_html}}", APP_NAME)
 		.replaceAll("{{url_text}}", JSON.stringify(WRAPPED_URL).slice(1, -1));
+}
+
+/**
+ * The same template aimed at another start URL, for the capture run: its surface loads a locally
+ * served page instead of the proof's fictional origin, and every other token stays as scaffolded.
+ */
+export function withUrl(template: Template, url: string): Template {
+	const body = JSON.stringify(url).slice(1, -1);
+	const from = JSON.stringify(WRAPPED_URL).slice(1, -1);
+	const swap = (text: string) => text.replaceAll(from, body);
+	const files = new Map<string, string>();
+	for (const [path, content] of template.files) files.set(path, swap(content));
+	return { body: swap(template.body), files, styles: template.styles };
 }
 
 /** One template file, with a failure that says which file moved rather than testing a copy. */

@@ -21,17 +21,30 @@ export {
 	WRAPPED_URL,
 } from "./wrap-template.ts";
 
+/** The document around the template's own body, with the stylesheets the template names. */
+function documentHtml(template: Template, title: string, script: string, prelude: string): string {
+	const head =
+		`<meta charset="utf-8"><title>${title}</title>` +
+		template.styles.map((href) => `<link rel="stylesheet" href="${href}">`).join("");
+	return (
+		`<!doctype html><html><head>${head}</head><body>` +
+		`${prelude}${template.body}${script}</body></html>`
+	);
+}
+
 /** One document: the stub, the template's own body (and its scripts), then the driver. */
 export function pageHtml(
 	template: Template,
 	reportUrl: string,
 	script: string = driver(reportUrl),
 ): string {
-	const head =
-		`<meta charset="utf-8"><title>Wrap page</title>` +
-		template.styles.map((href) => `<link rel="stylesheet" href="${href}">`).join("");
-	return (
-		`<!doctype html><html><head>${head}</head><body>` +
-		`${STUB}${template.body}${script}</body></html>`
-	);
+	return documentHtml(template, "Wrap page", script, STUB);
+}
+
+/**
+ * The capture run's document: no stub, so the page's own controller drives the real bridge and a
+ * real native surface exists for `browser.capture` to photograph.
+ */
+export function pageHtmlReal(template: Template, script: string): string {
+	return documentHtml(template, "Wrap capture", script, "");
 }

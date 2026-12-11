@@ -4,77 +4,26 @@
 		<meta charset="utf-8" />
 		<title>{{name_html}}</title>
 		<link rel="stylesheet" href="/style.css" />
-		<link rel="stylesheet" href="/strip.css" />
-		<link rel="stylesheet" href="/bar.css" />
-		<link rel="stylesheet" href="/motion.css" />
 	</head>
 	<body>
 		<!--
-		  The chrome. Each tab is a native sibling view, not a DOM element, so the page
-		  reserves the region below this header and the platform draws one surface per tab
-		  there. `#surface` is that region: nothing renders inside it, and the header's
-		  measured height is the top inset every surface is placed with.
+		  The chrome is one title bar and one native surface. `#surface` is a region, not a
+		  document: the platform draws the wrapped page over it, and the header's measured
+		  height is the top inset the surface is placed with. The bar reads `crust` until
+		  `app.info` names the app, so the config's name is the only thing that sets it.
 		-->
-		<header id="chrome">
-			<!-- The strip: the tab list, plus one visible control that opens a tab, so a person
-			     who does not know the shortcut still has a way in. It sits beside the list
-			     rather than inside it: a tablist owns tabs, not buttons. -->
-			<div id="tabs">
-				<div id="tablist" role="tablist" aria-label="Tabs"></div>
-				<button
-					id="new-tab"
-					type="button"
-					data-new
-					aria-label="New tab"
-					title="New tab (⌘T)"
-				>
-					+
-				</button>
-			</div>
-			<div id="bar">
-				<!-- Disabled until a state read says the surface has history either way; the view
-				     enables each one from `canGoBack` / `canGoForward`. -->
-				<button id="back" type="button" disabled title="Back">‹</button>
-				<button id="forward" type="button" disabled title="Forward">
-					›
-				</button>
-				<button id="reload" type="button" title="Reload">⟳</button>
-				<input
-					id="address"
-					type="text"
-					spellcheck="false"
-					autocomplete="off"
-					aria-label="Address"
-					placeholder="https://"
-				/>
-				<!-- The plugin has no bridge command that hands a URL to the system opener
-				     without a click, so this stays disabled in the toolbar. A refused popup
-				     gets its own line and button below. -->
-				<button
-					id="external"
-					type="button"
-					disabled
-					title="open a refused popup from its banner"
-				>
-					↗
-				</button>
-				<span id="state">opening…</span>
-				<span id="pulse" aria-hidden="true"></span>
-			</div>
-			<div id="popup" hidden>
-				<span id="popup-text"></span>
-				<button id="popup-open" type="button">Open</button>
-				<button id="popup-dismiss" type="button" title="Dismiss">×</button>
-			</div>
+		<header id="bar">
+			<span id="title">crust</span>
 		</header>
+		<!-- A refused link or popup: one transient row, present only while it is true. -->
+		<div id="notice" hidden>
+			<span id="notice-text"></span>
+			<button id="notice-open" type="button" hidden>Open</button>
+			<button id="notice-dismiss" type="button" aria-label="Dismiss">×</button>
+		</div>
 		<main id="surface" aria-label="{{name_html}}"></main>
-		<!-- tabs.js, strip.js, motion.js, chrome.js and layout.js are plain scripts, loaded before
-		     app.js. No bundler. -->
-		<script src="/tabs.js"></script>
-		<script src="/strip.js"></script>
-		<script src="/motion.js"></script>
-		<script src="/chrome.js"></script>
-		<script src="/layout.js"></script>
+		<!-- notice.js mounts the transient row; app.js is the controller. Plain scripts, no bundler. -->
+		<script src="/notice.js"></script>
 		<script src="/app.js"></script>
 	</body>
 </html>

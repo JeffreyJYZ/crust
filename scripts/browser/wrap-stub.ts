@@ -5,12 +5,13 @@
  * raise `browser:popup` on itself. Installed before the template's scripts.
  */
 
-import { WRAPPED_ORIGIN } from "./wrap-template.ts";
+import { APP_NAME, WRAPPED_ORIGIN } from "./wrap-template.ts";
 
 /** A `<script>` body, inserted after `<body>` so the page's own scripts run with it in place. */
 export const STUB = `<script>(function () {
 	var realCrust = window.crust;
 	var ORIGIN = ${JSON.stringify(WRAPPED_ORIGIN)};
+	var APP_NAME = ${JSON.stringify(APP_NAME)};
 	var states = new Map();
 	var handlers = {};
 	var records = [];
@@ -18,11 +19,19 @@ export const STUB = `<script>(function () {
 		try { return new URL(url).hostname || String(url); } catch (error) { return String(url); }
 	}
 	function chromeHeight() {
-		var chrome = document.getElementById("chrome");
-		return chrome ? Math.ceil(chrome.getBoundingClientRect().height) : 0;
+		// The header the surface is placed in: the bar, plus the notice row while it shows.
+		var bar = document.getElementById("bar");
+		var notice = document.getElementById("notice");
+		var top = bar ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+		var extra =
+			notice && !notice.hidden ? Math.ceil(notice.getBoundingClientRect().height) : 0;
+		return top + extra;
 	}
 	function answer(plugin, command, args) {
 		var label = args && args.label;
+		if (plugin === "app" && command === "info") {
+			return { id: "land.jyz.wrap-demo", name: APP_NAME, version: "0.1.0", packaged: false };
+		}
 		if (plugin === "browser" && command === "open") {
 			states.set(label, { url: args.url || "", title: titleFor(args.url) });
 			return { ok: true, label: label };
