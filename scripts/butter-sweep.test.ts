@@ -101,7 +101,9 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		answers = out
 			.split("\n")
 			.filter((line) => line.startsWith("{"))
-			.map((line) => JSON.parse(line) as Answer);
+			.map((line) => JSON.parse(line) as Answer)
+			// The probe's own activation report has no command; the rows below do.
+			.filter((entry) => typeof entry.command === "string");
 
 		const driven = cases.filter((entry) => entry.skip === undefined).map(
 			(entry) => entry.command,
