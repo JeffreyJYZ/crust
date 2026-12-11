@@ -53,6 +53,16 @@ export function requestShimAudit(): boolean {
 	return true;
 }
 
+/**
+ * Test seam: `requested` is process state, and `bun test` runs every file in one process, so a file
+ * that asked for the instrumented build left the next file's loader compiling instead of dlopening
+ * (measured 2026-12-11: native-unit's prebuilt cases failed only under the full suite). A suite that
+ * wants the off state says so.
+ */
+export function resetShimAudit(): void {
+	requested = false;
+}
+
 export function shimAuditEnabled(): boolean {
 	return requested || process.env.CRUST_SHIM_AUDIT === "1" ? shimAuditAvailable() : false;
 }

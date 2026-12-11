@@ -11,8 +11,8 @@ import { cc, dlopen } from "bun:ffi";
 import { materialiseNativeSource } from "@/native-source.ts";
 import { auditFlags, shimAuditEnabled } from "./shim-audit.ts";
 import {
-	locateShim,
 	runtimeEnv,
+	shimCandidates,
 	shimExists,
 	type ShimEnv,
 	type ShimOriginReport,
@@ -61,11 +61,13 @@ export interface UnitLoadOptions {
  */
 export function loadUnit<T>(spec: NativeUnitSpec, options: UnitLoadOptions = {}): T {
 	if (!shimAuditEnabled()) {
-		const candidate = locateShim(
-			{ exists: options.exists ?? shimExists },
-			options.env ?? runtimeEnv(),
-		);
-		if (candidate !== undefined) {
+		const exists = options.exists ?? shimExists;
+		// Every candidate, not only the first that exists: a cache or release library from another
+		// tag can be present and still lack this unit, and stopping at it compiled here while the
+		// planted library beneath it could have served the unit (measured 2026-12-11, the suite's
+		// packaging tests populate ~/.cache/crust/native before this file runs).
+		for (const candidate of shimCandidates(options.env ?? runtimeEnv())) {
+			if (!exists(candidate.path)) continue;
 			const started = performance.now();
 			const loaded = openPrebuilt(spec, candidate.path);
 			if (loaded !== undefined) {

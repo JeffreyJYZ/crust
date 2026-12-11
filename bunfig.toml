@@ -3,3 +3,11 @@
 useTabs = true
 tabWidth = 4
 printWidth = 100
+
+[test]
+# `bun test` must mean the same thing as `bun run test`; see scripts/test-preload.ts.
+preload = ["./scripts/test-preload.ts"]
+# research/*/repo/ holds upstream clones kept for reading, gitignored and without dependencies, so
+# discovering their test files ran a foreign suite (944 files, 72 failures, 39 errors, 108 s) that
+# says nothing about crust. Only their artefacts are read; their tests are never ours to run.
+pathIgnorePatterns = ["research/**"]
