@@ -19,9 +19,9 @@ function stdoutOf(argv: readonly string[]): string {
 	return run.status === 0 ? run.stdout : "";
 }
 
-/** The compiled binary a `crust build` of the scaffold writes. */
-export function binaryFor(app: string): string {
-	return join(app, "dist", "offline.app", "Contents", "MacOS", "crust-app");
+/** The compiled binary a `crust build` of the scaffold writes, under `dist/<app.name>.app`. */
+export function binaryFor(app: string, name = "offline"): string {
+	return join(app, "dist", `${name}.app`, "Contents", "MacOS", "crust-app");
 }
 
 /** A page with one same-origin script, one stylesheet, and one cross-origin image. */
