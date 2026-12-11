@@ -302,6 +302,8 @@ stayed pending for the page's whole life.
 - `sidecar`, spawn write list kill
 - `store`, get set delete keys clear save
 - `stronghold`, open close set get delete keys
+- `testing`, click clickAt type key hover query waitFor console scroll clickWindow makeKey hold
+  release
 - `theme`, current set reset
 - `tray`, setTitle setTooltip setMenu show hide destroy
 - `window`, create close focus setTitle list isOpen label setSize getSize setPosition getPosition
