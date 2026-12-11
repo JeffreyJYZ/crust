@@ -10,6 +10,7 @@ import type { CrustConfig } from "@/config";
 import type { Quitter } from "./app-quit.ts";
 import type { AppEvent, AppListener, Platform } from "./app-types.ts";
 import { openMissingWindows } from "./app-windows.ts";
+import { reportLifecycleRefusal } from "./app-lifecycle-errors.ts";
 import { watchAllClosed } from "./app-window-watch.ts";
 import { watchLifecycle } from "./app-watch.ts";
 import type { FrameMemory } from "./plugins/window-frame-memory.ts";
@@ -46,7 +47,12 @@ export function installLifecycleWatches(
 	// here, after main.ts, so a user listener is the override.
 	if (!listeners.get("reopen")?.size) {
 		const set = listeners.get("reopen") ?? new Set<AppListener>();
-		set.add(() => void openMissingWindows(platform, config, bridge, memory));
+		set.add(() => {
+			void openMissingWindows(platform, config, bridge, memory).catch((cause) => {
+				const error = cause instanceof Error ? cause : new Error(String(cause));
+				reportLifecycleRefusal(new Error(`reopen: ${error.message}`), listeners);
+			});
+		});
 		listeners.set("reopen", set);
 	}
 }
