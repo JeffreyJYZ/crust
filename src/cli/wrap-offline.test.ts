@@ -76,12 +76,11 @@ test.skipIf(process.platform !== "darwin")(
 			expect([made.code, made.ended]).toEqual([0, "exit"]);
 
 			const app = join(dir, "offline");
-			// The bundle is on disk, at the paths the page named.
-			for (const file of ["index.html", "app.js", "style.css"]) {
-				expect([file, await Bun.file(join(app, "public/site", file)).exists()]).toEqual([
-					file,
-					true,
-				]);
+			// The document stays under `public/site/`; a root-absolute asset lands at the bridge root,
+			// which is where the served page asks for it.
+			expect(await Bun.file(join(app, "public/site/index.html")).exists()).toBe(true);
+			for (const file of ["page.js", "page.css"]) {
+				expect([file, await Bun.file(join(app, "public", file)).exists()]).toEqual([file, true]);
 			}
 			// The cross-origin image is reported, not silently dropped.
 			expect(made.stdout).toContain("cross-origin, not bundled");

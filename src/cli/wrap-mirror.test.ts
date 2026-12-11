@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { mirrorPath } from "./wrap-refs.ts";
+import { mirrorPath } from "./wrap-paths.ts";
 
 describe("mirrorPath", () => {
 	test("mirrors a file at its own path", () => {

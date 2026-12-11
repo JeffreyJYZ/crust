@@ -1,10 +1,11 @@
 /**
  * The offline bundler `crust wrap --offline` runs at scaffold time: one page read, then every
- * same-origin asset that page names, each written at the path its URL names under `public/site/`.
+ * same-origin asset that page names, each placed by the spelling that referenced it.
  *
- * Root-absolute and same-origin references are rewritten to the bundle prefix by `wrap-rewrite.ts`
- * so they resolve inside `public/site/`, which is where the surface loads the document from. A
- * relative reference needs no rewriting: it already resolves against the document's own path.
+ * A root-absolute reference is written at the bridge root, which is where a runtime
+ * `fetch("/_nuxt/...")` asks, and a relative one beside the document naming it under `public/site/`.
+ * The entry document stays at `public/site/<path>/index.html`. Placement and the collision refusal
+ * are `wrap-bundle-assets.ts`; this file is the page, the queue and the two-pass walk.
  *
  * Three caps, applied in `wrap-bundle-assets.ts`: a count, a per-asset byte ceiling and a total.
  * Every cap that bites is named in the output rather than silently truncating, and a cross-origin
@@ -14,7 +15,13 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { assetTaker, type Deferred, decoder, encoder } from "./wrap-bundle-assets.ts";
+import {
+	assetTaker,
+	type Deferred,
+	decoder,
+	encoder,
+	scaffoldPaths,
+} from "./wrap-bundle-assets.ts";
 import {
 	BUNDLE_PAGE_BYTE_CAP,
 	type BundleNote,
@@ -27,12 +34,18 @@ import {
 	write,
 } from "./wrap-bundle-fetch.ts";
 import type { PageRead } from "./wrap-page.ts";
-import { pageBundlePath, refsInCss, refsInHtml } from "./wrap-refs.ts";
+import { pageBundlePath, type Ref, SITE_BUNDLE } from "./wrap-paths.ts";
+import { refsInCss, refsInHtml } from "./wrap-refs.ts";
 import { rewriteHtml } from "./wrap-rewrite.ts";
 
 export type { BundleNote, BundleResult } from "./wrap-bundle-fetch.ts";
 
-export type BundleOutcome = { ok: true; value: BundleResult } | { ok: false; message: string };
+/** One reference waiting to be taken, with the bundle path of the document that named it. */
+type Pending = { ref: Ref; parent: string };
+
+export type BundleOutcome =
+	| { ok: true; value: BundleResult }
+	| { ok: false; message: string };
 
 /**
  * Bundle `url` into `root` (the scaffold directory), writing under `public/site/`.
@@ -69,7 +82,10 @@ export async function bundlePage(
 		try {
 			fetched = await fetchCapped(url, BUNDLE_PAGE_BYTE_CAP);
 		} catch (caught) {
-			return { ok: false, message: `cannot bundle ${url}, ${reason(caught)}` };
+			return {
+				ok: false,
+				message: `cannot bundle ${url}, ${reason(caught)}`,
+			};
 		}
 	}
 	if (!isHtml(fetched.contentType, url)) {
@@ -97,36 +113,55 @@ export async function bundlePage(
 		};
 	}
 	await mkdir(site, { recursive: true });
-	const pageBytes = encoder.encode(rewriteHtml(decoder.decode(fetched.bytes), origin));
-	files.push(await write(root, `${SITE_DIR}/${entry}`, pageBytes));
+	const pageBytes = encoder.encode(
+		rewriteHtml(decoder.decode(fetched.bytes), origin),
+	);
+	// The document's bundle path: where it is written, and the base a relative reference beside it
+	// resolves against.
+	const pageBundle = `${SITE_BUNDLE}/${entry}`;
+	files.push(await write(root, `public/${pageBundle}`, pageBytes));
 	total.bytes += pageBytes.byteLength;
 
-	// The source text of each CSS or HTML asset, keyed by its URL, so the second pass reads its
-	// own targets from here rather than back off disk.
+	// The source text of each CSS or HTML asset, keyed by its bundle path, so the second pass reads
+	// its own targets from here rather than back off disk.
 	const text = new Map<string, string>();
-	const take = assetTaker({ root, pageUrl: url, origin, notes, files, total, text });
+	const reserved = await scaffoldPaths();
+	// The entry document is the bundle's own, so a root asset may not take it either.
+	reserved.add(pageBundle);
+	const take = assetTaker({
+		root,
+		pageUrl: url,
+		origin,
+		notes,
+		files,
+		total,
+		text,
+		seen: new Set<string>([pageBundle]),
+		reserved,
+	});
 
-	const queue = refsInHtml(decoder.decode(fetched.bytes), url);
-	const seen = new Set<string>([url]);
+	const queue: Pending[] = refsInHtml(decoder.decode(fetched.bytes), url).map(
+		(ref) => ({
+			ref,
+			parent: pageBundle,
+		}),
+	);
 	const deferred: Deferred[] = [];
 	while (queue.length > 0) {
-		const target = queue.shift()!;
-		if (seen.has(target)) continue;
-		seen.add(target);
-		const taken = await take(target);
+		const { ref, parent } = queue.shift()!;
+		const taken = await take(ref, parent);
 		if (taken !== undefined) deferred.push(taken);
 	}
 
 	// A stylesheet's `url(...)` targets and a bundled page's own references, one level deep.
-	for (const { target, kind } of deferred) {
-		const source = text.get(target);
+	for (const { url: parentUrl, bundle, kind } of deferred) {
+		const source = text.get(bundle);
 		if (source === undefined) continue;
-		const refs = kind === "css" ? refsInCss(source, target) : refsInHtml(source, target);
-		for (const nested of refs) {
-			if (seen.has(nested)) continue;
-			seen.add(nested);
-			await take(nested);
-		}
+		const refs =
+			kind === "css"
+				? refsInCss(source, parentUrl)
+				: refsInHtml(source, parentUrl);
+		for (const nested of refs) await take(nested, bundle);
 	}
 
 	if (total.assets === 0) {

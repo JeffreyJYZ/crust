@@ -1,15 +1,12 @@
 /**
- * Rewriting root-absolute and same-origin references so a bundled document resolves inside its
- * bundle prefix (`/site/...`) instead of against the bridge root.
+ * Rewriting same-origin absolute references so a bundled document works from the app's own origin.
  *
- * The bundler writes every asset under `public/site/` at the path its URL names, and the surface
- * loads `/site/index.html`, so a page asking for `/_assets/x.css` would hit the bridge root where
- * nothing answers. This pass rewrites those references at bundle time, before the bytes reach disk.
- * Cross-origin references and relative ones are left exactly as they were: a relative ref already
- * resolves against the document's own path, and a foreign URL is not yours to move.
+ * Root-absolute references already point at the bridge root, which is where the bundler now mirrors
+ * them, so both a static `src="/x/y.js"` and a runtime `fetch("/x/y.js")` resolve with no rewrite.
+ * A relative reference resolves against the document's own served path, so it needs none either.
+ * What is left is the absolute spelling of the wrapped origin: it names a host the app's own origin
+ * is not, so it is collapsed to the path it points at.
  */
-
-const PREFIX = "/site";
 
 /** The origin's host, or an empty string when the value is not a URL. */
 function hostOf(origin: string): string {
@@ -18,13 +15,6 @@ function hostOf(origin: string): string {
 	} catch {
 		return "";
 	}
-}
-
-/** Prefix a path, never double-prefixing one that already carries the prefix. */
-function prefixed(path: string): string {
-	if (path === PREFIX || path.startsWith(`${PREFIX}/`)) return path;
-	if (path === "/") return `${PREFIX}/`;
-	return `${PREFIX}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 /** Rewrite one URL value against the wrapped origin. Cross-origin values are left untouched. */
@@ -38,23 +28,22 @@ export function rewriteUrl(raw: string, origin: string): string {
 	if (protoRel) {
 		const host = protoRel[1] ?? "";
 		if (host !== originHost) return raw;
-		return prefixed(protoRel[2] ?? "/");
+		return protoRel[2] ?? "/";
 	}
 
-	// Absolute http(s): only the wrapped origin's own URLs move under the prefix.
+	// Absolute http(s): only the wrapped origin's own URLs collapse to the path they name.
 	if (/^https?:\/\//i.test(trimmed)) {
 		try {
 			const parsed = new URL(trimmed);
 			if (parsed.origin === origin)
-				return prefixed(parsed.pathname + parsed.search + parsed.hash);
+				return parsed.pathname + parsed.search + parsed.hash;
 		} catch {
 			// A string that looks like a URL but is not one keeps its bytes.
 		}
 		return raw;
 	}
 
-	// Root-absolute.
-	if (trimmed.startsWith("/")) return prefixed(trimmed);
+	// Root-absolute: already the bridge root, which is where it is mirrored.
 
 	// Relative, `#fragment`, `data:`, `mailto:` and everything else: untouched.
 	return raw;
@@ -68,7 +57,8 @@ export function rewriteCss(css: string, origin: string): string {
 	return css.replace(CSS_URL, (match, _quoted, double, single, bare) => {
 		const raw = (double ?? single ?? bare ?? "").trim();
 		if (raw.length === 0) return match;
-		const quote = double !== undefined ? '"' : single !== undefined ? "'" : "";
+		const quote =
+			double !== undefined ? '"' : single !== undefined ? "'" : "";
 		return `url(${quote}${rewriteUrl(raw, origin)}${quote})`;
 	});
 }
@@ -93,7 +83,14 @@ function rewriteSrcset(value: string, origin: string): string {
 }
 
 /** Attributes that name a URL the bundle mirrors or the page fetches next. */
-const URL_ATTRS = new Set(["href", "src", "poster", "action", "formaction", "cite"]);
+const URL_ATTRS = new Set([
+	"href",
+	"src",
+	"poster",
+	"action",
+	"formaction",
+	"cite",
+]);
 
 /** Rewrite every URL-bearing attribute inside one tag string. */
 function rewriteTag(tag: string, origin: string): string {
@@ -115,8 +112,14 @@ function rewriteTag(tag: string, origin: string): string {
 
 /** Rewrite a whole HTML document: every tag's URL attributes, then each inline `<style>` body. */
 export function rewriteHtml(html: string, origin: string): string {
-	const tags = html.replace(/<[a-z][^>]*>/gi, (tag) => rewriteTag(tag, origin));
-	return tags.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (match, body: string) =>
-		body.length === 0 ? match : match.replace(body, () => rewriteCss(body, origin)),
+	const tags = html.replace(/<[a-z][^>]*>/gi, (tag) =>
+		rewriteTag(tag, origin),
+	);
+	return tags.replace(
+		/<style[^>]*>([\s\S]*?)<\/style>/gi,
+		(match, body: string) =>
+			body.length === 0
+				? match
+				: match.replace(body, () => rewriteCss(body, origin)),
 	);
 }

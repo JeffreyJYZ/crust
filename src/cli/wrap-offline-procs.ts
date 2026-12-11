@@ -28,8 +28,8 @@ export function binaryFor(app: string): string {
 export function pageHtml(marker: string): string {
 	return (
 		`<!doctype html><html><head><title>${marker}</title>` +
-		`<link rel="stylesheet" href="/style.css">` +
-		`</head><body><script src="/app.js"></script>` +
+		`<link rel="stylesheet" href="/page.css">` +
+		`</head><body><script src="/page.js"></script>` +
 		`<img src="https://elsewhere.invalid/x.png"></body></html>`
 	);
 }
