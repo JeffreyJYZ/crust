@@ -103,7 +103,16 @@ export function assetTaker(ctx: AssetContext) {
 				kind === "css" ? rewriteCss(original, origin) : rewriteHtml(original, origin),
 			);
 		}
-		files.push(await write(root, `${SITE_DIR}/${relative}`, written));
+		try {
+			files.push(await write(root, `${SITE_DIR}/${relative}`, written));
+		} catch (caught) {
+			// One path cannot take the whole bundle down: report it by name and carry on.
+			notes.push({
+				url: target,
+				text: `could not write ${relative}, skipped, ${target} (${reason(caught)})`,
+			});
+			return undefined;
+		}
 		total.bytes += written.byteLength;
 		total.assets++;
 		return kind === undefined ? undefined : { target, kind };

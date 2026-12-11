@@ -126,7 +126,13 @@ export function mirrorPath(pathname: string): string | undefined {
 	if (key.includes("\0") || key.includes("\\")) return undefined;
 	const parts = key.split("/").filter((part) => part.length > 0 && part !== ".");
 	if (parts.some((part) => part === "..")) return undefined;
-	return parts.length === 0 ? undefined : parts.join("/");
+	if (parts.length === 0) return undefined;
+	const last = parts[parts.length - 1] ?? "";
+	// A trailing slash or a final segment with no extension names a directory on the host, so it is
+	// written as that directory's index. Mirroring it at the bare path writes a file where the entry
+	// page already created a directory, which fails `EISDIR` on exactly this kind of URL.
+	if (key.endsWith("/") || !last.includes(".")) return `${parts.join("/")}/index.html`;
+	return parts.join("/");
 }
 
 /**
