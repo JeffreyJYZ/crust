@@ -48,18 +48,8 @@ func takeVisibleLockOrExit() -> Int32 {
 
 func frontmostApp() -> NSRunningApplication? { NSWorkspace.shared.frontmostApplication }
 
-/// Restore only when the run actually took focus, so a probe that never activated changes nothing.
-func restoreFrontmost(_ captured: NSRunningApplication?) {
-	guard let captured else { return }
-	if NSWorkspace.shared.frontmostApplication?.processIdentifier == captured.processIdentifier {
-		return
-	}
-	if #available(macOS 14, *) {
-		captured.activate()
-	} else {
-		captured.activate(options: [.activateIgnoringOtherApps])
-	}
-}
+/// The probe never restores focus itself: it is still alive when its window closes, and a dying app can
+/// take focus back. `visible-run.ts` captures before the spawn and activates after the process exits.
 
 /// A window that can be visible but can never take key or main focus, whatever is on screen.
 final class BackOnlyWindow: NSWindow {
@@ -83,11 +73,12 @@ func runVisible(
 	let probe = PointerProbe(limit: 200)
 	let lock = NSLock()
 
+	// Closes the window and drops the lock. Focus is not touched here: the process is still alive and a
+	// dying app can retake it, so restoring is the parent runner's job after this process exits.
 	defer {
 		window.orderOut(nil)
 		window.close()
 		releaseVisibleLock(lockFD)
-		restoreFrontmost(captured)
 	}
 
 	// Centred on the screen itself, ordered front without activating: visible over other windows,
@@ -196,7 +187,7 @@ func runVisible(
 		"latencyLabel": "handler-to-present, excludes the OS event hop",
 		"osHop": "unmeasured: needs a real click, synthesising input is banned",
 		"lock": visibleLockPath, "lockReleased": true,
-		"frontmostBefore": frontBefore, "frontmostAfter": frontAfter,
-		"frontmostUnchanged": frontBefore == frontAfter,
+		"frontmostBefore": frontBefore, "frontmostAtExit": frontAfter,
+		"restore": "deferred to visible-run.ts, after this process exits",
 	]
 }

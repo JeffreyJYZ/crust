@@ -6,6 +6,7 @@
 import { closeSync, openSync, unlinkSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { restoreFocusVerified } from "../../../harness/focus.ts";
 import { displayBounds, visibleFraction } from "./occlusion.ts";
 
 export const LOCK = resolve(tmpdir(), "crust-visible.lock");
@@ -67,12 +68,7 @@ export function chooseSpot(
 	return best;
 }
 
-/** Bring back the app that was frontmost before the run; the visible window never activated. */
-export function restoreFront(app: string): void {
-	if (app === "" || app.startsWith("unavailable")) return;
-	Bun.spawnSync({
-		cmd: ["osascript", "-e", `tell application "${app}" to activate`],
-		stdout: "pipe",
-		stderr: "pipe",
-	});
+/** Bring back the app that was frontmost before the run, through the shared focus helper. */
+export async function restoreFront(app: string): Promise<{ restored: boolean; actual?: string }> {
+	return await restoreFocusVerified(app);
 }

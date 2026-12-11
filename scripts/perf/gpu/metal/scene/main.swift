@@ -22,6 +22,10 @@ let wantsVisible = args.contains("--visible")
 surfaceWidth = Int(flag("width") ?? "3600") ?? 3600
 surfaceHeight = Int(flag("height") ?? "2560") ?? 2560
 
+// Focus bookkeeping runs as its own short-lived process, so a restore happens only after the probe that
+// could take focus has exited. Neither mode creates a surface or a window.
+_ = handleFocusMode(mode, bundle: flag("bundle"))
+
 let paced = mode == "paced"
 
 // Two keys are needed to put anything on screen: the --visible flag and CRUST_SCENE_VISIBLE=1. Either

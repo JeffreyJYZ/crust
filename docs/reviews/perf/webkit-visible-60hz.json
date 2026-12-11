@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-10T16:33:39.866Z",
+  "at": "2026-12-11T05:01:42.965Z",
   "stack": "webkit",
   "bundled": "/Users/jyz/dev/crust/examples/perf-probe/dist/Perf probe visible.app/Contents/MacOS/crust-app",
   "window": {
@@ -13,8 +13,13 @@
   "lock": "/var/folders/mv/nj8xwzr10psf34t9m8dsxhwc0000gn/T/crust-visible.lock",
   "frontmost": {
     "before": "ghostty",
-    "after": "System Settings",
-    "restored": "ghostty"
+    "after": "ghostty"
+  },
+  "focus": {
+    "activated": true,
+    "restored": true,
+    "actual": "ghostty",
+    "exited": true
   },
   "visibility": {
     "windowServerUncoveredAbove": [
@@ -24,44 +29,44 @@
     ]
   },
   "capMs": 20000,
-  "elapsedMs": 11946.831125,
+  "elapsedMs": 13464.4505,
   "conditions": {
     "start": {
-      "at": "2026-12-10T16:33:27.869Z",
+      "at": "2026-12-11T05:01:29.428Z",
       "load": {
-        "one": 6.66,
-        "five": 9.43,
-        "fifteen": 10.35
+        "one": 6.89,
+        "five": 5.18,
+        "fifteen": 4.22
       },
-      "bunProcesses": 4,
+      "bunProcesses": 5,
       "probePids": []
     },
     "end": {
-      "at": "2026-12-10T16:33:39.836Z",
+      "at": "2026-12-11T05:01:42.907Z",
       "load": {
-        "one": 6.03,
-        "five": 9.2,
-        "fifteen": 10.26
+        "one": 6.46,
+        "five": 5.14,
+        "fifteen": 4.22
       },
-      "bunProcesses": 4,
+      "bunProcesses": 5,
       "probePids": []
     }
   },
   "row": {
-    "seconds": 10.013,
-    "frames": 549,
-    "intervalP50": 18,
-    "intervalP95": 19,
-    "intervalP99": 19,
-    "intervalMax": 37,
-    "intervals": 548,
-    "fps": 54.828722660541295,
+    "seconds": 10.009,
+    "frames": 572,
+    "intervalP50": 17,
+    "intervalP95": 18,
+    "intervalP99": 20,
+    "intervalMax": 34,
+    "intervals": 571,
+    "fps": 57.14856629033869,
     "droppedOver60": 2,
-    "jankOver2x": 1,
+    "jankOver2x": 0,
     "latencySamples": 200,
-    "latencyP50": 18,
-    "latencyP95": 19,
-    "latencyMax": 37,
+    "latencyP50": 17,
+    "latencyP95": 18,
+    "latencyMax": 34,
     "visibility": "visible",
     "viewport": [
       900,
@@ -95,7 +100,8 @@
       }
     }
   },
-  "droppedVsRefresh": 52,
+  "refreshHz": 60,
+  "droppedVsRefresh": 29,
   "osHop": "unmeasured",
   "failure": null,
   "processGate": {
