@@ -73,6 +73,7 @@ export const NAV: readonly NavGroup[] = [
 		items: [
 			{ label: "Config", href: "/docs/reference/config" },
 			{ label: "Config rules", href: "/docs/reference/config-rules" },
+			{ label: "Feature plugin config", href: "/docs/reference/config-plugins" },
 			{ label: "CLI", href: "/docs/reference/cli" },
 			{ label: "Imports", href: "/docs/reference/api" },
 			{ label: "Platforms", href: "/docs/reference/platforms" },

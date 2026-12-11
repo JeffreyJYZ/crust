@@ -7,6 +7,13 @@
 export interface BrowserConfig {
 	/** An origin is scheme and host only: `https://example.com`, never a path. */
 	origins?: string[];
+	/**
+	 * Entry document served instead of a refusal when a client-side route asks for a path the
+	 * bundle does not hold. A path relative to the asset directory, e.g. `"index.html"`; only a
+	 * request that accepts `text/html` gets it, so a missing asset stays a named 404. Absent or
+	 * `null` is strict serving, which is every app that never asks for this.
+	 */
+	spaFallback?: string | null;
 }
 
 /** Names the single-instance lock so a probe can run beside the user's copy of the app. */

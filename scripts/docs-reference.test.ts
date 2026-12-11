@@ -19,6 +19,7 @@ import { registry } from "./skill/registry.ts";
 
 const parity = await Bun.file("site/app/docs/reference/parity/page.mdx").text();
 const config = await Bun.file("site/app/docs/reference/config/page.mdx").text();
+const pluginConfig = await Bun.file("site/app/docs/reference/config-plugins/page.mdx").text();
 const schema = await Bun.file("src/config/schema.ts").text();
 
 /** The accepted root keys, read from the validator so this list cannot drift. */
@@ -56,15 +57,21 @@ describe("parity reference page", () => {
 });
 
 describe("config reference page", () => {
-	it("is the full table: one section per accepted root key", () => {
+	it("is the full table: every accepted root key in exactly one reference page", () => {
 		// The count follows `ROOT_KEYS` in `src/config/schema.ts`; a literal here went stale every
-		// time a section was added (`logging` made it eleven), so only uniqueness is asserted and the
-		// loop below proves every key the validator reads has its own section.
+		// time a section was added (`logging` made it eleven), so only uniqueness is asserted, and
+		// every key must have its own section on exactly one page: the main reference or the
+		// feature-plugin split it links to. Two headings for one key would drift, and none is a gap.
 		expect(roots.length).toBeGreaterThan(0);
 		expect(new Set(roots).size).toBe(roots.length);
+		const pages = [config, pluginConfig];
 		for (const key of roots) {
-			expect(config, `missing section for ${key}`).toContain(`## \`${key}\``);
+			const holdings = pages.filter((text) => text.includes(`## \`${key}\``)).length;
+			expect(holdings, `section for ${key} must be on exactly one page`).toBe(1);
 		}
+		// The split is only honest if each page reaches the other, not only the sidebar.
+		expect(config).toContain("/docs/reference/config-plugins");
+		expect(pluginConfig).toContain("/docs/reference/config");
 	});
 
 	it("documents every accepted build key", () => {

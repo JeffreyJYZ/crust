@@ -101,6 +101,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 					assets: options.assets,
 					root: frontendRoot,
 					indexHtml: indexHtml ? injectShim(indexHtml) : undefined,
+					spaFallback: runConfig.browser?.spaFallback ?? undefined,
 					csp: runConfig.security?.csp,
 					// The capability table is compiled once inside `startBridge`; the config section goes in whole so the bridge itself decides what "absent" means.
 					security: runConfig.security,

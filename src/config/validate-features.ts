@@ -3,7 +3,7 @@ import type { Validator } from "./validator.ts";
 
 export const PTY_KEYS = ["shell", "envPassthrough"] as const;
 export const PREVIEW_KEYS = ["width", "height"] as const;
-export const BROWSER_KEYS = ["origins"] as const;
+export const BROWSER_KEYS = ["origins", "spaFallback"] as const;
 
 /**
  * Each of these three sections is its feature's opt-in, so a message names the section and the key:
@@ -30,6 +30,32 @@ export function validatePreview(v: Validator, value: unknown): void {
 }
 
 /**
+ * The SPA fallback names a file inside the asset directory, so a value that climbs out of it would
+ * read as a fallback while serving nothing, and an absolute one would point outside the bundle.
+ * `null` is an explicit off, which is what `--site`'s absence compiles to.
+ */
+function validateSpaFallback(v: Validator, value: unknown): void {
+	const path = "browser.spaFallback";
+	if (value === undefined || value === null) return;
+	if (typeof value !== "string" || value.trim() === "") {
+		v.fail(path, 'a relative path to the entry document, e.g. "index.html"', value);
+		return;
+	}
+	const segments = value.split("/");
+	if (
+		value.startsWith("/") ||
+		value.includes("\\") ||
+		segments.some((segment) => segment === "" || segment === "." || segment === "..")
+	) {
+		v.fail(
+			path,
+			'a relative path inside the asset directory, with no leading slash and no ".."',
+			value,
+		);
+	}
+}
+
+/**
  * An origin carries no path: the check a load goes through compares origins, so a path here would
  * authorise nothing while reading as though it did. Absent is valid and allows nothing at all.
  */
@@ -38,6 +64,8 @@ export function validateBrowser(v: Validator, value: unknown): void {
 	const browser = v.object("browser", value);
 	if (!browser) return;
 	v.only(browser, "browser", BROWSER_KEYS);
+
+	validateSpaFallback(v, browser.spaFallback);
 
 	const origins = browser.origins;
 	if (origins === undefined) return;
