@@ -7,6 +7,10 @@
  * call that steals the front from another app, which is why `app.activate` exists.
  */
 import type { ActivateMode } from "@/config";
+import {
+	resolveActivateMode,
+	testingActivation,
+} from "@/plugins/activation-policy.ts";
 import { isTestRun } from "@/test-run.ts";
 import { cls, S } from "./objc.ts";
 
@@ -49,8 +53,10 @@ export function resetActivation(): void {
  * to the front while the human was in another app.
  */
 export function raiseApp(send: RaiseSends): void {
-	// A test run never activates (`isTestRun`), so neither the read nor the send happens.
-	if (isTestRun()) return;
+	// A test run's launch activates only for `always`, or `inherit` deferring to app.activate;
+	// `on-demand` is the one accessibility raise, and `never` sends nothing.
+	const policy = testingActivation();
+	if (isTestRun() && policy !== "on-demand" && policy !== "always" && policy !== "inherit") return;
 	try {
 		const app = send.sharedApp();
 		if (!app || send.isActive(app)) return;
@@ -69,8 +75,9 @@ export function raiseApp(send: RaiseSends): void {
  * focus, measured, not assumed. `never` sends nothing at all.
  */
 export function activateForWindow(mode: ActivateMode, once: () => void, send: RaiseSends): boolean {
-	// Whatever the mode or the config says, a test run sends nothing and does not consume `first`.
-	if (isTestRun()) return false;
+	// A test run launches without activating unless the key says `always` or `inherit`.
+	const policy = testingActivation();
+	if (isTestRun() && policy !== "always" && policy !== "inherit") return false;
 	if (mode === "never") return false;
 	if (mode === "first") {
 		if (activatedOnce) return false;
@@ -82,12 +89,11 @@ export function activateForWindow(mode: ActivateMode, once: () => void, send: Ra
 }
 
 /**
- * The `app.activate` a platform actually runs under. A test run is `never` whatever the config
- * says, including `testing.activation: "auto"` which otherwise leaves the app's mode alone; a
- * shipped app keeps its configured mode exactly.
+ * The `app.activate` a platform actually runs under. Production keeps its configured mode; a test
+ * run ignores it unless `testing.activation: "inherit"` explicitly deferred back to it.
  */
 export function effectiveActivateMode(mode: ActivateMode): ActivateMode {
-	return isTestRun() ? "never" : mode;
+	return resolveActivateMode(mode, testingActivation(), isTestRun()) ?? "always";
 }
 
 /**
@@ -97,7 +103,8 @@ export function effectiveActivateMode(mode: ActivateMode): ActivateMode {
  * `appActivated` flag, because "the app was activated once" is one fact whichever call did it.
  */
 export function raiseAppOnce(): boolean {
-	if (isTestRun()) return false;
+	// The harness's own raise: allowed in a test run only when it asked with `on-demand`.
+	if (isTestRun() && testingActivation() !== "on-demand") return false;
 	if (appActivated) return false;
 	appActivated = true;
 	raiseApp(appkitRaiseSends());

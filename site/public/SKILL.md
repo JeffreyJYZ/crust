@@ -76,7 +76,7 @@ export default {
 | `name` | required | also the bundle name: `name.app` |
 | `version` | required | `CFBundleShortVersionString` |
 | `icon` | unset | **PNG**, resolved from the project dir. macOS converts to `.icns`; other platforms carry the PNG |
-| `activate` | `"always"` | `"always"` / `"first"` / `"never"`, when a window create brings the app forward |
+| `activate` | `"first"` | `"first"` / `"always"` / `"never"`, when a window create brings the app forward |
 
 ### `windows[]`
 
@@ -85,11 +85,13 @@ export default {
 
 ### `testing`
 
-`activation`, `"auto"` (default: an ordinary launch), `"none"` (never activates at launch, and
-`accessibility.elementCount` answers `needs-activation`) or `"on-demand"` (activates once for the
-first accessibility read that needs it). Page-level `testing.*` and `window.capture` work in all
-three, so a probe sees and drives a page without stealing focus. Pair with
-`invoke("window", "create", { label: "probe", activate: false })`, which shows a window without
+`activation`, the test-run key: `"on-demand"` (default: launches without activating and raises the
+app once for the first accessibility read that needs it), `"never"` (never activates, and
+`accessibility.elementCount` answers `needs-activation`), `"inherit"` (follows `app.activate`), or
+`"always"` (raises on every window create). `"none"` and `"auto"` are accepted as aliases for
+`"never"` and `"inherit"`. In production the whole key is ignored and `app.activate` decides.
+Page-level `testing.*` and `window.capture` work in every mode, so a probe sees and drives a page
+without stealing focus. Pair with `invoke("window", "create", { label: "probe", activate: false })`, which shows a window without
 making it key.
 
 `space`, `"own"` only, absent by default. `"own"` places every window this app opens on a Space the

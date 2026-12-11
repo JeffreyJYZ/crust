@@ -84,8 +84,8 @@ export async function measure(arm: Arm, label: string, out: string): Promise<num
 	};
 	const config =
 		arm === "own-hold"
-			? { ...base, testing: { activation: "none" as const, space: "own" as const } }
-			: { ...base, testing: { activation: "none" as const } };
+			? { ...base, testing: { activation: "never" as const, space: "own" as const } }
+			: { ...base, testing: { activation: "never" as const } };
 
 	let anchors: Record<string, number>;
 	try {

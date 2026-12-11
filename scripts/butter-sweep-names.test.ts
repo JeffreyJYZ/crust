@@ -7,6 +7,7 @@
  * commands answer; this proves the names exist, cheaply enough to run on every change.
  */
 import { expect, test } from "bun:test";
+import { readdir } from "node:fs/promises";
 
 import { reservedPluginNames } from "../src/plugins/mountable.ts";
 import type { WindowNative } from "../src/plugins/window.ts";
@@ -42,4 +43,19 @@ test("every namespace the Butter table drives is a built-in name", () => {
 	const driven = SWEEP.map((entry) => entry.command.slice(0, entry.command.indexOf(".")));
 	expect(driven.length).toBeGreaterThan(0);
 	expect([...new Set(driven)].filter((name) => !RESERVED.has(name))).toEqual([]);
+});
+
+test("no sweep script fakes NODE_ENV to escape the test-run policy", async () => {
+	const dir = new URL(".", import.meta.url).pathname;
+	const files = (await readdir(dir)).filter(
+		(name) => name.startsWith("butter-sweep") && name.endsWith(".ts"),
+	);
+	expect(files.length).toBeGreaterThan(0);
+	const fake = /NODE_ENV\s*(?:=|:)\s*["']production["']/;
+	const offenders: string[] = [];
+	for (const file of files) {
+		const text = await Bun.file(`${dir}${file}`).text();
+		if (fake.test(text)) offenders.push(file);
+	}
+	expect(offenders).toEqual([]);
 });

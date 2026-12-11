@@ -56,7 +56,7 @@ export async function bootScene(
 		front?: boolean;
 	} = {},
 ): Promise<SceneBoot> {
-	setTestingActivation("none");
+	setTestingActivation("never");
 	const webkitBefore = webkitNow();
 	const channel: ResultChannel = createResultChannel();
 	const push = channel.push;

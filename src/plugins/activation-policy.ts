@@ -1,28 +1,30 @@
 /**
- * `testing.activation` as process state: the launch policy a probe run wants.
+ * `testing.activation` as process state: the activation policy a test run runs under.
+ *
+ * Two worlds, one rule. In production this value is ignored and `app.activate` decides. In a test
+ * run `app.activate` is ignored unless this value says `inherit`, and the default is `on-demand`,
+ * which launches without activating and raises the app once on the first accessibility read that
+ * needs it.
  *
  * It lives in one module because both halves of the launch read it and neither owns the other: the
  * platform decides whether a window create may raise the app, and the accessibility plugin decides
- * whether a tree read may answer. Keeping it here means one value, set once by the runtime before
- * the platform exists, rather than a config threaded through five constructors.
- *
- * `auto` is an ordinary launch and is the default, so an app with no `testing` section behaves
- * exactly as it did. `none` and `on-demand` both suppress launch activation, that is the whole
- * point, a probe must not steal the front, and differ only in what an accessibility read does:
- * `none` refuses with `needs-activation`, `on-demand` activates once and then answers.
+ * whether a tree read may answer and whether it may raise once. One value, set once by the runtime
+ * before the platform exists, rather than a config threaded through five constructors.
  */
 
 import type { ActivateMode, TestingActivation } from "@/config";
+import { isTestRun } from "@/test-run.ts";
 
-let configured: TestingActivation = "auto";
+/** A test run with no key is `on-demand`, the one value that never activates at launch. */
+let configured: TestingActivation = "on-demand";
 /** Process-wide: `on-demand` means the first read that needs the app active, not one per plugin. */
 let demanded = false;
 /** The platform's one activation call, installed by the runtime's darwin arm. */
 let raise: (() => void) | undefined;
 
-/** Record the config's policy. Absent is `auto`, which is today's launch. */
+/** Record the config's policy. Absent is `on-demand`, a test run's default. */
 export function setTestingActivation(mode: TestingActivation | undefined): void {
-	configured = mode ?? "auto";
+	configured = mode ?? "on-demand";
 }
 
 /** Install the call `on-demand` makes. Absent on a platform with no activation concept. */
@@ -36,30 +38,44 @@ export function testingActivation(): TestingActivation {
 
 /** Test seam: one process, one launch policy, and a suite must be able to start over. */
 export function resetActivationPolicy(): void {
-	configured = "auto";
+	configured = "on-demand";
 	demanded = false;
 	raise = undefined;
 }
 
 /**
- * The `app.activate` a platform should run under. `auto` leaves the config's own value alone;
- * either probe mode answers `never`, so no window create sends an activation selector.
+ * The one rule. Production returns `app.activate` unchanged and ignores `testing.activation`.
+ * A test run ignores `app.activate` unless the key says `inherit`: `always` forces activation, while
+ * `never` and `on-demand` both launch without activating and differ only in what a read does.
  */
-export function launchActivateMode(mode: ActivateMode | undefined): ActivateMode | undefined {
-	return configured === "auto" ? mode : "never";
+export function resolveActivateMode(
+	appMode: ActivateMode | undefined,
+	testing: TestingActivation,
+	testRun: boolean,
+): ActivateMode | undefined {
+	if (!testRun) return appMode;
+	if (testing === "always") return "always";
+	if (testing === "inherit") return appMode;
+	return "never";
 }
 
-/** True when an accessibility read must refuse by name rather than answer an empty tree. */
+/** The launch mode this process runs under, from its own policy and test-run state. */
+export function launchActivateMode(mode: ActivateMode | undefined): ActivateMode | undefined {
+	return resolveActivateMode(mode, configured, isTestRun());
+}
+
+/** True when a test run's accessibility read must refuse by name rather than answer an empty tree. */
 export function activationRefused(): boolean {
-	return configured === "none";
+	return isTestRun() && configured === "never";
 }
 
 /**
- * The one activation an `on-demand` run allows, for the first call that needs the app active.
- * `auto` already activated at launch and `none` never may, so both are no-ops.
+ * The one activation a test run's `on-demand` allows, for the first read that needs the app active.
+ * `never` never may, `inherit` and `always` activate at launch, and production is not governed by
+ * this key.
  */
 export function demandActivation(): void {
-	if (configured !== "on-demand" || demanded || raise === undefined) return;
+	if (!isTestRun() || configured !== "on-demand" || demanded || raise === undefined) return;
 	demanded = true;
 	raise();
 }

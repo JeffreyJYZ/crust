@@ -47,7 +47,7 @@ export class DarwinPlatform implements Platform {
 
 	constructor(options: DarwinOptions = {}, windows?: DarwinWindowStore) {
 		this.#appName = options.appName ?? "crust";
-		this.#activateMode = options.activate ?? "always";
+		this.#activateMode = options.activate ?? "first";
 		this.#finishAtFirstWindow = options.finishAtFirstWindow === true;
 		this.#icon = options.icon;
 		this.#microphone = options.microphone === true;

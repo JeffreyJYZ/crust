@@ -57,7 +57,7 @@ export interface AccessibilityFailure {
 }
 
 /**
- * What a tree read answers when `testing.activation` is `"none"`: not an empty tree, and not a
+ * What a tree read answers when `testing.activation` is `"never"`: not an empty tree, and not a
  * `not-implemented` about the platform, but the one thing the caller can act on, the app was never
  * activated, so AppKit lists no window on the active Space.
  */

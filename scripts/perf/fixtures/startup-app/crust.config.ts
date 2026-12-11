@@ -11,9 +11,9 @@ import { fixtureApp } from "./fixture.ts";
  * WebKit occlusion is not a config question: the fixture entry disables it only
  * under the probe launcher's environment flags (see `probe-occlusion.ts`), and
  * this file carries no key for it, so no shipped config can turn the private
- * selector on. `testing.activation: "none"` below is the whole config surface.
+ * selector on. `testing.activation: "never"` below is the whole config surface.
  */
 export default {
 	...fixtureApp,
-	testing: { activation: "none" },
+	testing: { activation: "never" },
 } satisfies CrustConfig;

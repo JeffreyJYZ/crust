@@ -42,12 +42,13 @@ export interface WindowConfig {
 /**
  * Whether creating a window brings the app to the front.
  *
- * `always` (default) raises the app on every window create, which is what puts the window on the
- * active Space and therefore into AppKit's `AXWindows`. `first` raises only for the first window
- * this process creates: a closed-and-reopened window does not count as first again, and a later
- * window created while another app is frontmost stays off the active Space and out of `AXWindows`
- * until the user activates the app. `never` sends no activation selector at all, so every window
- * created while the app is inactive has that symptom, on screen, and invisible to VoiceOver.
+ * `first` (default) raises only for the first window create this process makes: a
+ * closed-and-reopened window does not count as first again, and a later window created while another
+ * app is frontmost stays off the active Space and out of `AXWindows` until the user activates the
+ * app. `always` raises on every window create, which is what puts each window on the active Space
+ * and therefore into AppKit's `AXWindows`, at the cost of stealing the front again. `never` sends
+ * no activation selector at all, so every window created while the app is inactive has that symptom,
+ * on screen, and invisible to VoiceOver.
  */
 export type ActivateMode = "always" | "first" | "never";
 
@@ -57,7 +58,7 @@ export interface AppConfig {
 	name: string;
 	version: string;
 	icon?: string;
-	/** When a window create brings the app forward. Defaults to `always`. */
+	/** When a window create brings the app forward. Defaults to `first`. */
 	activate?: ActivateMode;
 }
 

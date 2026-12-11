@@ -31,7 +31,7 @@ export interface FrameBoot {
 }
 
 export async function bootFrame(publicDir: string): Promise<FrameBoot> {
-	setTestingActivation("none");
+	setTestingActivation("never");
 	const native = perfNative();
 	const webkitBefore = webkitNow();
 	let platform: DarwinPlatform | undefined;

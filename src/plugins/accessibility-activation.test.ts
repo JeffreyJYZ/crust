@@ -37,7 +37,8 @@ describe("testing.activation and accessibility.elementCount", () => {
 		resetActivationPolicy();
 	});
 
-	test("auto reads the tree and never activates on its own", async () => {
+	test("inherit reads the tree and never activates on its own", async () => {
+		setTestingActivation("inherit");
 		const native = adapter();
 		let raised = 0;
 		setActivationRaise(() => raised++);
@@ -50,8 +51,8 @@ describe("testing.activation and accessibility.elementCount", () => {
 		expect(raised).toBe(0);
 	});
 
-	test('"none" refuses by name and never reads an empty tree', async () => {
-		setTestingActivation("none");
+	test('"never" refuses by name and never reads an empty tree', async () => {
+		setTestingActivation("never");
 		const native = adapter();
 		let raised = 0;
 		setActivationRaise(() => raised++);
@@ -60,7 +61,7 @@ describe("testing.activation and accessibility.elementCount", () => {
 		expect(answer).toMatchObject({ ok: false, code: "needs-activation" });
 		if (!answer.ok && "message" in answer) {
 			expect(answer.message).toContain("testing.activation");
-			expect(answer.message).toContain("none");
+			expect(answer.message).toContain("never");
 		}
 		expect(native.reads()).toBe(0);
 		expect(raised).toBe(0);

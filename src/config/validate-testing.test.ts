@@ -12,12 +12,21 @@ function withTesting(testing: unknown): unknown {
 }
 
 describe("testing.activation", () => {
-	test("accepts each of the three modes", () => {
-		for (const mode of ["auto", "none", "on-demand"] as const) {
+	test("accepts each of the four modes", () => {
+		for (const mode of ["never", "on-demand", "inherit", "always"] as const) {
 			expect(validateConfig(withTesting({ activation: mode })).testing?.activation).toBe(
 				mode as TestingActivation,
 			);
 		}
+	});
+
+	test("the old names are accepted as aliases and rewritten to the new ones", () => {
+		expect(validateConfig(withTesting({ activation: "none" })).testing?.activation).toBe(
+			"never",
+		);
+		expect(validateConfig(withTesting({ activation: "auto" })).testing?.activation).toBe(
+			"inherit",
+		);
 	});
 
 	test("an absent section and an absent key are valid, so the default stays the platform's", () => {
@@ -33,7 +42,7 @@ describe("testing.activation", () => {
 		}
 	});
 
-	test("the refusal lists all three modes and what was there", () => {
+	test("the refusal lists all four modes and what was there", () => {
 		try {
 			validateConfig(withTesting({ activation: "sometimes" }));
 			throw new Error("expected a ConfigError");
@@ -41,13 +50,13 @@ describe("testing.activation", () => {
 			expect(error).toBeInstanceOf(ConfigError);
 			const [issue] = (error as ConfigError).issues;
 			expect(issue?.path).toBe("testing.activation");
-			expect(issue?.expected).toBe('one of "auto", "none", "on-demand"');
+			expect(issue?.expected).toBe('one of "never", "on-demand", "inherit", "always"');
 			expect(issue?.received).toBe('"sometimes"');
 		}
 	});
 
 	test("refuses an unknown key inside the section", () => {
-		expect(() => validateConfig(withTesting({ activation: "auto", focus: false }))).toThrow(
+		expect(() => validateConfig(withTesting({ activation: "inherit", focus: false }))).toThrow(
 			/testing\.focus/,
 		);
 	});
@@ -61,7 +70,7 @@ describe("testing.space", () => {
 	test("absent is valid, which is today's window on the current Space", () => {
 		expect(validateConfig(base).testing?.space).toBeUndefined();
 		expect(validateConfig(withTesting({})).testing?.space).toBeUndefined();
-		expect(validateConfig(withTesting({ activation: "none" })).testing?.space).toBeUndefined();
+		expect(validateConfig(withTesting({ activation: "never" })).testing?.space).toBeUndefined();
 	});
 
 	test("refuses a Space name, a Space id and a shape, naming the key", () => {
@@ -84,8 +93,8 @@ describe("testing.space", () => {
 	});
 
 	test("both keys are accepted together", () => {
-		const config = validateConfig(withTesting({ activation: "none", space: "own" }));
-		expect(config.testing?.activation).toBe("none");
+		const config = validateConfig(withTesting({ activation: "never", space: "own" }));
+		expect(config.testing?.activation).toBe("never");
 		expect(config.testing?.space).toBe("own");
 	});
 });

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { resetActivationPolicy } from "@/plugins/activation-policy.ts";
 import { DarwinPlatform, windowLiveness } from "./index.ts";
 import { FIRST_PUMP_TICK_FALLBACK_MS } from "./pump.ts";
 
@@ -81,11 +82,14 @@ function outsideTestRun<T>(read: () => T): T {
 }
 
 describe("app.activate policy", () => {
-	test("defaults to always when the config omits the key", () => {
-		expect(outsideTestRun(() => new DarwinPlatform().activateMode)).toBe("always");
+	test("defaults to first when the config omits the key, so a second window stays put", () => {
+		expect(outsideTestRun(() => new DarwinPlatform().activateMode)).toBe("first");
 	});
 
 	test("carries the configured mode, and an unknown one never reaches here", () => {
+		expect(outsideTestRun(() => new DarwinPlatform({ activate: "always" }).activateMode)).toBe(
+			"always",
+		);
 		expect(outsideTestRun(() => new DarwinPlatform({ activate: "first" }).activateMode)).toBe(
 			"first",
 		);
@@ -95,6 +99,7 @@ describe("app.activate policy", () => {
 	});
 
 	test("inside a test run every mode is never", () => {
+		resetActivationPolicy();
 		for (const activate of ["always", "first", "never"] as const) {
 			expect(new DarwinPlatform({ activate }).activateMode).toBe("never");
 		}

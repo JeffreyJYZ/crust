@@ -1,0 +1,49 @@
+# Activation
+
+One rule decides whether a launch brings the app to the front: in production `app.activate` decides, and in a test run `testing.activation` decides while `app.activate` is ignored. There is no environment flag, no second opt-in, and no silent override of a configured value.
+
+## Production
+
+`app.activate` is the rule and `testing.activation` is ignored. `"first"` is the default, so a launch raises the app once and later windows created from behind another app stay put instead of stealing focus.
+
+| `app.activate` | What happens |
+| -------------- | ------------ |
+| `"first"` (default) | Only the first window create of the process raises the app; a later window created from behind another app stays out of `AXWindows` until the user clicks the app. |
+| `"always"` | Every window create raises the app, guarded on it not already being active, so the window lands on the active Space and in `AXWindows`. |
+| `"never"` | No activation selector is sent, so a window created while the app is inactive waits for a click before it joins the active Space. |
+
+A second window of an already-active app is never re-raised, whatever the mode, and the once-per-process `-activate` is shared with `window.focus`.
+
+## Test run
+
+`isTestRun()` is true when `CRUST_TEST=1` or `NODE_ENV=test`, which covers `bun test` and the e2e harness. Then `app.activate` is ignored and `testing.activation` is the only input.
+
+| `testing.activation` | What happens |
+| -------------------- | ------------ |
+| `"on-demand"` (default) | Launches without activating, then raises the app once on the first accessibility read that needs it active. |
+| `"never"` | Never activates, and `accessibility.elementCount` answers `needs-activation` instead of an empty tree. |
+| `"inherit"` | Follows `app.activate`, the explicit opt-out from the test-run default. |
+| `"always"` | Raises on every window create whatever `app.activate` says, for a harness that wants the window fronted unconditionally. |
+
+`on-demand` and `never` differ only in what an accessibility read does; both launch without activating. Page-level testing needs no activation in any mode, because `testing.*` runs inside the window's own webview and `window.capture` renders it, so a probe can see and drive a window that never became key. Pair it with `window.create { activate: false }` for a window the probe opens itself.
+
+The old names `none` and `auto` are accepted as aliases for `never` and `inherit`, so a config that shipped with them keeps working.
+
+## Precedence
+
+- **Production:** `app.activate`.
+- **Test run:** `testing.activation`, defaulting to `on-demand` when the key is absent; `inherit` defers to `app.activate`, and `always` overrides it.
+
+## Restoring focus
+
+Restoring focus is not an app's job. A probe that activates on purpose uses the harness's capture-then-restore helper, which records the frontmost app before the launch and restores it afterwards, so the human is left where they were. A production app never restores anything.
+
+## Example
+
+```ts
+// crust.config.ts
+export default {
+  id: "com.example.probe",
+  testing: { activation: "never" },
+};
+```

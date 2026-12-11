@@ -80,10 +80,8 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 					stderr: "pipe",
 					env: {
 						...process.env,
-						// Only an activating run declares itself a shipped app: AppKit lists a window
-						// in AXWindows only while the app is active, and activation.ts's test-run
-						// guard reads NODE_ENV. Off, the child stays a test run and activates nothing.
-						...(ACTIVATE ? { NODE_ENV: "production" } : {}),
+						// No environment fake: the child is a test run and the probe asks for its one
+						// activation through `testing.activation: "on-demand"`, the harness's own key.
 						CRUST_TEST_CHILD: "1",
 						CRUST_DATA_DIR: dir,
 						CRUST_SIDECARS_DIR: dir,
