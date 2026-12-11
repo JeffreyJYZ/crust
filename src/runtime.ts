@@ -10,7 +10,7 @@ import { type AssetTable, type BridgeHandle, startBridge } from "@/bridge/server
 import { loadConfig } from "@/config/load.ts";
 import { validateConfig } from "@/config/schema.ts";
 import type { CrustConfig } from "@/config/types.ts";
-import { configureLogger } from "@/logging/logger";
+import { configureLogger, flushLogger } from "@/logging/logger";
 import { type DarwinPlatform } from "@/platform/darwin";
 import { PluginRegistry } from "@/plugins/registry";
 import {
@@ -28,14 +28,13 @@ import { runCrashGuardIfMarked } from "./runtime-crash-guard-mark.ts";
 import { createAppNamespacePlugin } from "./runtime-app-deep-link.ts";
 import { runRuntimeCli } from "./runtime-cli.ts";
 import { registerShutdownSignals } from "./runtime-process.ts";
+import { installFatalHandlers } from "./runtime-fatal.ts";
 import { claimForLaunch, quitSecondInstance } from "./runtime-single.ts";
 import { injectShim } from "./runtime-shim.ts";
 import { setBridgeToken, tokenClearedOnStop } from "@/bridge/window-identity.ts";
 import type { StartAppOptions } from "./runtime-options.ts";
-
 /** How long an invoke may wait for a plugin that mounts while the page loads; 5 s covers a slow machine and still bounds a typo. */
 export const PLUGIN_MOUNT_WAIT_MS = 5_000;
-
 /**
  * Start a crust app. Resolves once the user's entry has run and `app.run()` has opened its
  * windows; the process then stays alive on the pump and the bridge (there is no `run()` return
@@ -51,7 +50,6 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 			: (await loadConfig({ configPath: options.configPath })).config;
 	const projectDir = options.configPath ? dirname(resolve(options.configPath)) : process.cwd();
 	const root = options.root ?? join(projectDir, "public");
-
 	const appPlugin = createAppNamespacePlugin();
 
 	// The logger points at this app's data root before the entry runs, so a `main.ts` command registered a moment from now already logs to the right file (`crust dev` raises the level).
@@ -60,11 +58,13 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 		...config.logging,
 		dev: process.env.CRUST_DEV === "1",
 	});
+	installFatalHandlers();
 	const attachPlatform = options.attachPlatform !== false;
 	// The lock is claimed before the platform exists, so a second launch raises the running copy and never builds AppKit, imports the entry or opens a window.
 	const single = await claimForLaunch(config, attachPlatform, projectDir);
 	if (!single.acquired) {
 		await quitSecondInstance(single.pid, { activate: single.activate });
+		await flushLogger();
 		process.exit(0);
 	}
 	// The platform is built before the entry because the window adapter reads labels and native pointers from the instance `app.attach` receives; constructing it starts nothing (`app.run()` calls `start()`). Darwin is selected first because `nativePlugins` reads Darwin-only members; every other OS takes `loadPlatform`.

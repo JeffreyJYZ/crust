@@ -1,6 +1,8 @@
 /**
  * `runtime.ts`'s process-level pieces: the shutdown signals and the one argument parser both it and the CLI accept, split out so `runtime.ts` reads as the startup sequence it is and re-exported so paths stay stable.
  */
+import { logAppQuit } from "@/app-log.ts";
+import { flushLogger } from "@/logging/logger";
 
 let signalsRegistered = false;
 
@@ -13,7 +15,16 @@ export function registerShutdownSignals(): void {
 	if (signalsRegistered) return;
 	signalsRegistered = true;
 	for (const signal of ["SIGINT", "SIGTERM"] as const) {
-		process.on(signal, () => process.exit(0));
+		process.on(signal, async () => {
+			try {
+				logAppQuit(`signal ${signal}`);
+				await flushLogger();
+			} catch {
+				// Logging must never keep a signal from ending the process.
+			} finally {
+				process.exit(0);
+			}
+		});
 	}
 }
 

@@ -47,6 +47,8 @@ export function logAppStart(config: CrustConfig, platform: Platform): void {
 		appRecord("app.start", `starting ${config.app.name}`, {
 			app: config.app.id,
 			platform: process.platform,
+			parentPid: process.ppid,
+			tty: Boolean(process.stdout.isTTY),
 			arch: process.arch,
 			runtime: process.versions.bun ?? process.versions.node,
 			...configSummary(config),
