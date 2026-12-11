@@ -114,7 +114,7 @@ async function main(argv: string[]): Promise<number> {
 	}
 	if (!isCommand(command)) return unknownCommand(command);
 
-	const error = validate(command, [...parsed.args], raw);
+	const error = validate(command, [...parsed.args], raw, argv);
 	if (error !== undefined) {
 		console.error(`crust: ${error}`);
 		console.error(HINT);

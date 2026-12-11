@@ -6,6 +6,7 @@
 
 import { LEVEL_NAMES } from "@/logging/level.ts";
 import { isLogLevel } from "@/logging/types.ts";
+import { lastSeparateValue, SITE_CAPS, wholeNumber } from "./argv-caps.ts";
 import type { CommandName } from "./commands.ts";
 import type { InitOptions } from "./init.ts";
 import { parseFormats } from "./package/format.ts";
@@ -27,12 +28,6 @@ const SCAFFOLDS = ["react", "next", "svelte", "vue", "solid"] as const;
 const STAGE_FLAGS = ["sign", "notarize", "dmg"] as const;
 /** The flags only `crust wrap` takes, refused by name on every other command. */
 const WRAP_FLAGS = ["name", "icon", "offline", "site"] as const;
-/** The numeric wrap caps, their published spelling and the smallest value each accepts. */
-const SITE_CAPS = {
-	depth: { flag: "--depth", minimum: 0 },
-	maxPages: { flag: "--max-pages", minimum: 1 },
-	maxBytes: { flag: "--max-bytes", minimum: 1 },
-} as const;
 const KNOWN = new Set<string>([
 	"--",
 	...VALUE_FLAGS,
@@ -96,11 +91,7 @@ export function translate(
 	if (name === "wrap") {
 		// Validate has already refused a malformed or out-of-range value, so this cannot fall back to
 		// the default on a typo: a cap the user passed is the cap the run uses.
-		const number = (key: keyof typeof SITE_CAPS): number | undefined => {
-			const value = raw[key];
-			const single = Array.isArray(value) ? value.at(-1) : value;
-			return typeof single === "string" && /^\d+$/.test(single) ? Number(single) : undefined;
-		};
+		const number = (key: keyof typeof SITE_CAPS): number | undefined => wholeNumber(raw[key]);
 		options.depth = number("depth");
 		options.maxPages = number("maxPages");
 		options.maxBytes = number("maxBytes");
@@ -127,6 +118,7 @@ export function validate(
 	command: CommandName,
 	positionals: string[],
 	raw: RawOptions,
+	argv: readonly string[] = [],
 ): string | undefined {
 	for (const key of Object.keys(raw)) {
 		if (!KNOWN.has(key)) return `unknown option ${key.length > 1 ? `--${key}` : `-${key}`}`;
@@ -164,10 +156,15 @@ export function validate(
 		if (command !== "wrap") return `${cap.flag} only applies to wrap`;
 		const single = Array.isArray(value) ? value.at(-1) : value;
 		if (single === true || single === undefined) return `${cap.flag} needs a value`;
-		if (typeof single !== "string" || !/^\d+$/.test(single)) {
+		// cac coerces an empty value to 0, so the raw token is the only place it is still empty.
+		if (lastSeparateValue(argv, cap.flag) === "") {
+			return `${cap.flag} needs a whole number, got ""`;
+		}
+		const parsed = wholeNumber(value);
+		if (parsed === undefined) {
 			return `${cap.flag} needs a whole number, got "${String(single)}"`;
 		}
-		if (Number(single) < cap.minimum) {
+		if (parsed < cap.minimum) {
 			return `${cap.flag} must be at least ${cap.minimum}`;
 		}
 	}
