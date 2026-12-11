@@ -27,7 +27,7 @@ afterEach(async () => {
 function pageHtml(): string {
 	return (
 		`<!doctype html><html><head><title>${MARKER}</title>` +
-		`<script src="/app.js"></script></head><body></body></html>`
+		`<script src="/page.js"></script></head><body></body></html>`
 	);
 }
 
@@ -100,7 +100,7 @@ test("a page past the bundle's page cap refuses, and writes nothing", async () =
 	// Over the 8 MiB page cap, with a same-origin script so an empty bundle is not the reason.
 	const body =
 		`<!doctype html><html><head><title>big</title>` +
-		`<script src="/app.js"></script>` +
+		`<script src="/page.js"></script>` +
 		`</head><body>${"x".repeat(9 * 1024 * 1024)}</body></html>`;
 	const source = Bun.serve({
 		port: 0,

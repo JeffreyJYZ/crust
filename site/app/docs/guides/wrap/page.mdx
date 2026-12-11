@@ -62,11 +62,13 @@ An icon that cannot be fetched, is not a PNG, or is smaller than 1024x1024 is sk
 
 ## Bundle it with --offline
 
-`--offline` fetches the page once, then every same-origin asset that page names, and writes each one at the path its URL names under `public/site/`. A root-absolute or same-origin-absolute reference is then rewritten to that prefix, `/static/app.js` becoming `/site/static/app.js`, because the surface loads the document from `/site/` and the unrewritten path would ask the bridge root for a file that is not there. A relative reference keeps its bytes and resolves at the depth it had before, and a cross-origin one is never moved.
+`--offline` fetches the page once, then every same-origin asset that page names. **A root-absolute reference is written at the bridge root**, `/static/app.js` to `public/static/app.js`, and its bytes are left alone: a static `src="/static/app.js"` and a runtime `fetch("/static/app.js")` both resolve, which matters because a path a script computes in JavaScript cannot be rewritten at bundle time. **A relative reference is written beside the document** that names it, `./logo.svg` from a page bundled at `public/site/news/index.html` becoming `public/site/news/logo.svg`, which is where it resolves once the page is served from `/site/news/index.html`. A relative `url(...)` in a stylesheet goes beside that stylesheet, and a cross-origin reference is never fetched or moved.
+
+A root-absolute asset that would overwrite one of the scaffold's own files under `public/` (`index.html`, `app.js`, the chrome's stylesheets and scripts) is refused and named in the notes rather than silently clobbering it. A wrapped page with its own `/app.js` therefore keeps the chrome's controller and loses that one asset, with a `note` saying so.
 
 The page itself is written at its own path, with `index.html` for a path that names none, which is what keeps a relative reference resolving at the depth it had before.
 
-What is fetched: the `src` of `script`, `img`, `source`, `video`, `audio`, `embed`, `track`, `frame` and `iframe`; the `href` of `link`, `a` and `area`; the `action` of `form`, plus `poster`, `formaction` and `cite` wherever they appear; every `srcset` candidate; every `url(...)` in a `style` attribute or an inline `<style>` block; every `data-*` attribute holding a URL; and one level deeper inside a document or stylesheet it bundled. Everything fetched is rewritten, or the rewrite would point at a file nobody wrote.
+What is fetched: the `src` of `script`, `img`, `source`, `video`, `audio`, `embed`, `track`, `frame` and `iframe`; the `href` of `link`, `a` and `area`; the `action` of `form`, plus `poster`, `formaction` and `cite` wherever they appear; every `srcset` candidate; every `url(...)` in a `style` attribute or an inline `<style>` block; every `data-*` attribute holding a URL; and one level deeper inside a document or stylesheet it bundled. Everything fetched from the same origin is placed, so no reference points at a file nobody wrote. A path that would take one of the scaffold's own files is the one exception, and the note names it.
 
 Three caps apply, and every cap that bites is named in the output rather than silently truncating the bundle:
 
@@ -121,7 +123,8 @@ The bundle needs no server of its own. `crust build` embeds `public/`, including
 | `public/motion.js`   | one helper that restarts a CSS animation, so the same class can fire on every event                                    |
 | `public/chrome.js`   | the view: every node the page owns, the state paint, and the one refusal value that owns the status line               |
 | `public/app.js`      | the controller: one surface per tab, visibility switches, `browser.state`, the window title, and insets                 |
-| `public/site/**`     | `--offline` only: the bundled page and its assets, reported by the `bundle` line rather than `created`                  |
+| `public/site/**`     | `--offline` only: the bundled entry document and the assets referenced relatively beside it, reported by the `bundle` line rather than `created` |
+| `public/<path>`      | `--offline` only: a root-absolute asset, mirrored at the bridge root so a runtime `fetch` of that path resolves; it may never take a chrome file   |
 | `icon.png`           | only when an icon was found and it was at least 1024x1024                                                            |
 
 Edit `crust.config.ts` first. It is the file that names the app, sets the window size and allows the origin. Its capability table is derived from the page scripts at scaffold time, so adding a bridge call does not need an edit there. After that, `public/index.html` is the layout, `public/style.css` is the look, and `public/app.js` is the behaviour.
@@ -183,6 +186,6 @@ The `cd` is the target the scaffold printed, and a scaffold that landed in the c
 
 `crust package` turns that build into an installer. With no `--format` it uses the host's own: `dmg` on macOS, `appimage` on Linux, `nsis` on Windows. `--format` may name only that same format, because an installer built for another platform carries the wrong binary. `crust build --dmg` is the macOS shortcut. See [Packaging](/docs/guides/package) and [Package formats](/docs/guides/package-formats).
 
-An `--offline` app builds the same way. `crust build` embeds `public/site` into the binary, and the bridge serves it from the app's own origin, so the app makes no request to the site it wrapped.
+An `--offline` app builds the same way. `crust build` embeds `public/`, the bundle included, into the binary, and the bridge serves it from the app's own origin, so the app makes no request to the site it wrapped.
 
 The bundle's icon is `icon.png`, the icon fetched at scaffold time, and only when that icon was a PNG of at least 1024x1024. When it was skipped, `app.icon` is unset, no `icon.icns` is written, and the platform's generic icon is used.
