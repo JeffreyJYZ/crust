@@ -1,0 +1,66 @@
+# Wrap a site
+
+`crust wrap <url> --site` writes the same app as `crust wrap`, but bundles a whole site instead of one page: the entry document, every same-origin page its links reach within the caps, and every asset each page names.
+
+```sh
+crust wrap https://docs.example.com --name docs --site
+crust wrap https://docs.example.com --name docs --site --depth 2 --max-pages 200
+```
+
+`--site` implies `--offline`. A site that still needs the network is not wrapped, so the app loads only bytes it carries.
+
+## The crawl
+
+The entry page is the given URL. Each bundled document is read for `<a href>` and `<area href>`, resolved against the page they appear in, and three rules decide what happens next:
+
+- **Same origin only.** An external link is counted, named on the report and never fetched.
+- **http(s) only.** A fragment, `mailto:`, `tel:` or `javascript:` link names no page and is ignored.
+- **Once per URL.** A page reached twice is fetched once, keyed by URL without the fragment. Query strings stay distinct keys.
+
+A page is written the way `--offline` writes one: `public/site/<path>/index.html` for a path that names a directory, its own filename otherwise, in the same tree as its assets. A root-absolute asset still lands at the bridge root, so a runtime `fetch("/x/y.js")` resolves.
+
+Three caps bound the crawl, and every cap that bites is named on the report rather than silently truncating:
+
+- **Depth 1.** The entry page plus the pages it links to. `--depth <n>` raises it; `--depth 0` is the entry page alone.
+- **50 pages.** `--max-pages <n>` overrides it.
+- **64 MiB.** Documents and assets together. `--max-bytes <n>` overrides it.
+
+The assets a page names are still bounded by the bundler's own caps: 60 assets, 4 MiB each, and every skip or cross-origin reference is a `note`.
+
+## The report
+
+A crawl always prints what it did:
+
+```text
+crust wrap, https://docs.example.com/
+  target    /Users/me/docs
+  name      docs
+  pages     4 written, 2 skipped (depth 1, cap 1, bytes 0, non-html 0, error 0)
+  assets    12 written, 384120 bytes
+  skipped   https://cdn.example.net/x.js (external)
+  external  cdn.example.net
+```
+
+The `pages` line counts written pages and every page skipped, by reason. Each skip is repeated with its URL, so a 404, a depth cut or a page cap is a name rather than a number. `external` lists every host the crawl saw and did not fetch.
+
+A run that writes zero pages fails, the way a bundle with zero assets already fails: a scaffold that shows a blank surface is worse than no scaffold.
+
+## Client-side routes
+
+A crawled page is a snapshot. A client-side route that was never crawled is not a file, so the app config gets one extra line:
+
+```ts
+browser: { origins: ["self"], spaFallback: "site/index.html" },
+```
+
+`spaFallback` names the entry document, relative to `public/`. A request whose `Accept` names `text/html` gets it, so in-app navigation works. Every other request, a script, stylesheet, image, font or `fetch`, keeps a named `404`; a missing asset must never silently become a page. `--site` is the only run that sets it, so every other wrapped app keeps strict serving.
+
+## What is not captured
+
+Stated rather than implied:
+
+- **POST, SSE and WebSocket traffic is not replayed.** A site that needs them is not offline-safe.
+- **Authentication and per-user content are not captured.**
+- **Runtime capture (`--capture`) is not part of this release.** The crawl is the only discovery: a URL a script computes in JavaScript is fetched only when the page names it in markup.
+
+A crawled page belongs to that run: timestamps, A/B variants and personalisation are the snapshot's, not a live view.

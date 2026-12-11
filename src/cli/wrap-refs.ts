@@ -68,6 +68,20 @@ function merge(found: Map<string, Ref>, refs: readonly Ref[]): void {
 	for (const ref of refs) found.set(`${ref.kind} ${ref.url}`, ref);
 }
 
+/** The `href` of every `<a>` and `<area>` in the document, resolved absolute and deduplicated. */
+export function linksInHtml(html: string, pageUrl: string): string[] {
+	const found = new Set<string>();
+	for (const tag of tags(html)) {
+		const name = /^<\s*([a-z0-9]+)/i.exec(tag)?.[1]?.toLowerCase();
+		if (name !== "a" && name !== "area") continue;
+		const raw = attrOf(tag, "href");
+		if (raw === undefined) continue;
+		const url = absolute(raw, pageUrl);
+		if (url !== undefined) found.add(new URL(url).toString().replace(/#.*$/, ""));
+	}
+	return [...found];
+}
+
 /**
  * Every URL a document names, resolved absolute against the page's own final URL.
  *
@@ -75,12 +89,21 @@ function merge(found: Map<string, Ref>, refs: readonly Ref[]): void {
  * request for that path resolves, and a relative one is placed beside this document. A `srcset`
  * candidate list is read as its URLs with the density and width descriptors left on the candidate,
  * and a `style` attribute's `url(...)` targets are read too.
+ *
+ * `anchors` false leaves `<a>`/`<area>` out: `--site` crawls those as pages, and fetching a linked
+ * page as an asset would both double the GET and place it a second time under a different path.
  */
-export function refsInHtml(html: string, pageUrl: string): Ref[] {
+export function refsInHtml(
+	html: string,
+	pageUrl: string,
+	options: { anchors?: boolean } = {},
+): Ref[] {
 	const found = new Map<string, Ref>();
+	const anchors = options.anchors !== false;
 	for (const tag of tags(html)) {
 		const name = /^<\s*([a-z0-9]+)/i.exec(tag)?.[1]?.toLowerCase();
 		if (name === undefined) continue;
+		if (!anchors && (name === "a" || name === "area")) continue;
 		const attribute = TAG_URLS[name];
 		if (attribute !== undefined) {
 			const raw = attrOf(tag, attribute);

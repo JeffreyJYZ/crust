@@ -41,13 +41,18 @@ const HINT = 'run "crust --help" for usage';
 
 /** The one cac instance. Exported so commands.test.ts reads the real command list. */
 export const cli = cac("crust");
+/** A camelCase option key as the flag a user types: `maxPages` is `--max-pages`. */
+function flagName(key: string): string {
+	return key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
 cli.usage("<command> [options]");
 cli.option("-h, --help", "Display this message");
 cli.option("-v, --version", "Display the crust version");
 for (const [name, description] of Object.entries(OPTION_DESCRIPTIONS)) {
-	// Scaffolds are boolean flags; only the four value flags take a <value>.
+	// Scaffolds are boolean flags; only the value flags take a <value>.
 	const takesValue = VALUE_FLAGS.some((flag) => flag === name);
-	cli.option(takesValue ? `--${name} <value>` : `--${name}`, description);
+	cli.option(takesValue ? `--${flagName(name)} <value>` : `--${flagName(name)}`, description);
 }
 // The one option whose name and parsed key differ (`--log-level` arrives as `logLevel`).
 cli.option("--log-level <level>", LOG_LEVEL_DESCRIPTION);

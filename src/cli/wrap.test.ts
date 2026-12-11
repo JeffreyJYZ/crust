@@ -98,8 +98,9 @@ describe("the wrap template", () => {
 
 	test("its config names an origin, not a path, and derives its grants", async () => {
 		const config = await Bun.file(join(ROOT, "templates/wrap/crust.config.ts")).text();
-		// The origin token is substituted; the template must not carry a path in it.
-		expect(config).toContain('browser: { origins: ["{{origin}}"] }');
+		// The origin token is substituted; the template must not carry a path in it. The tail token
+		// is empty for every run but `--site`, which appends `spaFallback`.
+		expect(config).toContain('browser: { origins: ["{{origin}}"]{{browser_tail}} }');
 		// The action list is a token, not a hand-kept literal: `wrap-actions.test.ts`
 		// proves the derived set covers every call the page makes.
 		expect(config).toContain("{{capabilities}}");
