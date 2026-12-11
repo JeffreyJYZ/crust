@@ -1,0 +1,57 @@
+{
+	"stack": "metal",
+	"load": {
+		"start": 1.15,
+		"end": 1.22
+	},
+	"readbackKind": "private-texture",
+	"completion": "waitUntilCompleted",
+	"latencyKind": "handler-to-present",
+	"parity": {
+		"sha256": "7f6720245ba588044b3bd237eaeebc1a52683bef3d50103a4a0ba4819811dfe1",
+		"width": 4,
+		"height": 4,
+		"format": "raw",
+		"base64": "ODyA/1Y8gP90PID/kjyA/zhagP9WWoD/dFqA/5JagP84eID/VniA/3R4gP+SeID/OJaA/1aWgP90loD/kpaA/w=="
+	},
+	"variants": [
+		{
+			"name": "batched",
+			"frames": 600,
+			"cost": {
+				"p50": 8.4,
+				"p95": 10.9,
+				"p99": 12.6,
+				"max": 19.8
+			},
+			"over16_7": 4,
+			"over33": 0,
+			"latency": {
+				"p50": 3.2,
+				"p95": 6.08,
+				"samples": 200
+			},
+			"halfFloat": true,
+			"drawCalls": 8
+		},
+		{
+			"name": "unbatched",
+			"frames": 600,
+			"cost": {
+				"p50": 13.7,
+				"p95": 17.9,
+				"p99": 22.4,
+				"max": 36.2
+			},
+			"over16_7": 210,
+			"over33": 18,
+			"latency": {
+				"p50": 4,
+				"p95": 7.6,
+				"samples": 200
+			},
+			"halfFloat": true,
+			"drawCalls": 2007
+		}
+	]
+}

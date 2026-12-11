@@ -1,0 +1,237 @@
+{
+  "at": "2026-12-10T14:05:00.017Z",
+  "mode": "cost",
+  "failure": null,
+  "info": "{\"ready\":true,\"error\":null,\"visibility\":\"visible\",\"dpr\":2,\"viewport\":[1280,832],\"gl\":{\"renderer\":\"WebKit WebGL\",\"vendor\":\"WebKit\",\"version\":\"WebGL 2.0\",\"drawingBuffer\":[2560,1664],\"floatOk\":true,\"hdr\":\"RGBA16F\"}}",
+  "window": {
+    "width": 1280,
+    "height": 832,
+    "scale": 2,
+    "backing": [
+      2560,
+      1664
+    ],
+    "x": -12000,
+    "y": -12000,
+    "ordered": "back"
+  },
+  "pids": {
+    "web": 78088,
+    "gpu": 78086
+  },
+  "occlusionDisabled": true,
+  "occlusionState": 8194,
+  "keepAwake": true,
+  "frontmost": {
+    "before": "Brave Browser",
+    "after": "Brave Browser"
+  },
+  "conditions": {
+    "start": {
+      "at": "2026-12-10T14:04:54.229Z",
+      "load": {
+        "one": 6.32,
+        "five": 10.16,
+        "fifteen": 10.92
+      },
+      "bunProcesses": 4,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-10T14:04:56.822Z",
+      "load": {
+        "one": 6.21,
+        "five": 10.08,
+        "fifteen": 10.88
+      },
+      "bunProcesses": 4,
+      "probePids": []
+    }
+  },
+  "rows": [
+    {
+      "kind": "clear",
+      "count": 0,
+      "frames": 300,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "readP50": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costP99": 2,
+      "costMax": 5,
+      "over16": 0,
+      "over33": 0,
+      "fps": 1000,
+      "budgetMs": 16.7,
+      "visibility": "visible",
+      "hdr": "RGBA16F",
+      "backing": [
+        2560,
+        1664
+      ],
+      "elapsedMs": 202.53949999999998,
+      "webCpu": 0.0368658541502604,
+      "gpuCpu": 0.11070309742050312
+    },
+    {
+      "kind": "quad",
+      "count": 0,
+      "frames": 300,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "readP50": 1,
+      "costP50": 1,
+      "costP95": 1,
+      "costP99": 2,
+      "costMax": 2,
+      "over16": 0,
+      "over33": 0,
+      "fps": 1000,
+      "budgetMs": 16.7,
+      "visibility": "visible",
+      "hdr": "RGBA16F",
+      "backing": [
+        2560,
+        1664
+      ],
+      "elapsedMs": 200.0880410000001,
+      "webCpu": 0.02360731627467261,
+      "gpuCpu": 0.10140223722816097
+    },
+    {
+      "kind": "batched",
+      "count": 2000,
+      "frames": 300,
+      "encP50": 0,
+      "encP95": 0,
+      "finP50": 0,
+      "readP50": 2,
+      "costP50": 2,
+      "costP95": 3,
+      "costP99": 4,
+      "costMax": 4,
+      "over16": 0,
+      "over33": 0,
+      "fps": 500,
+      "budgetMs": 16.7,
+      "visibility": "visible",
+      "hdr": "RGBA16F",
+      "backing": [
+        2560,
+        1664
+      ],
+      "elapsedMs": 716.1849169999998,
+      "webCpu": 0.014694005347225167,
+      "gpuCpu": 0.07144901703275236
+    },
+    {
+      "kind": "unbatched",
+      "count": 2000,
+      "frames": 300,
+      "encP50": 0,
+      "encP95": 1,
+      "finP50": 0,
+      "readP50": 3,
+      "costP50": 3,
+      "costP95": 4,
+      "costP99": 5,
+      "costMax": 5,
+      "over16": 0,
+      "over33": 0,
+      "fps": 333.3333333333333,
+      "budgetMs": 16.7,
+      "visibility": "visible",
+      "hdr": "RGBA16F",
+      "backing": [
+        2560,
+        1664
+      ],
+      "elapsedMs": 961.6803339999999,
+      "webCpu": 0.13871436306193613,
+      "gpuCpu": 0.22771422470064429
+    }
+  ],
+  "latency": null,
+  "parity": null,
+  "spec": {
+    "version": 1,
+    "purpose": "The shared complex scene of docs/plan/gpu-first-frame/briefs/scene-spec.md, as implemented on WebKit for lane H. Frames are issued and forced to completion; display cadence never enters a cost sample.",
+    "surface": {
+      "windowPoints": {
+        "width": 1800,
+        "height": 1280
+      },
+      "scale": 2,
+      "backingDevicePx": {
+        "width": 3600,
+        "height": 2560
+      },
+      "compositeFormat": "RGBA8, read back and hashed for frame 0",
+      "sceneFormat": "RGBA8, like Metal's bgra8Unorm",
+      "bloomFormat": "RGBA16F when EXT_color_buffer_float is present, RGBA8 otherwise; reported per run",
+      "filtering": "LINEAR on every target, matching Metal's sampler: the bright pass minifies the scene 2:1 and the composite magnifies the bloom 2:1",
+      "units": "all scene units are DEVICE PIXELS on the surface: centre (w/2, h/2), sprite orbit radii 600x420 and particle radius 60..1460 each multiplied by s = min(w,h)/2560 (exactly 1 on the 3600x2560 reference), sprite quad 48, particle quad 8",
+      "bloomTexel": "one texel of the half-resolution bloom target: (1/(w/2), 0) for the horizontal pass and (0, 1/(h/2)) for the vertical pass, i.e. 1/1800 and 1/1280 at 3600x2560, 1/1280 and 1/832 at 2560x1664, 1/900 and 1/600 at 1800x1200"
+    },
+    "variants": {
+      "batched": {
+        "passes": [
+          "scene: clear, full-surface background quad (vertical gradient in shader), 2000 instanced sprites (alpha blended), 6000 instanced particles (additive)",
+          "bright-pass at half resolution (1800x1280), luma = 0.2126r + 0.7152g + 0.0722b, keep rgb where luma >= 0.7",
+          "blur horizontal, 9-tap gaussian, sigma 2, weights 0.2042/0.1802/0.1238/0.0663/0.0276, unit 1/1800 per tap",
+          "blur vertical, same taps, unit 1/1280 per tap",
+          "composite: scene + bloom, additive, into the RGBA8 composite target"
+        ],
+        "drawCallsPerFrame": 7
+      },
+      "unbatched": {
+        "delta": "the 2000 sprites become 2000 drawArrays calls, each preceded by uniform2f(uPos) + uniform1f(uRot) + uniform1f(uIndex) computed on the CPU; every other pass is identical",
+        "drawCallsPerFrame": 2006
+      }
+    },
+    "animation": {
+      "frameCounter": "integer, starts at 0 for the parity frame and increments once per frame",
+      "spritePosition": "x = 1800 + 600 sin(0.013 f + 0.11 i), y = 1280 + 420 cos(0.009 f + 0.07 i)",
+      "spriteRotation": "0.4 sin(0.02 f + i) radians",
+      "particlePosition": "r = (60 + ((37 i + 3 f) mod 1400)) * s, a = 0.618 i, centre (w/2, h/2)",
+      "particleAlpha": "0.3 + 0.2 sin(0.05 f + i)",
+      "random": "none; every value derives from (i, f)"
+    },
+    "colours": {
+      "source": "docs/reviews/perf/52-metal-scene.md, the Metal lane's scene constants; the shared brief leaves colours open, so both stacks must use these to hash the same image",
+      "background": "mix(rgb(0.05,0.06,0.10), rgb(0.015,0.02,0.03), uv.y) with uv.y = 0 at the top",
+      "sprite": "rgb(fract(i*0.13), fract(i*0.29), 0.55) at alpha 0.55",
+      "particle": "rgb(1.0, 0.75, 0.42) at the spec alpha",
+      "brightPass": "rgb * saturate((luma - 0.7) * 2.0), luma = 0.2126r + 0.7152g + 0.0722b",
+      "blurWeights": "0.227027, 0.194595, 0.121622, 0.054054, 0.016216",
+      "composite": "saturate(scene + bloom)",
+      "shape": "sprites and particles are hard quads with no edge or radial falloff, as in the Metal fragment shaders"
+    },
+    "blend": {
+      "sprites": "SRC_ALPHA, ONE_MINUS_SRC_ALPHA",
+      "particles": "SRC_ALPHA, ONE",
+      "bloomAndComposite": "disabled"
+    },
+    "parity": {
+      "frame": "batched, frame counter 0",
+      "readback": "gl.readPixels(0,0,3600,2560,RGBA,UNSIGNED_BYTE) from the RGBA8 composite target, rows flipped to top-down order",
+      "artifact": "raw RGBA written under $TMPDIR, never committed; the repo keeps the SHA-256, the stats and a downscaled PNG",
+      "alphaInParity": "nothing is special-cased for parity: frame 0 is drawn by the same code path as every other frame"
+    },
+    "controls": [
+      "clear: colour clear of the composite target only",
+      "quad: one full-surface background quad into the composite target",
+      "batched at 500 and 1000 sprites, to prove cost rises with sprite count"
+    ],
+    "masking": "scene and bloom targets are textured and read at exact texel centres, so no linear filter changes a value"
+  },
+  "processGate": {
+    "childrenBefore": 0,
+    "childrenAfter": 0,
+    "leaked": [],
+    "survivors": []
+  }
+}

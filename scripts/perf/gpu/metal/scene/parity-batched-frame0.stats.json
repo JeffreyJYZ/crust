@@ -1,0 +1,12 @@
+{
+  "source": "raw RGBA in scratch, full resolution, not committed",
+  "sha256": "790b4f6864bd605145f898b4b8f7f678302d9a20d04a0399c527384555b6e222",
+  "bytes": 36864000,
+  "surface": "3600x2560",
+  "png": "/Users/jyz/dev/crust/scripts/perf/gpu/metal/scene/parity-batched-frame0.png",
+  "pixels": 9216000,
+  "meanR": 23.01,
+  "meanG": 23.89,
+  "meanB": 29.93,
+  "fractionAbove20": 0.13
+}

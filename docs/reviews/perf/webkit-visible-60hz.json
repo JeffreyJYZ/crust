@@ -1,0 +1,106 @@
+{
+  "at": "2026-12-10T16:33:39.866Z",
+  "stack": "webkit",
+  "bundled": "/Users/jyz/dev/crust/examples/perf-probe/dist/Perf probe visible.app/Contents/MacOS/crust-app",
+  "window": {
+    "points": {
+      "width": 900,
+      "height": 600
+    },
+    "ordered": "front",
+    "activated": true
+  },
+  "lock": "/var/folders/mv/nj8xwzr10psf34t9m8dsxhwc0000gn/T/crust-visible.lock",
+  "frontmost": {
+    "before": "ghostty",
+    "after": "System Settings",
+    "restored": "ghostty"
+  },
+  "visibility": {
+    "windowServerUncoveredAbove": [
+      0,
+      0,
+      0
+    ]
+  },
+  "capMs": 20000,
+  "elapsedMs": 11946.831125,
+  "conditions": {
+    "start": {
+      "at": "2026-12-10T16:33:27.869Z",
+      "load": {
+        "one": 6.66,
+        "five": 9.43,
+        "fifteen": 10.35
+      },
+      "bunProcesses": 4,
+      "probePids": []
+    },
+    "end": {
+      "at": "2026-12-10T16:33:39.836Z",
+      "load": {
+        "one": 6.03,
+        "five": 9.2,
+        "fifteen": 10.26
+      },
+      "bunProcesses": 4,
+      "probePids": []
+    }
+  },
+  "row": {
+    "seconds": 10.013,
+    "frames": 549,
+    "intervalP50": 18,
+    "intervalP95": 19,
+    "intervalP99": 19,
+    "intervalMax": 37,
+    "intervals": 548,
+    "fps": 54.828722660541295,
+    "droppedOver60": 2,
+    "jankOver2x": 1,
+    "latencySamples": 200,
+    "latencyP50": 18,
+    "latencyP95": 19,
+    "latencyMax": 37,
+    "visibility": "visible",
+    "viewport": [
+      900,
+      600
+    ],
+    "origin": [
+      0,
+      956
+    ],
+    "backing": [
+      1800,
+      1200
+    ],
+    "shape": {
+      "position": {
+        "ok": true,
+        "label": "main",
+        "x": 285,
+        "y": 178
+      },
+      "size": {
+        "ok": true,
+        "label": "main",
+        "width": 900,
+        "height": 632
+      },
+      "alwaysOnTop": {
+        "ok": true,
+        "label": "main",
+        "alwaysOnTop": true
+      }
+    }
+  },
+  "droppedVsRefresh": 52,
+  "osHop": "unmeasured",
+  "failure": null,
+  "processGate": {
+    "childrenBefore": 0,
+    "childrenAfter": 0,
+    "survivors": []
+  }
+}
