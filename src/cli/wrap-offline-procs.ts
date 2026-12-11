@@ -43,6 +43,36 @@ export async function pidMatching(pattern: string): Promise<number | undefined> 
 	return undefined;
 }
 
+/**
+ * Every pid whose argv is the compiled binary or starts with it, the app and its crash guard.
+ *
+ * `listenPorts` reduces this to ports, which loses the pid a launch-activation check needs.
+ */
+export function pidsForBinary(binary: string): number[] {
+	const pids: number[] = [];
+	for (const line of stdoutOf(["pgrep", "-f", binary]).split("\n")) {
+		const pid = Number.parseInt(line.trim(), 10);
+		if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
+		const args = stdoutOf(["ps", "-p", String(pid), "-o", "args="]).trim();
+		if (args !== binary && !args.startsWith(binary + " ")) continue;
+		pids.push(pid);
+	}
+	return pids;
+}
+
+/** Every pid whose argv contains `needle`, excluding this process. */
+export function pidsWithArg(needle: string): number[] {
+	const pids: number[] = [];
+	for (const line of stdoutOf(["pgrep", "-f", needle]).split("\n")) {
+		const pid = Number.parseInt(line.trim(), 10);
+		if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
+		const args = stdoutOf(["ps", "-p", String(pid), "-o", "args="]).trim();
+		if (!args.includes(needle)) continue;
+		pids.push(pid);
+	}
+	return pids;
+}
+
 /** The TCP port a pid is listening on, or undefined. */
 export async function listenPort(pid: number): Promise<number | undefined> {
 	const flags = ["lsof", "-nP", "-p", String(pid), "-iTCP", "-sTCP:LISTEN", "-Fn"];
@@ -61,13 +91,7 @@ export async function listenPort(pid: number): Promise<number | undefined> {
  */
 export function listenPorts(pattern: string): number[] {
 	const ports = new Set<number>();
-	for (const line of stdoutOf(["pgrep", "-f", pattern]).split("\n")) {
-		const pid = Number.parseInt(line.trim(), 10);
-		if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
-		// pgrep -f matches any argv containing the pattern as a substring, including unrelated
-		// services. Keep only processes whose argv actually starts with the binary path.
-		const args = stdoutOf(["ps", "-p", String(pid), "-o", "args="]).trim();
-		if (args !== pattern && !args.startsWith(pattern + " ")) continue;
+	for (const pid of pidsForBinary(pattern)) {
 		const flags = ["lsof", "-a", "-nP", "-p", String(pid), "-iTCP", "-sTCP:LISTEN", "-Fn"];
 		for (const entry of stdoutOf(flags).split("\n")) {
 			const match = /^n.*:(\d+)$/.exec(entry.trim());

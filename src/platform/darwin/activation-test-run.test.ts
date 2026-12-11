@@ -1,6 +1,10 @@
 /**
  * The guard against a test run stealing focus: a real platform start plus an unconditional
- * activation attempt in a child process, with the frontmost app captured before and after.
+ * activation attempt in a child process, judged by that process's own `NSRunningApplication`
+ * activation state rather than by whichever app the desktop happens to show.
+ *
+ * The desktop's frontmost app moves whenever a human switches apps, so a launch could activate and
+ * still compare equal; asking one pid for its own state catches that launch and ignores the desktop.
  *
  * AppKit startup alone was measured harmless on 2026-12-08: `-[NSApplication isActive]` stayed
  * false after NSApplicationLoad, sharedApplication, setActivationPolicy:0 and finishLaunching.
@@ -8,26 +12,27 @@
  * asks for `always` on purpose. Three runs, because one clean run cannot tell a guard from a race.
  */
 import { describe, expect, test } from "bun:test";
+import { inactiveVerdict } from "./activation-state.ts";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
 
 /** A child that starts the real platform and then tries to activate, printing what it saw. */
 const CHILD = `
-import { captureFrontmost } from "./scripts/harness/focus.ts";
+import { isActivePid } from "./src/platform/darwin/activation-state.ts";
 import { DarwinPlatform } from "./src/platform/darwin/platform.ts";
 import { activateForWindow, appkitRaiseSends } from "./src/platform/darwin/activation.ts";
 
-const before = await captureFrontmost();
+const before = isActivePid(process.pid);
 const platform = new DarwinPlatform();
 await platform.start();
 let once = 0;
 const raised = activateForWindow("always", () => once++, appkitRaiseSends());
-const after = await captureFrontmost();
+const after = isActivePid(process.pid);
 console.log("MODE=" + platform.activateMode);
 console.log("RAISED=" + raised);
 console.log("ONCE=" + once);
-console.log("BEFORE=" + (before?.name ?? ""));
-console.log("AFTER=" + (after?.name ?? ""));
+console.log("ACTIVE_BEFORE=" + before);
+console.log("ACTIVE_AFTER=" + after);
 platform.stopPump();
 process.exit(0);
 `;
@@ -53,27 +58,41 @@ async function runOnce(run: number): Promise<{ code: number; read: Record<string
 			out
 				.split("\n")
 				.filter((line) => line.includes("="))
-				.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+				.map((line) => [
+					line.slice(0, line.indexOf("=")),
+					line.slice(line.indexOf("=") + 1),
+				]),
 		),
 	};
 }
 
 describe("a test run never activates", () => {
-	test("platform.start and an activation attempt leave the frontmost app unchanged, three runs", async () => {
+	test("platform.start and an activation attempt leave the app itself inactive, three runs", async () => {
 		for (let run = 1; run <= 3; run++) {
 			const { code, read } = await runOnce(run);
-			expect({ run, code, mode: read.MODE, raised: read.RAISED, once: read.ONCE }).toEqual({
+			expect({
+				run,
+				code,
+				mode: read.MODE,
+				raised: read.RAISED,
+				once: read.ONCE,
+				before: read.ACTIVE_BEFORE,
+				after: read.ACTIVE_AFTER,
+			}).toEqual({
 				run,
 				code: 0,
 				mode: "never",
 				raised: "false",
 				once: "0",
-			});
-			expect({ run, before: read.BEFORE, after: read.AFTER }).toEqual({
-				run,
-				before: read.BEFORE,
-				after: read.BEFORE,
+				before: "false",
+				after: "false",
 			});
 		}
 	}, 180_000);
+
+	test("the same assertion fails an activating or unknown launch", () => {
+		expect(inactiveVerdict([{ pid: 10, active: false }])).toBeNull();
+		expect(inactiveVerdict([{ pid: 10, active: true }])).toContain("10 active");
+		expect(inactiveVerdict([{ pid: 10, active: undefined }])).toContain("10 unknown");
+	});
 });

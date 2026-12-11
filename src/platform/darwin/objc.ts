@@ -113,6 +113,13 @@ export const S = {
 		must(r, n),
 		ptrValue(shim().symbols.shim_send_p1(r, SEL(n), a), n)
 	),
+	// A one-argument pointer send whose nil answer is meaningful: `NSRunningApplication
+	// runningApplicationWithProcessIdentifier:` answers nil for a pid that is not an app, and
+	// bun:ffi hands that back as null, which `ptrValue` refuses by design.
+	p1Or0: (r: number, n: string, a: number): number => (
+		must(r, n),
+		ptrValueZero(shim().symbols.shim_send_p1(r, SEL(n), a))
+	),
 	p2: (r: number, n: string, a: number, b: number) => (
 		must(r, n),
 		ptrValue(shim().symbols.shim_send_p2(r, SEL(n), a, b), n)
