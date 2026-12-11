@@ -15,6 +15,12 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 ### Fixed (tests)
 
 - **The off-sweep assertion no longer reads a pid from a stale `.sweep-tmp`**, so a reused pid cannot make it read an activation that never happened.
+- **A bare `bun test` no longer runs the vendored upstream clones under `research/*/repo`.** Their files were discovered as crust's own: 944 foreign tests, 72 failures, 39 errors and about 30 seconds per run. `bunfig.toml` keeps that tree out of discovery, and CI behaviour is unchanged because the gate already scoped its own run.
+- **`bun test` and `bun run test` are now the same test run.** Only `bun run test` set `CRUST_TEST=1`, which is the flag the `testing` namespace and the activation policy read, so a bare run registered 34 namespaces instead of 35 and spawned children that looked like production. A test preload sets it for every test process.
+- **The Butter sweep no longer fronts its own window for its whole length.** It never activates now; the one row that needs a fronted window (`accessibility.elementCount`) runs in its own probe, which holds the front for about a second and restores the app that had it.
+- **A probe with activation off cannot activate.** Measured: inactive after the platform start and after the window create, active after the pump, and only the prohibited activation policy keeps it inactive, so the off probe sets that policy.
+- **`native-unit` tries every prebuilt candidate** instead of stopping at the first that exists, so a cache shim from another tag can no longer hide the planted library and force a compile of source that is not C.
+- **`requestShimAudit` no longer leaks between test files.** It set process state no test could clear, so the first file to ask for the instrumented shim decided whether every later file dlopened or compiled; `resetShimAudit` is the seam.
 
 ## [0.2.49] - 2026-12-11
 
