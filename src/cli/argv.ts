@@ -67,6 +67,9 @@ export function translate(
 	const options: InitOptions & WrapOptions = {
 		dir: typeof raw.dir === "string" ? raw.dir : process.cwd(),
 	};
+	// `dir` always defaults to the current directory, so only the raw flag says whether the user
+	// named one; `crust wrap` needs that to tell "scaffold here" from an explicit `--dir .`.
+	if (name === "wrap" && typeof raw.dir === "string") options.dirGiven = true;
 	if (typeof raw.config === "string") options.config = raw.config;
 	if (typeof raw.entry === "string") options.entry = raw.entry;
 	if (typeof raw.name === "string") options.name = raw.name;

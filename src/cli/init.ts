@@ -105,7 +105,7 @@ export async function requireEmpty(target: string, command: string): Promise<num
 		return fail(command, `${target} exists and is not a directory`);
 	}
 	if (info) {
-		const entries = (await readdir(target)).filter((name) => name !== ".DS_Store");
+		const entries = await entriesOf(target);
 		if (entries.length > 0) {
 			const shown = entries.slice(0, 5).join(", ");
 			const extra = entries.length > 5 ? `, +${entries.length - 5} more` : "";
@@ -118,4 +118,24 @@ export async function requireEmpty(target: string, command: string): Promise<num
 		}
 	}
 	return undefined;
+}
+
+/**
+ * The entries a scaffold would collide with, `.DS_Store` ignored. One definition, because a second
+ * idea of "empty" would make `requireEmpty` and `isEmptyDirectory` disagree about the same folder.
+ */
+async function entriesOf(target: string): Promise<string[]> {
+	return (await readdir(target)).filter((name) => name !== ".DS_Store");
+}
+
+/**
+ * Whether a directory holds nothing a scaffold would collide with, `.DS_Store` ignored. A path
+ * that does not exist counts as empty and a file does not, which is what lets `crust wrap` decide
+ * between scaffolding in place and using a `<host>` subdirectory before it refuses anything.
+ */
+export async function isEmptyDirectory(target: string): Promise<boolean> {
+	const info = await stat(target).catch(() => undefined);
+	if (info === undefined) return true;
+	if (!info.isDirectory()) return false;
+	return (await entriesOf(target)).length === 0;
 }
