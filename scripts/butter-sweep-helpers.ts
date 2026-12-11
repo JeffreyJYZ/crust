@@ -42,6 +42,9 @@ export const AUTOSTART_ENABLE =
 export const sweepActivates = (env: Record<string, string | undefined> = process.env): boolean =>
 	env.CRUST_SWEEP_ACTIVATE !== "0";
 
+/** The probe's policy: `always` fronts every create and the AX read; `never` cannot raise at all. */
+export const sweepActivation = (activate: boolean) => (activate ? "always" : "never");
+
 /** The AX row's skip when activation is turned off: a named reason, never a silent pass. */
 export const AX_NEEDS_ACTIVATION =
 	"needs the app active on its Space for AXWindows to list its window; activation is off because CRUST_SWEEP_ACTIVATE=0 (unset or 1 activates by default, with the frontmost app restored after the run)";
@@ -76,8 +79,8 @@ export function childScript(casesPath: string): string {
 import { DarwinPlatform } from "./src/platform/darwin/platform.ts";
 import { nativePlugins } from "./src/runtime-plugins.ts";
 import { corePlugins } from "./src/plugins/core.ts";
-import { launchActivateMode, setActivationRaise, setTestingActivation, demandActivation } from "./src/plugins/activation-policy.ts";
-import { raiseAppOnce } from "./src/platform/darwin/activation.ts";
+import { launchActivateMode, setTestingActivation } from "./src/plugins/activation-policy.ts";
+import { appkitRaiseSends, raiseApp } from "./src/platform/darwin/activation.ts";
 
 const SWEEP_PNG = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
 // A typed { ok: false, code } failure is a refusal when the code names a condition the harness
@@ -98,10 +101,9 @@ const isRefusal = (answer) => {
   return answer.code === undefined && typeof answer.message === "string" && answer.requires !== undefined;
 };
 const ACTIVATE = process.env.CRUST_SWEEP_ACTIVATE !== "0";
-// The harness's own key is the supported way to front the window: on-demand launches without
-// activating and raises the app once on the first AX read that needs it. Off, it never raises.
-setTestingActivation(ACTIVATE ? "on-demand" : "never");
-setActivationRaise(raiseAppOnce);
+// Always fronts the window on every create, and the AX row re-fronts before its own read; never
+// keeps CRUST_SWEEP_ACTIVATE=0 from raising at all, so a run with no restore takes no focus.
+setTestingActivation(ACTIVATE ? ${JSON.stringify(sweepActivation(true))} : ${JSON.stringify(sweepActivation(false))});
 // AppKit answers AXWindows only for a window on the active Space, so an inactive app lists none.
 // Activation is on by default now: the parent captures frontmost before this child and restores it after, so CRUST_SWEEP_ACTIVATE=0 alone stays inactive (AX row skips).
 const platform = new DarwinPlatform({
@@ -122,9 +124,6 @@ const byName = new Map(plugins.map((p) => [p.name, p]));
 const ctx = { emit: () => {} };
 const cases = JSON.parse(await Bun.file(${JSON.stringify(casesPath)}).text());
 let lastDbHandle;
-
-const isNoWindows = (answer) =>
-  isRefusal(answer) && typeof answer.message === "string" && /AX listed no windows/.test(answer.message);
 
 for (const entry of cases) {
   if (entry.skip) continue;
@@ -161,20 +160,17 @@ for (const entry of cases) {
   };
 
   let answer;
+  let probeActive;
   try {
     if (entry.command === "accessibility.elementCount" && ACTIVATE) {
-      // The harness fronts the window once through on-demand, then waits for AppKit to settle.
-      // A focus switch mid-sweep empties AXWindows, so retry the read once before calling it an
-      // environment condition.
-      for (let attempt = 0; attempt < 2; attempt++) {
-        demandActivation();
-        await Bun.sleep(250);
-        answer = await drive();
-        if (!isNoWindows(answer)) break;
-      }
-    } else {
-      answer = await drive();
+      // Front the probe's own window and judge the row on the app's own activation, never on the
+      // system frontmost app: an ambient change is not this probe's behaviour.
+      const sends = appkitRaiseSends();
+      raiseApp(sends);
+      await Bun.sleep(250);
+      probeActive = sends.isActive(sends.sharedApp());
     }
+    answer = await drive();
   } catch (error) {
     // A throw is a run: the command was reached and refused for a reason it named.
     console.log(JSON.stringify({ command: entry.command, refusal: false, detail: "threw" }));
@@ -183,12 +179,7 @@ for (const entry of cases) {
   if (entry.command === "database.open" && answer && answer.ok === true && typeof answer.handle === "string") {
     lastDbHandle = answer.handle;
   }
-  if (isNoWindows(answer)) {
-    // The app could not be brought forward: no proof of the row, but no capability gap either.
-    console.log(JSON.stringify({ command: entry.command, refusal: false, detail: "frontmost-lost", frontmostLost: true, report: answer.message }));
-    continue;
-  }
-  console.log(JSON.stringify({ command: entry.command, refusal: isRefusal(answer), detail: isRefusal(answer) ? JSON.stringify(answer).slice(0, 120) : "ok" }));
+  console.log(JSON.stringify({ command: entry.command, refusal: isRefusal(answer), detail: isRefusal(answer) ? JSON.stringify(answer).slice(0, 120) : "ok", ...(probeActive === undefined ? {} : { probeActive }) }));
 }
 
 platform.stopPump();

@@ -4,7 +4,13 @@
  * `guardFocus()` (see `guard.ts`, re-exported here) is the same courtesy for the case a suite cannot write itself: a Ctrl-C, a `kill` or a CI timeout runs no `finally`, so it captures once and restores from `exit` and the three signals.
  * `restoreFocusVerified()` is for a caller that wants to know the restore landed: `open -a` returns before activation settles, so it reads the frontmost app back a bounded number of times and reports the name it actually saw instead of claiming a restore it never got.
  *
- * Fullscreen handling: a fullscreen app owns its own Space, so restoring focus to it either does nothing or drags the person out of the Space they were in. `captureFrontmost()` therefore records a `fullscreen` flag alongside the name, and `restoreFocus()` skips the activation (and the Ghostty fallback) when that flag is set. The flag is read from the frontmost app's `AXFullScreen` attribute via System Events; that attribute is only meaningful for a windowed app with a window, so a process with no window, a failed probe or a non-darwin platform all resolve to `false`, which is the safe "restore as before" default.
+ * Fullscreen handling: a fullscreen app owns its own Space. `restoreFocus()` therefore skips a
+ * fullscreen capture only when the probe never activated anything (`activated: false`); a probe
+ * that did activate gets the Space switched back to the app the human was in, which is the restore
+ * the human asked for. The flag is read from the frontmost app's `AXFullScreen` attribute via
+ * System Events; that attribute is only meaningful for a windowed app with a window, so a process
+ * with no window, a failed probe or a non-darwin platform all resolve to `false`, which is the safe
+ * "restore as before" default.
  */
 import { COMMAND_TIMEOUT_MS, type CapturedFocus, type CommandResult, FALLBACK_APP, FRONTMOST_SCRIPT, FULLSCREEN_SCRIPT as GUARD_FULLSCREEN_SCRIPT } from "./guard.ts";
 
@@ -30,8 +36,14 @@ export interface RestoreResult {
 	actual?: string;
 }
 
+/** Whether the probe this restore follows took focus by activating. */
+export interface RestoreOptions {
+	/** `true` restores even a fullscreen capture; a probe that never activated leaves the Space. */
+	activated?: boolean;
+}
+
 /** Injection points, so a unit test of the polling never waits and never touches the screen. */
-export interface VerifyOptions {
+export interface VerifyOptions extends RestoreOptions {
 	attempts?: number;
 	delayMs?: number;
 	/** Injected sleep; defaults to `Bun.sleep`. */
@@ -112,11 +124,14 @@ export function makeFocus(runner: Runner, platform: string) {
 	const resolveFullscreen = (target?: string | Frontmost): boolean =>
 		typeof target === "string" ? false : (target?.fullscreen ?? false);
 
-	/** Activate the saved app, or Ghostty if none was saved. A courtesy: never throws. Skips when the
-	 *  captured app was fullscreen, because a fullscreen app owns its own Space. */
-	const restoreFocus = async (target?: string | Frontmost): Promise<void> => {
+	/** Activate the saved app, or Ghostty if none was saved. A courtesy: never throws. A fullscreen
+	 *  capture is restored only when the probe activated; otherwise the Space stays where it is. */
+	const restoreFocus = async (
+		target?: string | Frontmost,
+		options: RestoreOptions = {},
+	): Promise<void> => {
 		if (platform !== "darwin") return;
-		if (resolveFullscreen(target)) return;
+		if (resolveFullscreen(target) && options.activated !== true) return;
 		const name = resolveName(target);
 		try {
 			await runner(["open", "-a", name ?? FALLBACK_APP], COMMAND_TIMEOUT_MS);
@@ -129,14 +144,17 @@ export function makeFocus(runner: Runner, platform: string) {
 	 * Activate the saved app and read it back until it is actually frontmost. A failed read is not a
 	 * failed restore, `open -a` answers before the app comes forward, so this polls a bounded
 	 * number of times, then reports the name it saw last. Off macOS there is nothing to verify.
+	 * A fullscreen capture is skipped, not polled, when the probe never activated.
 	 */
 	const restoreFocusVerified = async (
 		target?: string | Frontmost,
 		options: VerifyOptions = {},
 	): Promise<RestoreResult> => {
+		const activated = options.activated ?? true;
+		if (resolveFullscreen(target) && !activated) return { restored: false };
 		const name = resolveName(target) ?? FALLBACK_APP;
 		const want = name.trim().toLowerCase();
-		await restoreFocus(target);
+		await restoreFocus(target, { activated });
 		if (platform !== "darwin") return { restored: true };
 		const attempts = options.attempts ?? VERIFY_ATTEMPTS;
 		const delayMs = options.delayMs ?? VERIFY_DELAY_MS;

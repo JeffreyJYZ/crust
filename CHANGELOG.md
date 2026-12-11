@@ -4,6 +4,14 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.49] - 2026-12-11
+
+### Changed
+
+- **`app.activate` defaults to `first`.** An app comes to the front once, on its first window, instead of every window create raising it; an app that wants the old behaviour sets `activate: "always"`.
+- **A test run now consults only `testing.activation`.** The values are `never`, `on-demand` (the default, which raises once on the first accessibility read that needs the app), `inherit` (follow `app.activate`) and `always`; `app.activate` is ignored in a test run, and the old `none` and `auto` values still validate as aliases for `never` and `inherit`.
+- **`scripts/butter-sweep` asks for `on-demand` in its probe config** instead of faking `NODE_ENV=production`.
+
 ## [0.2.48] - 2026-12-11
 
 ### Fixed

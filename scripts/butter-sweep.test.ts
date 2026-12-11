@@ -10,8 +10,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 
 import { SWEEP } from "./butter-sweep-commands.ts";
-import { AX_NEEDS_ACTIVATION, childScript, sweepActivates } from "./butter-sweep-helpers.ts";
+import { AX_NEEDS_ACTIVATION, sweepActivates } from "./butter-sweep-helpers.ts";
 import { runSweepWithFocus } from "./butter-sweep-focus.ts";
+import { runSweepProbe } from "./butter-sweep-run.ts";
 import { captureFrontmost } from "./harness/focus.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
@@ -36,10 +37,8 @@ interface Answer {
 	command: string;
 	refusal: boolean;
 	detail: string;
-	/** Set only when AX could not list windows after the child re-activated and retried. */
-	frontmostLost?: boolean;
-	/** The AX refusal text behind a frontmost-lost report, so the run says what actually answered. */
-	report?: string;
+	/** The AX row's own app activation, so the row is judged on the probe, not on ambient focus. */
+	probeActive?: boolean;
 }
 
 describe("butter sweep, every mapped command runs on the real platform", () => {
@@ -72,31 +71,32 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		// off nothing is captured or restored: the default run must leave focus where the owner put it.
 		let out = "";
 		let err = "";
+		let gone = false;
 		await runSweepWithFocus(
 			async () => {
-				const child = Bun.spawn(["bun", "-e", childScript(casesPath)], {
-					cwd: REPO,
-					stdout: "pipe",
-					stderr: "pipe",
-					env: {
-						...process.env,
-						// No environment fake: the child is a test run and the probe asks for its one
-						// activation through `testing.activation: "on-demand"`, the harness's own key.
-						CRUST_TEST_CHILD: "1",
-						CRUST_DATA_DIR: dir,
-						CRUST_SIDECARS_DIR: dir,
-					},
-				});
-				out = await new Response(child.stdout).text();
-				err = await new Response(child.stderr).text();
-				await child.exited;
-				exitCode = child.exitCode ?? -1;
+				const run = await runSweepProbe({ casesPath, dir });
+				out = run.out;
+				err = run.err;
+				exitCode = run.exitCode;
+				gone = run.reap.gone;
 			},
-			{ restore: ACTIVATE },
+			{
+				restore: ACTIVATE,
+				activated: ACTIVATE,
+				onRestored: (result) => {
+					console.log(
+						`restore: landed=${result?.restored ?? false} name=${result?.actual ?? "(none)"}`,
+					);
+				},
+			},
 		);
-		if (ACTIVATE) await Bun.sleep(100);
-		const after = await captureFrontmost();
-		console.log(`frontmost after sweep child:  ${after?.name ?? "(none)"}`);
+		if (ACTIVATE) {
+			const after = await captureFrontmost();
+			console.log(`frontmost right after restore: ${after?.name ?? "(none)"}`);
+			await Bun.sleep(2000);
+			const late = await captureFrontmost();
+			console.log(`frontmost 2s after restore: ${late?.name ?? "(none)"}`);
+		}
 
 		answers = out
 			.split("\n")
@@ -111,6 +111,8 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		// the reason here so a red run says why instead of naming a missing command.
 		if (exitCode !== 0) console.log(`sweep child exited ${exitCode}: ${err.slice(0, 400)}`);
 		expect(exitCode).toBe(0);
+		// The restore ran only after this, so no probe process could pick the next app on exit.
+		expect(gone).toBe(true);
 	}, 120_000);
 
 	test("not one driven command answers not-implemented", () => {
@@ -124,27 +126,14 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		// The AX tree read is the only row that depends on AXWindows, and it is skipped off.
 		test.skip(`skipped: ${AX_NEEDS_ACTIVATION}`);
 	} else {
-		test("a frontmost-lost AX answer is reported, never silently counted as a pass", () => {
-			const lost = answers.filter((answer) => answer.frontmostLost);
-			for (const answer of lost) {
-				expect(answer.command).toBe("accessibility.elementCount");
-				expect(answer.detail).toBe("frontmost-lost");
-				// The report carries the refusal text, so a red run names what AX actually answered.
-				expect((answer.report ?? "").includes("AX listed no windows")).toBe(true);
-				expect(answer.refusal).toBe(false);
-			}
-			// An unmarked no-windows refusal would otherwise read as an ordinary refusal and get lost
-			// in the count, so demand that every one of them carries the environment marker.
-			expect(
-				answers
-					.filter((a) => !a.frontmostLost && a.detail.includes("AX listed no windows"))
-					.map((a) => a.command),
-			).toEqual([]);
-			// Re-activation is a retry, not an excuse: the row is proven only when a count came back.
+		test("the AX row is judged on the probe's own activation, not the system frontmost app", () => {
+			// The probe fronts its own window and reports its own `isActive`; an ambient frontmost
+			// change is not this row's behaviour, so it can neither pass nor fail it.
 			const count = answers.find((answer) => answer.command === "accessibility.elementCount");
-			expect({ detail: count?.detail, lost: count?.frontmostLost ?? false }).toEqual({
+			console.log(`AX row: ${JSON.stringify(count)}`);
+			expect({ active: count?.probeActive, detail: count?.detail }).toEqual({
+				active: true,
 				detail: "ok",
-				lost: false,
 			});
 		});
 	}

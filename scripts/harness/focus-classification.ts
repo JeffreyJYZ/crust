@@ -106,6 +106,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 			"butter-sweep-focus.test.ts",
 			"butter-sweep-focus.ts",
 			"butter-sweep-helpers.ts",
+			"butter-sweep-run.ts",
 			"check-links.test.ts",
 			"docs-reference.test.ts",
 			"e2e-detail.test.ts",
@@ -160,6 +161,10 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	{
 		reason: "a unit test that drives a GUI child: its own `finally` restores that child's focus, and arming a process-wide exit handler inside the shared `bun test` runner would activate an app at the end of every run",
 		files: ["butter-sweep.test.ts"],
+	},
+	{
+		reason: "unit-tests the sweep's activation strings and spawns one child with activation never, which cannot raise, so the frontmost app is asserted unchanged and no guard is needed",
+		files: ["butter-sweep-activation.test.ts"],
 	},
 	{
 		reason: "every window is off every display or alpha 0 with activate never, so no window can take the screen, and its own finally restores the frontmost app it captured",
