@@ -17,9 +17,11 @@ import { captureFrontmost } from "./harness/focus.ts";
 const REPO = new URL("..", import.meta.url).pathname;
 
 /**
- * Activation is on by default now: the restore wrapper captures the frontmost app before the
- * child spawns and restores it after, which is what makes activating acceptable. The AX tree read
- * needs the app on the active Space; `CRUST_SWEEP_ACTIVATE=0` turns activation off and skips that row.
+ * Activation is opt-in, exactly `CRUST_SWEEP_ACTIVATE=1`: an activating run raises two windows per
+ * sweep, and two focus thefts on the owner's screen is enough to ask for it rather than assume it.
+ * The restore wrapper captures the frontmost app before the child spawns and restores it after,
+ * which is what makes activation acceptable when opted in. The AX tree read needs the app on the
+ * active Space, so without the flag that row skips by name and every other row still runs.
  */
 const ACTIVATE = sweepActivates();
 
@@ -69,7 +71,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		// same app from a finally around the whole spawn, so a throw, a failed assertion in this
 		// test body and a timed out child all restore. No caller `probe-run` wrapping is required:
 		// this test restores itself, and that is the guarantee, not a convention. With activation
-		// off nothing is captured or restored: the default run must leave focus where the owner put it.
+		// not opted in nothing is captured or restored: the default run leaves focus where the owner put it.
 		let out = "";
 		let err = "";
 		await runSweepWithFocus(
@@ -83,7 +85,11 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 						// Only an activating run declares itself a shipped app: AppKit lists a window
 						// in AXWindows only while the app is active, and activation.ts's test-run
 						// guard reads NODE_ENV. Off, the child stays a test run and activates nothing.
-						...(ACTIVATE ? { NODE_ENV: "production" } : {}),
+						// The flag is passed explicitly when this run proves the activating path, so
+						// the child never depends on inheriting an ambient value.
+						...(ACTIVATE
+							? { NODE_ENV: "production", CRUST_SWEEP_ACTIVATE: "1" }
+							: {}),
 						CRUST_TEST_CHILD: "1",
 						CRUST_DATA_DIR: dir,
 						CRUST_SIDECARS_DIR: dir,

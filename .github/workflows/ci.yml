@@ -59,7 +59,9 @@ jobs:
 
             # The Butter sweep is the one child process that may activate its app: AppKit
             # lists a window in AXWindows only on the active Space. Opt in here so CI keeps
-            # the AX rows; a local run leaves it off and never takes the owner's focus.
+            # the AX rows; a local run leaves it off and never takes the owner's focus. An
+            # activating sweep raises two windows, so the opt-in keeps two focus thefts out
+            # of a local gate run.
             # CRUST_PAINT_TEST is the same pattern for the compiled-fixture paint proof in
             # src/packaging/paint.test.ts: CI opts in to the real launch, a local run skips
             # it by name because the owner's Space layout, not the app, decides whether a

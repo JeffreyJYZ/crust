@@ -6,8 +6,9 @@
  * per-row callback a failure would skip.
  *
  * No `probe-run` wrapping is required or assumed. The sweep test passes `restore: ACTIVATE`
- * itself, and activation is on by default now that this wrapper is proven: only
- * `CRUST_SWEEP_ACTIVATE=0` runs without capture or restore. The
+ * itself, and activation is opt-in (exactly `CRUST_SWEEP_ACTIVATE=1`) because an activating
+ * run raises two windows per sweep: without the flag the sweep runs without capture or restore.
+ * The
  * default real IO is the harness focus pair from `scripts/harness/focus.ts`, the same mechanism
  * `probe-run` drives. A failed capture restores the named fallback app instead of doing nothing.
  * Fullscreen handling stays with the real restore, which skips activation for a fullscreen app.
