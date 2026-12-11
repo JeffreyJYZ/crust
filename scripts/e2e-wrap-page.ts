@@ -29,9 +29,11 @@ import {
 const REPO = resolve(import.meta.dir, "..");
 const RUNTIME = join(REPO, "src/runtime.ts");
 const APP_TIMEOUT_MS = 30_000;
-/** Where the capture run writes the chrome PNG, so the design can be judged from the file. */
-const CAPTURE_PATH =
-	"/private/var/folders/mv/nj8xwzr10psf34t9m8dsxhwc0000gn/T/opencode/wrap-chrome.png";
+/** Where the capture run writes the chrome PNGs, so the design can be judged from the files. */
+const CAPTURE_DIR =
+	"/private/var/folders/mv/nj8xwzr10psf34t9m8dsxhwc0000gn/T/opencode";
+const CAPTURE_DARK = `${CAPTURE_DIR}/wrap-chrome-dark.png`;
+const CAPTURE_LIGHT = `${CAPTURE_DIR}/wrap-chrome-light.png`;
 
 /** The pid the app printed, so the window's owner can be proven gone. */
 function pidOf(stdout: string): number | undefined {
@@ -87,6 +89,24 @@ async function main(): Promise<number> {
 		if (run.matched === null) console.log(`${run.stdout}\n${run.stderr}`);
 		checkReport(verdict, reportOf(run.stdout));
 
+		// The template's own markup and stylesheet, so the removed chrome cannot creep back and the
+		// bar cannot lose its tokens: the page files are what the scaffold copies verbatim.
+		const gone = ["tablist", "new-tab", "address", "popup"];
+		verdict.check(
+			"no removed chrome ids",
+			gone.every((id) => !template.body.includes(`id="${id}"`)),
+			`ids still present: ${gone.filter((id) => template.body.includes(`id="${id}"`)).join(", ") || "none"}`,
+		);
+		const css = template.files.get("/style.css") ?? "";
+		verdict.check(
+			"bar tokens in two schemes",
+			css.includes("--bar-bg") &&
+				css.includes("prefers-color-scheme: light") &&
+				css.includes("height: 28px"),
+			`tokens ${css.includes("--bar-bg")}, light block ` +
+				`${css.includes("prefers-color-scheme: light")}, 28px ${css.includes("height: 28px")}`,
+		);
+
 		const pid = pidOf(run.stdout);
 		const alive =
 			pid === undefined
@@ -111,14 +131,32 @@ async function main(): Promise<number> {
 			`frontmost ${frontmost?.name ?? "unknown"} before, ${now?.name ?? "unknown"} after`,
 		);
 
+		// A stale frame from an earlier run must not stand in for this one.
+		await rm(CAPTURE_DARK, { force: true });
+		await rm(CAPTURE_LIGHT, { force: true });
 		const capture = await captureWrapPage({
 			template,
 			runtime: RUNTIME,
 			repo: REPO,
-			capturePath: CAPTURE_PATH,
+			capturePath: CAPTURE_DARK,
+			lightPath: CAPTURE_LIGHT,
 		});
 		verdict.check("capture", capture.ok, capture.detail);
 		console.log(`capture  ${capture.detail}`);
+		for (const path of [CAPTURE_DARK, CAPTURE_LIGHT]) {
+			const bytes = await Bun.file(path)
+				.bytes()
+				.catch(() => undefined);
+			const head = bytes ? Buffer.from(bytes.subarray(0, 8)).toString("hex") : "";
+			verdict.check(
+				`frame ${path.endsWith("light.png") ? "light" : "dark"}`,
+				capture.ok &&
+					bytes !== undefined &&
+					bytes.byteLength > 1000 &&
+					head === "89504e470d0a1a0a",
+				bytes === undefined ? `${path} is missing` : `${path} ${bytes.byteLength} bytes`,
+			);
+		}
 	} finally {
 		await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
 		server.stop(true);

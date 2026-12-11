@@ -41,13 +41,15 @@ function concat(parts: Uint8Array[]): Uint8Array {
 	return out;
 }
 
-function pixel(bytes: Uint8Array, index: number, channels: number): number {
-	const at = index * channels;
-	return ((bytes[at] ?? 0) << 16) | ((bytes[at + 1] ?? 0) << 8) | (bytes[at + 2] ?? 0);
+/** The decoded picture: 8-bit RGBA, alpha forced opaque where the source had none. */
+export interface Rgba {
+	width: number;
+	height: number;
+	rgba: Uint8Array;
 }
 
-/** Decode the PNG and count what a caller can see; throws with the header when it cannot. */
-export function decodePng(png: Uint8Array): Measured {
+/** Decode the PNG to pixels; throws with the header when it cannot. */
+export function decodeRgba(png: Uint8Array): Rgba {
 	const signature = [137, 80, 78, 71, 13, 10, 26, 10];
 	if (png.length < 8 || !signature.every((b, i) => png[i] === b)) throw new Error("not a PNG");
 	let offset = 8;
@@ -105,16 +107,32 @@ export function decodePng(png: Uint8Array): Measured {
 		pos += stride;
 	}
 
-	const seen = new Set<number>();
+	// One RGBA buffer either way, so a caller can composite an RGB window under an RGBA surface.
+	const rgba = new Uint8Array(width * height * 4);
+	for (let i = 0; i < width * height; i++) {
+		const at = i * channels;
+		rgba[i * 4] = out[at] ?? 0;
+		rgba[i * 4 + 1] = out[at + 1] ?? 0;
+		rgba[i * 4 + 2] = out[at + 2] ?? 0;
+		rgba[i * 4 + 3] = channels === 4 ? (out[at + 3] ?? 0) : 255;
+	}
+	return { width, height, rgba };
+}
+
+/** Decode the PNG and count what a caller can see; throws with the header when it cannot. */
+export function decodePng(png: Uint8Array): Measured {
+	const { width, height, rgba } = decodeRgba(png);
 	let opaque = 0;
 	let differing = 0;
-	const first = pixel(out, 0, channels);
+	const seen = new Set<number>();
+	const first = ((rgba[0] ?? 0) << 16) | ((rgba[1] ?? 0) << 8) | (rgba[2] ?? 0);
 	for (let i = 0; i < width * height; i++) {
-		const value = pixel(out, i, channels);
-		const alpha = channels === 4 ? (out[i * 4 + 3] ?? 0) : 255;
-		if (alpha > 0) opaque++;
+		const value =
+			((rgba[i * 4] ?? 0) << 16) | ((rgba[i * 4 + 1] ?? 0) << 8) | (rgba[i * 4 + 2] ?? 0);
+		if ((rgba[i * 4 + 3] ?? 0) > 0) opaque++;
 		if (seen.size < 4096) seen.add(value);
 		if (value !== first) differing++;
 	}
 	return { width, height, pixels: width * height, opaque, colours: seen.size, differing };
 }
+

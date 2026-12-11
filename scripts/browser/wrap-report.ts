@@ -9,48 +9,38 @@ export interface Recorded {
 	args: {
 		label?: string;
 		url?: string;
+		title?: string;
 		visible?: boolean;
 		insets?: { top?: number };
 		[key: string]: unknown;
 	};
-	answer?: { ok?: boolean; message?: string; url?: string };
+	answer?: { ok?: boolean; message?: string; url?: string; name?: string };
 	header?: number;
 }
 
+/** What the chrome showed at one step: the bar, the notice row and the controls beside them. */
 export interface Phase {
-	tabs: Array<{ name: string; active: boolean }>;
-	state: string;
-	address: string;
-	addressTitle: string;
-	/** Whether the address row still carries a refusal marker at that moment. */
-	refused: boolean;
+	/** The bar's label, which the config's app name sets. */
+	title: string;
+	/** The bar's own height in points: the traffic-light height, 28. */
+	bar: number;
+	/** The header's full height: the bar plus the notice row while it is showing. */
 	header: number;
-	popupHidden: boolean;
-	popupText: string;
-}
-
-/** One tab's controls as the driver found them: the tab itself and its close control, apart. */
-export interface TabStructure {
-	name: string;
-	tabTag: string;
-	tabFocusable: boolean;
-	/** A close control nested inside the tab, which is the invalid shape this proof rejects. */
-	nested: boolean;
-	closeName: string;
-	closeTag: string;
-	closeFocusable: boolean;
-	closeSibling: boolean;
+	noticeHidden: boolean;
+	noticeText: string;
+	/** The Open control's own visible state, so "no button without a URL" is a fact. */
+	openHidden: boolean;
+	/** Every `role="tab"` in the document: the removed strip must leave none. */
+	tabs: number;
+	/** Every visible button outside the notice row: the removed chrome must leave none. */
+	controls: number;
 }
 
 export interface Report {
 	records: Recorded[];
 	phases: Record<string, Phase>;
-	/** The call index each step started at, so an update can be read as "after the banner". */
+	/** The call index each step started at, so an update can be read as "after the notice". */
 	marks: Record<string, number>;
-	structure: TabStructure[];
-	newTabButtons: number;
-	newTabName: string;
-	newTabFocusable: boolean;
 	openerBeforeClick: number;
 	error: string | null;
 }

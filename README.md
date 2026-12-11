@@ -27,7 +27,7 @@ crust init my-app --react                   # also --next, --svelte, --vue, --so
 cd my-app && bun install && bun run dev
 ```
 
-A tab strip over any site, in one window:
+A plain app window over any site, with one title bar:
 
 ```sh
 crust wrap https://bun.com --offline --name bun   # or drop --offline to load pages live

@@ -1,43 +1,15 @@
 /**
  * The page-side helpers the driver's script uses: finding a control by role and accessible name,
- * waiting for the chrome to settle, and reading back what it shows. Kept in its own module because
- * they are one block of the generated `<script>` body, and the sequence that uses them is another.
+ * waiting for the chrome to settle, and reading back what the bar and the notice row show. Kept in
+ * its own module because they are one block of the generated `<script>` body, and the sequence that
+ * uses them is another.
  */
 
 /** Every helper the driver's sequence calls, as the script body's declarations. */
 export const DOM_HELPERS = `	var wait = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
 	// The chrome re-reads state every 1.5 s. Waiting past one interval is what proves the interval
-	// itself respects an edit, rather than a read the proof asked for.
+	// itself runs, rather than a read the proof asked for.
 	var poll = function () { return wait(1900); };
-	var roleOf = function (el) {
-		var marked = el.getAttribute("role");
-		if (marked) return marked;
-		if (el.tagName === "BUTTON") return "button";
-		if (el.tagName === "INPUT") return "textbox";
-		return "";
-	};
-	var nameOf = function (el) {
-		var text = el.getAttribute("aria-label") || el.textContent || "";
-		return text.replace(/\\s+/g, " ").trim();
-	};
-	var all = function (role) {
-		return Array.from(document.querySelectorAll("*")).filter(function (el) {
-			return roleOf(el) === role;
-		});
-	};
-	var byName = function (role, name) {
-		var found = all(role).filter(function (el) { return nameOf(el) === name; });
-		return found[0] || null;
-	};
-	var tabs = function () { return all("tab"); };
-	var activeTab = function () {
-		var found = tabs().filter(function (el) {
-			return el.getAttribute("aria-selected") === "true";
-		});
-		return found[0] || null;
-	};
-	// The close control names itself off its tab's own name, so the two are addressable apart.
-	var closeOf = function (tab) { return byName("button", "Close " + nameOf(tab)); };
 	// A MessageChannel turn is not throttled the way a background window's timers are, so the
 	// poll advances even when the window is visible but not on the active Space.
 	var tick = function () {
@@ -55,60 +27,66 @@ export const DOM_HELPERS = `	var wait = function (ms) { return new Promise(funct
 		}
 		return ok();
 	};
-	var chrome = function () {
-		var el = document.getElementById("chrome");
-		return el ? Math.ceil(el.getBoundingClientRect().height) : 0;
+	var shown = function (el) {
+		if (!el) return false;
+		var box = el.getBoundingClientRect();
+		return !el.hidden && box.width > 0 && box.height > 0;
 	};
-	var textOf = function (id) {
-		var el = document.getElementById(id);
-		return el ? el.textContent || "" : "";
+	var roleOf = function (el) {
+		var marked = el.getAttribute("role");
+		if (marked) return marked;
+		if (el.tagName === "BUTTON") return "button";
+		return "";
+	};
+	var nameOf = function (el) {
+		var text = el.getAttribute("aria-label") || el.textContent || "";
+		return text.replace(/\\s+/g, " ").trim();
+	};
+	var all = function (role) {
+		return Array.from(document.querySelectorAll("*")).filter(function (el) {
+			return roleOf(el) === role;
+		});
+	};
+	var byName = function (role, name) {
+		var found = all(role).filter(function (el) { return nameOf(el) === name; });
+		return found[0] || null;
+	};
+	var row = function (id) { return document.getElementById(id); };
+	var heightOf = function (id) {
+		var el = row(id);
+		if (!el || !shown(el)) return 0;
+		return Math.ceil(el.getBoundingClientRect().height);
+	};
+	// The header is the bar plus the notice row: exactly the top inset a surface is placed with.
+	var header = function () { return heightOf("bar") + heightOf("notice"); };
+	// Every visible button outside the notice row: the removed toolbar and strip must leave none.
+	var controls = function () {
+		return all("button").filter(function (el) {
+			if (!shown(el)) return false;
+			var notice = row("notice");
+			return !notice || !notice.contains(el);
+		}).length;
 	};
 	var snap = function () {
-		var field = document.getElementById("address");
-		var popup = document.getElementById("popup");
+		var open = row("notice-open");
 		return {
-			tabs: tabs().map(function (el) {
-				return { name: nameOf(el), active: el.getAttribute("aria-selected") === "true" };
-			}),
-			state: textOf("state"),
-			address: field ? field.value : "",
-			addressTitle: field ? field.title : "",
-			refused: field ? field.classList.contains("refused") : false,
-			header: chrome(),
-			popupHidden: popup ? popup.hidden : true,
-			popupText: textOf("popup-text")
+			title: (row("title") || {}).textContent || "",
+			bar: heightOf("bar"),
+			header: header(),
+			noticeHidden: !shown(row("notice")),
+			noticeText: (row("notice-text") || {}).textContent || "",
+			openHidden: !shown(open),
+			tabs: all("tab").length,
+			controls: controls()
 		};
-	};
-	var structure = function () {
-		return tabs().map(function (tab) {
-			var close = closeOf(tab);
-			return {
-				name: nameOf(tab),
-				tabTag: tab.tagName,
-				tabFocusable: tab.tabIndex >= 0 && !tab.disabled,
-				nested: Array.from(tab.querySelectorAll("*")).some(function (el) {
-					return roleOf(el) === "button";
-				}),
-				closeName: close ? nameOf(close) : "",
-				closeTag: close ? close.tagName : "",
-				closeFocusable: !!close && close.tabIndex >= 0 && !close.disabled,
-				closeSibling: !!close && close !== tab && close.parentElement === tab.parentElement
-			};
-		});
 	};
 	var key = function (k) {
 		document.dispatchEvent(new KeyboardEvent("keydown", { key: k, metaKey: true, bubbles: true }));
 	};
-	var address = function (value) {
-		var field = byName("textbox", "Address");
-		if (!field) throw new Error("no Address field");
-		field.value = value;
-		field.dispatchEvent(new Event("input", { bubbles: true }));
-		field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-	};
-	var hidden = function (id, want) {
-		var el = document.getElementById(id);
-		return el ? el.hidden === want : false;
+	var calls = function (plugin, command) {
+		return window.crust.records.filter(function (r) {
+			return r.plugin === plugin && r.command === command;
+		});
 	};
 	var insetSince = function (from, top) {
 		return window.crust.records.slice(from).some(function (r) {
