@@ -5,8 +5,9 @@
  */
 import { describe, expect, test } from "bun:test";
 
-import { runSweepWithFocus, type SweepFocusIo } from "./butter-sweep-focus.ts";
+import { killAndReapGroup, runSweepWithFocus, type SweepFocusIo } from "./butter-sweep-focus.ts";
 import { FALLBACK_APP, type CapturedFocus } from "./harness/guard.ts";
+import type { RestoreResult } from "./harness/focus.ts";
 
 function fakeIo(capture: () => Promise<CapturedFocus | undefined>): {
 	io: SweepFocusIo;
@@ -100,5 +101,62 @@ describe("runSweepWithFocus, fake IO only", () => {
 		expect(value).toBe("plain");
 		expect(order).toEqual(["run"]);
 		expect(restored).toEqual([]);
+	});
+});
+
+describe("killAndReapGroup, fake pids only", () => {
+	test("kills the whole process group and reports it drained", async () => {
+		const killed: number[] = [];
+		const reads = [[100, 101], [], []];
+		let read = 0;
+		const result = await killAndReapGroup(4242, {
+			kill: (group) => killed.push(group),
+			members: () => reads[Math.min(read++, reads.length - 1)] ?? [],
+			attempts: 2,
+			delayMs: 1,
+			sleep: async () => {},
+		});
+		expect(result).toEqual({ gone: true, before: [100, 101], remaining: [] });
+		expect(killed).toEqual([4242]);
+	});
+
+	test("reports the survivors when the group never drains inside the bound", async () => {
+		const killed: number[] = [];
+		const result = await killAndReapGroup(4243, {
+			kill: (group) => killed.push(group),
+			members: () => [7],
+			attempts: 2,
+			delayMs: 5,
+			sleep: async () => {},
+		});
+		expect(result.gone).toBe(false);
+		expect(result.remaining).toEqual([7]);
+		expect(killed).toEqual([4243]);
+	});
+
+	test("the wrapper uses the verified restore and reports the app it actually saw", async () => {
+		const order: string[] = [];
+		const results: (RestoreResult | undefined)[] = [];
+		const io: SweepFocusIo = {
+			capture: async () => {
+				order.push("capture");
+				return captured;
+			},
+			restore: async () => {
+				order.push("restore");
+			},
+			restoreVerified: async (target) => {
+				order.push("verified");
+				return { restored: true, actual: target.name };
+			},
+		};
+		await runSweepWithFocus(
+			async () => {
+				order.push("run");
+			},
+			{ io, onRestored: (result) => results.push(result) },
+		);
+		expect(order).toEqual(["capture", "run", "verified"]);
+		expect(results).toEqual([{ restored: true, actual: "Brave" }]);
 	});
 });

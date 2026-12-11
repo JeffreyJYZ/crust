@@ -1,13 +1,13 @@
 /**
  * The Butter sweep's activation ask: `always` when the run may front its window, `never` when it
- * may not, and a retry that re-fronts instead of the one-shot `on-demand` raise. The off half is
- * proven with a real child, because the point is that a run with no capture and restore still
- * leaves the human's frontmost app exactly where it was.
+ * may not. The off half is proven with a real child: it cannot raise, and its detached group is
+ * reaped before the restore so no dying process can pick the next app.
  */
 import { expect, test } from "bun:test";
 
 import { AX_NEEDS_ACTIVATION, childScript, sweepActivation } from "./butter-sweep-helpers.ts";
 import { runSweepWithFocus } from "./butter-sweep-focus.ts";
+import { runSweepProbe } from "./butter-sweep-run.ts";
 import { SWEEP } from "./butter-sweep-commands.ts";
 import { captureFrontmost } from "./harness/focus.ts";
 
@@ -21,11 +21,14 @@ test("the generated probe asks for always when activating and never when off", (
 	expect(script).not.toContain("on-demand");
 });
 
-test("the AX retry re-fronts on each attempt instead of the one-shot raise", () => {
+test("the AX row fronts the probe itself and judges its own activation", () => {
 	const script = childScript("/tmp/cases.json");
-	expect(script.indexOf("raiseApp(appkitRaiseSends())")).toBeGreaterThan(
-		script.indexOf("for (let attempt"),
-	);
+	expect(script).toContain("const sends = appkitRaiseSends();");
+	expect(script).toContain("raiseApp(sends);");
+	expect(script).toContain("probeActive = sends.isActive(sends.sharedApp())");
+	// An ambient frontmost change is not the probe's behaviour, so the verdict is gone entirely.
+	expect(script).not.toContain("frontmostLost");
+	expect(script).not.toContain("isNoWindows");
 	expect(script).not.toContain("demandActivation()");
 });
 
@@ -42,22 +45,21 @@ test("a sweep with activation off leaves the frontmost app untouched", async () 
 	const before = (await captureFrontmost())?.name;
 	console.log(`frontmost before off sweep: ${before ?? "(none)"}`);
 	let after: string | undefined;
+	let gone = false;
 	await runSweepWithFocus(async () => {
-		const child = Bun.spawn(["bun", "-e", childScript(casesPath)], {
-			cwd: REPO,
-			stdout: "ignore",
-			stderr: "ignore",
-			env: {
-				...process.env,
-				CRUST_TEST_CHILD: "1",
-				CRUST_DATA_DIR: dir,
-				CRUST_SIDECARS_DIR: dir,
-				CRUST_SWEEP_ACTIVATE: "0",
-			},
+		const run = await runSweepProbe({
+			casesPath,
+			dir,
+			env: { CRUST_SWEEP_ACTIVATE: "0" },
 		});
-		await child.exited;
+		gone = run.reap.gone;
 		after = (await captureFrontmost())?.name;
-		console.log(`frontmost after off sweep:  ${after ?? "(none)"}`);
-	}, { restore: true });
+	}, { restore: true, activated: false });
+	expect(gone).toBe(true);
 	expect(after).toBe(before);
+	const immediate = await captureFrontmost();
+	console.log(`frontmost right after restore: ${immediate?.name ?? "(none)"}`);
+	await Bun.sleep(2000);
+	const late = await captureFrontmost();
+	console.log(`frontmost 2s after restore: ${late?.name ?? "(none)"}`);
 }, 120_000);
