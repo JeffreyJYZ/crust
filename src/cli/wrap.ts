@@ -9,25 +9,39 @@
  *
  * A failed page read is not a failed scaffold. The host becomes the name, no icon is
  * written, and the reason is printed, a user who is offline still gets an app.
+ *
+ * `--site` is the one invitation to crawl: it implies offline bundling, writes every page the
+ * entry reaches within its caps, and is the only run that sets `browser.spaFallback`.
  */
 
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { requireEmpty, isEmptyDirectory } from "./init.ts";
-import { nameTokens, templateAssets, writeTemplate } from "./scaffold.ts";
+import { templateAssets, writeTemplate } from "./scaffold.ts";
 import type { CliOptions } from "./util.ts";
 import { fail, line } from "./util.ts";
-import { actionsOf, grantNames, renderCapabilities } from "./wrap-actions.ts";
-import { bundlePage } from "./wrap-bundle.ts";
+import { actionsOf } from "./wrap-actions.ts";
+import { bundlePage, type BundleResult } from "./wrap-bundle.ts";
 import { BUNDLE_PAGE_BYTE_CAP, SITE_DIR } from "./wrap-bundle-fetch.ts";
 import { wrapTarget } from "./wrap-target.ts";
 import { nameRefusal, parseWrappedUrl, scaffoldName } from "./wrap-url.ts";
 import { readIcon } from "./wrap-icon.ts";
 import { PAGE_BYTE_CAP, readPage } from "./wrap-page.ts";
+import { SITE_BUNDLE } from "./wrap-paths.ts";
 import { pngDimensions } from "./wrap-png.ts";
+import {
+	crawlSite,
+	SITE_DEFAULT_BYTES,
+	SITE_DEFAULT_DEPTH,
+	SITE_DEFAULT_PAGES,
+	type SiteCaps,
+	type SiteResult,
+} from "./wrap-site.ts";
+import { formatSiteReport } from "./wrap-site-report.ts";
+import { wrapTokens } from "./wrap-tokens.ts";
 
-/** `crust wrap` options: the shared CLI options plus the two the command adds. */
+/** `crust wrap` options: the shared CLI options plus the ones the command adds. */
 export interface WrapOptions extends CliOptions {
 	/** The page to wrap, as the positional. */
 	url?: string;
@@ -39,14 +53,22 @@ export interface WrapOptions extends CliOptions {
 	icon?: string;
 	/** `--offline`: bundle the page and its same-origin assets instead of loading the remote URL. */
 	offline?: boolean;
+	/** `--site`: crawl the site, not just the page. Implies `--offline`. */
+	site?: boolean;
+	/** `--depth`: levels below the entry page. Default 1, the entry and the pages it links to. */
+	depth?: number;
+	/** `--max-pages`: pages written before the rest are skipped and named. Default 50. */
+	maxPages?: number;
+	/** `--max-bytes`: documents and assets together. Default 64 MiB. */
+	maxBytes?: number;
 }
 
 /** The icon file written into the scaffold, and the config line that names it. */
 const ICON_FILE = "icon.png";
 
 /**
- * `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]`, write an app
- * that loads one page.
+ * `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline] [--site]`, write an
+ * app that shows one page, or a site when `--site` asks for it.
  *
  * A bare host is accepted as `https://`; every other scheme must be `http:` or `https:`,
  * and the refusal names both. `--name` is refused when it contains a path separator rather
@@ -78,36 +100,40 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	console.log(`crust wrap, ${url}`);
 	line("target", target);
 
-	// The page read is best-effort: every failure is a note, never a refusal. Offline it reads at
-	// the bundle's own cap and hands the bytes on, so the document is fetched once, not twice.
-	const page = await readPage(url, options.offline ? BUNDLE_PAGE_BYTE_CAP : PAGE_BYTE_CAP);
+	// `--site` implies offline: a site that still needs the network is not wrapped. Both read the
+	// page at the bundle's own cap and hand the bytes on, so the document is fetched once.
+	const offline = options.offline === true || options.site === true;
+	const page = await readPage(url, offline ? BUNDLE_PAGE_BYTE_CAP : PAGE_BYTE_CAP);
 	if (page.skipped) line("note", page.skipped);
 	const name = scaffoldName(options.name, page.metadata.title, host);
 	line("name", name);
 
 	// Offline is the one mode that can refuse: an app whose bundle is empty loads nothing, and a
-	// scaffold that looks fine and shows a blank surface is the failure this command exists to avoid.
-	// The bundle is embedded by `crust build` and served from the app's own origin, so no port is
-	// fixed and the surface origin is the literal `"self"`.
-	const bundle = options.offline ? await bundlePage(url, target, page) : undefined;
-	if (bundle !== undefined && !bundle.ok) return fail("wrap", bundle.message);
-	const site = bundle?.ok ? bundle.value : undefined;
+	// scaffold that looks fine and shows a blank surface is the failure this command exists to
+	// avoid. `--site` crawls; `--offline` bundles the one page, and only `--site` sets the fallback.
+	const caps: SiteCaps = {
+		depth: options.depth ?? SITE_DEFAULT_DEPTH,
+		maxPages: options.maxPages ?? SITE_DEFAULT_PAGES,
+		maxBytes: options.maxBytes ?? SITE_DEFAULT_BYTES,
+	};
+	let site: SiteResult | undefined;
+	let single: BundleResult | undefined;
+	if (options.site === true) {
+		const crawl = await crawlSite(url, target, caps, page);
+		if (!crawl.ok) return fail("wrap", crawl.message);
+		site = crawl.value;
+	} else if (options.offline === true) {
+		const bundle = await bundlePage(url, target, page);
+		if (!bundle.ok) return fail("wrap", bundle.message);
+		single = bundle.value;
+	}
 
 	// Derived from the template's own pages, so the grant is exactly what they call.
 	const actions = await actionsOf(found.assets!);
-	const tokens: Record<string, string> = {
-		...nameTokens(name),
-		// Offline, the surface origin is the app's own origin, named `"self"`.
-		"{{origin}}": site === undefined ? origin : "self",
-		// The URL body for the page's JS string: JSON.stringify escaped, quotes stripped.
-		// Offline, the surface loads the bundled entry relative to the app's own origin.
-		"{{url_text}}": JSON.stringify(
-			site === undefined ? page.finalUrl : `/site/${site.entry}`,
-		).slice(1, -1),
-		"{{icon_line}}": "",
-		"{{capabilities}}": renderCapabilities(actions),
-		"{{grant_names}}": grantNames(actions),
-	};
+	// A bundle is one of the two: the single page's entry is relative to `site/`, the crawl's own
+	// entry already carries that prefix. Either one makes the surface local.
+	const entry = single === undefined ? site?.entry : `${SITE_BUNDLE}/${single.entry}`;
+	const tokens = wrapTokens({ name, origin, page, entry, site, actions });
 
 	// An explicit --icon is the user's own file; otherwise the page's icon is read.
 	const notes: string[] = [];
@@ -133,12 +159,16 @@ export async function wrap(options: WrapOptions): Promise<number> {
 
 	// Every bundle skip is named: a cap that bit and a cross-origin asset are both things a user
 	// must know, because the surface will be missing exactly those files.
-	if (site !== undefined) {
+	if (single !== undefined) {
 		line(
 			"bundle",
-			`${site.files.length} files, ${site.bytes} bytes, root-absolute assets at ` +
+			`${single.files.length} files, ${single.bytes} bytes, root-absolute assets at ` +
 				`public/ and relative ones in ${SITE_DIR}/`,
 		);
+		for (const note of single.notes) line("note", note.text);
+	}
+	if (site !== undefined) {
+		for (const row of formatSiteReport(site.report)) console.log(`  ${row}`);
 		for (const note of site.notes) line("note", note.text);
 	}
 

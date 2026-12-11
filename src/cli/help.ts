@@ -17,8 +17,9 @@ export const TAGLINE = "crust, a Bun-native desktop app framework. No Rust. Just
 export const BASIC_EXAMPLES =
 	`${TAGLINE}\n\n` +
 	"  $ crust init my-app    # usage: crust init <dir>\n" +
-	"  $ crust wrap https://news.ycombinator.com --name hn  # usage: crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]\n" +
+	"  $ crust wrap https://news.ycombinator.com --name hn  # usage: crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline] [--site] [--depth <n>] [--max-pages <n>] [--max-bytes <n>]\n" +
 	"  $ crust wrap https://news.ycombinator.com --name hn --offline  # bundle it; no network\n" +
+	"  $ crust wrap https://docs.example.com --name docs --site  # crawl depth 1, 50 pages\n" +
 	"  $ crust dev            # usage: crust dev [file]\n" +
 	"  $ crust build          # usage: crust build [file]\n" +
 	// `perf` owns its argv and help, so it is not a cac command. It still belongs in the
@@ -52,6 +53,10 @@ export const OPTION_DESCRIPTIONS = {
 	name: "wrap only: app and directory name (default: page title, then host)",
 	icon: "wrap only: a local PNG at least 1024x1024 for app.icon",
 	offline: "wrap only: bundle the page and its assets; the app loads no network",
+	site: "wrap only: crawl the site; implies --offline and sets browser.spaFallback",
+	depth: "wrap only: link levels below the entry page (default: 1)",
+	maxPages: "wrap only: pages to bundle before the rest are skipped (default: 50)",
+	maxBytes: "wrap only: bytes of pages and assets together (default: 67108864)",
 } as const;
 
 /**

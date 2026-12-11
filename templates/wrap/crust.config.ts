@@ -11,8 +11,9 @@ export default {
 	//
 	// Offline, `"self"` is the app's own origin, the bridge serves the embedded bundle
 	// from it, so the surface loads `/site/index.html` relative to it and no port is fixed.
-	// Remote mode names the wrapped origin instead.
-	browser: { origins: ["{{origin}}"] },
+	// Remote mode names the wrapped origin instead. `--site` adds `spaFallback` beside the
+	// origins: the entry document a client-side route the crawl never saw is answered with.
+	browser: { origins: ["{{origin}}"]{{browser_tail}} },
 	// The actions below are derived from public/*.js at scaffold time, so the grant is
 	// exactly what the page calls, no more, no less. Declaring any capability turns the
 	// bridge deny-by-default and a grant is checked per command, so a hand-kept list is a

@@ -53,7 +53,8 @@ async function renderedConfig(): Promise<Record<string, unknown>> {
 		.replaceAll("{{package}}", "hn")
 		.replaceAll("{{name_text}}", "hn")
 		.replaceAll("{{name_html}}", "hn")
-		.replaceAll("{{icon_line}}", "");
+		.replaceAll("{{icon_line}}", "")
+		.replaceAll("{{browser_tail}}", "");
 	expect(filled).not.toContain("{{");
 	return configObject(filled) as Record<string, unknown>;
 }

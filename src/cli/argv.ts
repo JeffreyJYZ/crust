@@ -12,18 +12,35 @@ import { parseFormats } from "./package/format.ts";
 import type { WrapOptions } from "./wrap.ts";
 
 export type RawOptions = Record<string, unknown>;
-export const VALUE_FLAGS = ["dir", "config", "entry", "format", "name", "icon"] as const;
+export const VALUE_FLAGS = [
+	"dir",
+	"config",
+	"entry",
+	"format",
+	"name",
+	"icon",
+	"depth",
+	"maxPages",
+	"maxBytes",
+] as const;
 const SCAFFOLDS = ["react", "next", "svelte", "vue", "solid"] as const;
 const STAGE_FLAGS = ["sign", "notarize", "dmg"] as const;
 /** The flags only `crust wrap` takes, refused by name on every other command. */
-const WRAP_FLAGS = ["name", "icon", "offline"] as const;
+const WRAP_FLAGS = ["name", "icon", "offline", "site"] as const;
+/** The numeric wrap caps, their published spelling and the smallest value each accepts. */
+const SITE_CAPS = {
+	depth: { flag: "--depth", minimum: 0 },
+	maxPages: { flag: "--max-pages", minimum: 1 },
+	maxBytes: { flag: "--max-bytes", minimum: 1 },
+} as const;
 const KNOWN = new Set<string>([
 	"--",
 	...VALUE_FLAGS,
 	...SCAFFOLDS,
 	...STAGE_FLAGS,
-	// A boolean wrap flag, so it is not in VALUE_FLAGS but must still be known.
+	// Boolean wrap flags, so they are not in VALUE_FLAGS but must still be known.
 	"offline",
+	"site",
 	"logLevel",
 	"help",
 	"h",
@@ -75,6 +92,19 @@ export function translate(
 	if (typeof raw.name === "string") options.name = raw.name;
 	if (typeof raw.icon === "string") options.icon = raw.icon;
 	if (flagValue(raw, "offline")) options.offline = true;
+	if (flagValue(raw, "site")) options.site = true;
+	if (name === "wrap") {
+		// Validate has already refused a malformed or out-of-range value, so this cannot fall back to
+		// the default on a typo: a cap the user passed is the cap the run uses.
+		const number = (key: keyof typeof SITE_CAPS): number | undefined => {
+			const value = raw[key];
+			const single = Array.isArray(value) ? value.at(-1) : value;
+			return typeof single === "string" && /^\d+$/.test(single) ? Number(single) : undefined;
+		};
+		options.depth = number("depth");
+		options.maxPages = number("maxPages");
+		options.maxBytes = number("maxBytes");
+	}
 	if (positional !== undefined) {
 		if (name === "dev" || name === "build") options.single = positional;
 		else if (name === "init") options.dir = positional;
@@ -127,6 +157,19 @@ export function validate(
 	}
 	for (const flag of WRAP_FLAGS) {
 		if (raw[flag] !== undefined && command !== "wrap") return `--${flag} only applies to wrap`;
+	}
+	for (const [key, cap] of Object.entries(SITE_CAPS)) {
+		const value = raw[key];
+		if (value === undefined) continue;
+		if (command !== "wrap") return `${cap.flag} only applies to wrap`;
+		const single = Array.isArray(value) ? value.at(-1) : value;
+		if (single === true || single === undefined) return `${cap.flag} needs a value`;
+		if (typeof single !== "string" || !/^\d+$/.test(single)) {
+			return `${cap.flag} needs a whole number, got "${String(single)}"`;
+		}
+		if (Number(single) < cap.minimum) {
+			return `${cap.flag} must be at least ${cap.minimum}`;
+		}
 	}
 	for (const flag of STAGE_FLAGS) {
 		if (flagValue(raw, flag) && command !== "build") return `--${flag} only applies to build`;

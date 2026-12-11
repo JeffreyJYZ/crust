@@ -68,12 +68,15 @@ export interface AssetContext {
 	seen: Set<string>;
 	/** The scaffold's own files under `public/`, which no bundle path may overwrite. */
 	reserved: Set<string>;
+	/** Total bytes this bundle may take. `--site` raises it; a single page keeps the default. */
+	byteCap?: number;
 }
 
 /** One reference, every cap applied, every skip named. `parentBundle` places a relative one. */
 export function assetTaker(ctx: AssetContext) {
 	const { root, pageUrl, origin, notes, files, total, text, seen, reserved } =
 		ctx;
+	const byteCap = ctx.byteCap ?? TOTAL_BYTE_CAP;
 	return async (
 		ref: Ref,
 		parentBundle: string,
@@ -127,10 +130,10 @@ export function assetTaker(ctx: AssetContext) {
 			});
 			return undefined;
 		}
-		if (total.bytes + asset.bytes.byteLength > TOTAL_BYTE_CAP) {
+		if (total.bytes + asset.bytes.byteLength > byteCap) {
 			notes.push({
 				url: target,
-				text: `total cap ${TOTAL_BYTE_CAP} bytes reached, skipped, ${target}`,
+				text: `total cap ${byteCap} bytes reached, skipped, ${target}`,
 			});
 			return undefined;
 		}
