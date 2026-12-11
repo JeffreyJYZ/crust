@@ -135,16 +135,21 @@ export function watchLifecycle(
 		for (const event of events) {
 			tail = tail
 				.then(async () => {
-					// The real app hands `this.quit` here. It emits before-quit/will-quit itself, so
-					// publishing the native bit as well would give a page two app:before-quit frames
-					// and run a save listener twice. With no callback, tests keep the old fan-out.
-					if (event === "before-quit" && onBeforeQuit !== undefined) {
-						onBeforeQuit();
-						return;
+					try {
+						// The real app hands `this.quit` here. It emits before-quit/will-quit itself, so
+						// publishing the native bit as well would give a page two app:before-quit frames
+						// and run a save listener twice. With no callback, tests keep the old fan-out.
+						if (event === "before-quit" && onBeforeQuit !== undefined) {
+							onBeforeQuit();
+							return;
+						}
+						publishPageEvent(event);
+						logEvent(appRecord(`app.${event}`, event, { event }));
+						await emitGuarded(listeners, event);
+					} catch (cause) {
+						const text = cause instanceof Error ? cause.message : String(cause);
+						console.warn(`  lifecycle a ${event} frame threw: ${text}`);
 					}
-					publishPageEvent(event);
-					logEvent(appRecord(`app.${event}`, event, { event }));
-					await emitGuarded(listeners, event);
 				})
 				.finally(() => {
 					if (event === "before-quit" && onBeforeQuit === undefined) source.settle?.();

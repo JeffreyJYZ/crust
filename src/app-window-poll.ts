@@ -10,6 +10,7 @@
  */
 import type { CrustConfig, WindowConfig } from "./config/index.ts";
 import type { Platform } from "./app-types.ts";
+import { isWindowOpen } from "./app-windows.ts";
 
 /** The default poll interval for "is every window closed". */
 export const WINDOW_CHECK_INTERVAL_MS = 250;
@@ -42,12 +43,19 @@ export function watchWindows(
 	// just minted for windows that were never closed.
 	let previous: Set<string> | undefined;
 	const handle = setInterval(() => {
-		const open =
+		const liveLabels =
 			labels !== undefined
 				? labels()
 				: config.windows
-						.filter((window: WindowConfig) => platform.window(window.label))
+						.filter((window: WindowConfig) => isWindowOpen(platform, window.label))
 						.map((window: WindowConfig) => window.label);
+		// `windowLabels()` can read empty on an inactive Space even while a window is alive, so a
+		// label that any platform read answers for still counts as open here.
+		const openSet = new Set(liveLabels);
+		for (const window of config.windows) {
+			if (isWindowOpen(platform, window.label)) openSet.add(window.label);
+		}
+		const open = [...openSet];
 		if (onGone !== undefined && previous !== undefined) {
 			const live = new Set(open);
 			for (const label of previous) if (!live.has(label)) onGone(label);

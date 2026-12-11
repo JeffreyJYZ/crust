@@ -8,6 +8,7 @@ import type { BridgeTarget } from "@/bridge/server.ts";
 import { windowLabelFromSearch, withToken, withWindowLabel } from "@/bridge/window-identity.ts";
 import type { CrustConfig, WindowConfig } from "@/config";
 import { logEvent } from "@/logging/logger";
+import { logLifecycleError } from "./app-log.ts";
 import { windowRecord } from "@/logging/records";
 import type { Platform } from "./app-types.ts";
 import type { FrameMemory } from "./plugins/window-frame-memory.ts";
@@ -119,6 +120,26 @@ export async function openWindows(
  * that registers its own `reopen` listener replaces this default entirely, which is the documented
  * override. A window still open is left alone, so `createWindow` cannot throw duplicate-label here.
  */
+/**
+ * A label counts as open when any platform read answers for it, not only when
+ * `windowLabels()` lists it: on an inactive Space that list can come back empty
+ * while the window is still alive, which is the measured reopen defect.
+ */
+export function isWindowOpen(platform: Platform, label: string): boolean {
+	const p = platform as Platform & {
+		windowUrl?(label: string): string | undefined;
+		nativeWindow?(label: string): number | undefined;
+		windowNumber?(label: string): number | undefined;
+	};
+	if (platform.windowLabels?.().includes(label)) return true;
+	if (platform.window?.(label) !== undefined) return true;
+	if (p.windowUrl?.(label) !== undefined) return true;
+	if (p.nativeWindow?.(label) !== undefined) return true;
+	const number = p.windowNumber?.(label);
+	if (number !== undefined && number !== 0) return true;
+	return false;
+}
+
 export async function openMissingWindows(
 	platform: Platform,
 	config: CrustConfig,
@@ -126,9 +147,25 @@ export async function openMissingWindows(
 	memory?: FrameMemory,
 ): Promise<void> {
 	const open = new Set(platform.windowLabels?.() ?? []);
+	for (const window of config.windows) {
+		if (isWindowOpen(platform, window.label)) open.add(window.label);
+	}
 	const windows = config.windows.filter((window) => !open.has(window.label));
 	// A windowless app still owes the Dock a window: otherwise clicking the tile activates a process
-	// with nothing on screen, which is the reported defect rather than a deliberate choice.
-	const missing = windows.length > 0 ? windows : [{ label: "main" }];
-	await openWindows(platform, { ...config, windows: missing }, bridge, memory);
+	// with nothing on screen, which is the reported defect rather than a deliberate choice. The
+	// fallback applies only when no window answers for any label, since an empty `windowLabels()`
+	// read is not proof that no window exists.
+	const hasAnyWindow = open.size > 0;
+	let missing = windows;
+	if (missing.length === 0 && !hasAnyWindow) missing = [{ label: "main" } as WindowConfig];
+	if (missing.length === 0) return;
+	try {
+		await openWindows(platform, { ...config, windows: missing }, bridge, memory);
+	} catch (cause) {
+		const error = cause instanceof Error ? cause : new Error(String(cause));
+		// A duplicate label means the window was open all along (the platform's read lied about
+		// emptiness); that is a no-op, not a fatal launch. Anything else is real and rethrows.
+		if (!/already exists/.test(error.message)) throw cause;
+		logLifecycleError(new Error(`reopen: ${error.message}`));
+	}
 }
