@@ -31,7 +31,7 @@ test("the AX row fronts the probe itself and judges its own activation", () => {
 	expect(script).not.toContain("demandActivation()");
 });
 
-test("a sweep with activation off never activates", async () => {
+test.serial("a sweep with activation off never activates", async () => {
 	const dir = `${REPO}/.sweep-tmp`;
 	await Bun.$`mkdir -p ${dir}/locales`.quiet();
 	const cases = SWEEP.map((entry) =>
