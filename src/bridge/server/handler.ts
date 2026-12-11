@@ -20,7 +20,9 @@ import { isUnbundledPage } from "./assets-unbundled.ts";
 import { unbundledPageResponse } from "./unbundled-page.ts";
 import { allowedOrigin, corsHeaders, preflight, validatedOrigin } from "./cors.ts";
 import { serveDocument } from "./document-route.ts";
+import { documentResponse } from "./document-response.ts";
 import { bearer, contentTypeOf, errorResponse, hasExtension } from "./http.ts";
+import { acceptsHtml } from "./spa-fallback.ts";
 import { invokeRequest } from "./invoke.ts";
 import { PAGE_LOG_PATH, pageLogRequest } from "./page-log.ts";
 import type { BridgeState } from "./state.ts";
@@ -43,6 +45,26 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 
 		const route = (document?: string | Uint8Array | ArrayBuffer | Blob): Promise<Response> =>
 			serveDocument({ state, request, url, origin, cors, seeds, document });
+
+		// A `--site` bundle answers a client-side route with its entry shell, and nothing else may
+		// get that shell: a request that did not ask for HTML keeps a named 404 rather than a page
+		// that silently breaks it. Off unless the app config named an entry.
+		const spaShell = async (): Promise<Response | null> => {
+			if (options.spaFallback === undefined) return null;
+			const refusal = errorResponse(new CrustError("not-found", url.pathname), cors);
+			if (!acceptsHtml(request.headers.get("accept"))) return refusal;
+			const entry = await assetBody(options.spaFallback, options);
+			if (entry === null) return refusal;
+			// The shell is the app's own markup, which carries no credential, so it is served
+			// without the document token: a navigation to a client-side route has no token to
+			// present, and the entry's markup is already inside the bundle.
+			return await documentResponse({
+				options,
+				csp: state.csp,
+				port: state.port(),
+				document: entry,
+			});
+		};
 
 		// The document is the one route that carries a credential, so it is the one route that
 		// demands one before serving anything. Every navigation URL `windowUrl` builds carries
@@ -88,9 +110,15 @@ export function createHandler(state: BridgeState): (request: Request) => Promise
 								cors,
 							);
 						}
+						const shell = await spaShell();
+						if (shell !== null) return shell;
 						return await route(document);
 					}
 				}
+				// A missing file under a `--site` bundle gets the shell or a named 404, never the
+				// document token's refusal: that answers a page for an asset that could not exist.
+				const shell = await spaShell();
+				if (shell !== null) return shell;
 			} catch (error) {
 				return errorResponse(error, cors);
 			}

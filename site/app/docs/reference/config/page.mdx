@@ -177,24 +177,7 @@ The binaries themselves come from `build.sidecars`; this section only widens inh
 
 The section existing is what registers `crust:updater`; with no section the runtime carries no download-and-replace surface, and `pubkey` is checked by shape at startup so a wrong-size key fails a launch rather than every signature. **A key is required unless the app opts out:** `check` and `download` refuse with `invalid-arguments` / `requires: "updater.pubkey"` when no `pubkey` is pinned and `allowUnsigned` is not `true`, naming both keys. An app that relied on a digest alone must set `allowUnsigned: true`; one that pins a key still refuses a download with no `signature`. See [Updater](/docs/guides/updater).
 
-## `pty`
-
-| key              | type         | default             | what it does                                                                                    |
-| ---------------- | ------------ | ------------------- | ----------------------------------------------------------------------------------------------- |
-| `shell`          | string       | unset, login shell | the section existing is the opt-in; program the terminal runs, and the only one `open` may name, [Pty](/docs/guides/pty) |
-| `envPassthrough` | string array | unset, base only   | extra runtime variable names copied into the terminal's environment, same rule as `shell.envPassthrough` |
-
-## `preview`
-
-| key      | type             | default         | what it does                                                                                              |
-| -------- | ---------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
-| `width`  | positive integer | the panel's own | default panel width in points; absent still registers the plugin. Ships in 0.2.10, [Preview](/docs/guides/preview) |
-| `height` | positive integer | the panel's own | default panel height in points                                                                             |
-
-## `browser`
-
-| key       | type         | default        | what it does                                                                                                   |
-| --------- | ------------ | -------------- | -------------------------------------------------------------------------------------------------------------- |
-| `origins` | string array | unset, deny all | `http(s)` origins, scheme and host only, an embedded surface may load. Ships in 0.2.11, [Browser](/docs/guides/browser) |
+The `pty`, `preview` and `browser` sections are the opt-in plugin config, and they live on
+[Feature plugin config](/docs/reference/config-plugins).
 
 See [Config rules](/docs/reference/config-rules) for what `app.id` decides at runtime, and how a bad config is reported.

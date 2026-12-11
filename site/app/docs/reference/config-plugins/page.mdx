@@ -1,0 +1,25 @@
+# Feature plugin config
+
+The three sections whose existence is the plugin's opt-in. Every other key is in
+[Config](/docs/reference/config).
+
+## `pty`
+
+| key              | type         | default             | what it does                                                                                    |
+| ---------------- | ------------ | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `shell`          | string       | unset, login shell | the section existing is the opt-in; program the terminal runs, and the only one `open` may name, [Pty](/docs/guides/pty) |
+| `envPassthrough` | string array | unset, base only   | extra runtime variable names copied into the terminal's environment, same rule as `shell.envPassthrough` |
+
+## `preview`
+
+| key      | type             | default         | what it does                                                                                              |
+| -------- | ---------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
+| `width`  | positive integer | the panel's own | default panel width in points; absent still registers the plugin. Ships in 0.2.10, [Preview](/docs/guides/preview) |
+| `height` | positive integer | the panel's own | default panel height in points                                                                             |
+
+## `browser`
+
+| key           | type         | default                | what it does                                                                                                |
+| ------------- | ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `origins`     | string array | unset, deny all        | `http(s)` origins, scheme and host only, an embedded surface may load. Ships in 0.2.11, [Browser](/docs/guides/browser) |
+| `spaFallback` | string       | unset, strict serving  | entry document, relative to the asset directory, served instead of a refusal when a client-side route asks for a path the bundle does not hold (`"index.html"` is the usual value). Only a request whose `Accept` names `text/html` gets it, so a missing script, stylesheet, image or font stays a named `404` rather than a page that breaks silently, and a wildcard `Accept` is treated as an asset request. Absent or `null` keeps strict serving; `crust wrap --site` sets it for the bundles it writes |

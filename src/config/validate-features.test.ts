@@ -77,6 +77,16 @@ describe("pty, preview and browser sections", () => {
 		);
 	});
 
+	test("browser.spaFallback names a relative path inside the asset directory", () => {
+		expect(issue({ browser: { spaFallback: "index.html" } })).toBe(undefined);
+		expect(issue({ browser: { spaFallback: null } })).toBe(undefined);
+		expect(issue({ browser: { spaFallback: "" } })?.path).toBe("browser.spaFallback");
+		expect(issue({ browser: { spaFallback: 42 } })?.path).toBe("browser.spaFallback");
+		expect(issue({ browser: { spaFallback: "/index.html" } })?.path).toBe("browser.spaFallback");
+		expect(issue({ browser: { spaFallback: "../index.html" } })?.path).toBe("browser.spaFallback");
+		expect(issue({ browser: { spaFallback: "a/../../x.html" } })?.path).toBe("browser.spaFallback");
+	});
+
 	test("http origins and a trailing slash are carried through", () => {
 		const config = validateConfig({
 			...base,

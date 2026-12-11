@@ -52,6 +52,12 @@ export interface StartBridgeOptions {
 	root?: string;
 	/** Explicit document, ahead of `assets["/index.html"]` and `root/index.html`. */
 	indexHtml?: string;
+	/**
+	 * Entry document served as a `--site` SPA fallback for a missing path whose request accepts
+	 * `text/html`. A path relative to the asset directory, e.g. `"index.html"`. Absent is strict
+	 * serving: a missing path keeps its refusal, which is every app that never asks for this.
+	 */
+	spaFallback?: string;
 	/** Bind port. `0` (the default) asks the OS for an ephemeral one. */
 	port?: number;
 }
