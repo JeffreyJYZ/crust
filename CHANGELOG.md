@@ -8,9 +8,9 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 ### Changed
 
-- **`app.activate` defaults to `first`.** An app comes to the front once, on its first window, instead of every window create raising it; an app that wants the old behaviour sets `activate: "always"`.
-- **A test run now consults only `testing.activation`.** The values are `never`, `on-demand` (the default, which raises once on the first accessibility read that needs the app), `inherit` (follow `app.activate`) and `always`; `app.activate` is ignored in a test run, and the old `none` and `auto` values still validate as aliases for `never` and `inherit`.
-- **`scripts/butter-sweep` asks for `on-demand` in its probe config** instead of faking `NODE_ENV=production`.
+- **`app.activate` defaults to `first`.** The app comes forward once, on its first window, instead of every window create raising it; `activate: "always"` restores the old behaviour.
+- **A test run consults only `testing.activation`.** The values are `never`, `on-demand` (the default), `inherit` (follow `app.activate`) and `always`; `app.activate` is ignored in a test run, and `none` and `auto` still validate as aliases for `never` and `inherit`.
+- **A probe hands focus back even when the app you were in is fullscreen**, and the sweep can no longer raise a window while claiming activation is off.
 
 ## [0.2.48] - 2026-12-11
 
