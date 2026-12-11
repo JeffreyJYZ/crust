@@ -4,6 +4,19 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.47] - 2026-12-11
+
+### Added
+
+- **`crust wrap --site` crawls a whole site.** `--depth`, `--max-pages` and `--max-bytes` bound the crawl, the report names every page and external host it skipped, and `browser.spaFallback` is set so client-side routes serve the shell while a missing asset is still a 404.
+- **`browser.spaFallback` is documented** in the config guide.
+
+### Changed
+
+- **`crust wrap` in an empty directory scaffolds the app into that directory**, instead of creating a `<host>` folder inside it.
+- **A wrapped SPA hydrates offline.** Root-absolute runtime requests such as `/_nuxt/...` are bundled at the bridge root, and a plain offline wrap keeps `browser.origins` so the app may load its own bundle.
+- **The wrapped app is a plain window.** A 28 point grey bar with the app name centred, no tabs, no address field and no gradient; back and forward are keyboard only.
+
 ## [0.2.46] - 2026-12-11
 
 ### Fixed
