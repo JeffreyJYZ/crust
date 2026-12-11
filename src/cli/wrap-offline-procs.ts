@@ -60,6 +60,19 @@ export function pidsForBinary(binary: string): number[] {
 	return pids;
 }
 
+/** Every pid whose argv contains `needle`, excluding this process. */
+export function pidsWithArg(needle: string): number[] {
+	const pids: number[] = [];
+	for (const line of stdoutOf(["pgrep", "-f", needle]).split("\n")) {
+		const pid = Number.parseInt(line.trim(), 10);
+		if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
+		const args = stdoutOf(["ps", "-p", String(pid), "-o", "args="]).trim();
+		if (!args.includes(needle)) continue;
+		pids.push(pid);
+	}
+	return pids;
+}
+
 /** The TCP port a pid is listening on, or undefined. */
 export async function listenPort(pid: number): Promise<number | undefined> {
 	const flags = ["lsof", "-nP", "-p", String(pid), "-iTCP", "-sTCP:LISTEN", "-Fn"];

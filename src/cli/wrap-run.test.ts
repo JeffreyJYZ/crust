@@ -9,8 +9,9 @@
  * counts survivors before and after.
  *
  * The scratch app carries `testing: { activation: "none" }`, so the launch sends no activation
- * selector and never takes the screen, the offscreen path, not a restore step. The test asserts the
- * frontmost app is the same before and after, so a regression that activates is caught by name.
+ * selector and never takes the screen, the offscreen path, not a restore step. The test reads every
+ * launched pid's own activation state while the app is alive, so a regression that activates is
+ * caught even if the owner switches apps at the same moment.
  */
 
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
@@ -18,7 +19,14 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { afterEach, expect, test } from "bun:test";
-import { captureFrontmost, probe, runCommand, survivorsOf } from "../../scripts/e2e-harness.ts";
+import { runCommand, survivorsOf } from "../../scripts/e2e-harness.ts";
+import { runLive } from "../../scripts/wrap-offline-run.ts";
+import {
+	type ObservedActivation,
+	inactiveVerdict,
+	isActivePid,
+} from "../platform/darwin/activation-state.ts";
+import { pidsWithArg } from "./wrap-offline-procs.ts";
 
 const REPO = resolve(import.meta.dir, "..", "..");
 const CLI = join(REPO, "src/cli/index.ts");
@@ -71,18 +79,18 @@ test.skipIf(process.platform !== "darwin")(
 		await Bun.write(
 			configPath,
 			scaffolded
+				.replace("export default {", 'export default {\n\ttesting: { activation: "none" },')
 				.replace(
-					"export default {",
-					'export default {\n\ttesting: { activation: "none" },',
-				)
-				.replace(/app: \{ id: "([^"]+)"/, (_match, id: string) => `app: { id: "${id}-${suffix}"`),
+					/app: \{ id: "([^"]+)"/,
+					(_match, id: string) => `app: { id: "${id}-${suffix}"`,
+				),
 		);
 
 		const before = await survivorsOf(dir);
-		// Captured immediately before the launch, so the assertion covers the window
-		// create itself and not the scaffold that precedes it.
-		const frontmost = await captureFrontmost();
-		const run = await probe({
+		// Each launched pid's own activation state, read while it is alive: never the desktop's
+		// frontmost name, which any app switch moves.
+		let observed: ObservedActivation[] = [];
+		const run = await runLive({
 			command: [
 				process.execPath,
 				RUNTIME,
@@ -96,9 +104,14 @@ test.skipIf(process.platform !== "darwin")(
 			// and `app.run()` reached the platform's ready emit.
 			match: /window\s+open/,
 			timeoutMs: 20_000,
+			during: async () => {
+				observed = pidsWithArg(configPath).map((pid) => ({
+					pid,
+					active: isActivePid(pid),
+				}));
+			},
 		});
 		const after = await survivorsOf(dir);
-		const frontmostAfter = await captureFrontmost();
 
 		if (run.matched === null) {
 			console.log(`scaffolded entry never reached ready; ended ${run.ended}`);
@@ -107,10 +120,12 @@ test.skipIf(process.platform !== "darwin")(
 		}
 		expect([before.length, run.matched === null, after.length]).toEqual([0, false, 0]);
 		expect(run.matched).not.toBeNull();
-		// The window opened offscreen: whoever was in front still is.
-		expect(frontmostAfter?.name).toBe(frontmost?.name);
+		// The window opened offscreen: the launch's own pids answered inactive, and an activating
+		// or unknown answer fails this rather than being read off a busy desktop.
+		expect(observed.length).toBeGreaterThan(0);
+		expect(inactiveVerdict(observed)).toBeNull();
 	},
-	// The probe's own deadline is 20 s and a cold `osascript` can add seconds; the
-	// 5 s default would report a slow run as the failure it is meant to catch.
+	// The live run's own deadline is 20 s, so the 5 s default would report a slow
+	// launch as the failure it is meant to catch.
 	60_000,
 );
