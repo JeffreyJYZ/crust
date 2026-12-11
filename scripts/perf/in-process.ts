@@ -26,7 +26,7 @@ export async function runInProcess(label: string, root: string, out: string): Pr
 		return 1;
 	}
 	const start = await snapshot();
-	setTestingActivation("none");
+	setTestingActivation("never");
 	const native = perfNative();
 	let pings = 0;
 	let events = 0;

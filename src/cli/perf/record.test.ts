@@ -123,7 +123,7 @@ describe("perf record", () => {
 				occlusionDetectionEnabled: false,
 				occlusionState: 2,
 				keepAwake: true,
-				activation: "none",
+				activation: "never",
 				processesBefore: 1,
 				processesAfter: 1,
 				recordedAt: "2026-01-01T00:00:00.000Z",

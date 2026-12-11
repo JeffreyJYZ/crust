@@ -9,5 +9,5 @@ import { fixtureApp } from "./fixture.ts";
  */
 export default {
 	...fixtureApp,
-	testing: { activation: "none", space: "own" },
+	testing: { activation: "never", space: "own" },
 } satisfies CrustConfig;

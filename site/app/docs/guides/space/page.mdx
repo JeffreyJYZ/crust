@@ -1,6 +1,6 @@
 # Space
 
-A probe that renders and captures a window without painting over the human's desktop. `testing.space: "own"` moves every window the app opens onto a Space no display is currently showing, while `testing.activation: "none"` keeps the app from ever becoming key. Together they are the answer to "a probe that never touches my desktop".
+A probe that renders and captures a window without painting over the human's desktop. `testing.space: "own"` moves every window the app opens onto a Space no display is currently showing, while `testing.activation: "never"` keeps the app from ever becoming key. Together they are the answer to "a probe that never touches my desktop".
 
 ## The problem
 
@@ -8,7 +8,7 @@ A capture probe that orders a window normally shares the user's Space. Whatever 
 
 ## The arrangement
 
-`testing.space: "own"` asks the platform to pick the Space by rule and never to name it. The window is created on whatever Space AppKit puts it on, then moved once with `SLSMoveWindowsToManagedSpace` to a Space that no display is currently showing: the first one holding no other window, else the lowest-numbered non-current one on the display the window already belongs to. `SLSManagedDisplaySetCurrentSpace` is never sent, so the human's Space does not change and closing the window ends its own Space. The app still never activates, because `testing.activation: "none"` is set alongside it.
+`testing.space: "own"` asks the platform to pick the Space by rule and never to name it. The window is created on whatever Space AppKit puts it on, then moved once with `SLSMoveWindowsToManagedSpace` to a Space that no display is currently showing: the first one holding no other window, else the lowest-numbered non-current one on the display the window already belongs to. `SLSManagedDisplaySetCurrentSpace` is never sent, so the human's Space does not change and closing the window ends its own Space. The app still never activates, because `testing.activation: "never"` is set alongside it.
 
 ## What was measured
 
@@ -43,6 +43,6 @@ Both are named refusals. There is no argument that asks for a window on a deskto
 // crust.config.ts
 export default {
   id: "com.example.probe",
-  testing: { activation: "none", space: "own" },
+  testing: { activation: "never", space: "own" },
 };
 ```

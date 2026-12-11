@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
+import { resetActivationPolicy, setTestingActivation } from "@/plugins/activation-policy.ts";
 import {
 	activateForWindow,
 	effectiveActivateMode,
@@ -23,6 +24,7 @@ function restoreEnv(): void {
 beforeEach(() => {
 	delete process.env.NODE_ENV;
 	delete process.env.CRUST_TEST;
+	resetActivationPolicy();
 });
 afterEach(restoreEnv);
 
@@ -128,6 +130,7 @@ describe("a test run", () => {
 	beforeEach(() => {
 		process.env.NODE_ENV = "test";
 		resetActivation();
+		resetActivationPolicy();
 	});
 
 	test("sends no activation selector, whatever the mode", () => {
@@ -140,11 +143,19 @@ describe("a test run", () => {
 		}
 	});
 
-	test("raiseApp and raiseAppOnce read and send nothing", () => {
+	test("never sends nothing on either path", () => {
+		setTestingActivation("never");
 		const { sends, sent } = fakeSends();
 		raiseApp(sends);
 		expect(raiseAppOnce()).toBe(false);
 		expect(sent).toEqual([]);
+	});
+
+	test("on-demand is the harness's one raise: raiseApp sends for an inactive app", () => {
+		setTestingActivation("on-demand");
+		const { sends, sent } = fakeSends();
+		raiseApp(sends);
+		expect(sent).toEqual(["isActive", "activateIgnoringOtherApps:"]);
 	});
 
 	test("CRUST_TEST=1 is the same rule", () => {

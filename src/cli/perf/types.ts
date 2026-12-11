@@ -14,7 +14,7 @@ export interface RecordMeta {
 	occlusionTransitions: number;
 	occlusionState: number;
 	keepAwake: boolean;
-	activation: "none";
+	activation: "never";
 	processesBefore: number;
 	processesAfter: number;
 	recordedAt: string;

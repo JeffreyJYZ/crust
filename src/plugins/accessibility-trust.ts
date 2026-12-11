@@ -95,9 +95,9 @@ export function trustCommands(
 		 * window list can come back while the window is on screen, the refusal says that instead of
 		 * claiming no window exists.
 		 *
-		 * `testing.activation` reaches this read first: `none` refuses by name rather than handing back
-		 * the empty tree activation would explain, and `on-demand` raises the app once, because an
-		 * inactive app has no window on the active Space to count.
+		 * `testing.activation` reaches this read first: `never` refuses by name rather than handing
+		 * back the empty tree activation would explain, and `on-demand` raises the app once, because
+		 * an inactive app has no window on the active Space to count.
 		 */
 		elementCount: async (): Promise<
 			ElementCountResult | NeedsActivationFailure | NotImplemented
@@ -109,8 +109,8 @@ export function trustCommands(
 					code: "needs-activation",
 					message:
 						"accessibility.elementCount needs the app active: AppKit lists only windows on " +
-						'the active Space, and testing.activation is "none", so this launch never ' +
-						'activated. Use "on-demand" (activates once here) or "auto", or read the page ' +
+						'the active Space, and testing.activation is "never", so this launch never ' +
+						'activated. Use "on-demand" (activates once here) or "inherit", or read the page ' +
 						"with testing.query, which needs no activation.",
 				};
 			}

@@ -129,7 +129,7 @@ export async function record(args: RecordArgs): Promise<number> {
 			occlusionTransitions,
 			occlusionState: app.occlusionState,
 			keepAwake: app.keepAwake,
-			activation: "none",
+			activation: "never",
 			processesBefore: before.conditions.bunProcesses,
 			processesAfter: 0,
 			recordedAt: new Date().toISOString(),

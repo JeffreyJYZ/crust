@@ -33,7 +33,7 @@ export interface LimitBoot {
 }
 
 export async function bootLimit(publicDir: string): Promise<LimitBoot> {
-	setTestingActivation("none");
+	setTestingActivation("never");
 	const native = perfNative();
 	const webkitBefore = webkitNow();
 	let platform: DarwinPlatform | undefined;

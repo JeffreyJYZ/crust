@@ -38,7 +38,7 @@ export async function runInteraction(label: string, mode: string, out: string): 
 	}
 	const timeout = DEADLINE[mode] ?? 14_000;
 	const start = await snapshot();
-	setTestingActivation("none");
+	setTestingActivation("never");
 	const native = perfNative();
 
 	let done = false;

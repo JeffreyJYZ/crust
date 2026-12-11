@@ -76,8 +76,8 @@ export function childScript(casesPath: string): string {
 import { DarwinPlatform } from "./src/platform/darwin/platform.ts";
 import { nativePlugins } from "./src/runtime-plugins.ts";
 import { corePlugins } from "./src/plugins/core.ts";
-import { raiseApp } from "./src/platform/darwin/activation.ts";
-import { cls, S } from "./src/platform/darwin/objc.ts";
+import { launchActivateMode, setActivationRaise, setTestingActivation, demandActivation } from "./src/plugins/activation-policy.ts";
+import { raiseAppOnce } from "./src/platform/darwin/activation.ts";
 
 const SWEEP_PNG = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
 // A typed { ok: false, code } failure is a refusal when the code names a condition the harness
@@ -98,11 +98,16 @@ const isRefusal = (answer) => {
   return answer.code === undefined && typeof answer.message === "string" && answer.requires !== undefined;
 };
 const ACTIVATE = process.env.CRUST_SWEEP_ACTIVATE !== "0";
+// The harness's own key is the supported way to front the window: on-demand launches without
+// activating and raises the app once on the first AX read that needs it. Off, it never raises.
+setTestingActivation(ACTIVATE ? "on-demand" : "never");
+setActivationRaise(raiseAppOnce);
 // AppKit answers AXWindows only for a window on the active Space, so an inactive app lists none.
 // Activation is on by default now: the parent captures frontmost before this child and restores it after, so CRUST_SWEEP_ACTIVATE=0 alone stays inactive (AX row skips).
 const platform = new DarwinPlatform({
   appName: "crust-butter-sweep",
-  activate: ACTIVATE ? "always" : "never",
+  // app.activate is ignored in a test run; auto would defer to it, so this stays "always".
+  activate: launchActivateMode("always"),
 });
 await platform.start();
 platform.createWindow({ label: "main", title: "sweep", url: "about:blank", width: 480, height: 320 });
@@ -118,15 +123,6 @@ const ctx = { emit: () => {} };
 const cases = JSON.parse(await Bun.file(${JSON.stringify(casesPath)}).text());
 let lastDbHandle;
 
-// The same sends window-create.ts uses: -activateIgnoringOtherApps: is the call that lands for a
-// directly-exec'd process, where -activate is silently refused. raiseApp guards it on !isActive.
-// This child cannot hand focus back: the parent captures frontmost before spawning it and restores
-// that app around the spawn (runSweepWithFocus). No caller probe-run wrapping is required.
-const appSends = {
-  sharedApp: () => S.p0(cls("NSApplication"), "sharedApplication", true),
-  isActive: (app) => S.b0(app, "isActive"),
-  activateIgnoringOtherApps: (app) => S.vb1(app, "activateIgnoringOtherApps:", 1),
-};
 const isNoWindows = (answer) =>
   isRefusal(answer) && typeof answer.message === "string" && /AX listed no windows/.test(answer.message);
 
@@ -167,10 +163,11 @@ for (const entry of cases) {
   let answer;
   try {
     if (entry.command === "accessibility.elementCount" && ACTIVATE) {
-      // A focus switch mid-sweep empties AXWindows. Re-raise and retry once before calling it an
-      // environment condition, so the parity row still has a real count when the app comes back.
+      // The harness fronts the window once through on-demand, then waits for AppKit to settle.
+      // A focus switch mid-sweep empties AXWindows, so retry the read once before calling it an
+      // environment condition.
       for (let attempt = 0; attempt < 2; attempt++) {
-        raiseApp(appSends);
+        demandActivation();
         await Bun.sleep(250);
         answer = await drive();
         if (!isNoWindows(answer)) break;

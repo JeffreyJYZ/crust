@@ -23,6 +23,7 @@ export const NAV: readonly NavGroup[] = [
 		items: [
 			{ label: "Windows", href: "/docs/guides/window" },
 			{ label: "Window state", href: "/docs/guides/window-state" },
+			{ label: "Activation", href: "/docs/guides/activation" },
 			{ label: "Clipboard", href: "/docs/guides/clipboard" },
 			{ label: "Shortcuts", href: "/docs/guides/shortcuts" },
 			{ label: "Opener and OS", href: "/docs/guides/opener-and-os" },

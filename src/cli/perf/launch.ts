@@ -39,7 +39,7 @@ export async function launchApp(
 	if (process.platform !== "darwin") {
 		throw new Error("perf record needs macOS/WebKit: an occluded window renders zero frames");
 	}
-	setTestingActivation("none");
+	setTestingActivation("never");
 	collector.setSinks({ file: true });
 	const native = perfNative();
 	let platform: DarwinPlatform | undefined;

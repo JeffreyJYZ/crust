@@ -24,13 +24,7 @@ crust: eval timeout id=11 waited=[11] wall=30000ms progress=1920->5920 frames=0-
 
 ## Activation
 
-A probe must not steal the front. The `testing` namespace itself never activates anything, its commands run scripts in the window's own webview, but the *launch* does by default, because `app.activate` is `"always"`. `testing.activation` in [`crust.config.ts`](/docs/reference/config) chooses:
-
-- `"auto"` (default), an ordinary launch.
-- `"none"`, never activates, and `accessibility.elementCount` answers `needs-activation` instead of the empty tree an inactive app gives.
-- `"on-demand"`, launches without activating and raises the app once, on the first accessibility read that needs it.
-
-In all three, `testing.*` and `window.capture` keep working: they touch the page, not the display, so a probe can see and drive a window that never became key. `window.create { activate: false }` completes the picture for a window a probe opens itself.
+The `testing` namespace itself never activates anything: its commands run scripts in the window's own webview. Whether the *launch* activates is decided in a test run by `testing.activation`, and [Activation](/docs/guides/activation) carries the two worlds, the values and the precedence in one place. `window.create { activate: false }` completes the picture for a window a probe opens itself.
 
 ## Space
 

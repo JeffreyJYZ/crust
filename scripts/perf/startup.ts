@@ -51,7 +51,7 @@ export async function measure(label: string, blank = false): Promise<number> {
 		return 1;
 	}
 	const startSnapshot = spanSnapshot(snapshot, mark);
-	setTestingActivation("none");
+	setTestingActivation("never");
 	const native = perfNative();
 	mark("nativeReady");
 	const perfHolder = Symbol("crust startup probe");
