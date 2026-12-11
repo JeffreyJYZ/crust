@@ -182,7 +182,36 @@ Authorised once per stack with WebKit done first, run from the `.app` bundle, on
 
 Display facts from CoreGraphics: `CGDisplayCopyDisplayMode(CGMainDisplayID())` reports **60 Hz** at **1470x956**, and `NSScreen.frame` is 1470x956 points, so the panel is 1x and the window is 900x600 points at pixel parity. A 900x600 point surface is 1800x1200 pixels here.
 
-Window: centred at origin 285,178 on that 1470x956 screen, level `.floating` so no other app's front window can occlude it and stop the compositor, `orderFrontRegardless`, `BackOnlyWindow` that cannot become key or main, app activation policy `.accessory`, never activated, no cursor. Frontmost stayed `Ghostty` to `Ghostty` in both runs and the lock was gone afterwards.
+Window: centred at origin 285,178 on that 1470x956 screen, level `.floating` so no other app's front window can occlude it and stop the compositor, `orderFrontRegardless`, `BackOnlyWindow` that cannot become key or main, app activation policy `.accessory`, never activated, no cursor.
+
+### Focus restore, and why it moved out of the probe
+
+The probe used to restore focus itself, in its own `defer`, and only when the frontmost bundle id differed at that moment. Both halves were wrong: it restored while its own process was still alive, so a dying app could take focus back after the restore, and the conditional skipped the case where the probe had activated something earlier in the run.
+
+The order is now owned by `visible-run.ts`, outside the probe process:
+
+| Step | What runs | What it proves |
+| --- | --- | --- |
+| 1 | `--mode front` | capture the frontmost name and bundle id before anything spawns |
+| 2 | `--mode paced` | the probe, capturing before it starts |
+| 3 | `await probe.exited` | the probe process is gone before any restore, so it cannot retake focus |
+| 4 | `pgrep -x MetalScene` | zero processes, asserted rather than assumed |
+| 5 | `--mode front` | who is frontmost at probe exit, which is what `probeActivated` compares |
+| 6 | `--mode activate --bundle <captured>` | unconditional activation, no "differs" test |
+| 7 | `--mode front` | read the frontmost app back, so the restore is verified, not claimed |
+
+Verification output from the run at `2026-12-11T05:01:16.307Z`, `batched`, 10 s:
+
+```json
+{"order":"capture, spawn, wait for exit, activate, read back","probeExit":0,
+ "frontmostBefore":"Ghostty","frontmostAtProbeExit":"Ghostty","probeActivated":false,
+ "activated":true,"refused":"","frontmostAfterRestore":"Ghostty",
+ "restoredToCaptured":true,"lockPresentAfter":false}
+```
+
+So the captured app was activated, macOS accepted it (`activated: true`), the read-back named `Ghostty`, and `restoredToCaptured` is true because the bundle id matched rather than because it was assumed. When activation is refused the JSON carries `refused` with the reason and `restoredToCaptured: false`, and the runner exits non-zero; `--mode activate --bundle com.apple.dt.Xcode` on a bundle that is not running demonstrates that path, printing `"refused": "no running application with that bundle id"` and the frontmost app as it still stands.
+
+One artefact from that same verification run: it reported 619 presents against 602 expected in 10.033 s, so about 3 percent of present callbacks repeat inside one vsync, which inflates a presented-count fps while the interval median stays exactly 16.665 ms. The two primary rows above (602 presents, 59.94 and 59.92 fps) are the ones to quote, and the median interval is the robust figure when a present counter and the panel disagree.
 
 | Variant | presented | elapsed | achieved fps | interval p50 / p95 / p99 / max | dropped vs 60 Hz | jank over 2x median | latency p50 / p95 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -217,12 +246,14 @@ CRUST_SCENE_VISIBLE=1 \
   --mode paced --row batched --width 1800 --height 1200 --visible
 ```
 
-Substitute `--row unbatched` for the second window. The probe takes `$TMPDIR/crust-visible.lock` with `O_EXCL` before any window exists, prints the holder and exits 6 if it is taken, closes the window in a `defer`, drops the lock, and restores the captured frontmost app.
+Substitute `--row unbatched` for the second window. The probe takes `$TMPDIR/crust-visible.lock` with `O_EXCL` before any window exists, prints the holder and exits 6 if it is taken, and closes the window in a `defer`; focus is restored by `visible-run.ts` after the probe process has exited, then read back.
 
 ## Files
 
 - `scripts/perf/gpu/metal/scene/main.swift`: flags, size parameters, `--visible` gate, offscreen window, cost, latency and parity modes
 - `scripts/perf/gpu/metal/scene/visible.swift`: the approved visible mode, the `$TMPDIR/crust-visible.lock` O_EXCL lock, window placement and the paced loop
+- `scripts/perf/gpu/metal/scene/visible-run.ts`: capture, spawn, wait for exit, activate unconditionally, read back
+- `scripts/perf/gpu/metal/scene/front.swift`: `--mode front` and `--mode activate`, and the refusal they report
 - `scripts/perf/gpu/metal/scene/display.swift`: CoreGraphics refresh rate, display sizes, and the 200-sample pointer probe
 - `scripts/perf/gpu/metal/scene/scene.swift`: device, targets, pipelines, centring and radius scale, instance layout, rows
 - `scripts/perf/gpu/metal/scene/encode.swift`: per-frame pass encoding for every row

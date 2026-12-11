@@ -13,7 +13,7 @@ cp "$here/Info.plist" "$app/Contents/Info.plist"
 
 swiftc -O -o "$app/Contents/MacOS/MetalScene" \
 	"$here/main.swift" "$here/scene.swift" "$here/encode.swift" "$here/shaders.swift" \
-	"$here/stats.swift" "$here/display.swift" "$here/visible.swift"
+	"$here/stats.swift" "$here/display.swift" "$here/visible.swift" "$here/front.swift"
 
 # Ad-hoc signing: an arm64 executable must carry a valid signature to run, and signing the bundle makes
 # the identity explicit. No Developer ID, no notarisation, and nothing here is quarantined.

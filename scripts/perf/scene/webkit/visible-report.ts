@@ -119,3 +119,82 @@ export async function finishVisible(input: VisibleFinish): Promise<number> {
 	if (input.failure !== null) console.log(`visible: FAIL ${input.failure}`);
 	return input.failure === null ? 0 : 1;
 }
+
+export interface BundledFinish {
+	out: string;
+	binary: string;
+	lock: string;
+	rows: Record<string, unknown> | null;
+	aboveSamples: number[];
+	refreshHz: number;
+	droppedVsRefresh: number | null;
+	frontBefore: string;
+	frontAfter: string;
+	restore: { restored: boolean; actual?: string };
+	exited: boolean;
+	capMs: number;
+	spawnedAt: number;
+	startConditions: Conditions;
+	endConditions: Conditions;
+	childrenBefore: number;
+	childrenAfter: number;
+	survivors: number[];
+	failure: string | null;
+}
+
+/** Write and print the bundled visible run, including the focus verification read-back. */
+export async function finishBundled(input: BundledFinish): Promise<number> {
+	const payload = {
+		at: new Date().toISOString(),
+		stack: "webkit",
+		bundled: input.binary,
+		window: { points: { width: 900, height: 600 }, ordered: "front", activated: true },
+		lock: input.lock,
+		frontmost: { before: input.frontBefore, after: input.frontAfter },
+		focus: {
+			activated: true,
+			restored: input.restore.restored,
+			actual: input.restore.actual ?? null,
+			exited: input.exited,
+		},
+		visibility: { windowServerUncoveredAbove: input.aboveSamples },
+		capMs: input.capMs,
+		elapsedMs: performance.now() - input.spawnedAt,
+		conditions: { start: input.startConditions, end: input.endConditions },
+		row: input.rows,
+		refreshHz: input.refreshHz,
+		droppedVsRefresh: input.droppedVsRefresh,
+		osHop: "unmeasured",
+		failure: input.failure,
+		processGate: {
+			childrenBefore: input.childrenBefore,
+			childrenAfter: input.childrenAfter,
+			survivors: input.survivors,
+		},
+	};
+	await Bun.write(input.out, `${JSON.stringify(payload, null, 2)}\n`);
+	console.log(`visible-built: wrote ${input.out}`);
+	if (input.rows !== null) {
+		const f = (k: string): string => String(input.rows?.[k] ?? "n/a");
+		console.log(
+			`visible-built interval p50 ${f("intervalP50")} p95 ${f("intervalP95")} p99 ` +
+				`${f("intervalP99")} max ${f("intervalMax")} over ${f("frames")} frames ` +
+				`(${f("fps")} fps, visibility ${f("visibility")}); dropped ${f("droppedOver60")} ` +
+				`jank ${f("jankOver2x")} latency p50 ${f("latencyP50")} p95 ${f("latencyP95")} ` +
+				`over ${f("latencySamples")} samples`,
+		);
+	}
+	console.log(
+		`visible-built: WindowServer uncovered above ${input.aboveSamples.map((v) => v.toFixed(2)).join(", ")}`,
+	);
+	console.log(
+		`visible-built: focus captured ${input.frontBefore}, restored ${input.restore.restored} to ` +
+			`${input.restore.actual ?? "unknown"}, now frontmost ${input.frontAfter}, probe exited ${input.exited}`,
+	);
+	console.log(
+		`visible-built: refresh ${input.refreshHz.toFixed(3)} Hz dropped ${input.droppedVsRefresh} ` +
+			`load ${input.startConditions.load.one} -> ${input.endConditions.load.one}`,
+	);
+	if (input.failure !== null) console.log(`visible-built: FAIL ${input.failure}`);
+	return input.failure === null && input.rows !== null ? 0 : 1;
+}

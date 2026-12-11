@@ -147,7 +147,7 @@ it, so it can no longer tell a covered window from a floating one. And the page'
 `window.screenX/screenY` still reports (0,956), which is where the window was before shaping; the
 plugin read-back above is the reliable frame, and the page-level origin is not.
 
-## Reproduce
+## Second attempt, kept as history
 
 Shaping was re-done through the framework instead of AppKit: the page invokes
 `window.setPosition {x:285, y:178}` (AppKit frame coordinates, computed from `screen` and the
@@ -179,6 +179,37 @@ answering `not-implemented` for `setPosition` on this build, which the chain cur
 it never checks `ok`. The next step is to check the invoke result instead of assuming success, and to
 set the position after the first presented frame if persistence is what overwrites it. Until the frame
 is verified at (285,178) with a floating level, no cadence from this harness should be called 60 Hz.
+
+## Focus hand-back: ordering and verification
+
+The old `finally` read `frontmost()` right after `kill(pid)` and restored only if it differed, so the
+dying app could take focus back after the restore and the race decided the result. Both visible paths
+now use the shared harness helper in a fixed order:
+
+1. `kill(pid)` for every recorded probe pid.
+2. Bounded wait for the process to leave the process table: `waitFor(() => alive(pid) ? undefined : true, 3000, "probe exit")` from `scripts/harness/wait.ts` (10 ms polls, hard 3 s deadline). A survivor is reported in `processGate`, never waited on further.
+3. `releaseLock()`.
+4. Restore **unconditionally** when the probe ever activated, through `restoreFocusVerified(frontSaved)` from `scripts/harness/focus.ts`: `open -a` then a bounded read-back of the frontmost app, instead of claiming a restore it never got. The captured value is the whole `Frontmost` record, so its fullscreen flag travels with it.
+5. Read the frontmost app back once for the report.
+
+Verification from the run after the fix:
+
+```text
+visible-built: focus captured ghostty, restored true to ghostty, now frontmost ghostty, probe exited true
+```
+
+`exited true` means the bounded wait saw the pid gone before the restore, so nothing was left alive to
+steal focus back. `restored true to ghostty` is the helper's own read-back, and `now frontmost ghostty`
+is a separate read after it. The lock guard was exercised on the way in too: an earlier invocation
+refused with "`crust-visible.lock` exists, one visible probe at a time" while another holder had it,
+then proceeded once it was free.
+
+`visible.ts` (the unbundled path) uses the same order, with the restore gated on `FRONT` because that
+path never activates, and `visible-lock.ts`'s `restoreFront` now delegates to `restoreFocusVerified`
+instead of shelling `osascript` itself.
+
+Numbers from that same run: 572 frames / 10.0 s (57.15 fps), intervals p50 17 / p95 18 / p99 20 /
+max 34 ms, dropped 29 against 60.000 Hz, jank 0, latency 17 / 18 ms, load 6.89 -> 6.46.
 
 ## Reproduce
 

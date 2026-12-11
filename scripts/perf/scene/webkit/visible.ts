@@ -13,11 +13,13 @@
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { snapshot } from "../../../../src/cli/perf/conditions.ts";
+import { waitFor } from "../../../harness/wait.ts";
 import { perfNative } from "../../../../src/cli/perf/perf-native.ts";
 import { alive, children, frontmost, kill } from "../../frame/proc.ts";
 import { bootScene, type SceneBoot } from "./boot.ts";
 import { ownUncovered, visibleFraction } from "./occlusion.ts";
 import { assessFront, finishVisible } from "./visible-report.ts";
+import { writeOcclusionRefusal } from "./visible-refusal.ts";
 import {
 	chooseSpot,
 	LOCK,
@@ -55,25 +57,18 @@ async function main(): Promise<number> {
 			`(best ${chosen === null ? "unknown" : chosen.fraction.toFixed(3)}). This run needs an ` +
 			"uncovered spot on the screen; it will not order the window front to find one, and a " +
 			"covered window would only reproduce the throttled 55 Hz.";
-		const frontAfter = frontmost();
-		await Bun.write(
+		await writeOcclusionRefusal({
 			out,
-			`${JSON.stringify(
-				{
-					at: new Date().toISOString(),
-					stack: "webkit",
-					refused: "occluded",
-					window: { points: POINTS, spot: chosen?.spot ?? null },
-					scan: { fraction: chosen?.fraction ?? null, minFree: MIN_FREE },
-					frontmost: { before: frontBefore, after: frontAfter },
-					conditions: { start: startConditions, end: await snapshot() },
-					row: null,
-					failure: reason,
-				},
-				null,
-				2,
-			)}\n`,
-		);
+			points: POINTS,
+			spot: chosen?.spot ?? null,
+			fraction: chosen?.fraction ?? null,
+			minFree: MIN_FREE,
+			frontBefore,
+			frontAfter: frontmost(),
+			start: startConditions,
+			end: await snapshot(),
+			reason,
+		});
 		console.log(`visible: refusing before creating a window. ${reason}`);
 		return 1;
 	}
@@ -156,16 +151,20 @@ async function main(): Promise<number> {
 	} catch (error) {
 		failure = error instanceof Error ? error.message : String(error);
 	} finally {
-		const pids = [boot?.webPid ?? 0, boot?.gpuPid ?? null].filter(
-			(pid): pid is number => pid !== null && pid > 0,
-		);
+		const pids = [boot?.webPid ?? 0, boot?.gpuPid ?? null].filter((pid): pid is number => pid !== null && pid > 0);
 		boot?.cleanup();
-		for (const pid of pids) if (alive(pid)) kill(pid);
+		for (const pid of pids) if (alive(pid)) kill(pid);		for (const pid of pids) {
+			try {
+				await waitFor(() => (alive(pid) ? undefined : true), 3000, `pid ${pid} exit`);
+			} catch {
+				// A survivor is reported in processGate rather than waited on.
+			}
+		}
 		releaseLock();
-		const frontAfter = frontmost();
-		if (frontAfter !== frontBefore) restoreFront(frontBefore);
+		if (FRONT) await restoreFront(frontBefore);
 		const visibleMs = performance.now() - visibleFrom;
-		const frontRestored = frontmost();
+		const frontAfter = frontmost();
+		const frontRestored = frontAfter;
 		const endConditions = await snapshot();
 		const survivors = pids.filter((pid) => alive(pid));
 		if (visibleMs > VISIBLE_CAP_MS && failure === null)

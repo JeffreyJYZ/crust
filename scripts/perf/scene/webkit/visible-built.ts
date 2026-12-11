@@ -13,9 +13,12 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { snapshot } from "../../../../src/cli/perf/conditions.ts";
-import { alive, children, frontmost, kill } from "../../frame/proc.ts";
+import { captureFrontmost, restoreFocusVerified } from "../../../harness/focus.ts";
+import { waitFor } from "../../../harness/wait.ts";
+import { alive, children, kill } from "../../frame/proc.ts";
 import { displayBounds, ownUncovered } from "./occlusion.ts";
 import { refreshHz } from "./window-shape.ts";
+import { finishBundled } from "./visible-report.ts";
 import {
 	chooseSpot,
 	LOCK,
@@ -53,7 +56,9 @@ async function main(): Promise<number> {
 		console.log(`visible-built: refusing, ${LOCK} exists. One visible probe at a time.`);
 		return 1;
 	}
-	const frontBefore = frontmost();
+	// Capture the whole Frontmost record: the restore helper needs the fullscreen flag too.
+	const frontSaved = await captureFrontmost();
+	const frontBefore = frontSaved?.name ?? "unknown";
 	const childrenBefore = children();
 	const startConditions = await snapshot();
 	const display = displayBounds();
@@ -114,12 +119,21 @@ async function main(): Promise<number> {
 	} catch (error) {
 		failure = error instanceof Error ? error.message : String(error);
 	} finally {
+		// Ordering: kill, wait bounded for the process to leave the process table, then restore
+		// focus unconditionally (the built probe always activates), then read back what was restored.
 		const pid = child?.pid ?? 0;
-		if (pid > 0 && alive(pid)) kill(pid);
+		if (pid > 0) kill(pid);
+		let exited = true;
+		if (pid > 0) {
+			try {
+				await waitFor(() => (alive(pid) ? undefined : true), 3000, "probe exit");
+			} catch {
+				exited = false;
+			}
+		}
 		releaseLock();
-		const frontAfter = frontmost();
-		if (frontAfter !== frontBefore) restoreFront(frontBefore);
-		const frontRestored = frontmost();
+		const restore = await restoreFocusVerified(frontSaved);
+		const frontAfter = (await captureFrontmost())?.name ?? "unknown";
 		const endConditions = await snapshot();
 		const survivors = pid > 0 && alive(pid) ? [pid] : [];
 		if (survivors.length > 0 && failure === null)
@@ -131,58 +145,27 @@ async function main(): Promise<number> {
 			refresh > 0 && seconds > 0 && frames > 0
 				? Math.max(0, Math.round((seconds * 1000) / (1000 / refresh)) - frames)
 				: null;
-		const payload = {
-			at: new Date().toISOString(),
-			stack: "webkit",
-			bundled: BINARY,
-			window: { points: { width: 900, height: 600 }, ordered: "front", activated: true },
+		await finishBundled({
+			out,
+			binary: BINARY,
 			lock: LOCK,
-			frontmost: { before: frontBefore, after: frontAfter, restored: frontRestored },
-			visibility: { windowServerUncoveredAbove: aboveSamples },
-			capMs: CAP_MS,
-			elapsedMs: performance.now() - spawnedAt,
-			conditions: { start: startConditions, end: endConditions },
-			row,
-			refreshHz,
+			rows: row,
+			aboveSamples,
+			refreshHz: refresh,
 			droppedVsRefresh,
-			osHop: "unmeasured",
+			frontBefore,
+			frontAfter,
+			restore,
+			exited,
+			capMs: CAP_MS,
+			spawnedAt,
+			startConditions,
+			endConditions,
+			childrenBefore: childrenBefore.length,
+			childrenAfter: children().length,
+			survivors,
 			failure,
-			processGate: {
-				childrenBefore: childrenBefore.length,
-				childrenAfter: children().length,
-				survivors,
-			},
-		};
-		await Bun.write(out, `${JSON.stringify(payload, null, 2)}\n`);
-		console.log(`visible-built: wrote ${out}`);
-		if (row !== null) {
-			const f = (k: string): string => String(row?.[k] ?? "n/a");
-			console.log(
-				`visible-built interval p50 ${f("intervalP50")} p95 ${f("intervalP95")} p99 ` +
-					`${f("intervalP99")} max ${f("intervalMax")} over ${f("frames")} frames ` +
-					`(${f("fps")} fps, visibility ${f("visibility")})`,
-			);
-			console.log(
-				`visible-built dropped ${f("droppedOver60")} jank ${f("jankOver2x")} latency p50 ` +
-					`${f("latencyP50")} p95 ${f("latencyP95")} over ${f("latencySamples")} samples`,
-			);
-		}
-		console.log(
-			`visible-built: WindowServer uncovered above ${aboveSamples.map((v) => v.toFixed(2)).join(", ")}`,
-		);
-		console.log(
-			`visible-built: frontmost ${frontBefore} -> ${frontAfter} -> ${frontRestored} ` +
-				`${frontBefore === frontRestored ? "UNCHANGED" : "RESTORED"}`,
-		);
-		console.log(
-			`visible-built: refresh ${refresh.toFixed(3)} Hz dropped ${droppedVsRefresh} ` +
-				`frame ${JSON.stringify(row?.windowFrame ?? null)} level ${String(row?.windowLevel ?? "n/a")}`,
-		);
-		console.log(
-			`visible-built: elapsed ${(performance.now() - spawnedAt).toFixed(0)} ms load ` +
-				`${startConditions.load.one} -> ${endConditions.load.one}`,
-		);
-		if (failure !== null) console.log(`visible-built: FAIL ${failure}`);
+		});
 	}
 	return failure === null && row !== null ? 0 : 1;
 }
