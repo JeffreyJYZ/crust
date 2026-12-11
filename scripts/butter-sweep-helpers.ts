@@ -116,6 +116,10 @@ platform.createWindow({ label: "main", title: "sweep", url: "about:blank", width
 platform.pump(16);
 await Bun.sleep(500); // the webview is built on the platform's own queue
 
+// The probe reports its own activation, so no row is ever judged on the system frontmost app.
+const probeSends = appkitRaiseSends();
+console.log(JSON.stringify({ probe: "activation", active: probeSends.isActive(probeSends.sharedApp()) }));
+
 const plugins = await nativePlugins(corePlugins, platform, {
   app: "crust.butter.sweep",
   shell: { allow: ["sh"] },

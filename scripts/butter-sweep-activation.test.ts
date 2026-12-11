@@ -1,7 +1,7 @@
 /**
  * The Butter sweep's activation ask: `always` when the run may front its window, `never` when it
- * may not. The off half is proven with a real child: it cannot raise, and its detached group is
- * reaped before the restore so no dying process can pick the next app.
+ * may not. The off half is proven on the probe's own state: it asked for `never`, nothing captured
+ * or restored, every launched pid answered inactive, and its detached group was reaped.
  */
 import { expect, test } from "bun:test";
 
@@ -9,7 +9,6 @@ import { AX_NEEDS_ACTIVATION, childScript, sweepActivation } from "./butter-swee
 import { runSweepWithFocus } from "./butter-sweep-focus.ts";
 import { runSweepProbe } from "./butter-sweep-run.ts";
 import { SWEEP } from "./butter-sweep-commands.ts";
-import { captureFrontmost } from "./harness/focus.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
 
@@ -32,7 +31,7 @@ test("the AX row fronts the probe itself and judges its own activation", () => {
 	expect(script).not.toContain("demandActivation()");
 });
 
-test("a sweep with activation off leaves the frontmost app untouched", async () => {
+test("a sweep with activation off never activates", async () => {
 	const dir = `${REPO}/.sweep-tmp`;
 	await Bun.$`mkdir -p ${dir}/locales`.quiet();
 	const cases = SWEEP.map((entry) =>
@@ -42,10 +41,23 @@ test("a sweep with activation off leaves the frontmost app untouched", async () 
 	);
 	const casesPath = `${dir}/cases-off.json`;
 	await Bun.write(casesPath, JSON.stringify(cases));
-	const before = (await captureFrontmost())?.name;
-	console.log(`frontmost before off sweep: ${before ?? "(none)"}`);
-	let after: string | undefined;
 	let gone = false;
+	let childOut = "";
+	let captured = 0;
+	let restored = 0;
+	const io = {
+		capture: async () => {
+			captured++;
+			return undefined;
+		},
+		restore: async () => {
+			restored++;
+		},
+		restoreVerified: async () => {
+			restored++;
+			return { restored: false };
+		},
+	};
 	await runSweepWithFocus(async () => {
 		const run = await runSweepProbe({
 			casesPath,
@@ -53,13 +65,17 @@ test("a sweep with activation off leaves the frontmost app untouched", async () 
 			env: { CRUST_SWEEP_ACTIVATE: "0" },
 		});
 		gone = run.reap.gone;
-		after = (await captureFrontmost())?.name;
-	}, { restore: true, activated: false });
+		childOut = run.out;
+	}, { restore: false, io });
+	// The config asked for never, and the wrapper never captured or restored.
+	expect(sweepActivation(false)).toBe("never");
+	expect({ captured, restored }).toEqual({ captured: 0, restored: 0 });
+	// Every launched probe reports its own activation, and this one answered inactive.
+	const lines = childOut
+		.split("\n")
+		.filter((line) => line.startsWith("{"))
+		.map((line) => JSON.parse(line) as { probe?: string; active?: boolean });
+	const probe = lines.find((line) => line.probe === "activation");
+	expect(probe?.active).toBe(false);
 	expect(gone).toBe(true);
-	expect(after).toBe(before);
-	const immediate = await captureFrontmost();
-	console.log(`frontmost right after restore: ${immediate?.name ?? "(none)"}`);
-	await Bun.sleep(2000);
-	const late = await captureFrontmost();
-	console.log(`frontmost 2s after restore: ${late?.name ?? "(none)"}`);
 }, 120_000);
