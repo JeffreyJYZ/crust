@@ -4,6 +4,12 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.46] - 2026-12-11
+
+### Fixed
+
+- **`crust wrap --offline` no longer crashes on a URL whose last path segment has no file extension**, for example `https://neal.fun/battle-draw`. The page is written as `<path>/index.html` so it no longer collides with the directory that path creates, and a single asset that cannot be written is reported and skipped instead of aborting the whole bundle.
+
 ## [0.2.45] - 2026-12-08
 
 ### Added
