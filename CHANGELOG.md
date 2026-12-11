@@ -4,6 +4,18 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.50] - 2026-12-11
+
+### Fixed
+
+- **Double-clicking the app in Finder or clicking its Dock icon while it is already running no longer quits it.** A reopen on a window open on another Space used to recreate the configured window, and the duplicate label threw out of the reopen handler and ended the process with nothing logged; a reopen now treats an existing window as open and any reopen failure is reported instead of fatal.
+- **The every-window-closed check no longer trusts a bare label list** that can read empty for a window on an inactive Space, so an app with a window can no longer quit itself as "all windows closed".
+- **Nothing exits without a line any more.** An uncaught exception, an unhandled rejection, SIGTERM/SIGINT and a refused second launch each write an `app.jsonl` record before exiting, and `app.start` carries `parentPid` and `tty` so a Finder launch is distinguishable from a terminal run.
+
+### Fixed (tests)
+
+- **The off-sweep assertion no longer reads a pid from a stale `.sweep-tmp`**, so a reused pid cannot make it read an activation that never happened.
+
 ## [0.2.49] - 2026-12-11
 
 ### Changed

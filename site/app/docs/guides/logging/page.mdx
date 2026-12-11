@@ -44,7 +44,10 @@ Source-specific fields are the reason the format exists:
 | `bridge.invoke` | `window`, `ns`, `cmd`, `durMs`, `ok`, `code` (on failure), `bytesIn`, `bytesOut`     |
 | `bridge.refuse` | `reason`, `origin`, `token` or `capability`, plus `window`, `ns`, `cmd`            |
 | `window.*`      | `label`, `width`, `height`, `visible`; the record's `event` is `window.create`, `window.close`, `window.focus` or `window.resize` |
-| `app.*`         | `app`, `platform`, `arch`, `runtime`, `version`, then counts only: `windows`, `plugins`, `capabilities`, `grants` |
+| `app.start`     | `app`, `platform`, `arch`, `runtime`, `version`, `parentPid`, `tty`, then counts only: `windows`, `plugins`, `capabilities`, `grants` |
+| `app.error`     | `reason` (`uncaughtException` or `unhandledRejection`), `name`, `message`, `stack` |
+| `app.refuse`    | `reason` (`single-instance`), `holderPid`, `activated`, `detail` |
+| `app.quit`      | `reason`; a signal exit carries `signal SIGINT` or `signal SIGTERM` |
 | `page.console`  | `consoleLevel`, `args` (serialised and truncated), `url`                             |
 | `page.error`    | `message`, `stack` (first frames), `url`, `line`, `col`                              |
 | `platform.*`    | `api`, `code`, `detail`, what a `not-implemented` refusal already carries            |
