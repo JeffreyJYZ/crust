@@ -32,7 +32,7 @@ crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]
 
 **`--icon`** is a local PNG of at least 1024x1024 that replaces the page's own icon. It is copied, not resized, so a smaller file or a non-PNG is skipped with a note.
 
-**`--dir`** is the parent directory, the current directory by default. The app is written to `<dir>/<name>` (or `<dir>/<host>` without `--name`), and that target must be empty apart from `.DS_Store`. An existing non-empty directory is refused rather than merged into.
+**`--dir`** is the parent directory, the current directory by default. With neither `--dir` nor `--name`, an empty current directory is the app itself, so `crust wrap https://neal.fun/battle-draw` run in an empty folder writes `package.json` there rather than a `neal.fun/` folder inside it. A current directory that already holds anything keeps the old target, `<dir>/<host>`, because scaffolding over a real folder's files is the refusal below. Either flag makes the target explicit again: the app is written to `<dir>/<name>` (or `<dir>/<host>` without `--name`), and that target must be empty apart from `.DS_Store`. An existing non-empty target is refused by name rather than merged into.
 
 **`--offline`** bundles the page and its same-origin assets at scaffold time instead of loading the remote URL. It is the one mode that can refuse, because an app whose bundle is empty loads nothing.
 
@@ -179,6 +179,8 @@ bun install
 bunx crust dev
 bun run build
 ```
+
+The `cd` is the target the scaffold printed, and a scaffold that landed in the current directory prints none, so there is nothing to enter.
 
 `bun run build` runs `crust build`. On macOS it compiles the binary with Bun, assembles `dist/<app.name>.app` and signs it ad hoc. On Linux and Windows the build produces the compiled binary only, with no bundle.
 

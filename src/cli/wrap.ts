@@ -14,13 +14,14 @@
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { requireEmpty } from "./init.ts";
+import { requireEmpty, isEmptyDirectory } from "./init.ts";
 import { nameTokens, templateAssets, writeTemplate } from "./scaffold.ts";
 import type { CliOptions } from "./util.ts";
 import { fail, line } from "./util.ts";
 import { actionsOf, grantNames, renderCapabilities } from "./wrap-actions.ts";
 import { bundlePage } from "./wrap-bundle.ts";
 import { BUNDLE_PAGE_BYTE_CAP, SITE_DIR } from "./wrap-bundle-fetch.ts";
+import { wrapTarget } from "./wrap-target.ts";
 import { nameRefusal, parseWrappedUrl, scaffoldName } from "./wrap-url.ts";
 import { readIcon } from "./wrap-icon.ts";
 import { PAGE_BYTE_CAP, readPage } from "./wrap-page.ts";
@@ -30,6 +31,8 @@ import { pngDimensions } from "./wrap-png.ts";
 export interface WrapOptions extends CliOptions {
 	/** The page to wrap, as the positional. */
 	url?: string;
+	/** `--dir` was passed, which keeps it explicit even when it names the current directory. */
+	dirGiven?: boolean;
 	/** `--name`: the app and directory name. Defaults to the page title, then the host. */
 	name?: string;
 	/** `--icon`: a local icon file to use instead of the page's own. */
@@ -57,7 +60,15 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	const refused = options.name === undefined ? undefined : nameRefusal(options.name);
 	if (refused !== undefined) return fail("wrap", refused);
 
-	const target = resolve(options.dir, options.name?.trim() || host);
+	const here = resolve(".");
+	const target = wrapTarget({
+		dir: options.dir,
+		dirGiven: options.dirGiven === true,
+		name: options.name,
+		host,
+		cwd: here,
+		cwdEmpty: await isEmptyDirectory(here),
+	});
 	const empty = await requireEmpty(target, "wrap");
 	if (empty !== undefined) return empty;
 
@@ -123,21 +134,22 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	// Every bundle skip is named: a cap that bit and a cross-origin asset are both things a user
 	// must know, because the surface will be missing exactly those files.
 	if (site !== undefined) {
-		line("bundle", `${site.files.length} files, ${site.bytes} bytes in ${SITE_DIR}/`);
+		line(
+			"bundle",
+			`${site.files.length} files, ${site.bytes} bytes, root-absolute assets at ` +
+				`public/ and relative ones in ${SITE_DIR}/`,
+		);
 		for (const note of site.notes) line("note", note.text);
 	}
 
 	const created = await writeTemplate(target, found.assets!, tokens);
 	for (const file of created) line("created", file.relative);
 
-	const steps = [
-		"",
-		"next:",
-		`  cd ${target}`,
-		"  bun install",
-		"  bunx crust dev",
-		"  bun run build",
-	];
+	// No `cd` when the scaffold is the directory the command already ran in: printing one is a no-op
+	// that reads like the app landed somewhere else.
+	const steps = ["", "next:"];
+	if (target !== here) steps.push(`  cd ${target}`);
+	steps.push("  bun install", "  bunx crust dev", "  bun run build");
 	console.log(`${steps.join("\n")}\n`);
 	return 0;
 }
