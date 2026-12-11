@@ -1,6 +1,12 @@
 /**
- * One asset of an offline bundle: fetch it under the three caps, rewrite it when it is a document or
- * a stylesheet, write it under `public/site/`, and say whether its own references need a second pass.
+ * One asset of an offline bundle: fetch it under the three caps, place it by the spelling that
+ * referenced it, rewrite it when it is a document or a stylesheet, and say whether its own
+ * references need a second pass.
+ *
+ * A root-absolute reference is written at the bridge root, `public/<path>`, so both a static
+ * `src="/x/y.js"` and a runtime `fetch("/x/y.js")` resolve. A relative one is written beside the
+ * document naming it under `public/site/`. A path that would overwrite one of the scaffold's own
+ * files (`public/index.html`, `public/app.js`) is refused and named in the notes.
  *
  * Split from `wrap-bundle.ts` at the line cap and on the seam the two files already share: this half
  * is the per-asset policy (caps, skips, rewriting) and that half is the page, the queue and the
@@ -8,6 +14,7 @@
  * count across both halves rather than a second tally that can disagree.
  */
 
+import { templateAssets } from "./scaffold.ts";
 import {
 	ASSET_BYTE_CAP,
 	ASSET_COUNT_CAP,
@@ -16,18 +23,33 @@ import {
 	fetchCapped,
 	reason,
 	sameOrigin,
-	SITE_DIR,
 	TOTAL_BYTE_CAP,
 	write,
 } from "./wrap-bundle-fetch.ts";
-import { mirrorPath } from "./wrap-refs.ts";
+import { bundlePathFor, type Ref } from "./wrap-paths.ts";
 import { rewriteCss, rewriteHtml } from "./wrap-rewrite.ts";
 
 export const decoder = new TextDecoder();
 export const encoder = new TextEncoder();
 
 /** One asset whose own references are worth a second pass, and the kind that says how to read it. */
-export type Deferred = { target: string; kind: "css" | "html" };
+export type Deferred = { url: string; bundle: string; kind: "css" | "html" };
+
+/**
+ * The paths under `public/` the scaffold writes itself, so a bundle asset may never take one.
+ * Read from the wrap template rather than kept as a list here: a second copy of the chrome's
+ * file names would drift the first time a template file is renamed.
+ */
+export async function scaffoldPaths(): Promise<Set<string>> {
+	const found = await templateAssets("wrap").catch(() => undefined);
+	const prefix = "public/";
+	return new Set(
+		(found?.assets ?? [])
+			.map((asset) => asset.relative)
+			.filter((relative) => relative.startsWith(prefix))
+			.map((relative) => relative.slice(prefix.length)),
+	);
+}
 
 /** What one asset pass needs from the caller, including the counters the caps are measured with. */
 export interface AssetContext {
@@ -40,23 +62,47 @@ export interface AssetContext {
 	files: string[];
 	/** Bytes written and assets taken so far, owned by the caller so both halves share one count. */
 	total: { bytes: number; assets: number };
-	/** Source text of every CSS and HTML asset, so the second pass never reads back off disk. */
+	/** Source text of every CSS and HTML asset, keyed by its bundle path. */
 	text: Map<string, string>;
+	/** Bundle paths already taken, so a second reference to one file fetches it once. */
+	seen: Set<string>;
+	/** The scaffold's own files under `public/`, which no bundle path may overwrite. */
+	reserved: Set<string>;
 }
 
-/** One `target`, every cap applied, every skip named. */
+/** One reference, every cap applied, every skip named. `parentBundle` places a relative one. */
 export function assetTaker(ctx: AssetContext) {
-	const { root, pageUrl, origin, notes, files, total, text } = ctx;
-	return async (target: string): Promise<Deferred | undefined> => {
+	const { root, pageUrl, origin, notes, files, total, text, seen, reserved } =
+		ctx;
+	return async (
+		ref: Ref,
+		parentBundle: string,
+	): Promise<Deferred | undefined> => {
+		const { url: target } = ref;
 		if (!sameOrigin(target, pageUrl)) {
-			notes.push({ url: target, text: `cross-origin, not bundled, ${target}` });
+			notes.push({
+				url: target,
+				text: `cross-origin, not bundled, ${target}`,
+			});
 			return undefined;
 		}
-		const relative = mirrorPath(new URL(target).pathname);
-		if (relative === undefined) {
-			notes.push({ url: target, text: `path cannot be mirrored, skipped, ${target}` });
+		const bundle = bundlePathFor(ref, parentBundle);
+		if (bundle === undefined) {
+			notes.push({
+				url: target,
+				text: `path cannot be placed, skipped, ${target}`,
+			});
 			return undefined;
 		}
+		if (reserved.has(bundle)) {
+			notes.push({
+				url: target,
+				text: `collides with the scaffold's own ${bundle}, skipped, ${target}`,
+			});
+			return undefined;
+		}
+		if (seen.has(bundle)) return undefined;
+		seen.add(bundle);
 		if (total.assets >= ASSET_COUNT_CAP) {
 			notes.push({
 				url: target,
@@ -92,29 +138,33 @@ export function assetTaker(ctx: AssetContext) {
 		const kind =
 			type.includes("css") || target.toLowerCase().endsWith(".css")
 				? "css"
-				: type.includes("text/html") || type.includes("application/xhtml+xml")
+				: type.includes("text/html") ||
+						type.includes("application/xhtml+xml")
 					? "html"
 					: undefined;
-		const original = kind === undefined ? undefined : decoder.decode(asset.bytes);
+		const original =
+			kind === undefined ? undefined : decoder.decode(asset.bytes);
 		let written = asset.bytes;
 		if (kind !== undefined && original !== undefined) {
-			text.set(target, original);
+			text.set(bundle, original);
 			written = encoder.encode(
-				kind === "css" ? rewriteCss(original, origin) : rewriteHtml(original, origin),
+				kind === "css"
+					? rewriteCss(original, origin)
+					: rewriteHtml(original, origin),
 			);
 		}
 		try {
-			files.push(await write(root, `${SITE_DIR}/${relative}`, written));
+			files.push(await write(root, `public/${bundle}`, written));
 		} catch (caught) {
 			// One path cannot take the whole bundle down: report it by name and carry on.
 			notes.push({
 				url: target,
-				text: `could not write ${relative}, skipped, ${target} (${reason(caught)})`,
+				text: `could not write ${bundle}, skipped, ${target} (${reason(caught)})`,
 			});
 			return undefined;
 		}
 		total.bytes += written.byteLength;
 		total.assets++;
-		return kind === undefined ? undefined : { target, kind };
+		return kind === undefined ? undefined : { url: target, bundle, kind };
 	};
 }

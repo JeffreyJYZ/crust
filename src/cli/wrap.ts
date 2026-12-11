@@ -134,7 +134,11 @@ export async function wrap(options: WrapOptions): Promise<number> {
 	// Every bundle skip is named: a cap that bit and a cross-origin asset are both things a user
 	// must know, because the surface will be missing exactly those files.
 	if (site !== undefined) {
-		line("bundle", `${site.files.length} files, ${site.bytes} bytes in ${SITE_DIR}/`);
+		line(
+			"bundle",
+			`${site.files.length} files, ${site.bytes} bytes, root-absolute assets at ` +
+				`public/ and relative ones in ${SITE_DIR}/`,
+		);
 		for (const note of site.notes) line("note", note.text);
 	}
 
