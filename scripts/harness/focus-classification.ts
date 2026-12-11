@@ -162,6 +162,10 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 		files: ["butter-sweep.test.ts"],
 	},
 	{
+		reason: "unit-tests the sweep's activation strings and spawns one child with activation never, which cannot raise, so the frontmost app is asserted unchanged and no guard is needed",
+		files: ["butter-sweep-activation.test.ts"],
+	},
+	{
 		reason: "every window is off every display or alpha 0 with activate never, so no window can take the screen, and its own finally restores the frontmost app it captured",
 		files: ["probe-eval-visibility-fixture.ts", "probe-eval-visibility.ts"],
 	},

@@ -142,6 +142,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 			).toEqual([]);
 			// Re-activation is a retry, not an excuse: the row is proven only when a count came back.
 			const count = answers.find((answer) => answer.command === "accessibility.elementCount");
+			console.log(`AX row: ${JSON.stringify(count)}`);
 			expect({ detail: count?.detail, lost: count?.frontmostLost ?? false }).toEqual({
 				detail: "ok",
 				lost: false,
