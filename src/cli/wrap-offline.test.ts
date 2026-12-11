@@ -21,7 +21,7 @@ import { runLive } from "../../scripts/wrap-offline-run.ts";
 import {
 	type ObservedActivation,
 	inactiveVerdict,
-	isActivePid,
+	settleActivePid,
 } from "../platform/darwin/activation-state.ts";
 import { binaryFor, get, listenPorts, pageHtml, pidsForBinary } from "./wrap-offline-procs.ts";
 
@@ -134,7 +134,10 @@ test.skipIf(process.platform !== "darwin")(
 			match: /window\s+open/,
 			timeoutMs: 10_000,
 			during: async () => {
-				observed = pidsForBinary(binary).map((pid) => ({ pid, active: isActivePid(pid) }));
+				// Bounded wait: a pid that just started has no running application yet.
+				observed = await Promise.all(
+					pidsForBinary(binary).map((pid) => settleActivePid(pid)),
+				);
 				// The app re-runs itself as the crash guard, so more than one pid matches and the
 				// guard holds no HTTP listener: try each port until the bridge answers.
 				const ports = listenPorts(binary);

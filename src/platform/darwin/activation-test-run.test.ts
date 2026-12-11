@@ -12,27 +12,29 @@
  * asks for `always` on purpose. Three runs, because one clean run cannot tell a guard from a race.
  */
 import { describe, expect, test } from "bun:test";
-import { inactiveVerdict } from "./activation-state.ts";
+import { inactiveVerdict, settleActivePid } from "./activation-state.ts";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
 
 /** A child that starts the real platform and then tries to activate, printing what it saw. */
 const CHILD = `
-import { isActivePid } from "./src/platform/darwin/activation-state.ts";
+import { inactiveVerdict, settleActivePid } from "./src/platform/darwin/activation-state.ts";
 import { DarwinPlatform } from "./src/platform/darwin/platform.ts";
 import { activateForWindow, appkitRaiseSends } from "./src/platform/darwin/activation.ts";
 
-const before = isActivePid(process.pid);
+const before = await settleActivePid(process.pid);
 const platform = new DarwinPlatform();
 await platform.start();
 let once = 0;
 const raised = activateForWindow("always", () => once++, appkitRaiseSends());
-const after = isActivePid(process.pid);
+const after = await settleActivePid(process.pid);
 console.log("MODE=" + platform.activateMode);
 console.log("RAISED=" + raised);
 console.log("ONCE=" + once);
-console.log("ACTIVE_BEFORE=" + before);
-console.log("ACTIVE_AFTER=" + after);
+console.log("ACTIVE_BEFORE=" + before.active);
+console.log("ACTIVE_AFTER=" + after.active);
+// A settled undefined fails here with its own timeout wording, not as a bare "undefined".
+console.log("VERDICT=" + (inactiveVerdict([before, after]) ?? "none"));
 platform.stopPump();
 process.exit(0);
 `;
@@ -78,6 +80,7 @@ describe("a test run never activates", () => {
 				once: read.ONCE,
 				before: read.ACTIVE_BEFORE,
 				after: read.ACTIVE_AFTER,
+				verdict: read.VERDICT,
 			}).toEqual({
 				run,
 				code: 0,
@@ -86,6 +89,7 @@ describe("a test run never activates", () => {
 				once: "0",
 				before: "false",
 				after: "false",
+				verdict: "none",
 			});
 		}
 	}, 180_000);
@@ -94,5 +98,42 @@ describe("a test run never activates", () => {
 		expect(inactiveVerdict([{ pid: 10, active: false }])).toBeNull();
 		expect(inactiveVerdict([{ pid: 10, active: true }])).toContain("10 active");
 		expect(inactiveVerdict([{ pid: 10, active: undefined }])).toContain("10 unknown");
+	});
+
+	// Fake IO, no real pid: the settle waits for an answer, then judges what it settled on.
+	test("the settle waits for the registration, then judges the settled answer", async () => {
+		const settled = (active: boolean): string | null =>
+			inactiveVerdict([{ pid: 10, active }]);
+
+		const direct = await settleActivePid(10, { read: () => true, deadlineMs: 40, intervalMs: 5 });
+		expect([direct.active, direct.timedOut]).toEqual([true, false]);
+		expect(settled(true)).toContain("10 active");
+
+		const inactive = await settleActivePid(10, {
+			read: () => false,
+			deadlineMs: 40,
+			intervalMs: 5,
+		});
+		expect([inactive.active, inactive.timedOut]).toEqual([false, false]);
+		expect(settled(false)).toBeNull();
+
+		// Unregistered at first, answered before the deadline: the wait is what makes it pass.
+		const answers = [undefined, undefined, false];
+		const late = await settleActivePid(10, {
+			read: () => answers.shift(),
+			deadlineMs: 5_000,
+			intervalMs: 2,
+		});
+		expect([late.active, late.timedOut, answers.length]).toEqual([false, false, 0]);
+
+		// Never registered: the deadline is named, never read as an inactive launch.
+		const silent = await settleActivePid(10, {
+			read: () => undefined,
+			deadlineMs: 30,
+			intervalMs: 5,
+		});
+		expect([silent.active, silent.timedOut]).toEqual([undefined, true]);
+		expect(inactiveVerdict([silent])).toContain("10 unknown after");
+		expect(inactiveVerdict([silent])).toContain("timeout");
 	});
 });
