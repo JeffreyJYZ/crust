@@ -4,6 +4,16 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.48] - 2026-12-11
+
+### Fixed
+
+- **`--max-pages`, `--depth` and `--max-bytes` accept a bare number again.** cac parses `3` into a number, so the validator refused the value it had just received; every cap now takes a number or a string, so the documented `--max-pages 3` form works.
+
+### Added
+
+- **The wrap suite carries a regression fixture for the SPA case.** A page at `/battle-draw` whose script fetches `/_nuxt/app.js` at runtime is wrapped and launched, asserting the entry path, the root asset, `origins: ["self"]` and a 200 from the bridge.
+
 ## [0.2.47] - 2026-12-11
 
 ### Added
