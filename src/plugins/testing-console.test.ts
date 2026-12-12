@@ -92,11 +92,30 @@ describe("testing.console", () => {
 		]);
 	});
 
-	test("a page with no tap answers `not-implemented` naming the hook", async () => {
+	test("a page with no tap answers `not-implemented` naming the limit, not a constant", async () => {
 		const fake = fakeAdapter(new FakeDocument());
 		const answer = await createTestingPlugin(fake.adapter).commands.console({});
 		expect("code" in answer && answer.code).toBe("not-implemented");
-		expect("requires" in answer && answer.requires).toContain("PAGE_CONSOLE_SOURCE");
+		expect("requires" in answer && answer.requires).not.toContain("PAGE_CONSOLE_SOURCE");
+	});
+
+	test("waits while the window still holds its empty document, then reads the tap", async () => {
+		const answers = [
+			JSON.stringify({ ok: true, hooked: false, entries: [], live: false }),
+			JSON.stringify({
+				ok: true,
+				hooked: true,
+				entries: [{ level: "log", args: ["ready"], at: 1 }],
+			}),
+		];
+		let calls = 0;
+		const adapter = {
+			evaluate: async () => answers[Math.min(calls++, answers.length - 1)],
+		} as unknown as Parameters<typeof createTestingPlugin>[0];
+		const answer = await createTestingPlugin(adapter).commands.console({});
+		expect(calls).toBe(2);
+		expect("hooked" in answer && answer.hooked).toBe(true);
+		expect("entries" in answer && answer.entries[0]?.args).toEqual(["ready"]);
 	});
 
 	test("the tap carries no token and no fetch, so the bridge's isolation is unchanged", () => {

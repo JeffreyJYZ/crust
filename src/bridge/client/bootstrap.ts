@@ -15,6 +15,7 @@ import { installCrust } from "./install.ts";
 import { installInvoke } from "./invoke.ts";
 import { installReviver } from "./reviver.ts";
 import type { CrustConfig } from "./types.ts";
+import { PAGE_CONSOLE_SOURCE } from "../page-console.ts";
 
 /**
  * The window identity a page reads for itself, as one expression.
@@ -81,8 +82,17 @@ export function bootstrapSource(config: CrustConfig): string {
  * window label can only come from the page's own URL here: the bridge never saw
  * this document, and the document's `referrer-policy: no-referrer` means the
  * invoke request carries no URL for the bridge to read either.
+ *
+ * The page-world console tap travels in front of the client, because a page the
+ * bridge did not serve has no document-start user script to carry it: without
+ * this, `testing.console` would have no entries on every `dev.url` page, the one
+ * asymmetry the served path never had. Vite prepends the whole string to `<head>`,
+ * so the tap is installed before the app's own scripts run.
  */
 export function pageClientSource(): string {
 	const dev = `Object.assign({ window: ${PAGE_WINDOW} }, window.__CRUST__)`;
-	return `(${installCrust.toString()})(${dev}, window, ${installInvoke.toString()}, ${installPageA11y.toString()}, ${installReviver.toString()}, ${installHandshake.toString()}, ${installA11yHelpers.toString()}, ${subscribeBatch.toString()});`;
+	// The tap and the client are one expression, in that order, so every consumer that wraps the
+	// snippet in `return …` (the fakes) still gets the client's own answer back.
+	const tap = PAGE_CONSOLE_SOURCE.trim().replace(/;$/, "");
+	return `${tap}, (${installCrust.toString()})(${dev}, window, ${installInvoke.toString()}, ${installPageA11y.toString()}, ${installReviver.toString()}, ${installHandshake.toString()}, ${installA11yHelpers.toString()}, ${subscribeBatch.toString()});`;
 }

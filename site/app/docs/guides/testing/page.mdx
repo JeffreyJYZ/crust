@@ -51,6 +51,8 @@ Every run writes one directory per run, and nothing auto-deletes it:
   runner.ts            the generated entry the test child ran
 ```
 
+The page's own console is not a file in that directory. It is available through `testing.console`, which reads the tap crust installs at document start of a page it serves and injects ahead of the client on a `dev.url` page, and through the `page.console` records in `app.jsonl`. The directory itself holds the app log and the test's own stdout and stderr. Because the run can connect while the window still holds `about:blank`, `console` waits up to 5000 ms for the document to arrive and then answers; a loaded page with no tap is refused at once.
+
 The supervisor prints the evidence path as the last line of a failed run, on stderr; a passing run prints nothing. `ls .crust/test` sorted by name puts the newest run last, so the run that just failed is the last line's directory. The three failures a first test actually meets read like this, with no diagnostic code written by you:
 
 ```text

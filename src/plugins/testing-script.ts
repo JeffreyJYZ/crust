@@ -143,8 +143,17 @@ return JSON.stringify({
 		}
 		case "console": {
 			const since = typeof args.since === "number" ? args.since : 0;
+			// `live` separates "this page has no tap" from "the window's own document has not
+			// arrived yet": the tap is a document-start user script, so an evaluation that lands
+			// while the webview still holds its initial about:blank has nothing to read. A caller
+			// waits in the second case and refuses only in the first.
 			return `var entries = window.${CONSOLE_STORE};
-if (!Array.isArray(entries)) return JSON.stringify({ ok: true, hooked: false, entries: [] });
+if (!Array.isArray(entries)) {
+	var state = typeof document === "undefined" ? "complete" : document.readyState;
+	var href = typeof location === "undefined" ? "file:///fake" : String(location.href);
+	var live = state !== "loading" && href !== "about:blank" && href !== "";
+	return JSON.stringify({ ok: true, hooked: false, entries: [], live: live });
+}
 var kept = [];
 for (var index = 0; index < entries.length; index++) {
 	if (!(entries[index].at < ${since})) kept.push(entries[index]);
