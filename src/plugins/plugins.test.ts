@@ -54,10 +54,13 @@ describe("registry", () => {
 			"tray",
 			"autostart",
 			"logging",
+			// A test run registers `testing` too (plugins/core.ts gates it on CRUST_TEST=1), which the
+			// bunfig preload sets for every test process, so the bare core set has seven names here.
+			"testing",
 		]);
 		// `stronghold` is built by the runtime with the app's own data root, not the bare core set.
-		expect(registry.size).toBe(6);
-		expect(corePlugins.length).toBe(6);
+		expect(registry.size).toBe(7);
+		expect(corePlugins.length).toBe(7);
 
 		const dir = await tempDir();
 		const path = join(dir, "note.txt");

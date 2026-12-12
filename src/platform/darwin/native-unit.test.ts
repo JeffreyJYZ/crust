@@ -3,16 +3,31 @@
  * dlopened and never compiled, and with no library at all the TinyCC compile still runs.
  * The prebuilt cases need clang to build a probe library and are skipped without it.
  */
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { FFIType } from "bun:ffi";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadUnit, nativeUnit, unitOrigins } from "./native-unit.ts";
+import { resetShimAudit } from "./shim-audit.ts";
 import { shimName, type ShimEnv } from "./shim-loader.ts";
 
 const clang = Bun.spawnSync(["clang", "--version"], { stdout: "ignore", stderr: "ignore" });
 const darwin = process.platform === "darwin";
+
+// One process runs every test file, so another file that asked for the instrumented shim leaves
+// `requested` set and makes `loadUnit` compile instead of dlopening. These cases are about the
+// prebuilt route, so the off state is stated here rather than inherited from file order.
+const savedAudit = process.env.CRUST_SHIM_AUDIT;
+function auditOff(): void {
+	resetShimAudit();
+	delete process.env.CRUST_SHIM_AUDIT;
+}
+function restoreAudit(): void {
+	resetShimAudit();
+	if (savedAudit === undefined) delete process.env.CRUST_SHIM_AUDIT;
+	else process.env.CRUST_SHIM_AUDIT = savedAudit;
+}
 
 interface Probe {
 	symbols: { shim_probe: () => number };
@@ -54,6 +69,8 @@ function probeUnit(source: string) {
 }
 
 describe("native unit loader", () => {
+	beforeEach(auditOff);
+	afterEach(restoreAudit);
 	test.skipIf(clang.exitCode !== 0)("a prebuilt library is dlopened, never compiled", () => {
 		const root = mkdtempSync(join(tmpdir(), "crust-unit-"));
 		try {

@@ -11,10 +11,11 @@
  * process leaves the table, so restoring before the pid is gone lets the system pick the winner.
  *
  * No `probe-run` wrapping is required or assumed. The sweep test passes `restore: ACTIVATE`
- * itself, and activation is on by default now that this wrapper is proven: only
- * `CRUST_SWEEP_ACTIVATE=0` runs without capture or restore. Fullscreen handling stays with the real
- * restore, which skips activation for a fullscreen app. A `finally` cannot survive the parent being
- * killed; that case stays out of scope here.
+ * itself, and activation is off unless `CRUST_SWEEP_ACTIVATE=1`: a test run that fronts its own
+ * window takes the owner's screen and holds it for the sweep's whole length, so the activating run
+ * is opt-in and the wrapper's capture/restore exists for that run only. Fullscreen handling stays
+ * with the real restore, which restores a fullscreen app when the probe activated. A `finally`
+ * cannot survive the parent being killed; that case stays out of scope here.
  */
 import { captureFrontmost, restoreFocus, restoreFocusVerified, type RestoreResult } from "./harness/focus.ts";
 import { FALLBACK_APP, type CapturedFocus } from "./harness/guard.ts";

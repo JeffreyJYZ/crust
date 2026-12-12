@@ -144,7 +144,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 	},
 	{
 		reason: "enumerates test files and runs the suite with bun test: it never launches a GUI app",
-		files: ["test-all.ts", "test-files.ts"],
+		files: ["test-all.ts", "test-files.ts", "test-preload.ts"],
 	},
 	{
 		reason: "measures native symbol call cost through cc() and dlopen: it never opens a window, never calls activate, and no AppKit view is created",
@@ -159,8 +159,12 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 		files: ["butter-sweep-names.test.ts"],
 	},
 	{
-		reason: "a unit test that drives a GUI child: its own `finally` restores that child's focus, and arming a process-wide exit handler inside the shared `bun test` runner would activate an app at the end of every run",
+		reason: "a unit test that drives a GUI child under the prohibited activation policy, so the probe cannot raise its window: nothing takes the screen and no guard is needed",
 		files: ["butter-sweep.test.ts"],
+	},
+	{
+		reason: "the one activating probe: it runs a single AX row behind capture-then-restore, so the front is handed back after about a second and an exit-time guard would activate an app instead",
+		files: ["butter-sweep-ax.test.ts"],
 	},
 	{
 		reason: "unit-tests the sweep's activation strings and spawns one child with activation never, which cannot raise, so the frontmost app is asserted unchanged and no guard is needed",

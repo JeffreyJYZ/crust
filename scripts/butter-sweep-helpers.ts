@@ -38,16 +38,16 @@ export const SINGLE_INSTANCE =
 export const AUTOSTART_ENABLE =
 	"writes a RunAtLoad plist into the user's real ~/Library/LaunchAgents, which would add a login item on this machine; e2e:parity proves the write against a temp home";
 
-/** Whether this run activates the app: on by default now that the restore wrapper is proven (butter-sweep-focus.ts), and `CRUST_SWEEP_ACTIVATE=0` is the opt out. */
+/** Whether this run activates the app: off unless `CRUST_SWEEP_ACTIVATE=1`, because a test run that fronts its own window takes the owner's screen, and a sweep holds it for the whole run. */
 export const sweepActivates = (env: Record<string, string | undefined> = process.env): boolean =>
-	env.CRUST_SWEEP_ACTIVATE !== "0";
+	env.CRUST_SWEEP_ACTIVATE === "1";
 
 /** The probe's policy: `always` fronts every create and the AX read; `never` cannot raise at all. */
 export const sweepActivation = (activate: boolean) => (activate ? "always" : "never");
 
 /** The AX row's skip when activation is turned off: a named reason, never a silent pass. */
 export const AX_NEEDS_ACTIVATION =
-	"needs the app active on its Space for AXWindows to list its window; activation is off because CRUST_SWEEP_ACTIVATE=0 (unset or 1 activates by default, with the frontmost app restored after the run)";
+	"needs the app active on its Space for AXWindows to list its window; activation is off because CRUST_SWEEP_ACTIVATE is not 1 (the default), so the sweep never fronts its window";
 
 /** Where the sweep writes its i18n catalogue; the runner creates it beside the case table. */
 export const LOCALES_DIR = ".sweep-tmp/locales";
@@ -81,6 +81,7 @@ import { nativePlugins } from "./src/runtime-plugins.ts";
 import { corePlugins } from "./src/plugins/core.ts";
 import { launchActivateMode, setTestingActivation } from "./src/plugins/activation-policy.ts";
 import { appkitRaiseSends, raiseApp } from "./src/platform/darwin/activation.ts";
+import { S } from "./src/platform/darwin/objc.ts";
 
 const SWEEP_PNG = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
 // A typed { ok: false, code } failure is a refusal when the code names a condition the harness
@@ -100,9 +101,9 @@ const isRefusal = (answer) => {
   if (typeof answer.code === "string" && REFUSAL_CODES.has(answer.code)) return true;
   return answer.code === undefined && typeof answer.message === "string" && answer.requires !== undefined;
 };
-const ACTIVATE = process.env.CRUST_SWEEP_ACTIVATE !== "0";
-// Always fronts the window on every create, and the AX row re-fronts before its own read; never
-// keeps CRUST_SWEEP_ACTIVATE=0 from raising at all, so a run with no restore takes no focus.
+const ACTIVATE = process.env.CRUST_SWEEP_ACTIVATE === "1";
+// Always fronts the window on every create, and the AX row re-fronts before its own read; off
+// (the default) keeps the probe from raising at all, so a plain test run takes no focus.
 setTestingActivation(ACTIVATE ? ${JSON.stringify(sweepActivation(true))} : ${JSON.stringify(sweepActivation(false))});
 // AppKit answers AXWindows only for a window on the active Space, so an inactive app lists none.
 // Activation is on by default now: the parent captures frontmost before this child and restores it after, so CRUST_SWEEP_ACTIVATE=0 alone stays inactive (AX row skips).
@@ -112,12 +113,18 @@ const platform = new DarwinPlatform({
   activate: launchActivateMode("always"),
 });
 await platform.start();
+const probeSends = appkitRaiseSends();
+// A probe that must never take focus cannot be a regular app: ordering its window front made
+// AppKit activate it on the next pump (measured 2026-12-11: inactive after the create, active after
+// the pump), and Accessory (1) still activated. Prohibited (2) is the only policy that stays
+// inactive, so it is set for the off run alone; it is test-only because a prohibited app cannot
+// take keyboard focus at all.
+if (!ACTIVATE) S.b1(probeSends.sharedApp(), "setActivationPolicy:", 2);
 platform.createWindow({ label: "main", title: "sweep", url: "about:blank", width: 480, height: 320 });
 platform.pump(16);
 await Bun.sleep(500); // the webview is built on the platform's own queue
 
 // The probe reports its own activation, so no row is ever judged on the system frontmost app.
-const probeSends = appkitRaiseSends();
 console.log(JSON.stringify({ probe: "activation", active: probeSends.isActive(probeSends.sharedApp()) }));
 
 const plugins = await nativePlugins(corePlugins, platform, {

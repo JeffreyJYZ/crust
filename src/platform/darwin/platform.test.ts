@@ -70,14 +70,23 @@ describe("window liveness", () => {
 	});
 });
 
-/** Read what a shipped app would get: the runner itself is a test run, so the guard is cleared. */
+/**
+ * Read what a shipped app would get: the runner itself is a test run, so both flags the guard reads
+ * are cleared. `NODE_ENV` alone was not enough once the suite set `CRUST_TEST=1` for every test
+ * process, which is exactly what `isTestRun()` tests first.
+ */
 function outsideTestRun<T>(read: () => T): T {
-	const saved = process.env.NODE_ENV;
+	const savedNode = process.env.NODE_ENV;
+	const savedCrust = process.env.CRUST_TEST;
 	delete process.env.NODE_ENV;
+	delete process.env.CRUST_TEST;
 	try {
 		return read();
 	} finally {
-		if (saved !== undefined) process.env.NODE_ENV = saved;
+		if (savedNode !== undefined) process.env.NODE_ENV = savedNode;
+		else delete process.env.NODE_ENV;
+		if (savedCrust !== undefined) process.env.CRUST_TEST = savedCrust;
+		else delete process.env.CRUST_TEST;
 	}
 }
 

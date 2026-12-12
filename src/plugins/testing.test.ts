@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { createTestingPlugin } from "./testing";
+import { createTestingPlugin, setTestingAdapter } from "./testing";
 import { FakeElement } from "./testing-fake";
 import { testPage } from "./testing-fixture";
 
@@ -133,6 +133,8 @@ describe("waitFor", () => {
 
 describe("refusals", () => {
 	test("no adapter answers `not-implemented` naming the WebKit call", async () => {
+		// A real test run registers the darwin adapter, so "no adapter" has to be said explicitly.
+		setTestingAdapter(undefined);
 		const answer = await createTestingPlugin().commands.click({
 			selector: "#go",
 		});

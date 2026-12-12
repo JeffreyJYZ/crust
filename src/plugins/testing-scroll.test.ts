@@ -8,7 +8,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { pageScript } from "./testing-script";
-import { createTestingPlugin } from "./testing";
+import { createTestingPlugin, setTestingAdapter } from "./testing";
 import { testPage } from "./testing-fixture";
 import type { TestingAdapter } from "./testing-types";
 
@@ -107,6 +107,8 @@ describe("testing.scroll", () => {
 	});
 
 	test("no adapter answers `not-implemented` naming the WebKit call", async () => {
+		// A real test run registers the darwin adapter, so "no adapter" has to be said explicitly.
+		setTestingAdapter(undefined);
 		const answer = await createTestingPlugin().commands.scroll({ by: { y: 10 } });
 		expect(answer).toMatchObject({ ok: false, code: "not-implemented" });
 		expect("requires" in answer && answer.requires).toContain("evaluateJavaScript");

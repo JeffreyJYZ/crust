@@ -10,28 +10,22 @@
 import { afterAll, describe, expect, test } from "bun:test";
 
 import { SWEEP } from "./butter-sweep-commands.ts";
-import { AX_NEEDS_ACTIVATION, sweepActivates } from "./butter-sweep-helpers.ts";
-import { runSweepWithFocus } from "./butter-sweep-focus.ts";
+import { AX_NEEDS_ACTIVATION } from "./butter-sweep-helpers.ts";
 import { runSweepProbe } from "./butter-sweep-run.ts";
-import { captureFrontmost } from "./harness/focus.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
 
 /**
- * Activation is on by default now: the restore wrapper captures the frontmost app before the
- * child spawns and restores it after, which is what makes activating acceptable. The AX tree read
- * needs the app on the active Space; `CRUST_SWEEP_ACTIVATE=0` turns activation off and skips that row.
+ * The sweep never activates: a test run that fronts its own window takes the owner's screen, and the
+ * sweep holds it for its whole length. The one row that needs a fronted window
+ * (`accessibility.elementCount`) runs in its own short probe, `butter-sweep-ax.test.ts`, which holds
+ * the front for about a second and hands it back.
  */
-const ACTIVATE = sweepActivates();
-
-/** The table this run drives: without activation the AX-dependent row is skipped by its reason. */
-const cases = ACTIVATE
-	? SWEEP
-	: SWEEP.map((entry) =>
-			entry.command === "accessibility.elementCount"
-				? { ...entry, skip: AX_NEEDS_ACTIVATION }
-				: entry,
-		);
+const cases = SWEEP.map((entry) =>
+	entry.command === "accessibility.elementCount"
+		? { ...entry, skip: AX_NEEDS_ACTIVATION }
+		: entry,
+);
 
 interface Answer {
 	command: string;
@@ -46,7 +40,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 	let exitCode = -1;
 
 	afterAll(() => {
-		// Focus is restored by runSweepWithFocus around the spawn, which also covers a child crash.
+		// Nothing to restore: the child runs under the prohibited activation policy and cannot raise.
 	});
 
 	test("the child drives every case and reports one answer each", async () => {
@@ -63,40 +57,16 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		const casesPath = `${dir}/cases.json`;
 		await Bun.write(casesPath, JSON.stringify(cases));
 
-		// An activating child starts a real AppKit platform with activate: "always", so it takes
-		// focus. `runSweepWithFocus` captures the frontmost app before the spawn and restores that
-		// same app from a finally around the whole spawn, so a throw, a failed assertion in this
-		// test body and a timed out child all restore. No caller `probe-run` wrapping is required:
-		// this test restores itself, and that is the guarantee, not a convention. With activation
-		// off nothing is captured or restored: the default run must leave focus where the owner put it.
+		// The child creates its window under the prohibited activation policy, so this spawn takes no
+		// focus and there is nothing to capture or restore.
 		let out = "";
 		let err = "";
 		let gone = false;
-		await runSweepWithFocus(
-			async () => {
-				const run = await runSweepProbe({ casesPath, dir });
-				out = run.out;
-				err = run.err;
-				exitCode = run.exitCode;
-				gone = run.reap.gone;
-			},
-			{
-				restore: ACTIVATE,
-				activated: ACTIVATE,
-				onRestored: (result) => {
-					console.log(
-						`restore: landed=${result?.restored ?? false} name=${result?.actual ?? "(none)"}`,
-					);
-				},
-			},
-		);
-		if (ACTIVATE) {
-			const after = await captureFrontmost();
-			console.log(`frontmost right after restore: ${after?.name ?? "(none)"}`);
-			await Bun.sleep(2000);
-			const late = await captureFrontmost();
-			console.log(`frontmost 2s after restore: ${late?.name ?? "(none)"}`);
-		}
+		const run = await runSweepProbe({ casesPath, dir });
+		out = run.out;
+		err = run.err;
+		exitCode = run.exitCode;
+		gone = run.reap.gone;
 
 		answers = out
 			.split("\n")
@@ -124,21 +94,7 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		expect(refusals.map((answer) => `${answer.command}: ${answer.detail}`)).toEqual([]);
 	});
 
-	if (!ACTIVATE) {
-		// The AX tree read is the only row that depends on AXWindows, and it is skipped off.
-		test.skip(`skipped: ${AX_NEEDS_ACTIVATION}`);
-	} else {
-		test("the AX row is judged on the probe's own activation, not the system frontmost app", () => {
-			// The probe fronts its own window and reports its own `isActive`; an ambient frontmost
-			// change is not this row's behaviour, so it can neither pass nor fail it.
-			const count = answers.find((answer) => answer.command === "accessibility.elementCount");
-			console.log(`AX row: ${JSON.stringify(count)}`);
-			expect({ active: count?.probeActive, detail: count?.detail }).toEqual({
-				active: true,
-				detail: "ok",
-			});
-		});
-	}
+	test.skip(`skipped: ${AX_NEEDS_ACTIVATION}`);
 
 	test("no driven command is missing from the runtime, and no command is missing from the table", () => {
 		expect(
