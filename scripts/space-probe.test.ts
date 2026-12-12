@@ -74,7 +74,7 @@ describe("space probe: real launch and capture", () => {
 		if (refused) {
 			expect(exitCode, stderr.slice(-400)).toBe(3);
 			expect(refused.refused).toMatch(
-				/every Space is shown by a display|is shown by a display|refusing to measure a window that CGWindowList reports on screen/,
+				/every Space is shown by a display|is shown by a display|is the current Space of some display|refusing to measure a window that CGWindowList reports on screen/,
 			);
 			console.log(
 				`space probe: environment limit on this runner (${refused.refused}); capture assertions skipped`,
