@@ -1,16 +1,10 @@
 /**
- * E2E for `crust test` on the app the docs call the plain scaffold: `templates/default`.
- * That scaffold ships no `dev.url`, and the command refuses a driven run without one (the
- * bridge handshake exists only in dev mode, `src/runtime.ts:121`). So the honest proof is the
- * refusal itself: it must be named, exit 1, open no window, leave no process, keep focus, and
- * still record an evidence directory saying why.
- *
- * Finding F1 (recorded, not fixed here): the docs' "Testing your app" page shows the
- * three-line test against this same scaffold, and `templates/default/crust.config.ts` has no
- * `dev.url`, so the documented first run refuses. The five assertions that need a driven run
- * (exit 0, evidence files, `activation: "never"` + `space: "own"`, manifest exit 0, survivor
- * pids, and the text-never-appears negative) are skipped by design; this file asserts the
- * refusal's cleanliness instead. It never edits `templates/`.
+ * E2E for `crust test` on the plain `templates/default` scaffold: no `dev.url`, no Vite, no
+ * frontend command. It proves the documented run: exit 0, the full evidence file set,
+ * `activation: "never"` + `space: "own"` on a real runtime, a clean manifest, the runtime pid
+ * gone, and focus untouched before, during and after. The second app proves the failure
+ * direction: a `waitForText` that can never pass exits 1 naming `never showed` and the selector,
+ * prints its evidence directory, and records the non-zero exit.
  */
 
 import { existsSync } from "node:fs";
@@ -28,13 +22,13 @@ import {
 
 const REPO_ROOT = resolve(import.meta.dir, "..");
 const CLI = join(REPO_ROOT, "src/cli/index.ts");
-const REFUSAL = "a driven run needs the dev runtime: dev.url is not set";
 const TEST_LINES = [
 	'await capture.waitForText("#answer", "hello crust");',
 	'await drive.click("#answer");',
 	'await capture("main");',
 	"",
 ].join("\n");
+const NEVER_PASSES = 'await capture.waitForText("#answer", "hello crust but this never appears");';
 
 /** One command run, with the frontmost samples taken while it was alive. */
 interface Run {
@@ -89,10 +83,7 @@ async function runCli(dir: string, seconds: number, budgetMs: number): Promise<R
 		}
 	})();
 	const outcome = await Promise.race([settled, Bun.sleep(budgetMs).then(() => "deadline")]);
-	if (outcome === "deadline") {
-		killGroup(child.pid);
-		await settled;
-	}
+	if (outcome === "deadline") killGroup(child.pid);
 	const [err] = await pumped.catch(() => [""]);
 	await sampling;
 	const base = join(dir, ".crust", "test");
@@ -122,55 +113,68 @@ async function provision(dir: string): Promise<string | undefined> {
 	return undefined;
 }
 
-/** The refusal proof: named, exit 1, no window, no survivor, focus kept, evidence recorded. */
+/** The driven pass, then the negative direction, then cleanup. */
 async function proof(verdict: Verdict, before: string | undefined): Promise<number> {
 	const check = verdict.check.bind(verdict);
-	const dir = await mkdtemp(join(tmpdir(), `crust-e2e-test-${Date.now().toString(36)}-`));
+	const stamp = Date.now().toString(36);
+	const pos = await mkdtemp(join(tmpdir(), `crust-e2e-test-pos-${stamp}-`));
+	const fail = await mkdtemp(join(tmpdir(), `crust-e2e-test-fail-${stamp}-`));
 	const spawned: number[] = [];
 	try {
-		const problem = await provision(dir);
-		if (problem !== undefined) {
-			check("scaffold", false, problem);
-			return verdict.report("e2e:test");
+		for (const dir of [pos, fail]) {
+			const problem = await provision(dir);
+			if (problem !== undefined) check("scaffold", false, problem);
+			if (problem !== undefined) return verdict.report("e2e:test");
 		}
-		await writeFile(join(dir, "test.ts"), TEST_LINES);
-		const run = await runCli(dir, 30, 90_000);
+		await writeFile(join(pos, "test.ts"), TEST_LINES);
+		await writeFile(join(fail, "test.ts"), `${NEVER_PASSES}\n`);
+
+		const run = await runCli(pos, 120, 210_000);
 		spawned.push(run.pid);
-		const code = run.code === null ? "the deadline killed it" : `exit ${run.code}`;
-		check("refusal exit", run.code === 1, code);
-		check("refusal named", run.err.includes(REFUSAL), REFUSAL);
-		const manifest = run.manifest;
-		check(
-			"evidence recorded",
-			run.evidence !== undefined && existsSync(join(run.evidence, "manifest.json")),
-			run.evidence ?? "no .crust/test run directory",
-		);
-		check(
-			"manifest says why",
-			manifest?.exitCode === 1 && String(manifest?.error ?? "").includes(REFUSAL),
-			`exitCode ${String(manifest?.exitCode)}: ${String(manifest?.error ?? "no error")}`,
-		);
-		const pids = Object.values((manifest?.pids ?? {}) as Record<string, number>);
-		const roles = Object.keys((manifest?.pids ?? {}) as Record<string, number>).join(",");
-		check("no window", roles === "supervisor", `pids ${roles || "none"}`);
-		const live = pids.filter((pid) => alive(pid));
-		check("no survivors", live.length === 0, live.join(",") || "all gone");
+		const why = run.code === null ? "the deadline killed it" : `exit ${run.code}`;
+		check("pass exit", run.code === 0, why);
+		const want = ["manifest.json", "app.jsonl", "runtime.stderr.log"];
+		want.push("test.stdout.log", "test.stderr.log", "runner.ts");
+		const here = run.evidence ?? "";
+		const missing = want.filter((f) => !here || !existsSync(join(here, f)));
+		const gap = missing.join(", ") || run.evidence || "none";
+		check("evidence files", here !== "" && missing.length === 0, gap);
+		const m = run.manifest;
+		const pids = (m?.pids ?? {}) as Record<string, number>;
+		const policies = `activation ${String(m?.activation)} space ${String(m?.space)}`;
+		const real = m?.activation === "never" && m?.space === "own" && pids.runtime !== undefined;
+		check("manifest policies", real, policies);
+		const ended = `exitCode ${String(m?.exitCode)} error ${String(m?.error ?? "none")}`;
+		check("manifest exit", m?.exitCode === 0, ended);
+		const runtime = pids.runtime;
+		const state = runtime === undefined ? "no runtime pid" : `pid ${runtime} gone`;
+		check("runtime gone", runtime !== undefined && !alive(runtime), state);
 		const after = (await captureFrontmost().catch(() => undefined))?.name;
-		const seen = run.during.concat(after ?? "no after sample");
-		const wrong = seen.filter((name) => name !== before);
 		const trail = `before ${String(before)} during ${run.during.join(" > ") || "none"}`;
-		check(
-			"focus untouched",
-			before !== undefined && after === before && wrong.length === 0,
-			`${trail} after ${String(after)}`,
-		);
-		console.log(`note  F1  ${REFUSAL}  (${code})`);
+		const moved = [after, ...run.during].filter((name) => name !== before);
+		const focused = before !== undefined && after === before && moved.length === 0;
+		const focus = `${trail} after ${String(after)}`;
+		check("focus untouched", focused && run.during.length > 0, focus);
+
+		const bad = await runCli(fail, 30, 120_000);
+		spawned.push(bad.pid);
+		const badWhy = bad.code === null ? "the deadline killed it" : `exit ${bad.code}`;
+		check("fail exit", bad.code === 1, badWhy);
+		const names = bad.err.includes("never showed") && bad.err.includes("#answer");
+		check("fail named", names, "never showed #answer");
+		const printed = (bad.err.match(/evidence {2}\S*\.crust\/test\/\S+/) ?? ["not printed"])[0];
+		check("fail evidence", printed !== "not printed", printed);
+		const f = bad.manifest;
+		const stopped = typeof f?.exitCode === "number" && f.exitCode !== 0;
+		check("fail manifest", stopped, `exitCode ${String(f?.exitCode)}`);
 		return verdict.report("e2e:test");
 	} finally {
 		for (const pid of spawned) killGroup(pid);
-		await clearSurvivors(dir).catch(() => undefined);
-		const gone = await rm(dir, { recursive: true, force: true }).catch(() => "failed");
-		if (gone === "failed") console.log(`note  scratch dir not removed: ${dir}`);
+		for (const dir of [pos, fail]) {
+			await clearSurvivors(dir).catch(() => undefined);
+			const gone = await rm(dir, { recursive: true, force: true }).catch(() => "failed");
+			if (gone === "failed") console.log(`note  scratch dir not removed: ${dir}`);
+		}
 	}
 }
 
@@ -179,7 +183,7 @@ async function main(): Promise<number> {
 		console.log(`e2e:test: SKIP  this proof opens a macOS window; on ${process.platform}`);
 		return 1;
 	}
-	// Captured before any spawn, and restored from the `finally` whatever the run does.
+	// Captured before any spawn, restored from the `finally` whatever the run does.
 	const frontmost = guardFocus();
 	try {
 		return await proof(new Verdict(), frontmost?.name);
