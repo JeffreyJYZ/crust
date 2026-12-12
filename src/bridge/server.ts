@@ -11,6 +11,7 @@ import { Events } from "./server/events.ts";
 import type { BridgePluginContext } from "./server/event-scope.ts";
 import { createHandler, EVENTS_PATH, INVOKE_PATH } from "./server/handler.ts";
 import { compileCapabilities } from "./server/capabilities.ts";
+import { augmentSecurityForTestRun } from "./server/test-grants.ts";
 import { createRequestLimiter } from "./server/concurrency.ts";
 import { createRunner } from "./server/invoke.ts";
 import { createDocumentTokenLedger, mintDocumentToken } from "./server/document-tokens.ts";
@@ -71,7 +72,9 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 	// Resolved once at start, never per call: the invoke path reads a compiled table, so a request
 	// costs one map lookup plus up to a few literal compares, and the config cannot be mutated
 	// underneath a running bridge.
-	const capabilities = compileCapabilities(options.security);
+	const capabilities = compileCapabilities(
+		augmentSecurityForTestRun(options.security, options.windows),
+	);
 	// A token's authority is fixed when it is issued. The process token is bound to the default
 	// window for the dev-server path (Vite served that page, so the bridge saw no `?window=`); the
 	// document route binds a fresh token per document because one shared token would let any page

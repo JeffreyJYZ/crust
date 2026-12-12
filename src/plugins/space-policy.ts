@@ -13,12 +13,41 @@
 
 import type { TestingSpace } from "@/config";
 import { CrustError } from "@/bridge/errors";
+import { isTestRun } from "@/test-run.ts";
+
+/**
+ * The env layer's name. Set by the `crust test`/`crust capture` supervisor in the child env
+ * (`"own"`); a framework-owned input, never user config, so an unreadable value is ignored
+ * rather than a launch failure. Read on darwin only, the one platform with the Space API.
+ */
+export const TESTING_SPACE_ENV_VAR = "CRUST_TESTING_SPACE";
 
 let configured: TestingSpace | undefined;
 
-/** Record the config's space mode. Absent is today's behaviour: windows on the current Space. */
-export function setTestingSpace(space: TestingSpace | undefined): void {
-	configured = space;
+/**
+ * Resolve the stored space mode: explicit config `"own"` stands, then a validated
+ * `CRUST_TESTING_SPACE` on darwin only, then absent (windows on the current Space). Outside a
+ * test run the env layer is ignored entirely. `"own"` is the only value in the vocabulary, so
+ * anything else in the env is garbage and falls through.
+ */
+export function resolveTestingSpace(
+	space: TestingSpace | undefined,
+	envValue: string | undefined,
+	platform: string,
+	testRun: boolean,
+): TestingSpace | undefined {
+	if (space !== undefined) return space;
+	if (!testRun || platform !== "darwin") return undefined;
+	return envValue === "own" ? "own" : undefined;
+}
+
+/** Record the resolved space mode. Absent is today's behaviour: windows on the current Space. */
+export function setTestingSpace(
+	space: TestingSpace | undefined,
+	env: Record<string, string | undefined> = process.env,
+	platform: string = process.platform,
+): void {
+	configured = resolveTestingSpace(space, env[TESTING_SPACE_ENV_VAR], platform, isTestRun(env));
 }
 
 export function testingSpace(): TestingSpace | undefined {
