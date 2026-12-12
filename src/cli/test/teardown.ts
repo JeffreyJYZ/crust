@@ -42,6 +42,8 @@ export function signalGroup(
 	signal: NodeJS.Signals,
 	kill: typeof process.kill = process.kill,
 ): void {
+	// Documented gap (Windows): there is no process group to signal, so `kill(-pid)` throws and the
+	// fallback aims at the child alone; a child it spawned survives outside the census.
 	try {
 		kill(-pid, signal);
 		return;
@@ -114,10 +116,20 @@ export async function teardownRun(
 		);
 	}
 	const pids = targets.map((target) => target.pid).filter((pid) => pid > 0);
-	for (const pid of pids) io.signalGroup(pid, "SIGTERM");
+	// One microtask tick, so a target whose exit already settled is in `settled` before the first
+	// SIGTERM: signalling a pid the OS has recycled is the hazard that set exists to prevent.
+	await Promise.resolve();
+	const signal = (pid: number, name: NodeJS.Signals): void => {
+		try {
+			io.signalGroup(pid, name);
+		} catch {
+			// One wedged target never stops the rest from being signalled.
+		}
+	};
+	for (const pid of pids) if (!settled.has(pid)) signal(pid, "SIGTERM");
 	let survivors = await reap(pids, io.graceMs ?? TEARDOWN_GRACE_MS, io, settled);
 	if (survivors.length > 0) {
-		for (const pid of survivors) io.signalGroup(pid, "SIGKILL");
+		for (const pid of survivors) signal(pid, "SIGKILL");
 		survivors = await reap(survivors, io.settleMs ?? TEARDOWN_SETTLE_MS, io, settled);
 	}
 	try {

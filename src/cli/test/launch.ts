@@ -37,7 +37,8 @@ export interface LaunchArgs {
 	deps: TestSupervisorDeps;
 	evidence: EvidenceRun;
 	projectDir: string;
-	devUrl: string;
+	/** The bundle server's URL; undefined for a plain app the bridge serves itself. */
+	devUrl: string | undefined;
 	loadedPath: string;
 	entryPath: string;
 	beforeDevCommand: string | undefined;
@@ -86,8 +87,11 @@ export async function launchTestRun(args: LaunchArgs): Promise<void> {
 		args.children.launched = true;
 		tee(args.children.frontend, "frontendStderr", undefined);
 	}
-	const ready = args.guardRace(await args.raceRun(deps.waitForDevServer(args.devUrl, 30_000)));
-	if (!ready) args.failRun(devTimeoutMessage(args.devUrl, args.beforeDevCommand));
+	const ready =
+		args.devUrl === undefined
+			? true
+			: args.guardRace(await args.raceRun(deps.waitForDevServer(args.devUrl, 30_000)));
+	if (!ready) args.failRun(devTimeoutMessage(args.devUrl ?? "", args.beforeDevCommand));
 	const nativeDirPath = resolve(args.projectDir, "native");
 	const nativeDir = (await exists(nativeDirPath, "dir")) ? nativeDirPath : undefined;
 	args.children.runtime = await deps.spawnRuntime({
@@ -120,11 +124,10 @@ export async function launchTestRun(args: LaunchArgs): Promise<void> {
 	if (!(await exists(testFilePath))) {
 		args.failRun(`test file ${args.testFileRel} does not exist under ${args.projectDir}`);
 	}
-	const runnerPath = await deps.writeRunnerEntry({
-		dir: evidence.dir,
-		clientPath: await deps.clientPath(args.projectDir),
-		testFilePath,
-	});
+	const clientPath = args.guardRace(await args.raceRun(deps.clientPath(args.projectDir)));
+	const runnerPath = args.guardRace(
+		await args.raceRun(deps.writeRunnerEntry({ dir: evidence.dir, clientPath, testFilePath })),
+	);
 	const token = tokenForLabel(handshake, "main") ?? handshake.token ?? "";
 	args.children.testChild = deps.spawnTestChild({
 		runnerPath,

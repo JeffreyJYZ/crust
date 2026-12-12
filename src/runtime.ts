@@ -17,6 +17,7 @@ import {
 	bridgeBindFailure,
 	isDirectory,
 	preferredPortFor,
+	publishesHandshake,
 	publishDevHandshake,
 	readIndex,
 	resolveEntry,
@@ -117,8 +118,9 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 			}
 		}
 		if (!bridge) throw bridgeBindFailure(preferred, bindError);
-		// The handshake only exists for a dev server: mint while the handle is in scope and publish the document token, never the seed. A built app never writes it.
-		if (runConfig.dev?.url) {
+		// The handshake is what makes a page drivable, not the bundler; mint the document token, never the seed.
+		const publish = publishesHandshake(runConfig, indexHtml);
+		if (publish) {
 			publishDevHandshake(
 				projectDir,
 				bridge,
@@ -132,8 +134,7 @@ export async function startApp(options: StartAppOptions = {}): Promise<BridgeHan
 		setBridgeToken(runConfig.dev?.url ? undefined : bridge.token, bridge.url);
 		// The handle clears what it recorded when it stops: no stale credential for the next window.
 		const stopped = tokenClearedOnStop(bridge);
-		return (bridge =
-			runConfig.dev?.url === undefined ? stopped : withHandshakeCleanup(stopped, projectDir));
+		return (bridge = publish ? withHandshakeCleanup(stopped, projectDir) : stopped);
 	};
 
 	/**

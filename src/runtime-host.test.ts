@@ -10,14 +10,36 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { start, stopAll } from "./bridge/server/fixtures.ts";
 import { devHandshakePath } from "./dev-handshake-path.ts";
-import { publishDevHandshake } from "./runtime-host.ts";
+import { publishDevHandshake, publishesHandshake } from "./runtime-host.ts";
 import { BRIDGE_TOKEN_VAR, BRIDGE_URL_VAR } from "./vite.ts";
 
 afterEach(() => {
 	delete process.env[BRIDGE_URL_VAR];
 	delete process.env[BRIDGE_TOKEN_VAR];
 	delete process.env.CRUST_DEV_FILE;
+	delete process.env.CRUST_DEV;
 	return stopAll();
+});
+
+describe("who publishes a handshake", () => {
+	const config = { dev: { url: "http://127.0.0.1:5173/" } } as never;
+	const plain = { app: { id: "a" } } as never;
+
+	test("a Vite page publishes one with or without a served document", () => {
+		expect(publishesHandshake(config, undefined)).toBe(true);
+		expect(publishesHandshake(config, "<html></html>")).toBe(true);
+	});
+
+	test("a dev-mode runtime serving its own public/ document publishes one", () => {
+		process.env.CRUST_DEV = "1";
+		expect(publishesHandshake(plain, "<html></html>")).toBe(true);
+	});
+
+	test("a built app and a page-less project publish none", () => {
+		expect(publishesHandshake(plain, "<html></html>")).toBe(false);
+		process.env.CRUST_DEV = "1";
+		expect(publishesHandshake(plain, undefined)).toBe(false);
+	});
 });
 
 describe("publishing the dev handshake", () => {

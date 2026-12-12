@@ -8,8 +8,10 @@
  * connected test. Every exit path funnels into `finish.ts`.
  */
 
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type { LoadedConfig } from "@/config";
+import { exists } from "../util.ts";
+import { configOutsideDir } from "./config-path.ts";
 import { createEvidenceRun, type EvidenceRun } from "./evidence.ts";
 import { finishTestRun } from "./finish.ts";
 import { launchTestRun, type LaunchedChildren } from "./launch.ts";
@@ -37,6 +39,14 @@ export async function runTestCommand(
 	const testFileRel = options.testFile ?? options.single ?? "test.ts";
 	if (!Number.isFinite(seconds) || seconds < 1) {
 		deps.writeErr("crust test: --seconds needs a whole number of at least 1\n");
+		return 1;
+	}
+	const outside = configOutsideDir(projectDir, options.config);
+	if (outside !== undefined) {
+		deps.writeErr(
+			`crust test: --config ${options.config} resolves to ${outside}, outside ${projectDir}; ` +
+				"the config must live under --dir\n",
+		);
 		return 1;
 	}
 	const startedAt = deps.now();
@@ -88,18 +98,27 @@ export async function runTestCommand(
 	};
 	let captured: Awaited<ReturnType<TestSupervisorDeps["captureFrontmost"]>>;
 	try {
-		captured = await deps.captureFrontmost().catch(() => undefined);
-		evidence = await createEvidenceRun(projectDir, { now: startedAt, pid: deps.pid() });
-		const loaded = await deps.loadConfig({ dir: projectDir, configPath: options.config });
+		// Every pre-launch await is raced: the signal handlers are installed above, so an un-raced
+		// await both swallows Ctrl-C and ignores the --seconds deadline until launch starts.
+		captured = guardRace(await raceRun(deps.captureFrontmost().catch(() => undefined)));
+		evidence = guardRace(
+			await raceRun(createEvidenceRun(projectDir, { now: startedAt, pid: deps.pid() })),
+		);
+		const loaded = guardRace(
+			await raceRun(deps.loadConfig({ dir: projectDir, configPath: options.config })),
+		);
 		config = loaded.config;
 		const devUrl = config.dev?.url;
-		if (devUrl === undefined) {
+		const page = join(projectDir, "public", "index.html");
+		if (devUrl === undefined && !(await exists(page))) {
 			failRun(
-				"a driven run needs the dev runtime: dev.url is not set, and the bridge handshake " +
-					"is published only when dev.url is set, so a built app has no handshake to drive",
+				"a driven run needs the dev runtime: dev.url is not set and there is no " +
+					"public/index.html, so no page exists to publish a bridge handshake for",
 			);
 		}
-		const backend = await deps.resolveBackendEntry(projectDir, options.entry);
+		const backend = guardRace(
+			await raceRun(deps.resolveBackendEntry(projectDir, options.entry)),
+		);
 		if (backend === undefined) {
 			failRun(
 				options.entry
@@ -108,14 +127,16 @@ export async function runTestCommand(
 			);
 		}
 		policies = effectiveTestPolicies(config.testing);
-		const extensions = await deps.loadExtensions({ projectDir, names: config.extensions });
+		const extensions = guardRace(
+			await raceRun(deps.loadExtensions({ projectDir, names: config.extensions })),
+		);
 		for (const text of extensionErrorLines(extensions.errors))
 			deps.writeErr(`  extensions ${text}\n`);
 		await launchTestRun({
 			deps,
 			evidence,
 			projectDir,
-			devUrl: devUrl as string,
+			devUrl,
 			loadedPath: loaded.path,
 			entryPath: (backend as { path: string }).path,
 			beforeDevCommand: config.dev?.beforeDevCommand,

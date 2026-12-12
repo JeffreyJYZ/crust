@@ -25,6 +25,7 @@ export const LAUNCHERS = [
 	"e2e-parity.ts",
 	"e2e-preview.ts",
 	"e2e-single.ts",
+	"e2e-test-command.ts",
 	"e2e-window.ts",
 	"e2e-wrap-offline.ts",
 	"e2e-wrap-page.ts",

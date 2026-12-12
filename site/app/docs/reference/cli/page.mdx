@@ -1,6 +1,6 @@
 # CLI
 
-One binary, eight commands at this writing: the seven `crust --help` lists (`init`, `wrap`, `dev`, `build`, `package`, `doctor`, `test`) plus `crust perf`. `crust --help` is the current list, so check it rather than trusting this count when the next command lands. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
+One binary, eight commands at this writing: `init`, `wrap`, `dev`, `build`, `package`, `doctor`, `test` and `perf`, and `crust --help` lists all eight. Seven are registered cac commands; `perf` is dispatched on its own argv before cac parses, which is why it carries its own `crust perf --help`. `crust --help` is the current list, so check it rather than trusting this count when the next command lands. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
 
 ## Commands
 
@@ -29,7 +29,7 @@ crust perf diff before.json after.json --tolerance 5
 
 A `crust test` run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and, on macOS, `CRUST_TESTING_SPACE=own` for the app process, granting the testing surface with no config edit; see [Testing your app](/docs/guides/testing).
 
-`crust perf` owns its argv and its own `crust perf --help`, so it is not one of the seven cac commands `crust --help` lists, but it is an eighth thing the binary can do.
+`crust perf` owns its argv and its own `crust perf --help`, so it is dispatched before cac parsing rather than registered as a cac command. `crust --help` lists it all the same, as the eighth command.
 
 `crust perf diff` writes its failures, a bad `--tolerance`, an unreadable record, or a record with no frame block, to stderr with exit 1; the comparison table and its `REGRESS` rows stay on stdout. `crust perf record` exits 2 when `--app` is missing or `--format` is not `text` or `json` (a bad `--seconds` exits 2 too), so exit 2 is not only a run where the renderer never painted. It detaches its trap and re-raises SIGINT, SIGTERM and SIGHUP, and a failed run removes its `--out` file, so a later `diff` cannot read the previous run's result as this run's.
 
