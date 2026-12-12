@@ -29,7 +29,7 @@ The probe refuses rather than falling back silently:
 - **No Space that no display shows.** If every Space is current on some display, the launch fails with a `not-implemented` error naming `testing.space`, instead of landing on a visible Space.
 - **A window listed on screen.** `CGWindowListCopyWindowInfo` under `optionOnScreenOnly` must list zero probe windows; an unreadable answer refuses as well, because it cannot be told apart from a visible window.
 
-Both are named refusals. There is no argument that asks for a window on a desktop: the `--onscreen` placement flag is gone.
+Both are named refusals. There is no argument that asks for a window on a desktop: the `--onscreen` placement flag is gone. Under [`crust test`](/docs/guides/testing) this pair is set by the run on macOS by default, so a test probe needs no config edit for it.
 
 ## Limits
 

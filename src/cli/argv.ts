@@ -6,7 +6,7 @@
 
 import { LEVEL_NAMES } from "@/logging/level.ts";
 import { isLogLevel } from "@/logging/types.ts";
-import { lastSeparateValue, SITE_CAPS, wholeNumber } from "./argv-caps.ts";
+import { lastSeparateValue, secondsError, SITE_CAPS, wholeNumber } from "./argv-caps.ts";
 import type { CommandName } from "./commands.ts";
 import type { InitOptions } from "./init.ts";
 import { parseFormats } from "./package/format.ts";
@@ -23,6 +23,7 @@ export const VALUE_FLAGS = [
 	"depth",
 	"maxPages",
 	"maxBytes",
+	"seconds",
 ] as const;
 const SCAFFOLDS = ["react", "next", "svelte", "vue", "solid"] as const;
 const STAGE_FLAGS = ["sign", "notarize", "dmg"] as const;
@@ -42,7 +43,7 @@ const KNOWN = new Set<string>([
 	"version",
 	"v",
 ]);
-const POSITIONAL_COMMANDS = new Set<string>(["init", "wrap", "dev", "build"]);
+const POSITIONAL_COMMANDS = new Set<string>(["init", "wrap", "dev", "build", "test"]);
 
 /**
  * cac/mri accumulates a repeated boolean flag into an array of `true`s. Reading
@@ -70,13 +71,16 @@ export function globalFlags(
 	};
 }
 
+/** The translated options, shared plus the command-specific fields `crust test` adds. */
+export type TranslateOptions = InitOptions & WrapOptions & { seconds?: number; testFile?: string };
+
 /** cac's parsed options into the options every handler already receives. */
 export function translate(
 	name: CommandName,
 	positional: string | undefined,
 	raw: RawOptions,
-): InitOptions & WrapOptions {
-	const options: InitOptions & WrapOptions = {
+): TranslateOptions {
+	const options: TranslateOptions = {
 		dir: typeof raw.dir === "string" ? raw.dir : process.cwd(),
 	};
 	// `dir` always defaults to the current directory, so only the raw flag says whether the user
@@ -96,8 +100,14 @@ export function translate(
 		options.maxPages = number("maxPages");
 		options.maxBytes = number("maxBytes");
 	}
+	if (name === "test") {
+		// Validate has already refused a malformed value, so an unparsed reading never defaults.
+		const parsedSeconds = wholeNumber(raw.seconds);
+		if (parsedSeconds !== undefined) options.seconds = parsedSeconds;
+	}
 	if (positional !== undefined) {
 		if (name === "dev" || name === "build") options.single = positional;
+		else if (name === "test") options.testFile = positional;
 		else if (name === "init") options.dir = positional;
 		else if (name === "wrap") options.url = positional;
 	}
@@ -133,6 +143,8 @@ export function validate(
 			return `unknown log level "${String(value)}", expected ${LEVEL_NAMES}`;
 		}
 	}
+	const secondsRefusal = secondsError(command, raw.seconds, argv);
+	if (secondsRefusal !== undefined) return secondsRefusal;
 	const allowed = POSITIONAL_COMMANDS.has(command) ? 1 : 0;
 	if (positionals.length > allowed) return `unexpected argument ${positionals[allowed]}`;
 	for (const flag of VALUE_FLAGS) {

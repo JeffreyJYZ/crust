@@ -1,6 +1,6 @@
 # CLI
 
-One binary, seven commands at this writing: the six `crust --help` lists (`init`, `wrap`, `dev`, `build`, `package`, `doctor`) plus `crust perf`. `crust --help` is the current list, so this sentence survives the next command being added. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
+One binary, eight commands at this writing: the seven `crust --help` lists (`init`, `wrap`, `dev`, `build`, `package`, `doctor`, `test`) plus `crust perf`. `crust --help` is the current list, so check it rather than trusting this count when the next command lands. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
 
 ## Commands
 
@@ -14,6 +14,7 @@ One binary, seven commands at this writing: the six `crust --help` lists (`init`
 | `crust init <dir> --solid`       | the Solid + Vite scaffold: Solid 2, no SolidStart                                                                            |
 | `crust wrap <url> [--name <name>] [--icon <file>] [--offline] [--site] [--depth <n>] [--max-pages <n>] [--max-bytes <n>]` | scaffold an app that shows one web page: `--name` is the app and directory name (default page title, then host), `--icon` a local PNG at least 1024x1024, `--offline` bundles the page and its same-origin assets so the app loads no network, `--site` crawls the site and implies `--offline`, `--depth` is link levels below the entry page (default 1), `--max-pages` is pages to bundle before the rest are skipped (default 50), `--max-bytes` is bytes of pages and assets together (default 67108864) |
 | `crust dev [file]`               | watch the backend, restart it on change, keep the frontend with its own dev server                                           |
+| `crust test [file] [--seconds <n>] [--dir <path>] [--config <path>] [--entry <path>]` | run `[file]` (default `test.ts`) as a plain Bun script against the dev runtime; `--seconds` is the whole-run deadline (default 120) |
 | `crust build [file]`             | compile the binary; on macOS assemble `X.app` in `dist/` and ad-hoc sign it; `--sign --notarize --dmg` add the release stages |
 | `crust package [--format <fmt>]` | the release artefact for **this** host: `dmg`, `appimage` or `nsis`. No flag means the host's own format; naming another platform's is a usage error |
 | `crust doctor`                   | one line per launch check; exit 1 if any check failed                                                                        |
@@ -26,7 +27,9 @@ crust perf record --app . --seconds 10 --out perf.json --format json
 crust perf diff before.json after.json --tolerance 5
 ```
 
-`crust perf` owns its argv and its own `crust perf --help`, so it is not one of the six cac commands `crust --help` lists, but it is a seventh thing the binary can do.
+A `crust test` run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and, on macOS, `CRUST_TESTING_SPACE=own` for the app process, granting the testing surface with no config edit; see [Testing your app](/docs/guides/testing).
+
+`crust perf` owns its argv and its own `crust perf --help`, so it is not one of the seven cac commands `crust --help` lists, but it is an eighth thing the binary can do.
 
 `crust perf diff` writes its failures, a bad `--tolerance`, an unreadable record, or a record with no frame block, to stderr with exit 1; the comparison table and its `REGRESS` rows stay on stdout. `crust perf record` exits 2 when `--app` is missing or `--format` is not `text` or `json` (a bad `--seconds` exits 2 too), so exit 2 is not only a run where the renderer never painted. It detaches its trap and re-raises SIGINT, SIGTERM and SIGHUP, and a failed run removes its `--out` file, so a later `diff` cannot read the previous run's result as this run's.
 
@@ -43,6 +46,7 @@ crust perf diff before.json after.json --tolerance 5
 | `--entry <path>`  | all        | backend entry, relative to `--dir`, default `src/main.ts` then `main.ts` |
 | `--format <fmt>`  | package    | the host's own format (`dmg`, `appimage` or `nsis`); another platform's is a usage error |
 | `--log-level <level>` | dev    | `trace`, `debug`, `info`, `warn` or `error` for this run; default `info` |
+| `--seconds <n>`     | `test`, `perf record` | whole-run deadline for `test` (default 120); seconds to sample for `perf record` (default 10) |
 | `--sign`          | build      | Developer ID sign the app, replacing the ad-hoc signature (needs `CRUST_SIGNING_IDENTITY`) |
 | `--notarize`      | build      | notarize and staple the signed app; requires `--sign`                  |
 | `--dmg`           | build      | build a disk image from the signed app (macOS)                         |
@@ -95,6 +99,8 @@ The `extensions` block reports `zig`, `rustc` and `clang` as found with their ve
 | `CRUST_DEV_FILE`         | `crust/vite`                                   | the bridge handshake path, default `devHandshakePath()` in the OS temp dir                                          |
 | `CRUST_LOG`              | `crust dev`, every crust runtime                | minimum log level: `trace`, `debug`, `info`, `warn` or `error`; beats `logging.level`, loses to `--log-level`        |
 | `CRUST_SHIM_AUDIT`       | darwin shim in `crust dev` / e2e harness        | `1` adds ownership counters to the macOS C shim; a source checkout only, see below                                |
+| `CRUST_TESTING_ACTIVATION` | `crust test` only (test-run only)            | set to `never` for a test run so the launch never activates or takes focus                                       |
+| `CRUST_TESTING_SPACE`    | `crust test` only, macOS (test-run only)      | set to `own` for a test run so every window opens on a Space nobody is looking at                                  |
 | `XDG_CACHE_HOME`         | compiled crust CLI                              | base for the private `crust/framework/<version>` cache, default `~/.cache`; a tampered tree is refused by name      |
 
 `CRUST_SHIM_AUDIT=1` is a framework switch, not an app setting. It adds `-DCRUST_SHIM_AUDIT` when the macOS shim is compiled, so each audited unit counts acquisitions and drops and the harness can assert a zero balance; `requestShimAudit()` is the programmatic form the in-repo harness uses. Both go through the same availability check, which turns the switch into a no-op when `NODE_ENV` is `production` or the `shim/*.c` sources are not on disk, the case in a compiled binary. Use it from a source checkout in `crust dev` or an e2e run; a shipped app cannot be audited this way.

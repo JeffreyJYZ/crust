@@ -10,6 +10,8 @@ The namespace exists only when the process was started with `CRUST_TEST=1`. The 
 
 The gate is necessary, not sufficient: once `security.capabilities` is present and non-empty, the calling window's label also needs `testing:*` for these commands and `window:*` for `window.capture` (and `window.create` when a probe opens its own window), or the calls answer `forbidden` even in a `CRUST_TEST=1` process. With no capability table, every command is allowed as usual.
 
+[`crust test`](/docs/guides/testing) is the supported way to enter a test run: it starts the app with the gate set and grants this namespace without a config edit.
+
 ## Eval deadlines are wall time with a pump gate
 
 Each command is one native `evaluateJavaScript:` call with a **30 000 ms liveness budget**. Wall time is the budget; the native pump's progress clock is only a gate, the deadline may fire only after the runner's pump has advanced by the budget too, so a runner starved enough to stop its pump never fails a page that has not had a turn to answer. The older 4000 ms budget counted pump progress alone. On a loaded CI runner the pump ticked steadily while WebKit ran a page it considers hidden at low QoS: a `console` command answered **22 seconds later with the correct payload** and was reported as lost. It was late, not lost. Pump progress measured the runner, not the page.

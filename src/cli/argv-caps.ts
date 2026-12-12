@@ -22,6 +22,28 @@ export function wholeNumber(value: unknown): number | undefined {
 	return typeof single === "string" && /^\d+$/.test(single) ? Number(single) : undefined;
 }
 
+/**
+ * The `--seconds` refusal for `crust test`'s whole-run deadline, in the caps'
+ * own vocabulary: only `test` takes it, and a missing, empty, non-whole or
+ * under-one value is refused by name rather than defaulted.
+ */
+export function secondsError(
+	command: string,
+	value: unknown,
+	argv: readonly string[] = [],
+): string | undefined {
+	if (value === undefined) return undefined;
+	if (command !== "test") return "--seconds only applies to test";
+	const single = Array.isArray(value) ? value.at(-1) : value;
+	if (single === true || single === undefined) return "--seconds needs a value";
+	if (lastSeparateValue(argv, "--seconds") === "")
+		return '--seconds needs a whole number, got ""';
+	const parsed = wholeNumber(value);
+	if (parsed === undefined) return `--seconds needs a whole number, got "${String(single)}"`;
+	if (parsed < 1) return "--seconds must be at least 1";
+	return undefined;
+}
+
 /** The token written after `--flag` when it was a separate argument, else undefined. */
 export function lastSeparateValue(argv: readonly string[], flag: string): string | undefined {
 	let found: string | undefined;

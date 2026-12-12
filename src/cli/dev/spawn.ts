@@ -19,6 +19,15 @@ export interface RuntimeOptions {
 	ignore?: readonly string[];
 	/** The bridge pair to publish, when a `dev.url` page needs it. */
 	env?: Record<string, string>;
+	/**
+	 * Stdio for the runtime child. Default inherits all three (`crust dev`);
+	 * `crust test` pipes stdout/stderr so it can tee them into evidence.
+	 */
+	stdio?: readonly [
+		"inherit" | "pipe" | "ignore",
+		"inherit" | "pipe" | "ignore",
+		"inherit" | "pipe" | "ignore",
+	];
 	/** Extension files that loaded from disk; empty spawns the plain runtime. */
 	extensionFiles?: readonly string[];
 	/** The project's `native/` source dir, when it exists. Edit there rebuilds the dylib. */
@@ -48,7 +57,11 @@ export async function spawnRuntime(options: RuntimeOptions) {
 					]
 				: [...run.command, generated],
 		cwd: options.projectDir,
-		stdio: ["inherit", "inherit", "inherit"],
+		stdio: [...(options.stdio ?? ["inherit", "inherit", "inherit"])] as [
+			"inherit" | "pipe" | "ignore",
+			"inherit" | "pipe" | "ignore",
+			"inherit" | "pipe" | "ignore",
+		],
 		env: {
 			...process.env,
 			...run.env,

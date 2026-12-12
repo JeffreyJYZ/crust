@@ -85,20 +85,22 @@ export default {
 
 ### `testing`
 
-`activation`, the test-run key: `"on-demand"` (default: launches without activating and raises the
-app once for the first accessibility read that needs it), `"never"` (never activates, and
-`accessibility.elementCount` answers `needs-activation`), `"inherit"` (follows `app.activate`), or
-`"always"` (raises on every window create). `"none"` and `"auto"` are accepted as aliases for
-`"never"` and `"inherit"`. In production the whole key is ignored and `app.activate` decides.
-Page-level `testing.*` and `window.capture` work in every mode, so a probe sees and drives a page
-without stealing focus. Pair with `invoke("window", "create", { label: "probe", activate: false })`, which shows a window without
-making it key.
+`activation`, the test-run key: `"on-demand"` (default outside `crust test`: launches without
+activating and raises the app once for the first accessibility read that needs it), `"never"` (never
+activates, and `accessibility.elementCount` answers `needs-activation`), `"inherit"` (follows
+`app.activate`), or `"always"` (raises on every window create); `"none"` and `"auto"` alias `"never"`
+and `"inherit"`. Production ignores the key and `app.activate` decides. Under `crust test` the env
+layer supplies `"never"`, so neither this key nor `space` needs hand-writing: `"inherit"` and
+`"on-demand"` resolve to `"never"`, only an explicit `"always"` opts into focus (and crust hands focus
+back), and an explicit `testing.space` wins over the run's default. Page-level `testing.*` and
+`window.capture` work in every mode, so a probe sees and drives a page without stealing focus.
 
-`space`, `"own"` only, absent by default. `"own"` places every window this app opens on a Space the
-human is not looking at, chosen by rule from the window's own display (first non-current Space
-holding no windows, else the lowest non-current one). macOS only, over private SkyLight calls; it
-never switches the human's Space. Linux and Windows refuse the launch naming the platform. A
-non-current `WKWebView` still paints and captures, so no `prime` and no occlusion hold are needed.
+`space`, `"own"` only, absent by default outside a test run (`crust test` supplies `"own"` on macOS).
+`"own"` places every window this app opens on a Space the human is not looking at, chosen by rule from
+the window's own display (first non-current Space holding no windows, else the lowest non-current
+one). macOS only, over private SkyLight calls; it never switches the human's Space. Linux and Windows
+refuse the launch naming the platform. A non-current `WKWebView` still paints and captures, so no
+`prime` and no occlusion hold are needed.
 
 ### `dev`
 
@@ -368,6 +370,7 @@ Linux build imports `crust/native/linux` and carries no AppKit or Win32 code. Th
 | `crust build [file]` | compile; **macOS** assembles `X.app` in `dist/` and ad-hoc signs it. Linux/Windows produce the flat binary. `--sign --notarize --dmg` add the release stages in that order |
 | `crust package [--format <fmt>]` | release artefact for **this** host: `dmg` on macOS, `appimage` on Linux, `nsis` on Windows. No flag means the host's own format; naming another platform's format is a usage error, so build each installer on its platform |
 | `crust doctor` | one line per launch check, exit 1 on any failure |
+| `crust test [file] [--seconds <n>] [--dir <path>] [--config <path>] [--entry <path>]` | launch once in dev mode, run `[file]` (default `test.ts`) as a plain Bun script, exit with its code; `--seconds` is the whole-run deadline (default `120`). The run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and `CRUST_TESTING_SPACE=own`, grants `testing:*` plus `window:capture` with no config edit, puts `drive`/`capture` on the file's globals (or `import { connectTestApp } from "crust/test"`), and writes one evidence directory per run under `.crust/test/` |
 | `crust perf record --app <project-dir> --seconds 10 --out perf.json [--format json\|text]` | launch with the perf sink on and write one sample per second; `--app` is a directory with `index.html`, a project directory with `public/index.html`, or a bundle with `Contents/Resources/public/index.html`, never a bare binary; `--seconds` is the sampling duration, and a run in which the renderer never painted is refused with exit 2 and no file. `--format` defaults to `text`, which prints one headline `fps=<fps> p50=<ms>ms p95=<ms>ms long=<n> heap=<MB>MB`; `json` prints the summary, meta and out path as one JSON line |
 | `crust perf diff before.json after.json [--tolerance 5]` | per-field deltas with a direction per field; exit 1 when a metric regressed past the tolerance |
 
@@ -494,8 +497,23 @@ debug` for one run, `CRUST_LOG=debug` for a shell, or `logging.level: "debug"` i
 
 ## Test an app
 
-Past the round trip, two surfaces let an agent see and drive the page it built without touching the
-machine.
+`crust test` launches your app once, runs one plain Bun script against its page, and exits with that
+script's exit code. Against the plain scaffold, whose `#answer` shows `hello crust` after the `greet`
+round trip, a complete test is three lines in `test.ts`:
+
+```ts
+await capture.waitForText("#answer", "hello crust");
+await drive.click("#answer");
+await capture("main");
+```
+
+Then `crust test`. `[file]` defaults to `test.ts` in the project directory, runs as a plain Bun
+script with no test framework, and `--seconds <n>` is the whole-run deadline, default `120`. Nothing
+to configure: the run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and
+`CRUST_TESTING_SPACE=own` (macOS), and grants `testing:*` plus `window:capture`. A driven run is a
+dev-mode runtime, so a built app is not testable this way. Nothing to import either: the runner sets
+`drive`/`capture` globals before importing your file; `import { connectTestApp } from "crust/test"`
+connects the same way.
 
 **`window.capture { label }`** answers `{ ok, label, width, height, scale, png }`. `png` is base64
 with no `data:` prefix, and `width`/`height` are page pixels, the point size times `scale`, so a
@@ -610,9 +628,9 @@ with no value, keeping `""` distinguishable. `console` reads what the bridge's p
 recorded from document start, filtered by millisecond `since`; a page without that tap answers
 `not-implemented` rather than `[]`.
 
-Two caveats decide whether a run is real. **`testing` exists only when the process starts with
-`CRUST_TEST=1`**, otherwise the namespace is not registered and every call answers `unknown-plugin`,
-which is the point: a shipped build cannot be driven. And it **drives the page with DOM events, not
+The gate behind those calls is the run's env, not a config edit: `crust test` starts the app with
+`CRUST_TEST=1`, which registers `testing` (without it every call answers `unknown-plugin`, and a
+shipped build has no `testing` namespace at all). The commands **drive the page with DOM events, not
 OS input**, so nothing moves a cursor and no Accessibility grant is involved; a synthetic `key` is
 one `KeyboardEvent` the page sees and no browser default follows it, so `key: "Enter"` submits
 nothing.
@@ -624,30 +642,30 @@ prints the states: rAF frames show visibility, a setInterval heartbeat shows liv
 `dropped completion … elapsed=…ms` line is a late answer, not a lost one; `waitFor`'s own
 `timeoutMs` is a separate wall-clock poll.
 
-Those commands never need the app active, but the launch does by default. Set `testing.activation`
-in `crust.config.ts` to `"none"` (never activates; an AX read answers `needs-activation`) or
-`"on-demand"` (activates once for the first AX read that needs it), and open any window a probe makes
-itself with `activate: false`, so a run never takes the human's front.
+Those commands never need the app active, and a `crust test` launch does not activate to get them:
+the run sets `CRUST_TESTING_ACTIVATION=never` and `CRUST_TESTING_SPACE=own` (macOS), so it never takes
+focus or the human's Space, and hands focus back after a run that opted in with
+`testing.activation: "always"`. Under the default an AX read answers `needs-activation` by name;
+page driving and capture need no activation in any mode.
 
 That is also why `type` does not assign `.value`. A plain assignment leaves a framework's tracker
 holding its own copy of the value, so React sees no change, re-renders nothing, and the test passes
 over a stale field. `type` calls the prototype's value setter, under the tracker, then dispatches a
 bubbling `input` event, and answers the field's own value read back after it.
 
-A run is a few calls and a second look:
+A run is a few calls and a second look, in the test file's own globals:
 
-```js
-await window.crust.invoke("testing", "waitFor", { selector: "#save" });
-const before = await window.crust.invoke("window", "capture", { label: "main" });
-await window.crust.invoke("testing", "type", { selector: "#title", text: "Ada" });
-await window.crust.invoke("testing", "click", { selector: "#save" });
-const status = await window.crust.invoke("testing", "query", { selector: "#status" });
-const after = await window.crust.invoke("window", "capture", { label: "main" });
+```ts
+await capture.waitFor("#save");
+await drive.type("#title", "Ada");
+await drive.click("#save");
+const status = await capture.query("#status");
+await capture("main");
 ```
 
-`status.text` is what changed; the two `png`s are what the page looked like. Capture one at a time, a second capture supersedes an unanswered first, and one WebKit does not answer within 5 s fails
-rather than hangs. Once `security.capabilities` is present both namespaces need their own action and
-grant: `window:*` for `capture`, `testing:*` for the rest.
+`status.text` is what changed and the `png` is what the page looked like. Capture one at a time, a second capture supersedes an unanswered first, and one WebKit does not answer within 5 s fails
+rather than hangs. Under `crust test` both namespaces are granted in-process, so no capabilities edit
+is needed; a shipped build cannot be driven this way at all.
 
 ## Failure codes
 

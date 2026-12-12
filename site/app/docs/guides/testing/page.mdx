@@ -1,0 +1,80 @@
+# Testing your app
+
+`crust test` launches your app once, runs one plain Bun script against its page, and exits with that script's exit code. Against the plain scaffold from [First app](/docs/start/first-app), whose `#answer` shows `hello crust` after the `greet` round trip, a complete test is three lines in `test.ts`:
+
+```ts
+await capture.waitForText("#answer", "hello crust");
+await drive.click("#answer");
+await capture("main");
+```
+
+The first line is the assertion: it observes until the greeting appears, and fails the run with the last state seen if it never does. The second dispatches the click into the page. The third takes the picture, which crust writes into the run's evidence directory.
+
+There is no import to write and nothing to connect: the runner connects the driver first, sets the `drive` and `capture` globals, then imports your file, where top-level await runs the three lines in order. The run never typechecks the file, so editor checks on injected globals are yours to declare if you want them.
+
+```sh
+crust test
+```
+
+```text
+evidence  .crust/test/2026-12-12_14-30-22-4182/
+```
+
+Success is that evidence line and exit `0`: the test file prints nothing, and names no path. The full signature is `crust test [file] [--seconds <n>] [--dir <path>] [--config <path>] [--entry <path>]`. `[file]` defaults to `test.ts` in the project directory, runs as a plain Bun script with stdout inherited, and imposes no test framework. `--seconds` is the whole-run deadline, default `120`; expiry tears the run down and exits `1` naming the timeout.
+
+## Why there is nothing to configure
+
+The run sets three env-layer defaults for the app process, so a test needs no config edit at all:
+
+| variable                              | default it buys                                                                                                             | opt-out                                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `CRUST_TEST=1`                        | the `testing` namespace is registered, and every declared window label also holds `testing:*` and `window:capture`          | none needed: the grants are added in-process at bridge start, and nothing is written to your config or scaffold |
+| `CRUST_TESTING_ACTIVATION=never`      | the launch never activates, so the run never takes focus                                                                    | one opt-in only: `testing.activation: "always"` in config. `"inherit"` and `"on-demand"` resolve to `"never"` here |
+| `CRUST_TESTING_SPACE=own` (macOS)     | every window opens on a Space nobody is looking at, and closing it ends that Space                                          | an explicit `testing.space` in config wins                                                                       |
+
+The activation opt-in is the only way a test run takes focus on purpose, and focus is still handed back afterwards (below).
+
+## Who owns what
+
+Crust owns launch, readiness, grants, activation, Space placement, focus restore, the frame wait, teardown, transport retries, and the evidence directory. Your test file owns only the driving input and the capture: there is no readiness wait, no error handling, no path, and no log statement to write, because each of those is crust's. An unhandled failure in the test file exits it non-zero, and the run fails with crust's own summary and evidence path.
+
+The boundary is: code whose only job is to OBTAIN data (dump the DOM, decode a PNG, read pixels, scrape a log) is crust's; code that decides what is CORRECT (a 12px gap is wrong, this nav order is right) is the app's.
+
+## Evidence, without a log line
+
+Every run writes one directory per run, and nothing auto-deletes it:
+
+```text
+<project>/.crust/test/<YYYY-MM-DD_HH-mm-ss>-<supervisor-pid>/
+  manifest.json        command, times, exit code, effective policies, survivor result
+  app.jsonl            copy of the app log for this run
+  errors.jsonl         copy, when present
+  console.json         page console harvest
+  runtime.stderr.log   runtime stdout and stderr
+  frontend.stderr.log  when a dev server ran
+  test.stderr.log      the test child's output
+  capture-<label>.png  one per capture the test took
+```
+
+The supervisor prints the evidence path as the last line of every run, success included, and `ls .crust/test` sorted by name puts the newest run last, so the run that just failed is the last line's directory. The three failures a first test actually meets read like this, with no diagnostic code written by you:
+
+```text
+test  fail  app exited (code 1) during drive.click "#answer"
+  last log: app.error signal=SIGSEGV ... (see app.jsonl)
+  evidence  /abs/.../.crust/test/2026-12-12_14-30-22-4182/
+
+test  fail  #answer never showed "hello crust"
+  waited 5000ms, last text "asking the backend…", visible=true
+  evidence  /abs/.../.crust/test/2026-12-12_14-30-22-4182/  (console.json has the page's own errors)
+
+test  fail  capture "main": no-picture (view never composited)
+  evidence  /abs/.../.crust/test/2026-12-12_14-30-22-4182/
+```
+
+## Limits
+
+A driven run is a dev-mode runtime: Bun runs the TypeScript backend directly, as `crust dev` does, so a built app is not testable this way. Test the page-driving commands in dev, and test a built bundle by running its binary yourself.
+
+Under activation `never`, an accessibility read answers `needs-activation` by name rather than raising the app, because `AXWindows` lists only the active app's windows. Page driving and capture need no activation in any mode, so the refusal costs a test nothing it was using.
+
+Command meanings and refusal codes live on [Page-driving commands](/docs/reference/api-testing); this page is only the run.
