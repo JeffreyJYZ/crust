@@ -1,46 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { type LinuxBackend, LinuxPlatform } from "./index.ts";
 
-/** A backend that records every call and keeps its own open-window set. */
-function fakeBackend(overrides: Partial<LinuxBackend> = {}) {
-	const calls = {
-		load: 0,
-		iterate: 0,
-		quit: 0,
-		urls: [] as string[],
-		destroyed: [] as bigint[],
-	};
-	const open = new Set<bigint>();
-	let next = 100n;
-	const backend: LinuxBackend = {
-		load() {
-			calls.load++;
-		},
-		iterate() {
-			calls.iterate++;
-			return true;
-		},
-		createWindow(_options, url) {
-			calls.urls.push(url);
-			const win = next++;
-			open.add(win);
-			return { win, web: win + 1000n, box: win + 2000n, url };
-		},
-		placeWebview: () => true,
-		isOpen(win) {
-			return open.has(win);
-		},
-		destroy(win) {
-			calls.destroyed.push(win);
-			open.delete(win);
-		},
-		quit() {
-			calls.quit++;
-		},
-		...overrides,
-	};
-	return { backend, calls, close: (win: bigint) => open.delete(win) };
-}
+import { fakeBackend } from "./fake-backend.ts";
+import { LinuxPlatform } from "./index.ts";
 
 describe("start", () => {
 	test("loads the runtime once and registers no URI scheme", async () => {
@@ -109,52 +70,6 @@ describe("createWindow and window", () => {
 		platform.createWindow({ label: "two", url: "/settings" });
 		platform.createWindow({ label: "three" });
 		expect(calls.urls).toEqual(["http://127.0.0.1:9/app", "about:blank", "about:blank"]);
-	});
-});
-
-describe("pump", () => {
-	test("counts only native iterations the backend says it ran", async () => {
-		let attempts = 0;
-		const { backend } = fakeBackend({
-			iterate() {
-				// The JS timer keeps firing, but GTK never actually iterates.
-				attempts++;
-				return attempts > 2;
-			},
-		});
-		const platform = new LinuxPlatform(backend);
-		platform.pump(5);
-		expect(platform.ticks).toBe(0);
-		await Bun.sleep(40);
-		platform.stopPump();
-		expect(attempts).toBeGreaterThan(2);
-		expect(platform.ticks).toBe(attempts - 2);
-	});
-
-	test("iterates the backend on the interval it was given", async () => {
-		const { backend, calls } = fakeBackend();
-		const platform = new LinuxPlatform(backend);
-		platform.pump(5);
-		expect(platform.pumping).toBe(true);
-		expect(platform.ticks).toBe(1);
-
-		await Bun.sleep(40);
-		expect(platform.ticks).toBeGreaterThan(2);
-		expect(calls.iterate).toBe(platform.ticks);
-
-		platform.stopPump();
-		expect(platform.pumping).toBe(false);
-		const stoppedAt = platform.ticks;
-		await Bun.sleep(30);
-		expect(platform.ticks).toBe(stoppedAt);
-	});
-
-	test("refuses a non-positive interval", () => {
-		const { backend } = fakeBackend();
-		const platform = new LinuxPlatform(backend);
-		expect(() => platform.pump(0)).toThrow();
-		expect(() => platform.pump(-1)).toThrow();
-		expect(() => platform.pump(Number.NaN)).toThrow();
 	});
 });
 
