@@ -3,6 +3,11 @@
 Agent workflow, the gate and the traps that cost a crash. Install paths, API explanations and
 measurements live in the docs site under `site/app/docs`; the design reasoning is at `site/app/docs/design/page.mdx`.
 
+## Product goal
+
+- **A user writes minimal code and one small test interface, and every good feature is built in and on by default** (owner, 2026-12-12): focus restore, activation safety and clean teardown work with no config, so a doc that tells the reader to set a key for safe behaviour, or to hand-restore focus or hand-clean up, is a defect in the product rather than a doc style choice.
+- **Judge docs, examples and tests against that path, not against a feature checklist**: the measure is the smallest complete example a new reader can run, and every config key it needs is a key that should have had a safe default.
+
 ## Lanes
 
 - **Never fewer than 3 subagents in flight**, unless the provider is genuinely unavailable, the work
