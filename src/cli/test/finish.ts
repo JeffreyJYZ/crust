@@ -72,6 +72,13 @@ export async function finishTestRun(args: FinishArgs): Promise<FinishResult> {
 					focusSkipped = "no child launched";
 					return;
 				}
+				// Only `always` activates at launch; every other effective policy is `never`, so the
+				// run took no focus and `open -a` here would steal the screen for nothing.
+				if (args.policies.activation !== "always") {
+					focusResult = { restored: true };
+					focusSkipped = `activation ${args.policies.activation} does not take focus`;
+					return;
+				}
 				focusResult = await deps.restoreFocusVerified(args.captured, { activated: true });
 				if (!focusResult.restored) {
 					deps.writeErr(
@@ -83,8 +90,17 @@ export async function finishTestRun(args: FinishArgs): Promise<FinishResult> {
 	try {
 		survivors = await teardownRun(targets, io);
 	} catch (caught) {
+		// A crashed teardown is a failed run, and the manifest must say so: without this the run
+		// reads clean while a kill or a reap never happened.
 		thrown = caught;
 		survivors = [];
+		exitCode = 1;
+		const reason = caught instanceof Error ? caught.message : String(caught);
+		failure =
+			failure === undefined
+				? `teardown failed: ${reason}`
+				: `${failure}; teardown failed: ${reason}`;
+		deps.writeErr(`crust test: ${failure}\n`);
 	}
 	if (survivors.length > 0) {
 		exitCode = 1;

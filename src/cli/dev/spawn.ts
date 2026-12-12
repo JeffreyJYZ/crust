@@ -38,6 +38,12 @@ export interface RuntimeOptions {
 	 * `crust dev` opens at the configured size.
 	 */
 	frameDir?: string;
+	/**
+	 * Put the runtime in its own process group. `crust test` sets it so teardown's `kill(-pid)`
+	 * reaches the runtime's own children too; `crust dev` keeps the default, where the terminal's
+	 * SIGINT must still reach the child.
+	 */
+	detached?: boolean;
 }
 
 export async function spawnRuntime(options: RuntimeOptions) {
@@ -57,6 +63,7 @@ export async function spawnRuntime(options: RuntimeOptions) {
 					]
 				: [...run.command, generated],
 		cwd: options.projectDir,
+		detached: options.detached ?? false,
 		stdio: [...(options.stdio ?? ["inherit", "inherit", "inherit"])] as [
 			"inherit" | "pipe" | "ignore",
 			"inherit" | "pipe" | "ignore",

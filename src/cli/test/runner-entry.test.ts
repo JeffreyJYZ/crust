@@ -21,6 +21,19 @@ describe("test runner entry", () => {
 		expect(source.indexOf("connectTestApp")).toBeLessThan(source.indexOf("await import("));
 	});
 
+	test("a Windows absolute path becomes a file:// URL, never a bare specifier", () => {
+		const source = testRunnerEntrySource("C:\\proj\\client.ts", "C:\\proj\\test.ts");
+		expect(source).toContain('import { connectTestApp } from "file:///C:/proj/client.ts"');
+		expect(source).toContain('await import("file:///C:/proj/test.ts")');
+		expect(source).not.toContain('"C:\\\\proj');
+	});
+
+	test("a POSIX path is a file:// URL too", () => {
+		expect(testRunnerEntrySource("/a b/c.ts", "/p/test.ts")).toContain(
+			'from "file:///a%20b/c.ts"',
+		);
+	});
+
 	test("a failed connection fails the child with the named not-a-test-run error, not a drive TypeError", async () => {
 		const root = await mkdtemp(join(tmpdir(), "crust-test-runner-"));
 		try {

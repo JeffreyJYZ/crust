@@ -8,7 +8,7 @@ await drive.click("#answer");
 await capture("main");
 ```
 
-The first line is the assertion: it observes until the greeting appears, and fails the run with the last state seen if it never does. The second dispatches the click into the page. The third takes the picture, which crust writes into the run's evidence directory.
+The first line is the assertion: it observes until the greeting appears, and fails the run with the last state seen if it never does. The second dispatches the click into the page. The third takes the picture and hands it back to the test as a base64 PNG, so nothing is written to disk.
 
 There is no import to write and nothing to connect: the runner connects the driver first, sets the `drive` and `capture` globals, then imports your file, where top-level await runs the three lines in order. The run never typechecks the file, so editor checks on injected globals are yours to declare if you want them.
 
@@ -16,11 +16,7 @@ There is no import to write and nothing to connect: the runner connects the driv
 crust test
 ```
 
-```text
-evidence  .crust/test/2026-12-12_14-30-22-4182/
-```
-
-Success is that evidence line and exit `0`: the test file prints nothing, and names no path. The full signature is `crust test [file] [--seconds <n>] [--dir <path>] [--config <path>] [--entry <path>]`. `[file]` defaults to `test.ts` in the project directory, runs as a plain Bun script with stdout inherited, and imposes no test framework. `--seconds` is the whole-run deadline, default `120`; expiry tears the run down and exits `1` naming the timeout.
+A passing run prints nothing of its own and exits `0`; the test file prints nothing either, and names no path. Every run still writes one evidence directory per run at `<project>/.crust/test/<YYYY-MM-DD_HH-mm-ss>-<supervisor-pid>/`, and the supervisor prints that path on stderr as the last line of a failed run only, never of a passing one. The full signature is `crust test [file] [--seconds <n>] [--dir <path>] [--config <path>] [--entry <path>]`. `[file]` defaults to `test.ts` in the project directory, runs as a plain Bun script with its stdin inherited and its stdout and stderr piped, tee'd to the terminal and to the evidence directory, and imposes no test framework. `--seconds` is the whole-run deadline, default `120`; expiry tears the run down and exits `1` naming the timeout.
 
 ## Why there is nothing to configure
 
@@ -36,7 +32,7 @@ The activation opt-in is the only way a test run takes focus on purpose, and foc
 
 ## Who owns what
 
-Crust owns launch, readiness, grants, activation, Space placement, focus restore, the frame wait, teardown, transport retries, and the evidence directory. Your test file owns only the driving input and the capture: there is no readiness wait, no error handling, no path, and no log statement to write, because each of those is crust's. An unhandled failure in the test file exits it non-zero, and the run fails with crust's own summary and evidence path.
+Crust owns launch, readiness, grants, activation, Space placement, focus restore, the frame wait, teardown, transport retries, and the evidence directory. Your test file owns only the driving input and the capture: there is no readiness wait, no error handling, no path, and no log statement to write, because each of those is crust's. An unhandled failure in the test file exits it non-zero, and the run prints the evidence path of that failed run.
 
 The boundary is: code whose only job is to OBTAIN data (dump the DOM, decode a PNG, read pixels, scrape a log) is crust's; code that decides what is CORRECT (a 12px gap is wrong, this nav order is right) is the app's.
 
@@ -46,29 +42,32 @@ Every run writes one directory per run, and nothing auto-deletes it:
 
 ```text
 <project>/.crust/test/<YYYY-MM-DD_HH-mm-ss>-<supervisor-pid>/
-  manifest.json        command, times, exit code, effective policies, survivor result
+  manifest.json        command, times, exit code, effective policies, pids, survivors, focus verdict
   app.jsonl            copy of the app log for this run
-  errors.jsonl         copy, when present
-  console.json         page console harvest
-  runtime.stderr.log   runtime stdout and stderr
-  frontend.stderr.log  when a dev server ran
-  test.stderr.log      the test child's output
-  capture-<label>.png  one per capture the test took
+  runtime.stderr.log   the runtime's stderr, tee'd to the terminal too
+  frontend.stderr.log  the dev server's stderr, empty when no frontend ran
+  test.stdout.log      the test child's stdout
+  test.stderr.log      the test child's stderr
+  runner.ts            the generated entry the test child ran
 ```
 
-The supervisor prints the evidence path as the last line of every run, success included, and `ls .crust/test` sorted by name puts the newest run last, so the run that just failed is the last line's directory. The three failures a first test actually meets read like this, with no diagnostic code written by you:
+The supervisor prints the evidence path as the last line of a failed run, on stderr; a passing run prints nothing. `ls .crust/test` sorted by name puts the newest run last, so the run that just failed is the last line's directory. The three failures a first test actually meets read like this, with no diagnostic code written by you:
 
 ```text
-test  fail  app exited (code 1) during drive.click "#answer"
-  last log: app.error signal=SIGSEGV ... (see app.jsonl)
-  evidence  /abs/.../.crust/test/2026-12-12_14-30-22-4182/
+error: crust: #answer never showed "hello crust" within 5000 ms (last text "asking the backend…")
+```
 
-test  fail  #answer never showed "hello crust"
-  waited 5000ms, last text "asking the backend…", visible=true
-  evidence  /abs/.../.crust/test/2026-12-12_14-30-22-4182/  (console.json has the page's own errors)
+That `error:` line is the test child's own uncaught error: Bun prints the source line and caret above it and the stack below, and all of it reaches the terminal and `test.stderr.log`; the rest of the run is in the evidence directory. A runtime that dies before the bridge is up fails in the supervisor's voice instead:
 
-test  fail  capture "main": no-picture (view never composited)
+```text
+crust test: app exited (code 1) before the bridge handshake appeared
   evidence  /abs/.../.crust/test/2026-12-12_14-30-22-4182/
+```
+
+A capture with no picture is not a throw: `window.capture` answers `ok: false` with this message, and the run fails only if your test rethrows it.
+
+```text
+crust: window.capture: WebKit answered the snapshot with no image: the view never composited, so the PNG is one flat colour; show the window or pass prime: true, then retry
 ```
 
 ## Limits

@@ -513,7 +513,8 @@ to configure: the run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and
 `CRUST_TESTING_SPACE=own` (macOS), and grants `testing:*` plus `window:capture`. A driven run is a
 dev-mode runtime, so a built app is not testable this way. Nothing to import either: the runner sets
 `drive`/`capture` globals before importing your file; `import { connectTestApp } from "crust/test"`
-connects the same way.
+opens its own connection to the same run, reading the handshake again and probing the console itself,
+rather than reusing the runner's.
 
 **`window.capture { label }`** answers `{ ok, label, width, height, scale, png }`. `png` is base64
 with no `data:` prefix, and `width`/`height` are page pixels, the point size times `scale`, so a

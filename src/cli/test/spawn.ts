@@ -39,16 +39,17 @@ function wrap(child: {
 	};
 }
 
-/** The runtime child, via the dev spawn helper, stderr (and stdout) piped for evidence. */
+/** The runtime child, via the dev spawn helper, stderr (and stdout) piped for evidence, in its own process group so teardown's `kill(-pid)` reaches what it spawned. */
 export async function spawnRuntimeProcess(options: RuntimeOptions): Promise<ChildHandle> {
 	const child = await spawnRuntime({
 		...options,
+		detached: true,
 		stdio: ["inherit", "pipe", "pipe"],
 	});
 	return wrap(child);
 }
 
-/** The frontend dev server, `dev`'s shape: `sh -c` in the project, its own process group. */
+/** The frontend dev server, `dev`'s shape: `sh -c` in the project, its own process group. Documented gap (Windows): there is no `sh`, so `beforeDevCommand` needs a Windows shell there and this path is untested. */
 export function spawnFrontendProcess(options: {
 	beforeDevCommand: string;
 	cwd: string;

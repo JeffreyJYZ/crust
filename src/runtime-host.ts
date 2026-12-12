@@ -6,6 +6,7 @@ import { chmodSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { AssetTable, BridgeHandle } from "@/bridge/server.ts";
 import { DEFAULT_WINDOW_LABEL } from "@/bridge/window-identity.ts";
+import type { CrustConfig } from "@/config";
 import type { PluginDefinition } from "@/plugins/define.ts";
 import { isLazyPlugin } from "@/plugins/registry.ts";
 import { BRIDGE_TOKEN_VAR, BRIDGE_URL_VAR, devHandshakePath } from "./dev-handshake-path.ts";
@@ -60,6 +61,12 @@ export function bridgeBindFailure(preferred: number, cause?: unknown): Error {
 			`Free the port or use another one: check what holds ${preferred} with ` +
 			`\`lsof -nP -iTCP:${preferred}\`, or change app.id in crust.config.ts to shift the preferred port`,
 	);
+}
+
+/** Whether this launch publishes the handshake a driver reads: a Vite page does, and so does a dev-mode runtime serving its own `public/` document, because the handshake is what makes a page drivable and not the bundler. A built app writes none. */
+export function publishesHandshake(config: CrustConfig, indexHtml: string | undefined): boolean {
+	const servesPage = indexHtml !== undefined && process.env.CRUST_DEV === "1";
+	return servesPage || config.dev?.url !== undefined;
 }
 
 /** The narrow bridge shape the handshake needs: its address and the one-shot document-token mint. */

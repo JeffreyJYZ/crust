@@ -56,6 +56,46 @@ describe("teardown", () => {
 		expect(calls.at(-1)).toBe("restore");
 	});
 
+	test("a throwing group kill still signals every later target", async () => {
+		const calls: string[] = [];
+		const io: TeardownIO = {
+			signalGroup: (pid, signal) => {
+				calls.push(`kill:${pid}:${signal}`);
+				if (pid === 11) throw new Error("no such group");
+			},
+			isAlive: () => false,
+			sleep: async () => undefined,
+			restore: () => undefined,
+			graceMs: 10,
+			settleMs: 10,
+			pollMs: 5,
+		};
+		expect(await teardownRun([{ pid: 11 }, { pid: 22 }], io)).toEqual([]);
+		expect(calls).toEqual(["kill:11:SIGTERM", "kill:22:SIGTERM"]);
+	});
+
+	test("a pid whose exit already settled is never signalled, so a recycled pid is safe", async () => {
+		const calls: string[] = [];
+		const io: TeardownIO = {
+			signalGroup: (pid, signal) => {
+				calls.push(`kill:${pid}:${signal}`);
+			},
+			isAlive: () => true,
+			sleep: async () => undefined,
+			restore: () => undefined,
+			graceMs: 10,
+			settleMs: 10,
+			pollMs: 5,
+		};
+		const survivors = await teardownRun(
+			[{ pid: 11, exited: Promise.resolve(0) }, { pid: 22 }],
+			io,
+		);
+		expect(calls).not.toContain("kill:11:SIGTERM");
+		expect(calls).toContain("kill:22:SIGTERM");
+		expect(survivors).toEqual([22]);
+	});
+
 	test("signalGroup falls back to the child when the group kill is refused", () => {
 		const calls: string[] = [];
 		const kill = ((pid: number, signal?: string) => {

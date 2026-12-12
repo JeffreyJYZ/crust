@@ -47,6 +47,7 @@
 		"e2e:wrap-appearance": "bun run scripts/e2e-wrap-appearance.ts",
 		"e2e:preview": "bun run scripts/e2e-preview.ts",
 		"e2e:logs": "bun run scripts/e2e-logs.ts",
+		"e2e:test": "bun run scripts/e2e-test-command.ts",
 		"check:lines": "bun run scripts/line-cap.ts",
 		"check:changelog": "bun run scripts/check-changelog.ts",
 		"skill": "bun run scripts/skill.ts",
