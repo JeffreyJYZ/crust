@@ -39,10 +39,15 @@ Both are named refusals. There is no argument that asks for a window on a deskto
 
 ## Example
 
+Add the `testing` section to your existing valid `crust.config.ts`. Shown here as a complete config, which is the shape `validateConfig` accepts: `app` and `windows` are required, and there is no top-level `id`.
+
 ```ts
 // crust.config.ts
+import type { CrustConfig } from "crust";
+
 export default {
-  id: "com.example.probe",
-  testing: { activation: "never", space: "own" },
-};
+	app: { id: "com.example.probe", name: "Probe", version: "0.1.0" },
+	windows: [{ label: "main", url: "/" }],
+	testing: { activation: "never", space: "own" },
+} satisfies CrustConfig;
 ```

@@ -28,6 +28,7 @@ import {
 	NOTARIZE_CREDENTIALS,
 	OPTION_DESCRIPTIONS,
 	PUBLISHED_LIMITS,
+	withPerfCommand,
 } from "./help.ts";
 import { runPerf } from "./perf/index.ts";
 import { VERSION } from "./util.ts";
@@ -79,6 +80,12 @@ for (const name of Object.keys(COMMANDS) as CommandName[]) {
 		return await COMMANDS[name](translate(name, positional, raw));
 	});
 }
+// `perf` is dispatched before cac parsing (below) and owns its argv and help, so
+// it is not a cac command; list it by rewriting the rendered sections instead.
+// Assigning the callback directly, not via `cli.help()`: that also registers a
+// second `-h, --help` and sets `showHelpOnExit`, which clears the matched command.
+
+cli.globalCommand.helpCallback = withPerfCommand;
 
 function unknownCommand(name: string): number {
 	console.error(`crust: unknown command "${name}"`);

@@ -104,7 +104,7 @@ The bundle needs no server of its own. `crust build` embeds `public/`, including
 - **A CDN.** A cross-origin script or stylesheet is reported and left out, so the app loads unstyled or inert.
 - **A page that needs a login or a POST.** The fetch is one unauthenticated `GET`, so the bundle is whatever a stranger sees.
 - **A page whose content comes from its own API.** Only the document and its static references are fetched; a client-side render that asks an endpoint at runtime gets the bundle's 404.
-- **A site behind a managed challenge.** Cloudflare answers a plain fetch with `403` and `cf-mitigated: challenge`, so `--offline` has no document to bundle. `--capture` is the only route past it: it runs the page in a real webview and bundles what the page actually asked for, which is also why it stays opt-in, because wrapping then executes the site's own JavaScript.
+- **A site behind a managed challenge.** Cloudflare answers a plain fetch with `403` and `cf-mitigated: challenge`, so `--offline` has no document to bundle. Runtime capture is not part of this release, so there is no bundled route past it today. Wrap the page without `--offline` instead: the app then loads the page live from its own site in the browser surface, rather than serving a bundled copy.
 
 ## What it writes
 

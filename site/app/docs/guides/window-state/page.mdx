@@ -38,15 +38,20 @@ app.on("ready", async () => {
 
 ## positioner
 
-Five places, on the main screen's visible frame, the one that excludes the menu bar and the Dock:
+Nine places, on the main screen's visible frame, the one that excludes the menu bar and the Dock — the
+center, four corners and four edge midpoints:
 
-| command       | arguments   | answers                                   |
-| ------------- | ----------- | ----------------------------------------- |
-| `center`      | `{ label }` | `{ ok: true, label, x, y, placed: true }` |
-| `topLeft`     | `{ label }` | same                                      |
-| `topRight`    | `{ label }` | same                                      |
-| `bottomLeft`  | `{ label }` | same                                      |
-| `bottomRight` | `{ label }` | same                                      |
+| command         | arguments   | answers                                   |
+| --------------- | ----------- | ----------------------------------------- |
+| `center`        | `{ label }` | `{ ok: true, label, x, y, placed: true }` |
+| `topLeft`       | `{ label }` | same                                      |
+| `topRight`      | `{ label }` | same                                      |
+| `bottomLeft`    | `{ label }` | same                                      |
+| `bottomRight`   | `{ label }` | same                                      |
+| `topCenter`     | `{ label }` | same                                      |
+| `bottomCenter`  | `{ label }` | same                                      |
+| `leftCenter`    | `{ label }` | same                                      |
+| `rightCenter`   | `{ label }` | same                                      |
 
 ```js
 await window.crust.invoke("positioner", "topRight", { label: "palette" });

@@ -16,7 +16,7 @@ An entry is an **origin**, scheme, host and port, never a path: the check a load
 A native webview cannot be hosted by the page's DOM, so the app supplies a rectangle in window points and reserves the space itself:
 
 ```js
-await crust.invoke("browser", "open", {
+await window.crust.invoke("browser", "open", {
 	label: "docs",
 	url: "https://example.com/",
 	bounds: { x: 0, y: 0, width: 480, height: 640 },

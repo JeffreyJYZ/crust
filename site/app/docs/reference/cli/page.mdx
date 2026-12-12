@@ -1,6 +1,6 @@
 # CLI
 
-One binary, six commands. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
+One binary, seven commands at this writing: the six `crust --help` lists (`init`, `wrap`, `dev`, `build`, `package`, `doctor`) plus `crust perf`. `crust --help` is the current list, so this sentence survives the next command being added. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
 
 ## Commands
 
@@ -12,16 +12,23 @@ One binary, six commands. From a checkout `bun run src/cli/index.ts` is the same
 | `crust init <dir> --svelte`      | the Svelte + Vite scaffold                                                                                                   |
 | `crust init <dir> --vue`         | the Vue + Vite scaffold                                                                                                      |
 | `crust init <dir> --solid`       | the Solid + Vite scaffold: Solid 2, no SolidStart                                                                            |
+| `crust wrap <url> [--name <name>] [--icon <file>] [--offline] [--site] [--depth <n>] [--max-pages <n>] [--max-bytes <n>]` | scaffold an app that shows one web page: `--name` is the app and directory name (default page title, then host), `--icon` a local PNG at least 1024x1024, `--offline` bundles the page and its same-origin assets so the app loads no network, `--site` crawls the site and implies `--offline`, `--depth` is link levels below the entry page (default 1), `--max-pages` is pages to bundle before the rest are skipped (default 50), `--max-bytes` is bytes of pages and assets together (default 67108864) |
 | `crust dev [file]`               | watch the backend, restart it on change, keep the frontend with its own dev server                                           |
 | `crust build [file]`             | compile the binary; on macOS assemble `X.app` in `dist/` and ad-hoc sign it; `--sign --notarize --dmg` add the release stages |
 | `crust package [--format <fmt>]` | the release artefact for **this** host: `dmg`, `appimage` or `nsis`. No flag means the host's own format; naming another platform's is a usage error |
 | `crust doctor`                   | one line per launch check; exit 1 if any check failed                                                                        |
-| `crust perf record --app <dir>`  | launch with the perf sink and write one sample per second to `--out`; see the [performance guide](/docs/guides/performance)   |
-| `crust perf diff <a> <b>`        | compare two records field by field; exit 1 when a metric regressed past `--tolerance`                                        |
+| `crust perf record --app <dir> [--seconds <n>] [--out <path>] [--format <fmt>]` | launch with the perf sink and write one sample per second to `--out` (default `perf.json`); `--seconds` is seconds to sample (default 10), `--format` is `text` (default) or `json` for stdout; see the [performance guide](/docs/guides/performance) |
+| `crust perf diff <a> <b> [--tolerance <n>]` | compare two records field by field; exit 1 when a metric regressed past `--tolerance` (default 5) |
 
-`crust perf` owns its argv and its own `crust perf --help`, so it is not one of the five cac commands, but it is the sixth thing the binary can do.
+```sh
+crust wrap https://news.ycombinator.com --name hn --offline
+crust perf record --app . --seconds 10 --out perf.json --format json
+crust perf diff before.json after.json --tolerance 5
+```
 
-`crust perf diff` writes its failures, a bad `--tolerance`, an unreadable record, or a record with no frame block, to stderr with exit 1; the comparison table and its `REGRESS` rows stay on stdout. `crust perf record` detaches its trap and re-raises SIGINT, SIGTERM and SIGHUP, and a failed run removes its `--out` file, so a later `diff` cannot read the previous run's result as this run's.
+`crust perf` owns its argv and its own `crust perf --help`, so it is not one of the six cac commands `crust --help` lists, but it is a seventh thing the binary can do.
+
+`crust perf diff` writes its failures, a bad `--tolerance`, an unreadable record, or a record with no frame block, to stderr with exit 1; the comparison table and its `REGRESS` rows stay on stdout. `crust perf record` exits 2 when `--app` is missing or `--format` is not `text` or `json` (a bad `--seconds` exits 2 too), so exit 2 is not only a run where the renderer never painted. It detaches its trap and re-raises SIGINT, SIGTERM and SIGHUP, and a failed run removes its `--out` file, so a later `diff` cannot read the previous run's result as this run's.
 
 `crust sign`, `crust dmg` and `crust notarize` are gone. Each now prints `crust: unknown command "<verb>"` and exits 1. Their work is done by stages of `crust build`, run in one invocation after the plain build in this order: build → ad-hoc sign → `--sign` → `--notarize` → `--dmg`. `--sign` replaces the ad-hoc signature with a Developer ID; `--notarize` submits the signed app, then staples and validates its ticket; `--dmg` builds the image from the already-stapled app. The disk image itself is **not** notarized, the app's ticket travels inside it.
 
@@ -37,7 +44,7 @@ One binary, six commands. From a checkout `bun run src/cli/index.ts` is the same
 | `--format <fmt>`  | package    | the host's own format (`dmg`, `appimage` or `nsis`); another platform's is a usage error |
 | `--log-level <level>` | dev    | `trace`, `debug`, `info`, `warn` or `error` for this run; default `info` |
 | `--sign`          | build      | Developer ID sign the app, replacing the ad-hoc signature (needs `CRUST_SIGNING_IDENTITY`) |
-| `--notarize`      | build      | notarize and staple the signed app; implies `--sign`                   |
+| `--notarize`      | build      | notarize and staple the signed app; requires `--sign`                  |
 | `--dmg`           | build      | build a disk image from the signed app (macOS)                         |
 | `--react`         | init       | copy the React + Vite template                                        |
 | `--next`          | init       | copy the Next.js template                                             |

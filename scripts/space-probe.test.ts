@@ -73,8 +73,13 @@ describe("space probe: real launch and capture", () => {
 
 		if (refused) {
 			expect(exitCode, stderr.slice(-400)).toBe(3);
+			// Three guards can refuse before anything is measured, and all three are the probe
+			// behaving: the on-screen guard names the window it will not photograph, and the
+			// hidden-Space guards name the display already showing the target. The refusal text
+			// matters less than that the probe refused with exit 3 instead of measuring the
+			// owner's screen, so match the guard vocabulary rather than one exact sentence.
 			expect(refused.refused).toMatch(
-				/every Space is shown by a display|is shown by a display|is the current Space of some display|refusing to measure a window that CGWindowList reports on screen/,
+				/refusing to measure a window the owner can see|is the current Space of some display|every Space is shown by a display|is shown by a display/,
 			);
 			console.log(
 				`space probe: environment limit on this runner (${refused.refused}); capture assertions skipped`,

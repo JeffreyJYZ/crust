@@ -7,6 +7,9 @@ measurements live in the docs site under `site/app/docs`; the design reasoning i
 
 - **A user writes minimal code and one small test interface, and every good feature is built in and on by default** (owner, 2026-12-12): focus restore, activation safety and clean teardown work with no config, so a doc that tells the reader to set a key for safe behaviour, or to hand-restore focus or hand-clean up, is a defect in the product rather than a doc style choice.
 - **Judge docs, examples and tests against that path, not against a feature checklist**: the measure is the smallest complete example a new reader can run, and every config key it needs is a key that should have had a safe default.
+- **Every run captures its own evidence automatically** (owner, 2026-12-12): console output, the app log, bridge traffic, stderr and artifacts land in one directory per run with no user code and no flag, because a manual `console.log` is a diagnostic the test did not ask for and usually forgets.
+- **The test surface is wanted as capability, not as fixed names** (2026-12-12, suggestions from the perch session rather than the owner): a declarative capture plan, layout as data, content-pixel capture with colour and differing stats, sha256, a read-only frontmost token with an assert-unchanged form, app pids, and a deep-link delivery event. Rename, merge, move or add freely; the capability is the requirement.
+- **Judge a proposed API by what it removes from an app**, not by whether it matches the suggestion: the perch list exists because about 6,800 harness lines plus 3,600 lines testing the harness sat around 1,917 assertion lines, and `testing.layout` exists so an app stops shipping a geometry seam and a dump script.
 
 ## Lanes
 

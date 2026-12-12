@@ -108,6 +108,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 			"butter-sweep-helpers.ts",
 			"butter-sweep-run.ts",
 			"check-links.test.ts",
+			"docs-reference-claims.test.ts",
 			"docs-reference.test.ts",
 			"e2e-detail.test.ts",
 			"e2e-harness.ts",

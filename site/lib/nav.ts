@@ -28,6 +28,7 @@ export const NAV: readonly NavGroup[] = [
 			{ label: "Shortcuts", href: "/docs/guides/shortcuts" },
 			{ label: "Opener and OS", href: "/docs/guides/opener-and-os" },
 			{ label: "Shell", href: "/docs/guides/shell" },
+			{ label: "Sidecar", href: "/docs/guides/sidecar" },
 			{ label: "Single instance", href: "/docs/guides/single-instance" },
 			{ label: "Secure storage", href: "/docs/guides/keychain" },
 			{ label: "Autostart", href: "/docs/guides/autostart" },
@@ -52,7 +53,6 @@ export const NAV: readonly NavGroup[] = [
 			{ label: "Theme", href: "/docs/guides/theme" },
 			{ label: "Dock", href: "/docs/guides/dock" },
 			{ label: "Power", href: "/docs/guides/power" },
-			{ label: "Screen", href: "/docs/guides/screen" },
 			{ label: "Accessibility", href: "/docs/guides/accessibility" },
 			{ label: "Space", href: "/docs/guides/space" },
 			{ label: "Navigation", href: "/docs/guides/navigation" },
@@ -99,6 +99,7 @@ export const NAV: readonly NavGroup[] = [
 	{
 		label: "Truth",
 		items: [
+			{ label: "Design", href: "/docs/design" },
 			{ label: "Limits", href: "/docs/limits" },
 			{ label: "Evidence", href: "/docs/evidence" },
 		],
