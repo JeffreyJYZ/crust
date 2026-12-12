@@ -45,6 +45,7 @@ export const NAV: readonly NavGroup[] = [
 			{ label: "Frontend", href: "/docs/guides/frontend" },
 			{ label: "Typed IPC", href: "/docs/guides/typed-ipc" },
 			{ label: "Dev server", href: "/docs/guides/dev" },
+			{ label: "Testing your app", href: "/docs/guides/testing" },
 			{ label: "Updater", href: "/docs/guides/updater" },
 			{ label: "Packaging", href: "/docs/guides/package" },
 			{ label: "Package formats", href: "/docs/guides/package-formats" },

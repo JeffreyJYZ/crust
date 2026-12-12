@@ -36,7 +36,7 @@ The old names `none` and `auto` are accepted as aliases for `never` and `inherit
 
 ## Restoring focus
 
-Restoring focus is not an app's job. A probe that activates on purpose uses the harness's capture-then-restore helper, which records the frontmost app before the launch and restores it afterwards, so the human is left where they were. A production app never restores anything.
+Restoring focus is not an app's job. Under [`crust test`](/docs/guides/testing) the command captures the frontmost app before launch and restores it after teardown on every exit path, so a probe that activates on purpose leaves the human where they were. A production app never restores anything.
 
 ## Example
 

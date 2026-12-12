@@ -22,6 +22,7 @@ export const BASIC_EXAMPLES =
 	"  $ crust wrap https://docs.example.com --name docs --site  # crawl depth 1, 50 pages\n" +
 	"  $ crust dev            # usage: crust dev [file]\n" +
 	"  $ crust build          # usage: crust build [file]\n" +
+	"  $ crust test           # usage: crust test [file] [--seconds <n>] [--dir <dir>] [--config <file>] [--entry <file>]\n" +
 	// `perf` owns its argv and help, so it is not a cac command. It still belongs in the
 	// global example list, otherwise a reader cannot discover the profiler from `--help`.
 	"  $ crust perf record --app . --seconds 10 --out perf.json  # profile the app";
@@ -35,6 +36,7 @@ export const COMMAND_DESCRIPTIONS: Record<CommandName, string> = {
 	package:
 		"build release artefacts; --format defaults to this host's own format (dmg, appimage or nsis)",
 	doctor: "report why the app did not open",
+	test: "run a test file against the dev runtime; evidence kept, focus restored",
 };
 
 /** Option descriptions registered with cac and printed by the full help. */
@@ -58,6 +60,7 @@ export const OPTION_DESCRIPTIONS = {
 	depth: "wrap only: link levels below the entry page (default: 1)",
 	maxPages: "wrap only: pages to bundle before the rest are skipped (default: 50)",
 	maxBytes: "wrap only: bytes of pages and assets together (default: 67108864)",
+	seconds: "test only: whole-run deadline in seconds (default: 120)",
 } as const;
 
 /**

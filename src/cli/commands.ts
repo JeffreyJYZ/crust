@@ -5,6 +5,7 @@ import { dev } from "./dev.ts";
 import { doctor } from "./doctor.ts";
 import { init } from "./init.ts";
 import { packageCommand } from "./package.ts";
+import { testCommand } from "./test/command.ts";
 import type { CliOptions } from "./util.ts";
 import { wrap } from "./wrap.ts";
 
@@ -18,6 +19,7 @@ export const COMMANDS = {
 	build,
 	package: packageCommand,
 	doctor,
+	test: testCommand,
 } as const satisfies Record<string, Handler>;
 
 export type CommandName = keyof typeof COMMANDS;
