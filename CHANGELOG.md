@@ -4,6 +4,29 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.51] - 2026-12-12
+
+### Added
+
+- **`crust test` runs one plain Bun script against your app and exits with that script's code.** A complete test is three lines in `test.ts` with no imports and no config: `await capture.waitForText("#answer", "hello crust"); await drive.click("#answer"); await capture("main");`. The run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and `CRUST_TESTING_SPACE=own`, grants `testing:*` and `window:capture` without a config edit, and restores focus on the way out. `--seconds` is the whole-run deadline, default 120.
+- **A driven run keeps its evidence without a log line from you.** `.crust/test/<stamp>-<pid>/` holds `manifest.json`, `app.jsonl`, the runtime's stderr, the test's stdout and stderr, and the generated runner entry; a failing run prints that path.
+- **`crust/test` is a package export**, so a file can also `import { connectTestApp }` and open its own connection instead of using the injected `drive` and `capture` globals.
+- **`testing.console` now works on both load paths.** The tap is installed at document start of every page crust serves, and `crust/vite` injects it ahead of the client on a `dev.url` page; `console` waits up to 5 s for the document to arrive before answering.
+
+### Fixed
+
+- **A plain project can be tested.** `crust test` refused any app without `dev.url`, which included the scaffold `crust init` writes. The bridge handshake is now published when a launch serves a page rather than only when a dev server is configured, so the plain scaffold drives without a new config key.
+- **Ctrl-C during setup no longer hangs.** Config load, extension load, backend resolve, evidence creation and the frontmost capture are raced against the signal and the deadline, so a wedged `crust.config.ts` answers `interrupted by SIGINT` instead of needing SIGKILL.
+- **A test run no longer moves your screen when it never activated.** Focus is restored only when the run actually took it; a `never` run records why it skipped.
+- **A throwing teardown is written into the manifest**, instead of leaving a clean-looking `survivors: []`.
+- **The runtime is its own process group**, so a child it spawned cannot survive teardown outside the census.
+- **One failing kill no longer abandons the rest**, settled pids are never signalled, and `--config` outside `--dir` is refused by name.
+- **`bun test` no longer races the console tap** and Windows pages get `file://` imports instead of a bare specifier.
+
+### Changed (CI)
+
+- **The startup budget reports `NOT MEASURED` instead of a green or a red it cannot justify.** On GitHub's macOS runners it disagreed with itself: two runs refused at load 16 and 104, while the two that slipped under the gate measured 82 ms and 109 ms against a 50 ms ceiling. The ceiling is unchanged and stays local; CI now says what it did not measure.
+
 ## [0.2.50] - 2026-12-11
 
 ### Fixed
