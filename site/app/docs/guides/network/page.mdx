@@ -125,6 +125,8 @@ A built app's document comes from the loopback bridge, so the page's origin is `
 import type { CrustConfig } from "crust";
 
 export default {
+	app: { id: "com.example.probe", name: "Probe", version: "0.1.0" },
+	windows: [{ label: "main", url: "/" }],
 	security: {
 		csp:
 			"default-src 'self'; script-src 'self' 'unsafe-inline'; " +

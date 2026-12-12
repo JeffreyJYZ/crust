@@ -32,7 +32,8 @@ export const COMMAND_DESCRIPTIONS: Record<CommandName, string> = {
 	wrap: "scaffold an app that shows one web page",
 	dev: "watch the backend, restart on change, follow the frontend URL",
 	build: "compile the binary and assemble X.app; --sign --notarize --dmg release it",
-	package: "build release artefacts; --format is repeatable, defaults to dmg",
+	package:
+		"build release artefacts; --format defaults to this host's own format (dmg, appimage or nsis)",
 	doctor: "report why the app did not open",
 };
 
@@ -41,9 +42,9 @@ export const OPTION_DESCRIPTIONS = {
 	dir: "project directory (default: current directory)",
 	config: "config file, relative to --dir",
 	entry: "backend entry, relative to --dir (default: src/main.ts, then main.ts)",
-	format: "package only: dmg, appimage or nsis; repeat for several",
+	format: "package only: the host's own format (dmg, appimage or nsis); another platform's is a usage error",
 	sign: "build only: Developer ID sign the app (needs CRUST_SIGNING_IDENTITY)",
-	notarize: "build only: notarize and staple the signed app (implies --sign)",
+	notarize: "build only: notarize and staple the signed app (requires --sign)",
 	dmg: "build only: build a disk image from the signed app (macOS)",
 	react: "init only: copy the React + Vite template",
 	next: "init only: copy the Next.js template (static export)",
@@ -78,3 +79,37 @@ export const PUBLISHED_LIMITS =
 	"\nThe published limits: ~85 MiB per app (Bun ships its runtime), macOS arm64 or x64, " +
 	"and an ad-hoc signature that Gatekeeper refuses on other machines; use " +
 	"`crust build --sign --notarize --dmg` with a Developer ID for release.";
+
+/** One-line description for `perf` in the top-level Commands list. */
+export const PERF_COMMAND_DESCRIPTION = "record perf samples and diff them";
+
+/** The slice of a cac help section this callback rewrites. */
+export interface HelpSectionLike {
+	title?: string;
+	body: string;
+}
+
+/**
+ * Adds `perf` to cac's rendered Commands list without registering it as a cac
+ * command: `index.ts` dispatches `perf` before cac parsing (it owns its argv
+ * and help), so a display-only section rewrite is the whole change. Sections
+ * without a Commands list (every subcommand's help) pass through untouched.
+ */
+export function withPerfCommand(sections: HelpSectionLike[]): HelpSectionLike[] {
+	return sections.map((section) => {
+		if (section.title === "Commands" && !/(^|\n) {2}perf(\s|$)/.test(section.body)) {
+			const width = Math.max(
+				0,
+				...section.body.split("\n").map((line) => line.trim().split(/\s+/)[0]?.length ?? 0),
+			);
+			return {
+				...section,
+				body: `${section.body}\n  ${"perf".padEnd(width)}  ${PERF_COMMAND_DESCRIPTION}`,
+			};
+		}
+		if (section.title?.startsWith("For more info") && !section.body.includes("crust perf")) {
+			return { ...section, body: `${section.body}\n  $ crust perf --help` };
+		}
+		return section;
+	});
+}

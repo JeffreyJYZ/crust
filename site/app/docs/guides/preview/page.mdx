@@ -22,8 +22,8 @@ Both dimensions are in points and are the panel's size when the page does not pa
 `visible` and `window` are read from the panel itself after the call, not echoed from the argument, so they say what is on screen. `window` is the panel's own window number where the platform has one, else `0`.
 
 ```js
-await crust.invoke("preview", "show", { path: "/Users/me/report.docx" });
-await crust.invoke("preview", "hide");
+await window.crust.invoke("preview", "show", { path: "/Users/me/report.docx" });
+await window.crust.invoke("preview", "hide");
 ```
 
 **`path` must be absolute**, a relative path would resolve against whatever directory the process happens to have, which is not a file the page chose. A preview is a file read, so the path goes through the same containment `fs` uses: the runtime's configured `fs.scope` instance, so a prefix added with `fs.scopeAllow` bounds a preview too. A `..` walk, a symlink out of a prefix or a path outside the configured scope refuses with the same `outside-scope` code `fs` answers, naming the path.

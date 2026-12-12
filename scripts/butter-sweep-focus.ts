@@ -141,6 +141,9 @@ export interface SweepFocusOptions {
 	fallback?: string;
 	/** Receives what the verified restore saw, so a caller can report it instead of asserting prose. */
 	onRestored?: (result: RestoreResult | undefined) => void;
+	/** Receives the capture, `undefined` when it failed. A caller asserts the restore landed only
+	 *  when something was captured: the fallback is a courtesy, not a promise about the owner's app. */
+	onCaptured?: (captured: CapturedFocus | undefined) => void;
 }
 
 /**
@@ -165,6 +168,7 @@ export async function runSweepWithFocus<Value>(
 		name: options.fallback ?? FALLBACK_APP,
 		fullscreen: false,
 	};
+	options.onCaptured?.(captured);
 	try {
 		return await run();
 	} finally {

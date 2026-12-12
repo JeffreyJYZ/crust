@@ -40,10 +40,15 @@ Restoring focus is not an app's job. A probe that activates on purpose uses the 
 
 ## Example
 
+Add the `testing` section to your existing valid `crust.config.ts`. Shown here as a complete config, which is the shape `validateConfig` accepts: `app` and `windows` are required, and there is no top-level `id`.
+
 ```ts
 // crust.config.ts
+import type { CrustConfig } from "crust";
+
 export default {
-  id: "com.example.probe",
-  testing: { activation: "never" },
-};
+	app: { id: "com.example.probe", name: "Probe", version: "0.1.0" },
+	windows: [{ label: "main", url: "/" }],
+	testing: { activation: "never" },
+} satisfies CrustConfig;
 ```

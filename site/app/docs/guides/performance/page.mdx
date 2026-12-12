@@ -73,9 +73,10 @@ const overlay = mountOverlay(); // dev-only module; never import it from the pro
 Mount the runtime half in `main.ts` and the two halves talk over the same commands a page can call directly:
 
 ```ts
+import { app } from "crust";
 import { createPerfPlugin } from "crust/plugin";
 
-app.plugin(createPerfPlugin()); // until this runs, every perf call refuses with "perf plugin mounted"
+app.use(createPerfPlugin()); // until this runs, every perf call refuses with "perf plugin mounted"
 ```
 
 There are two invoke arities: `invoke(plugin, command, args)` and `invoke(name, args)`, the latter routing
@@ -83,7 +84,7 @@ through the `app` namespace (`src/bridge/client/install.ts:161-170`). Reaching t
 first form:
 
 ```ts
-await crust.invoke("perf", "overlay", { enabled: true });
+await window.crust.invoke("perf", "overlay", { enabled: true });
 ```
 
 It shows frames drawn, fps, frame-time p50/p95/worst, long tasks, runtime event-loop delay and the three
@@ -104,7 +105,7 @@ Two behaviours worth knowing:
 Reading the same numbers yourself, from a page:
 
 ```ts
-const sample = await crust.invoke("perf", "sample");
+const sample = await window.crust.invoke("perf", "sample");
 // { at, frame, runtime, invoke, events, log } (src/perf/sample.ts:23-35)
 ```
 

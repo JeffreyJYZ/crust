@@ -13,7 +13,7 @@ Windows (WebView2), x64 and arm64.
 This file is the working surface: everything here is enough to build, run and verify an app. It is
 not the full reference, when a table stops, the command reference is at
 <https://crust.jyz.land/docs/reference/api>, one page per area and indexed by namespace. The docs
-index is <https://crust.jyz.land/docs>.
+index is <https://crust.jyz.land/>.
 
 Where a released app or crust package carries the prebuilt native library, launch loads it
 instead of compiling: it is built once at build time, signed with the app, and named for the
@@ -27,8 +27,8 @@ symbols the FFI declarations already name.
 A `crust build` that would bundle a `dist/native` shim older than the shim C sources refuses with
 `StaleNativeError`, naming the artefact, the newer source and the fix, `bun run build:native`. A
 warning would scroll past and let a live test measure the old library, so the refusal is hard. The
-versioned `~/.cache/crust/native/<tag>` entry is never refused. Set `CRUST_ALLOW_STALE_NATIVE=1` to
-downgrade the refusal to one warning line and proceed.
+versioned `~/.cache/crust/native/<tag>` entry is never refused. Set `CRUST_ALLOW_STALE_NATIVE=1` to downgrade the refusal to one warning line and proceed. `XDG_CACHE_HOME` rebases the compiled CLI's private `crust/framework/<version>` cache (default `~/.cache`; a tampered tree is refused by name).
+`CRUST_SHIM_AUDIT=1` adds ownership counters to the macOS shim compiled from source in `crust dev` or an e2e harness; no-op in production, in a compiled binary, or when the shim sources are absent.
 
 ## Quickstart
 
@@ -104,7 +104,8 @@ non-current `WKWebView` still paints and captures, so no `prime` and no occlusio
 
 `url`, one dev-server origin every window loads verbatim; `windows[].url` is then ignored and that
 origin becomes the one extra origin the bridge allows. `beforeDevCommand`, started, not awaited.
-Vite needs `strictPort: true`, or a moved port makes every invoke `bad-origin`.
+`CRUST_DEV_FILE` names the bridge handshake path `crust/vite` reads (default `devHandshakePath()`
+in the OS temp dir). Vite needs `strictPort: true`, or a moved port makes every invoke `bad-origin`.
 
 ### `build`
 
@@ -112,6 +113,8 @@ Vite needs `strictPort: true`, or a moved port makes every invoke `bad-origin`.
 completion, a non-zero exit aborts the build; `minimumSystemVersion` (`"13.0"`); `urlScheme`; and
 `sidecars`, executables copied beside the binary at `0755` that `sidecar.spawn` may run. A sidecar
 path that resolves through a symlink to a file outside the project is refused at validation and build.
+
+`preview.width`/`preview.height` are positive integers in points (either may be omitted; absent uses the panel's own default). `browser.origins` lists `http(s)` origins, scheme, host and port only (unset denies all), an embedded surface may load; `browser.spaFallback` names the entry document relative to the asset directory (usually `"index.html"`) served instead of a refusal to a `text/html` request for a missing client-side route, while missing assets stay `404`.
 
 ### `shell`, `sidecar`, `pty`
 
@@ -151,13 +154,14 @@ security: {
 
 `fs.scope` (absolute prefixes), `shell.allow` (program allowlist), `shell.cwdRoot`, `updater.pubkey`
 (base64 of 32 raw bytes) and `updater.endpoint` narrow a plugin's reach. Narrow there, not here.
+`updater.autoCheck` says whether the app wants a startup check (`updater.config` reports it); `updater.allowFileUrl` permits a `file:` artifact URL in `updater.download`, for a test, not a shipped app.
 
 `updater.pubkey` is **required** unless the app sets `updater.allowUnsigned: true`: with neither,
 `check` and `download` refuse with `requires: "updater.pubkey"`, so every digest-only updater must opt in.
 
 Two keys matter when the app is driven rather than used: `dev.ignore` keeps a written artefact from
 restarting the backend and rotating the bridge token, and `singleInstance.id` names the lock so a probe
-runs beside the user's copy instead of raising it.
+runs beside the user's copy instead of raising it. `CRUST_SINGLE_INSTANCE=0` disables that check for one launch. Top-level `extensions` (string array, project-relative) loads exactly those files; absent, the loader discovers `extensions/*.ts`, and a relative entry climbing out of the project is refused.
 
 **Reaching an external service needs a CSP entry.** A built app serves `connect-src 'self'`, so a page's
 `fetch`, `WebSocket` or `EventSource` to a provider is refused, while the same call works in `crust dev`,
@@ -250,10 +254,10 @@ proves reachability and resolves `ready`; a status-0 transport failure leaves it
 **A 429 also rejects `ready`, permanently, and it is not a refusal of this page.** The admission
 limit is at most 32 in-flight invokes per token and 48 bridge-wide; a page whose *first* exchange is
 refused because other windows hold all 48 gets `bridge-refused` with `status: 429`, and the client
-latches that rejection, later `await crust.ready` throws forever and the window receives no events.
+latches that rejection, later `await window.crust.ready` throws forever and the window receives no events.
 Retry the invoke rather than treating it as a bad token or a dead bridge, and expect no
 `Retry-After`.
-`crust.once(event, timeoutMs?)` rejects with `code: "once-timeout"`
+`window.crust.once(event, timeoutMs?)` rejects with `code: "once-timeout"`
 after `timeoutMs` (default 30s) and drops its waiter; without the timeout an event with no emitter
 stayed pending for the page's whole life.
 
@@ -359,15 +363,15 @@ Linux build imports `crust/native/linux` and carries no AppKit or Win32 code. Th
 | command | does |
 | --- | --- |
 | `crust init <dir> [--react\|--next\|--svelte\|--vue\|--solid]` | scaffold into an empty directory |
-| `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline]` | scaffold an app that shows one page: reads the page's `<title>` and icon, writes `browser.origins` for that origin, and a chrome page that opens it. A bare host is read as `https://`; `http:` and `https:` are the only schemes. A failed page read is a note, not a failure. With neither `--dir` nor `--name`, an empty current directory is the app and a non-empty one gets a `<host>` subdirectory; either flag keeps the old `<dir>/<name or host>` target, which must be empty apart from `.DS_Store`. `--offline` bundles the page and its same-origin assets, embedded by `crust build` and served from the app's own origin: a root-absolute reference lands at the bridge root (`/x/y.js` at `public/x/y.js`) so a runtime `fetch` resolves, a relative one beside the document under `public/site/`, and a bundle path that would take one of the chrome's own `public/` files is refused and named in the notes; it is the one mode that can refuse, and a page longer than its 8 MiB page cap is refused rather than bundled as a truncated document. `--site` crawls the whole site instead of one page: it implies `--offline`, follows same-origin `<a>`/`<area>` links to depth 1, 50 pages and 64 MiB by default (`--depth <n>`, `--max-pages <n>`, `--max-bytes <n>`), writes each page as `public/site/<path>/index.html`, prints a `pages`/`assets`/`skipped` report naming every external host, cap that bit, non-HTML page and failed request, fails when zero pages bundle, and is the only run that sets `browser.spaFallback` so an uncrawled client-side route is answered with the entry shell |
+| `crust wrap <url> [--name <name>] [--icon <file>] [--dir <dir>] [--offline] [--site] [--depth <n>] [--max-pages <n>] [--max-bytes <n>]` | scaffold an app that shows one page: reads the page's `<title>` and icon, writes `browser.origins` for that origin, and a chrome page that opens it. A bare host is read as `https://`; `http:` and `https:` are the only schemes. A failed page read is a note, not a failure. With neither `--dir` nor `--name`, an empty current directory is the app and a non-empty one gets a `<host>` subdirectory; either flag keeps the old `<dir>/<name or host>` target, which must be empty apart from `.DS_Store`. `--offline` bundles the page and its same-origin assets, embedded by `crust build` and served from the app's own origin: a root-absolute reference lands at the bridge root (`/x/y.js` at `public/x/y.js`) so a runtime `fetch` resolves, a relative one beside the document under `public/site/`, and a bundle path that would take one of the chrome's own `public/` files is refused and named in the notes; it is the one mode that can refuse, and a page longer than its 8 MiB page cap is refused rather than bundled as a truncated document. `--site` crawls the whole site instead of one page: it implies `--offline`, follows same-origin `<a>`/`<area>` links to depth 1, 50 pages and 64 MiB by default (`--depth <n>`, `--max-pages <n>`, `--max-bytes <n>`), writes each page as `public/site/<path>/index.html`, prints a `pages`/`assets`/`skipped` report naming every external host, cap that bit, non-HTML page and failed request, fails when zero pages bundle, and is the only run that sets `browser.spaFallback` so an uncrawled client-side route is answered with the entry shell |
 | `crust dev [file]` | watch the backend, restart on change, keep the frontend's own dev server |
 | `crust build [file]` | compile; **macOS** assembles `X.app` in `dist/` and ad-hoc signs it. Linux/Windows produce the flat binary. `--sign --notarize --dmg` add the release stages in that order |
 | `crust package [--format <fmt>]` | release artefact for **this** host: `dmg` on macOS, `appimage` on Linux, `nsis` on Windows. No flag means the host's own format; naming another platform's format is a usage error, so build each installer on its platform |
 | `crust doctor` | one line per launch check, exit 1 on any failure |
-| `crust perf record --app <project-dir> --seconds 10 --out perf.json [--format json\|text]` | launch with the perf sink on and write one sample per second; `--app` is a directory with `index.html`, a project directory with `public/index.html`, or a bundle with `Contents/Resources/public/index.html`, never a bare binary (`src/cli/perf/app-root.ts:18-34`); `--seconds` is the sampling duration, and a run in which the renderer never painted is refused with exit 2 and no file (`src/cli/perf/record.ts:119-125`). `--format` defaults to `text`, which prints one headline `fps=<fps> p50=<ms>ms p95=<ms>ms long=<n> heap=<MB>MB`; `json` prints the summary, meta and out path as one JSON line (`src/cli/perf/index.ts:16,63-69,132-133`; `src/cli/perf/format.ts:27-33`) |
+| `crust perf record --app <project-dir> --seconds 10 --out perf.json [--format json\|text]` | launch with the perf sink on and write one sample per second; `--app` is a directory with `index.html`, a project directory with `public/index.html`, or a bundle with `Contents/Resources/public/index.html`, never a bare binary; `--seconds` is the sampling duration, and a run in which the renderer never painted is refused with exit 2 and no file. `--format` defaults to `text`, which prints one headline `fps=<fps> p50=<ms>ms p95=<ms>ms long=<n> heap=<MB>MB`; `json` prints the summary, meta and out path as one JSON line |
 | `crust perf diff before.json after.json [--tolerance 5]` | per-field deltas with a direction per field; exit 1 when a metric regressed past the tolerance |
 
-`--dir <path>` and `--config <path>` work on all of them.
+`--dir <path>`, `--config <path>` and `--entry <path>` (backend entry relative to `--dir`; default `src/main.ts`, then `main.ts`) work on all of them.
 
 `crust sign`, `crust dmg` and `crust notarize` are gone, each prints `crust: unknown command "<verb>"`. Use the `crust build` stages in order: build → ad-hoc sign → `--sign` → `--notarize` → `--dmg`. `--notarize` needs `--sign`; the dmg is built from the stapled app and is not itself notarized.
 
@@ -375,7 +379,7 @@ Linux build imports `crust/native/linux` and carries no AppKit or Win32 code. Th
 
 `crust build --sign` seals a hardened-runtime signature with whatever identity `CRUST_SIGNING_IDENTITY` names. Measured on disk with an Apple Development certificate: `flags=0x10000(runtime)` and a passing `codesign --verify --strict --deep`. The entitlement pair is conditional, an app shipping a prebuilt shim gets `allow-jit` only; an app compiling the shim at launch also gets `allow-unsigned-executable-memory`.
 
-That proves the signature and the entitlements, not that the app opens on another Mac. An Apple Development certificate signs for development, not for distribution. Distribution needs a **Developer ID Application** identity plus a notarised ticket; neither ships with crust, and notarisation needs a `notarytool` keychain profile made with `xcrun notarytool store-credentials`. Without both, a recipient's Gatekeeper refuses the bundle exactly as it refuses an ad-hoc build.
+That proves the signature and the entitlements, not that the app opens on another Mac. An Apple Development certificate signs for development, not for distribution. Distribution needs a **Developer ID Application** identity plus a notarised ticket; neither ships with crust, and notarisation needs credentials: `CRUST_NOTARY_PROFILE` (a `notarytool` keychain profile made with `xcrun notarytool store-credentials`; it wins when set) or one-shot `CRUST_NOTARY_APPLE_ID` with `CRUST_NOTARY_PASSWORD` and `CRUST_NOTARY_TEAM_ID`. Without both, a recipient's Gatekeeper refuses the bundle exactly as it refuses an ad-hoc build.
 
 **One line:** a build that stays on your machine is fine with an Apple Development identity or an ad-hoc signature; a build you hand to someone else needs `CRUST_SIGNING_IDENTITY` set to a *Developer ID Application* identity, a notarisation submission (`crust build --sign --notarize`, with a `notarytool` profile), and a stapled ticket.
 
@@ -384,29 +388,33 @@ That proves the signature and the entitlements, not that the app opens on anothe
 `perf` is an **opt-in plugin**, so it is absent from the namespace table above: an app adds it to its
 plugins, then the page can call `perf.sample`, `perf.frameReport`, `perf.overlay({ enabled })`,
 `perf.sinks` and `perf.reset`. Without it every call answers `not-implemented` with
-`requires: "perf plugin mounted"` (`src/plugins/perf.ts:20,32-35`).
+`requires: "perf plugin mounted"`.
 
 ```ts
+// main.ts
+import { app } from "crust";
 import { createPerfPlugin } from "crust/plugin";
 
-app.plugin(createPerfPlugin()); // mounts the runtime half; perf.sample answers from here
-
-// invoke(plugin, command, args) is the plugin form; invoke(name, args) routes to app.invoke.
-await crust.invoke("perf", "overlay", { enabled: true });
-const sample = await crust.invoke("perf", "sample");
+app.use(createPerfPlugin()); // mounts the runtime half; perf.sample answers from here
 ```
 
-- `perf.sample()` returns `{ at, frame, runtime, invoke, events, log }` (`src/perf/sample.ts:23-35`);
+From the page, `invoke(plugin, command, args)` is the plugin form, while `invoke(name, args)` routes to
+`app.invoke`:
+
+```ts
+await window.crust.invoke("perf", "overlay", { enabled: true });
+const sample = await window.crust.invoke("perf", "sample");
+```
+
+- `perf.sample()` returns `{ at, frame, runtime, invoke, events, log }`;
   `frame` is `null` until a page has called `perf.frameReport({ fps, p50, p95, worst, longTasks,
   framesDrawn })`, because only the page can see its own `requestAnimationFrame` deltas. `null` means
   "no page half reported"; "nothing was drawn" is a non-null frame with `framesDrawn === 0`, and an
-  occluded window is reported by that zero, never as a fabricated `0 fps` frame
-  (`src/perf/sample.ts:14,25`; `src/plugins/perf.ts:10-12`).
+  occluded window is reported by that zero, never as a fabricated `0 fps` frame.
 - `perf.overlay({ enabled: true })` mounts the debug overlay: frames drawn, fps, frame-time p50/p95/worst,
-  long tasks, runtime event-loop delay and the three busiest plugins by invoke count
-  (`src/perf/overlay/overlay.ts:89-102`). Exclusion from a production build is by bundle entry, not by a
-  capability: the example's production bundle has zero occurrences of the panel marker
-  (`06-overlay.md:64-69`) and `mountOverlay` has no capability check (`src/perf/overlay/overlay.ts:64-66`).
+  long tasks, runtime event-loop delay and the three busiest plugins by invoke count.
+  Exclusion from a production build is by bundle entry, not by a capability: the example's production
+  bundle has zero occurrences of the panel marker, and `mountOverlay` has no capability check.
 - `crust perf record` / `crust perf diff` write and compare the same numbers headlessly, which is how a
   performance change gets a before/after instead of an opinion.
 - The overlay module imports from `crust/perf/overlay` (`mountOverlay`, `MARKER`); it is page code with no
@@ -474,7 +482,7 @@ page.
 **The run's own record is on disk.** crust logs the run itself, app and window lifecycle, every
 invoke with `durMs` and a `code`, page console and errors, as JSON lines in
 `~/Library/Application Support/<app.id>/logs/app.jsonl`, rotating into `app.1.jsonl`… and keeping
-framework `warn` and above in `errors.jsonl`. Fatal exits, signals and refused launches also write
+framework `warn` and above in `errors.jsonl`. `logging.dir` (default `"logs"`, relative to the app's data directory), `logging.maxBytes` (default `5242880`) and `logging.generations` (default `3` kept archives) set the files; `logging.console` (default `false`) mirrors records to the terminal, warn and error only in a built app and every level under `crust dev`. Fatal exits, signals and refused launches also write
 `app.error`, `app.quit` (with its signal reason) and `app.refuse` records before exiting, and
 `app.start` carries `parentPid` and `tty`. Your own code writes to the same file with `import { log } from
 "crust"` and `log.info("sync finished", { files: 12, ms: 340 })`, the fields land as JSON, `source`

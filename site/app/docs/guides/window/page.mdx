@@ -129,7 +129,9 @@ app.on("ready", () => console.log("windows open"));
 app.on("window-all-closed", () => console.log("closed; quitting"));
 ```
 
-Two events exist, and only these two. A `ready` listener that throws rejects `app.run()`.
+Seven events exist: `ready`, `window-all-closed`, `activate`, `before-quit`, `will-quit`, `reopen` and
+`error`. See [App lifecycle](/docs/guides/lifecycle) for when each fires and which platform supplies it.
+A `ready` listener that throws rejects `app.run()`.
 
 ## A relative URL
 
