@@ -276,16 +276,21 @@ jobs:
     # (`scripts/perf/startup-budget.ts`). It launches real windows, so it cannot
     # live in the unit suite.
     #
-    # Why startup is not gated by the startup budget here: the GitHub macOS
-    # runner's 1-minute load reads 80-135 (real runs: REFUSED load 131 exceeds
-    # 8, contaminated), so this job has never measured a startup number on CI.
-    # Failing every contaminated refusal makes the job red forever, and raising
-    # the ceiling to 150 times a machine under load 131 and calls it a budget.
-    # So on CI the wall clock skips by name when contamination refuses, and the
-    # job summary says so. The script keeps its p50 ceiling
-    # (`APP_OVERHEAD_P50_CEILING_MS`, 50 ms first ratchet from quiet 13.08 and
-    # loaded 37.31 on one tree) for a quiet machine, where paired runs mean
-    # something. The p95 never gates anywhere; it is reported only.
+    # Why the wall clock is not a gate here: a hosted macOS runner cannot produce
+    # a valid number. Its 1-minute load reads 5 to 135 against the script's quiet
+    # ceiling of 2, so most runs refuse as contaminated. The two windows that did
+    # measure, at load 7.63 and about 5, read app overhead p50 82.00 and 109.34 ms
+    # against the 50 ms ceiling: that is the load, not crust. Raising the ceiling
+    # to clear them would time a loaded machine and call it a budget, and keeping
+    # a raised ceiling just to force a measurement (previously 8) is a coin flip
+    # that is red whenever the head lands. So the number here is a shape, never a
+    # verdict, and the script's 50 ms p50 ceiling stays where it can mean
+    # something: a quiet machine, gated by the local run.
+    #
+    # The step obeys `startup-budget-ci-summary.ts --verdict`: `measured` and
+    # `not-measured` pass, and only `fail` (shim guard, app build) is red. A
+    # contaminated refusal renders as NOT MEASURED in the summary with its own
+    # notice, never as a pass that reads like coverage.
     #
     # What this job gates instead, load-insensitively (`startup-structural.ts`):
     # - the shipped build applies bytecode: no top-level-await fallback line in
@@ -305,11 +310,9 @@ jobs:
         name: startup budget (macOS)
         runs-on: macos-latest
         timeout-minutes: 15
-        # A shared runner is never quiet, so 8 is the ceiling there instead of
-        # the local default of 2. Over it the script refuses; the wall-clock
-        # step below maps that one refusal to a named skip, others still fail.
-        env:
-            STARTUP_BUDGET_MAX_LOAD: "8"
+        # No raised load ceiling: the script's own quiet ceiling of 2 decides
+        # whether it measures at all, and the step passes on "not measured"
+        # rather than forcing a number out of a shared machine.
         steps:
             - uses: actions/checkout@v7
             - uses: oven-sh/setup-bun@v2
@@ -345,36 +348,37 @@ jobs:
                   exit "$code"
 
             # Captured to a file because the exit code is the verdict and the log
-            # is the summary renderer's input: 0 pass, 1 over the app ceiling,
-            # 2 contaminated (wall-clock skip, load named in the summary, step
-            # passes), 2 other refused (shim guard or build: fails, no
-            # continue-on-error), 3 paint skip (mapped to a passing step, with
-            # the skip rendered in the job summary).
+            # is the summary renderer's input. The step does not gate the number:
+            # `--verdict` writes measured|not-measured|fail, and only `fail` (the
+            # shim guard or the app build) turns the step red. A contaminated
+            # refusal is NOT MEASURED with its own notice, never a quiet pass.
             # 11 runs per arm matches the sample behind the ceiling readings;
             # the script default stays 5 for a quick local run.
-            - name: startup budget
+            - name: startup budget (wall clock, informational)
               if: steps.window.outputs.available == 'true'
               run: |
                   code=0
                   bun run perf:startup-budget --runs 11 > startup-budget.log 2>&1 || code=$?
                   cat startup-budget.log
-                  bun scripts/perf/startup-budget-ci-summary.ts --log startup-budget.log --code "$code" >> "$GITHUB_STEP_SUMMARY"
-                  if [ "$code" -eq 3 ]; then
+                  bun scripts/perf/startup-budget-ci-summary.ts --log startup-budget.log --code "$code" --verdict startup-budget.verdict >> "$GITHUB_STEP_SUMMARY"
+                  verdict="$(cat startup-budget.verdict 2>/dev/null || echo fail)"
+                  if [ "$verdict" = "not-measured" ]; then
+                    echo "::notice title=startup budget::NOT MEASURED: this runner produced no valid wall clock (see the job summary). The structural checks gate this job."
                     exit 0
                   fi
-                  if [ "$code" -eq 2 ] && grep -q "REFUSED load .* contaminated" startup-budget.log; then
-                    exit 0
+                  if [ "$verdict" = "fail" ]; then
+                    exit 1
                   fi
-                  exit "$code"
+                  echo "::notice title=startup budget::MEASURED: reported as a shape, not gated on a shared runner."
 
-            - name: wall clock skipped
+            - name: wall clock not measured
               if: steps.window.outputs.available != 'true'
               run: |
                   echo "startup-budget: SKIPPED wall-clock no-window-session: no Aqua session or WindowServer on this runner, so a real window cannot open"
                   {
                     echo "## Startup budget (wall clock)"
                     echo ""
-                    echo "SKIPPED wall clock (no-window-session, environmental, not a pass): no Aqua session or WindowServer on this runner, so a real window cannot open. The wall clock did not run; the structural checks above still ran."
+                    echo "NOT MEASURED (no-window-session, environmental, not a pass): no Aqua session or WindowServer on this runner, so a real window cannot open. The wall clock did not run; the structural checks above still ran."
                   } >> "$GITHUB_STEP_SUMMARY"
 
     # The Linux platform layer, on the only OS where its two libraries exist. It has never
