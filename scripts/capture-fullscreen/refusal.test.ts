@@ -48,7 +48,10 @@ test("composited window: condition NO, exit 2, never a pass", async () => {
 		expect(out).toContain(`capture ${mode}:`);
 	expect(child.exitCode).toBe(2);
 	expect(out.trim().split("\n").length).toBeLessThanOrEqual(10);
-});
+	// Bun's default budget is 5 s, and this test spawns a bun process that then waits 1 s on a
+	// real window probe. A loaded runner reached 5.02 s and reported a timeout instead of the
+	// refusal this test exists to check, so the budget is stated here rather than inherited.
+}, 30_000);
 
 test.skipIf(process.platform !== "darwin")(
 	"--wait expires with compositing named as the blocker and still refuses",
@@ -64,4 +67,6 @@ test.skipIf(process.platform !== "darwin")(
 		expect(out).toContain("verdict: REFUSED");
 		expect(child.exitCode).toBe(2);
 	},
+	// The 1 s wait is deliberate; the budget around it is not the assertion.
+	30_000,
 );
