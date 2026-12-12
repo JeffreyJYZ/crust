@@ -22,6 +22,24 @@ export const WAIT_INTERVAL_MS = 50;
 /** How long `waitFor` waits when the caller names no `timeoutMs`. */
 export const WAIT_DEFAULT_MS = 5000;
 
+/**
+ * How long `console` waits for the page's document-start tap. A window whose document has not
+ * arrived has no tap yet, and `crust test` connects as soon as the bridge answers, which on a
+ * bridge-served page can be before the navigation commits. A page that already has its document
+ * without a tap is refused at once, so this bound is paid only while a load is in flight.
+ */
+export const CONSOLE_WAIT_MS = 5000;
+
+/** The refusal a page without the tap gets: the limit is where the page came from, not a constant. */
+function consoleRefusal() {
+	return notImplemented(
+		"testing.console needs the page-world console tap, which crust installs at document start " +
+			"of a page it served itself, or injects into a `dev.url` page it started. A window whose " +
+			"page comes from anywhere else records nothing.",
+		"a page crust served or started, whose document has loaded",
+	);
+}
+
 export function observeCommands(run: Runner) {
 	return {
 		/** The page as it is now: presence, visibility, geometry, text, value, attributes. */
@@ -86,18 +104,21 @@ export function observeCommands(run: Runner) {
 			if (since !== undefined && (typeof since !== "number" || !Number.isFinite(since))) {
 				throw new CrustError("bad-request", 'testing.console "since" must be a number');
 			}
-			const answer = await run<ConsoleResult>("console", {
-				since: since ?? 0,
-				label: args?.label,
-			});
-			if ("hooked" in answer && answer.hooked === false) {
-				return notImplemented(
-					"testing.console needs the page-world console tap installed at document start; " +
-						"it travels in the content-world bridge's page script, so a page without that bridge has no entries to read.",
-					"PAGE_CONSOLE_SOURCE at document start",
-				);
+			const started = performance.now();
+			for (;;) {
+				const answer = await run<ConsoleResult>("console", {
+					since: since ?? 0,
+					label: args?.label,
+				});
+				// An adapter refusal names the evaluator it needs, so it is the whole answer.
+				if (!("hooked" in answer)) return answer;
+				if (answer.hooked) return answer;
+				// A document that has arrived without a tap will never get one; only a load still in
+				// flight is worth waiting on.
+				if (answer.live !== false) return consoleRefusal();
+				if (performance.now() - started >= CONSOLE_WAIT_MS) return consoleRefusal();
+				await pause(WAIT_INTERVAL_MS);
 			}
-			return answer;
 		},
 	};
 }

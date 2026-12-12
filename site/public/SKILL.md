@@ -625,9 +625,13 @@ open window, except `hold` and `release`, where `label` is required as the hold'
 
 A selector that matches nothing is `not-found`, except in `query`, which answers `exists: false`
 instead, so `query` is the call when the absence is the finding. `value` is `null` for an element
-with no value, keeping `""` distinguishable. `console` reads what the bridge's page-world tap
-recorded from document start, filtered by millisecond `since`; a page without that tap answers
-`not-implemented` rather than `[]`.
+with no value, keeping `""` distinguishable. `console` reads what the page-world tap recorded from
+document start, filtered by millisecond `since`. The tap is installed at document start on every page
+crust serves, and `crust/vite` injects it ahead of the client on a `dev.url` page, so both record; a
+run that connects before the navigation commits waits up to 5000 ms for the document, then answers. A
+loaded page with no tap answers `not-implemented`. The entries are in the answer and in the
+`page.console` log records, never a file in the run's evidence directory, which holds the app log and
+the test's own stdout and stderr.
 
 The gate behind those calls is the run's env, not a config edit: `crust test` starts the app with
 `CRUST_TEST=1`, which registers `testing` (without it every call answers `unknown-plugin`, and a

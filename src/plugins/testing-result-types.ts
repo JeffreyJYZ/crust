@@ -68,4 +68,10 @@ export interface ConsoleResult extends FakeMarkedAnswer {
 	/** False when the page-world tap is absent: the caller learns why instead of reading `[]`. */
 	readonly hooked: boolean;
 	readonly entries: readonly ConsoleEntry[];
+	/**
+	 * Whether the window's own document has arrived. False means the webview still holds its
+	 * initial about:blank, where a document-start tap cannot exist yet, so `testing.console` waits
+	 * instead of refusing. Never sent on the hooked answer.
+	 */
+	readonly live?: boolean;
 }
