@@ -16,7 +16,8 @@
 		"./plugin": "./src/plugins/index.ts",
 		"./extension": "./src/extensions/define.ts",
 		"./extensions": "./src/extensions/load.ts",
-		"./vite": "./src/vite.ts"
+		"./vite": "./src/vite.ts",
+		"./test": "./src/test/index.ts"
 	},
 	"files": [
 		"src",

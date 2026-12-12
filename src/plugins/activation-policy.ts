@@ -4,7 +4,8 @@
  * Two worlds, one rule. In production this value is ignored and `app.activate` decides. In a test
  * run `app.activate` is ignored unless this value says `inherit`, and the default is `on-demand`,
  * which launches without activating and raises the app once on the first accessibility read that
- * needs it.
+ * needs it. A test-command run adds one layer between config and that default: a validated
+ * `CRUST_TESTING_ACTIVATION` downgrades everything but explicit `always` to `never`.
  *
  * It lives in one module because both halves of the launch read it and neither owns the other: the
  * platform decides whether a window create may raise the app, and the accessibility plugin decides
@@ -15,6 +16,16 @@
 import type { ActivateMode, TestingActivation } from "@/config";
 import { isTestRun } from "@/test-run.ts";
 
+/**
+ * The env layer's name. Set by the `crust test`/`crust capture` supervisor in the child env
+ * (`"never"`); a framework-owned presence signal, never user config, so an unreadable value is
+ * ignored rather than a launch failure.
+ */
+export const TESTING_ACTIVATION_ENV_VAR = "CRUST_TESTING_ACTIVATION";
+
+/** The env layer's vocabulary: the same four values `testing.activation` accepts. */
+const ACTIVATION_VALUES: readonly TestingActivation[] = ["never", "on-demand", "inherit", "always"];
+
 /** A test run with no key is `on-demand`, the one value that never activates at launch. */
 let configured: TestingActivation = "on-demand";
 /** Process-wide: `on-demand` means the first read that needs the app active, not one per plugin. */
@@ -22,9 +33,33 @@ let demanded = false;
 /** The platform's one activation call, installed by the runtime's darwin arm. */
 let raise: (() => void) | undefined;
 
-/** Record the config's policy. Absent is `on-demand`, a test run's default. */
-export function setTestingActivation(mode: TestingActivation | undefined): void {
-	configured = mode ?? "on-demand";
+/**
+ * Resolve the stored policy in order: explicit config `"always"` stands (the one opt-in),
+ * then the env layer, then the config value, then `on-demand`. A present and known
+ * `CRUST_TESTING_ACTIVATION` forces `"never"`, so `inherit`, `on-demand` and absent all
+ * downgrade under the test commands; an unknown value is ignored, never coerced. Outside a
+ * test run (`isTestRun()` false: neither `CRUST_TEST` nor `NODE_ENV` set) the env layer is
+ * ignored entirely and the config value stands as recorded.
+ */
+export function resolveTestingActivation(
+	mode: TestingActivation | undefined,
+	envValue: string | undefined,
+	testRun: boolean,
+): TestingActivation {
+	if (!testRun) return mode ?? "on-demand";
+	if (mode === "always") return "always";
+	if (envValue !== undefined && ACTIVATION_VALUES.includes(envValue as TestingActivation)) {
+		return "never";
+	}
+	return mode ?? "on-demand";
+}
+
+/** Record the resolved policy. Absent is `on-demand`, a test run's default. */
+export function setTestingActivation(
+	mode: TestingActivation | undefined,
+	env: Record<string, string | undefined> = process.env,
+): void {
+	configured = resolveTestingActivation(mode, env[TESTING_ACTIVATION_ENV_VAR], isTestRun(env));
 }
 
 /** Install the call `on-demand` makes. Absent on a platform with no activation concept. */
