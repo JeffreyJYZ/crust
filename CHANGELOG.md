@@ -4,6 +4,21 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.52] - 2026-12-13
+
+### Added
+
+- **`testing.pointerDown`, `pointerMove`, `pointerUp` and `drag`, so a drag can be synthesised.** `drag({ from, to, steps? })` presses at `from`, moves ten times with the button held, and releases at `to`; the client form is `drive.drag(from, to)`. Every step dispatches a `PointerEvent` and the matching `MouseEvent`, every move carries `buttons` so a handler that checks it does not ignore the drag, and the target is the element under the pointer at each step. A point outside the viewport is refused by name.
+- **`e2e:test` drives a real drag.** A scratch page stays `0` until it sees a press, a move with `buttons === 1` and a release, and the gate now runs that through `crust test` on every change.
+
+### Changed
+
+- **The testing docs and the installed skill name the four verbs**, so an agent that loads the skill sees they exist instead of hand-rolling pointer events.
+
+### Limits
+
+- These are DOM events inside the page. They drive a canvas, a resize handle or any drag-to-reorder, and they cannot drive an OS-level drag onto the window, which would need a real event and would move your cursor.
+
 ## [0.2.51] - 2026-12-12
 
 ### Added
