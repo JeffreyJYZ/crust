@@ -156,5 +156,8 @@ describe("stronghold KDF ceiling", () => {
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}
-	});
+		// The ceiling is deliberately the slowest KDF a store may ask for, so this test's cost is
+		// fixed work, not a race: bun's 5 s default measured the host and timed out at load 35 while
+		// the same file passed alone. A budget states that the slow part is intended.
+	}, 120_000);
 });

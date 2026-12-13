@@ -39,7 +39,9 @@ describe("stronghold across processes", () => {
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}
-	});
+		// Two real child processes and 100 sealed keys: the work is deliberate, so the budget is
+		// stated rather than inherited. Bun's 5 s default measured a loaded host, not the vault.
+	}, 120_000);
 });
 
 describe("file lock takeover and timeout", () => {
