@@ -4,6 +4,22 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.53] - 2026-12-13
+
+### Added
+
+- **Modifier drags.** Every pointer verb and `drag` take `modifiers: ["shift" | "meta" | "ctrl" | "alt"]`, with `control` and `option` accepted, and every dispatched event carries the matching `shiftKey`, `metaKey`, `ctrlKey` and `altKey`. Every move of a drag carries them too, so a handler that starts a marquee only with shift held can be driven. An unknown modifier is refused as `bad-request` before any event fires.
+- **`testing.scroll` can say where.** `{ at: { x, y }, deltaX?, deltaY?, steps? }` dispatches `WheelEvent`s at the element under that point, three by default, and answers the position after them. A point outside the viewport is refused by name, and `at` with `selector` is refused together so a target is never ambiguous.
+- **Both are proved in the gate with negative controls.** A scratch page counts a drag only when `shiftKey` is set and a wheel only when `deltaY` is negative, so a plain drag and a positive wheel must leave the counter at zero.
+
+### Fixed
+
+- **A page-side refusal names the right code again.** `testing-args.ts` was missing `bad-request` from its whitelist, so every refusal from the page surfaced as `handler-error` instead of what it was.
+
+### Limits
+
+- A synthetic wheel does not scroll natively, so a wheel nothing listens for answers an unchanged position rather than moving the page.
+
 ## [0.2.52] - 2026-12-13
 
 ### Added
