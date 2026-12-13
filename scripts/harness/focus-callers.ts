@@ -126,7 +126,14 @@ export async function probeFiles(root: string = process.cwd()): Promise<string[]
 export async function findUnarmed(root: string = process.cwd()): Promise<string[]> {
 	const failures: string[] = [];
 	for (const file of await probeFiles(root)) {
-		const text = await readFile(join(root, file), "utf8");
+		// The listing and the read are two steps, so a file another test creates and removes in
+		// between is gone by the time it is read: `.perf-baseline-<pid>.ts` did exactly that and
+		// failed the whole check with ENOENT. A vanished file cannot be an unarmed screen-taker.
+		const text = await readFile(join(root, file), "utf8").catch((error: NodeJS.ErrnoException) => {
+			if (error.code === "ENOENT") return undefined;
+			throw error;
+		});
+		if (text === undefined) continue;
 		const rule = unarmedReason(text);
 		if (rule !== undefined) failures.push(fixMessage(file, rule));
 	}
