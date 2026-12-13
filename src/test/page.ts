@@ -29,6 +29,7 @@ import type {
 import type { WindowCaptureResult } from "../plugins/window-capture-types.ts";
 import type { TestConnection, TestSleep } from "./transport.ts";
 import { createWaitForText } from "./wait.ts";
+import { createPointerVerbs } from "./page-pointer.ts";
 
 export type { WaitForTextOptions } from "./wait.ts";
 
@@ -79,6 +80,8 @@ export function createTestPage(connection: PageInvoker, options: TestPageOptions
 	const hover = (selector: string, opts?: LabelOption): Promise<HoveredResult> =>
 		connection.invoke<HoveredResult>("testing", "hover", { selector, label: labelOf(opts) });
 
+	const { pointerDown, pointerMove, pointerUp, drag } = createPointerVerbs(connection, labelOf);
+
 	const scroll = (args: TestingScrollArgs): Promise<ScrollResult> =>
 		connection.invoke<ScrollResult>("testing", "scroll", {
 			...args,
@@ -123,7 +126,7 @@ export function createTestPage(connection: PageInvoker, options: TestPageOptions
 		console: consoleLines,
 	});
 
-	const drive = { click, clickAt, type, key, hover, scroll, invoke };
+	const drive = { click, clickAt, type, key, hover, scroll, pointerDown, pointerMove, pointerUp, drag, invoke };
 
 	const page = {
 		label: connection.label,
@@ -133,6 +136,10 @@ export function createTestPage(connection: PageInvoker, options: TestPageOptions
 		type,
 		key,
 		hover,
+		pointerDown,
+		pointerMove,
+		pointerUp,
+		drag,
 		scroll,
 		query,
 		waitFor,

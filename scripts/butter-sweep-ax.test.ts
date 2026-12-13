@@ -86,10 +86,12 @@ test.serial("the AX row reads a fronted window and hands the front back", async 
 	} else if (count.detail === "ok") {
 		expect({ active: true, detail: count.detail }).toEqual({ active: true, detail: "ok" });
 	} else {
-		const refusal = JSON.parse(count.detail) as { ok?: boolean; code?: string; message?: string };
-		expect({ ok: refusal.ok, code: refusal.code }).toEqual({ ok: false, code: "not-implemented" });
-		expect(refusal.message ?? "").toContain("AX listed no windows for this process");
-		console.log(`AX row: environment limit, ${(refusal.message ?? "").slice(0, 120)}`);
+		// The probe's own log line can be clipped mid-string, so a parse is not guaranteed even
+		// for a genuine refusal: assert the two facts that make it the environment limit, not a
+		// `JSON.parse` of a string whose tail may not have survived the write.
+		expect(count.detail).toContain('"code":"not-implemented"');
+		expect(count.detail).toContain("AX listed no windows for this process");
+		console.log(`AX row: environment limit, ${count.detail.slice(0, 120)}`);
 	}
 	expect(gone).toBe(true);
 	// The probe is dead before this restore runs, which is what stops macOS picking the next app.

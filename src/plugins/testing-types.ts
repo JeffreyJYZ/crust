@@ -27,6 +27,7 @@ import type {
 	WaitResult,
 } from "./testing-result-types.ts";
 import type { ScrollResult, TestingScrollCommands } from "./testing-scroll-types.ts";
+import type { TestingPointerCommands } from "./testing-pointer-types.ts";
 export type * from "./testing-click-types.ts";
 export type {
 	HoldMethods,
@@ -37,6 +38,7 @@ export type {
 } from "./testing-hold-types.ts";
 export type * from "./testing-result-types.ts";
 export type * from "./testing-scroll-types.ts";
+export type * from "./testing-pointer-types.ts";
 
 /** What the platform supplies: run one script in one window's page, and answer its result. */
 export interface TestingAdapter extends ClickTypes.ClickAdapter {
@@ -133,7 +135,7 @@ export type PageAnswer = (
 
 /** The namespace's command map, so a caller reads `commands.query` as a command rather than an index. */
 export interface TestingCommands
-	extends CommandMap, ClickTypes.TestingWindowCommands, TestingScrollCommands {
+	extends CommandMap, ClickTypes.TestingWindowCommands, TestingScrollCommands, TestingPointerCommands {
 	click: (args: TestingSelectorArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	clickAt: (args: TestingPointArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	type: (args: TestingTypeArgs) => Promise<TypedResult | TestingFailure | NotImplemented>;

@@ -14,6 +14,7 @@
 import { CONSOLE_STORE } from "../bridge/page-console.ts";
 import { wrap } from "./testing-page-prelude.ts";
 import { scrollScript } from "./testing-scroll.ts";
+import { pointerDownScript, pointerMoveScript, pointerUpScript, dragScript } from "./testing-pointer.ts";
 
 const json = (value: unknown): string => JSON.stringify(value);
 
@@ -24,10 +25,10 @@ export interface SelectorScriptArgs {
 }
 
 export type TestingScriptName =
-	"click" | "clickAt" | "type" | "key" | "hover" | "query" | "console" | "scroll";
+	"click" | "clickAt" | "type" | "key" | "hover" | "query" | "console" | "scroll" | "pointerDown" | "pointerMove" | "pointerUp" | "drag";
 
 /** Every script name except `scroll`, which owns its own module and wrapper. */
-type InlineScriptName = Exclude<TestingScriptName, "scroll">;
+type InlineScriptName = Exclude<TestingScriptName, "scroll" | "pointerDown" | "pointerMove" | "pointerUp" | "drag">;
 
 /**
  * The body of one command. Split from `pageScript` so each rule sits beside the snippet that
@@ -168,5 +169,9 @@ export function pageScript(name: TestingScriptName, args: Record<string, unknown
 	// `scroll` owns its own wrapper, in its own module, so its three modes stay beside the rules
 	// they enforce rather than growing this switch.
 	if (name === "scroll") return scrollScript(args);
-	return wrap(bodyOf(name, args));
+	if (name === "pointerDown") return pointerDownScript(args);
+	if (name === "pointerMove") return pointerMoveScript(args);
+	if (name === "pointerUp") return pointerUpScript(args);
+	if (name === "drag") return dragScript(args);
+	return wrap(bodyOf(name as InlineScriptName, args));
 }
