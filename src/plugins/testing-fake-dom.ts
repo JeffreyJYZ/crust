@@ -1,3 +1,6 @@
+import { FakeEvent } from "./testing-fake-event.ts";
+export { FakeEvent } from "./testing-fake-event.ts";
+
 /**
  * A page small enough to read: the DOM the `testing` scripts are evaluated against when no window
  * exists. `testing-fake-document.ts` adds the document root and `testing-fake.ts` the adapter.
@@ -9,37 +12,6 @@
  */
 
 import type { FakeDocument } from "./testing-fake-document.ts";
-
-export class FakeEvent {
-	readonly type: string;
-	readonly bubbles: boolean;
-	/** Stamped by `FakeElement.dispatchEvent`, the way a real event knows its own target. */
-	target: FakeElement | FakeDocument | undefined;
-	readonly clientX: number;
-	readonly clientY: number;
-	readonly key: string;
-	readonly altKey: boolean;
-	readonly ctrlKey: boolean;
-	readonly metaKey: boolean;
-	readonly shiftKey: boolean;
-	defaultPrevented = false;
-
-	constructor(type: string, init: Record<string, unknown> = {}) {
-		this.type = type;
-		this.bubbles = init.bubbles === true;
-		this.clientX = typeof init.clientX === "number" ? init.clientX : 0;
-		this.clientY = typeof init.clientY === "number" ? init.clientY : 0;
-		this.key = typeof init.key === "string" ? init.key : "";
-		this.altKey = init.altKey === true;
-		this.ctrlKey = init.ctrlKey === true;
-		this.metaKey = init.metaKey === true;
-		this.shiftKey = init.shiftKey === true;
-	}
-
-	preventDefault(): void {
-		this.defaultPrevented = true;
-	}
-}
 
 type Listener = (event: FakeEvent) => void;
 

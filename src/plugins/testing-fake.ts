@@ -76,6 +76,7 @@ export function fakeAdapter(document = new FakeDocument(), label = "main"): Fake
 				"Event",
 				"KeyboardEvent",
 				"MouseEvent",
+				"PointerEvent",
 				"HTMLInputElement",
 				"HTMLTextAreaElement",
 				"getComputedStyle",
@@ -85,6 +86,7 @@ export function fakeAdapter(document = new FakeDocument(), label = "main"): Fake
 			const answer = run(
 				document,
 				win,
+				FakeEvent,
 				FakeEvent,
 				FakeEvent,
 				FakeEvent,

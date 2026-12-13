@@ -75,3 +75,15 @@ export interface ConsoleResult extends FakeMarkedAnswer {
 	 */
 	readonly live?: boolean;
 }
+
+export interface PointerResult extends FakeMarkedAnswer {
+	readonly ok: true;
+	readonly down?: true;
+	readonly moved?: true;
+	readonly up?: true;
+}
+
+export interface DragResult extends FakeMarkedAnswer {
+	readonly ok: true;
+	readonly dragged?: true;
+}

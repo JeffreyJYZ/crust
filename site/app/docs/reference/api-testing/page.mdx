@@ -49,6 +49,10 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 | `type`    | `{ selector, text, label? }`     | `{ ok: true, value }`                                                    |
 | `key`     | `{ key, modifiers?, label? }`    | `{ ok: true, key, modifiers, target }`                                   |
 | `hover`   | `{ selector, label? }`           | `{ ok: true, hovered: true }`                                            |
+| `pointerDown` | `{ x, y, button?, buttons?, pointerId?, label? }` | `{ ok: true, down: true }` |
+| `pointerMove` | `{ x, y, button?, buttons?, pointerId?, steps?, label? }` | `{ ok: true, moved: true }` |
+| `pointerUp` | `{ x, y, button?, buttons?, pointerId?, label? }` | `{ ok: true, up: true }` |
+| `drag` | `{ from: {x,y}, to: {x,y}, steps?, button?, label? }` | `{ ok: true, dragged: true }` |
 | `scroll`  | `{ by?, to?, selector?, label? }` | `{ ok: true, x, y }`                                                    |
 | `query`   | `{ selector, label? }`           | `{ ok: true, exists, visible, rect, text, value, attributes }`           |
 | `waitFor` | `{ selector, timeoutMs?, label? }` | `{ ok: true, found: true, waitedMs }`                                  |

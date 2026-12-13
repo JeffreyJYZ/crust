@@ -9,10 +9,14 @@ import { requireSelector, requireText } from "./testing-args";
 import type { Runner } from "./testing-run";
 import type {
 	ClickedResult,
+	DragResult,
 	HoveredResult,
 	KeyResult,
+	PointerResult,
+	TestingDragArgs,
 	TestingKeyArgs,
 	TestingModifiers,
+	TestingPointerArgs,
 	TestingPointArgs,
 	TestingSelectorArgs,
 	TestingTypeArgs,
@@ -66,5 +70,120 @@ export function driveCommands(run: Runner) {
 				selector: requireSelector(args),
 				label: args?.label,
 			}),
+		pointerDown: async (args: TestingPointerArgs) => {
+			const x = args?.x;
+			const y = args?.y;
+			if (
+				typeof x !== "number" ||
+				typeof y !== "number" ||
+				!Number.isFinite(x) ||
+				!Number.isFinite(y)
+			) {
+				throw new CrustError("bad-request", "testing.pointerDown needs numeric { x, y }");
+			}
+			const button = args?.button ?? 0;
+			const buttons =
+				args?.buttons ??
+				(button === 0 ? 1 : button === 2 ? 2 : 4);
+			const pointerId = args?.pointerId ?? 1;
+			return run<PointerResult>("pointerDown", {
+				x,
+				y,
+				button,
+				buttons,
+				pointerId,
+				label: args?.label,
+			});
+		},
+		pointerMove: async (args: TestingPointerArgs) => {
+			const x = args?.x;
+			const y = args?.y;
+			if (
+				typeof x !== "number" ||
+				typeof y !== "number" ||
+				!Number.isFinite(x) ||
+				!Number.isFinite(y)
+			) {
+				throw new CrustError("bad-request", "testing.pointerMove needs numeric { x, y }");
+			}
+			const button = args?.button ?? 0;
+			const buttons = args?.buttons ?? 0;
+			const pointerId = args?.pointerId ?? 1;
+			const steps = args?.steps;
+			if (
+				steps !== undefined &&
+				(typeof steps !== "number" || !Number.isFinite(steps) || steps < 0)
+			) {
+				throw new CrustError(
+					"bad-request",
+					'testing.pointerMove "steps" must be a number >= 0',
+				);
+			}
+			return run<PointerResult>("pointerMove", {
+				x,
+				y,
+				button,
+				buttons,
+				pointerId,
+				...(steps === undefined ? {} : { steps }),
+				label: args?.label,
+			});
+		},
+		pointerUp: async (args: TestingPointerArgs) => {
+			const x = args?.x;
+			const y = args?.y;
+			if (
+				typeof x !== "number" ||
+				typeof y !== "number" ||
+				!Number.isFinite(x) ||
+				!Number.isFinite(y)
+			) {
+				throw new CrustError("bad-request", "testing.pointerUp needs numeric { x, y }");
+			}
+			const button = args?.button ?? 0;
+			const buttons = args?.buttons ?? 0;
+			const pointerId = args?.pointerId ?? 1;
+			return run<PointerResult>("pointerUp", {
+				x,
+				y,
+				button,
+				buttons,
+				pointerId,
+				label: args?.label,
+			});
+		},
+		drag: async (args: TestingDragArgs) => {
+			const from = args?.from;
+			const to = args?.to;
+			if (
+				!from ||
+				typeof from.x !== "number" ||
+				typeof from.y !== "number" ||
+				!Number.isFinite(from.x) ||
+				!Number.isFinite(from.y) ||
+				!to ||
+				typeof to.x !== "number" ||
+				typeof to.y !== "number" ||
+				!Number.isFinite(to.x) ||
+				!Number.isFinite(to.y)
+			) {
+				throw new CrustError("bad-request", "testing.drag needs { from: {x,y}, to: {x,y} }");
+			}
+			const steps = args?.steps ?? 10;
+			if (typeof steps !== "number" || !Number.isFinite(steps) || steps < 0) {
+				throw new CrustError(
+					"bad-request",
+					'testing.drag "steps" must be a number >= 0',
+				);
+			}
+			const button = args?.button ?? 0;
+			return run<DragResult>("drag", {
+				from: { x: from.x, y: from.y },
+				to: { x: to.x, y: to.y },
+				steps,
+				button,
+				label: args?.label,
+			});
+		},
 	};
 }
