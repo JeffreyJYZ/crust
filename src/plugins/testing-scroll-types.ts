@@ -18,12 +18,32 @@ export interface TestingScrollBy {
  * before it finishes, so the answer would be a position the page had not reached yet. */
 export type TestingScrollTo = "top" | "bottom";
 
-/** Exactly one of `by`, `to` and `selector` is given; none or two is refused naming the key. */
+/** A point in CSS pixels from the viewport's top-left, for a wheel at that point. Both axes are
+ * required: a wheel needs somewhere to land, and a missing axis defaulting to an edge would fire
+ * at a place the caller never named. */
+export interface TestingScrollAt {
+	x: number;
+	y: number;
+}
+
+/** Wheel events dispatched when `steps` is omitted: enough that a handler ignoring one jump still
+ * sees motion, few enough that a run stays one script evaluation. */
+export const DEFAULT_WHEEL_STEPS = 3;
+
+/**
+ * Exactly one of `by`, `to`, `selector` and `at` is given; none or two is refused naming the key,
+ * and an element form plus a point form is two. `deltaX`, `deltaY` and `steps` belong to `at`
+ * alone: given without it they are refused by name rather than silently dropped.
+ */
 export interface TestingScrollArgs {
 	label?: string;
 	by?: TestingScrollBy;
 	to?: TestingScrollTo;
 	selector?: string;
+	at?: TestingScrollAt;
+	deltaX?: number;
+	deltaY?: number;
+	steps?: number;
 }
 
 /** Where the page ended up, read back from the window rather than assumed from the request. */

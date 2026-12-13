@@ -32,6 +32,7 @@ import { createWaitForText } from "./wait.ts";
 import { createPointerVerbs } from "./page-pointer.ts";
 
 export type { WaitForTextOptions } from "./wait.ts";
+export type { DragOptions, PointerModifierName, PointerVerbOptions } from "./page-pointer.ts";
 
 /** The least a page factory needs: a label and a typed invoke. */
 export interface PageInvoker {
@@ -126,7 +127,19 @@ export function createTestPage(connection: PageInvoker, options: TestPageOptions
 		console: consoleLines,
 	});
 
-	const drive = { click, clickAt, type, key, hover, scroll, pointerDown, pointerMove, pointerUp, drag, invoke };
+	const drive = {
+		click,
+		clickAt,
+		type,
+		key,
+		hover,
+		scroll,
+		pointerDown,
+		pointerMove,
+		pointerUp,
+		drag,
+		invoke,
+	};
 
 	const page = {
 		label: connection.label,

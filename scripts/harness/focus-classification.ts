@@ -113,6 +113,7 @@ export const EXEMPT: { reason: string; files: string[] }[] = [
 			"docs-reference.test.ts",
 			"e2e-test-command-drag.ts",
 			"e2e-test-command-lib.ts",
+			"e2e-test-command-wheel.ts",
 			"e2e-detail.test.ts",
 			"e2e-harness.ts",
 			"e2e-parity-patterns.test.ts",

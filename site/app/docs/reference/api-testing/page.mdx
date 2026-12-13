@@ -49,11 +49,12 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 | `type`    | `{ selector, text, label? }`     | `{ ok: true, value }`                                                    |
 | `key`     | `{ key, modifiers?, label? }`    | `{ ok: true, key, modifiers, target }`                                   |
 | `hover`   | `{ selector, label? }`           | `{ ok: true, hovered: true }`                                            |
-| `pointerDown` | `{ x, y, button?, buttons?, pointerId?, label? }` | `{ ok: true, down: true }` |
-| `pointerMove` | `{ x, y, button?, buttons?, pointerId?, steps?, label? }` | `{ ok: true, moved: true }` |
-| `pointerUp` | `{ x, y, button?, buttons?, pointerId?, label? }` | `{ ok: true, up: true }` |
-| `drag` | `{ from: {x,y}, to: {x,y}, steps?, button?, label? }` | `{ ok: true, dragged: true }` |
+| `pointerDown` | `{ x, y, button?, buttons?, pointerId?, modifiers?, label? }` | `{ ok: true, down: true }` |
+| `pointerMove` | `{ x, y, button?, buttons?, pointerId?, steps?, modifiers?, label? }` | `{ ok: true, moved: true }` |
+| `pointerUp` | `{ x, y, button?, buttons?, pointerId?, modifiers?, label? }` | `{ ok: true, up: true }` |
+| `drag` | `{ from: {x,y}, to: {x,y}, steps?, button?, modifiers?, label? }` | `{ ok: true, dragged: true }` |
 | `scroll`  | `{ by?, to?, selector?, label? }` | `{ ok: true, x, y }`                                                    |
+| `scroll` (wheel) | `{ at: { x, y }, deltaX?, deltaY?, steps?, label? }` | `{ ok: true, x, y }`                                     |
 | `query`   | `{ selector, label? }`           | `{ ok: true, exists, visible, rect, text, value, attributes }`           |
 | `waitFor` | `{ selector, timeoutMs?, label? }` | `{ ok: true, found: true, waitedMs }`                                  |
 | `console` | `{ since?, label? }`             | `{ ok: true, hooked, entries: [{ level, args, at }] }`                   |
@@ -64,13 +65,18 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 
 `hover` scrolls the element into view and dispatches `mouseover` then `mousemove`, both bubbling, with the page coordinates of the element's centre. CSS `:hover` does not apply to a synthetic event; a `mouseover` listener does.
 
-`scroll` moves the page without any input event, so a probe can verify that a page scrolls, or drive a scroll itself, without moving the pointer or taking focus. It takes exactly one of three shapes, and answers `{ ok: true, x, y }` with the scroll position the page ends at:
+The four pointer verbs take `modifiers`, an array of `"shift"`, `"meta"`, `"ctrl"` and `"alt"` (`"control"` and `"option"` are accepted as aliases for `ctrl` and `alt`, since people type those). Each dispatched event carries the matching `shiftKey`, `metaKey`, `ctrlKey` and `altKey` booleans, and every move of a `drag` carries them too, so a canvas that begins a marquee only with shift held, or a handler that checks `shiftKey` on the move, can be driven. Omitting `modifiers` leaves every flag false. An unknown modifier name is `bad-request` naming that name, never silently dropped. From a test file: `drive.drag(from, to, { modifiers: ["shift"] })`, and the same option on `drive.pointerDown`, `drive.pointerMove` and `drive.pointerUp`.
+
+`scroll` moves the page without any input event, so a probe can verify that a page scrolls, or drive a scroll itself, without moving the pointer or taking focus. It takes exactly one of four shapes, and answers `{ ok: true, x, y }` with the scroll position the page ends at:
 
 - `{ by: { x?, y? } }` scrolls the window by that many CSS pixels on either axis, negative allowed; one axis may be omitted.
 - `{ to: "top" }` or `{ to: "bottom" }` jumps to that end of the page.
 - `{ selector }` scrolls the first match into view, and answers `not-found` when nothing matches.
+- `{ at: { x, y }, deltaX?, deltaY?, steps? }` dispatches wheel events at a point: at least one of `deltaX`/`deltaY` is required, each in CSS pixels (`deltaMode: 0`); from a test file, `drive.scroll({ at: { x, y }, deltaY: -120 })`.
 
-None of the three, or more than one, is `bad-request`. The answers are the resulting `x` and `y`, so a caller asserts the position rather than assuming the move happened. The scroll is instant, never smooth: a smooth scroll resolves before it finishes, so the position read back would be a frame on the way rather than the destination.
+None of the four, or more than one, is `bad-request`. The answers are the resulting `x` and `y`, so a caller asserts the position rather than assuming the move happened. The scroll is instant, never smooth: a smooth scroll resolves before it finishes, so the position read back would be a frame on the way rather than the destination.
+
+The wheel form dispatches `steps` `WheelEvent`s, each bubbling, cancelable and composed, at the element `document.elementFromPoint(x, y)` finds at that point, and `steps` defaults to 3. A point outside the viewport is `bad-request` naming the point (`wheel point x,y is outside the viewport`), and a point with nothing painted there is `not-found`. A synthetic wheel does not scroll natively, so a wheel nobody listens to answers the unchanged scroll position: drive it at the handler that cares (a zoomable canvas, a nested panel) and assert that handler's effect with `query`, not the returned position.
 
 `query` never refuses for a selector that matches nothing: it answers `exists: false` with an empty rect, empty text, `value: null` and no attributes. `visible` is the element's own rectangle being non-zero *and* its computed style having `display` other than `none`, `visibility` other than `hidden`/`collapse`, and `opacity` other than `0`, it does not walk ancestors, so a child of a `display: none` parent can still read `visible: true`. `text` is `textContent` trimmed, `value` is the element's value as a string and `null` when it has none (so an empty field stays distinguishable from a field that cannot hold text), and `attributes` is every attribute name to value.
 
@@ -109,7 +115,7 @@ The value is set through the prototype's own setter, `HTMLInputElement.prototype
 
 ## Refusals
 
-Malformed arguments are rejected with the bridge's `bad-request` rather than answered as a value: an empty or non-string `selector`, an empty `label`, a `text` that is not a string, `x`/`y` that are not finite numbers, an empty `key`, a negative `timeoutMs`, a non-numeric `since`, a `scroll` with none or more than one of `by`, `to` and `selector`, and a `hold` label that is empty or a `ttlMs` outside `1..600000`.
+Malformed arguments are rejected with the bridge's `bad-request` rather than answered as a value: an empty or non-string `selector`, an empty `label`, a `text` that is not a string, `x`/`y` that are not finite numbers, an empty `key`, a negative `timeoutMs`, a non-numeric `since`, a `scroll` with none or more than one of `by`, `to`, `selector` and `at`, a wheel `at` with neither `deltaX` nor `deltaY` or a `steps` that is not a positive integer, an unknown name in a pointer verb's `modifiers`, and a `hold` label that is empty or a `ttlMs` outside `1..600000`.
 
 Commands answer a typed failure for everything else: `unknown-window` (a `label` naming no open window, or a window with no webview), `not-found` (a selector that matches nothing for `click`, `hover`, `clickAt` and `scroll`, a `waitFor` that timed out, or a `release` of an unknown or expired hold), `not-implemented` (no evaluator installed, or no console tap), `handler-error` (the page threw, or answered something other than its JSON envelope). `hold` adds `occlusion-unavailable` (production bundle, or WebKit's occlusion selector absent), `prime-unavailable` (AppKit's composited-bit selector absent) and `duplicate-label` (an active hold already owns that label); a platform without the hold/release pair is `not-implemented`, and with the gate off every command is `unknown-plugin`. The first two spellings are the same codes the [`window`](/docs/reference/api-window) namespace uses, so a caller branches once across both.
 
