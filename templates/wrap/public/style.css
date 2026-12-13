@@ -1,11 +1,5 @@
-/*
- * The chrome's whole look: one title bar, one surface region, one transient notice row.
- * Every colour is a token in two schemes, so a restyle is this file and nothing else.
- * Plain CSS on purpose: the bridge serves this directory as written, with no bundler.
- */
 :root {
 	color-scheme: dark light;
-	/* The bar is the macOS title-bar grey, and its label is white on it. */
 	--bar-bg: #2c2c2e;
 	--bar-text: #f5f5f7;
 	--bar-line: rgba(0, 0, 0, 0.55);
@@ -18,7 +12,6 @@
 
 @media (prefers-color-scheme: light) {
 	:root {
-		/* The system light grey with near-black text: white on it is unreadable. */
 		--bar-bg: #f0f0f2;
 		--bar-text: #1d1d1f;
 		--bar-line: rgba(0, 0, 0, 0.12);
@@ -42,7 +35,6 @@ body {
 body {
 	margin: 0;
 	display: grid;
-	/* The bar's fixed height, the notice's own row when it is shown, then the surface. */
 	grid-template-rows: 28px auto 1fr;
 	background: var(--app-bg);
 	color: var(--bar-text);
@@ -56,7 +48,6 @@ body {
 	user-select: none;
 }
 
-/* The bar: the traffic-light height, edge to edge, one plain fill and one hairline. */
 #bar {
 	height: 28px;
 	display: flex;
@@ -67,7 +58,6 @@ body {
 	border-bottom: 1px solid var(--bar-line);
 }
 
-/* Centred like a window title: 13 points, quiet weight, one line elided rather than wrapped. */
 #title {
 	max-width: 100%;
 	overflow: hidden;
@@ -79,7 +69,6 @@ body {
 	color: var(--bar-text);
 }
 
-/* A refused link or popup: one quiet row, never part of the bar's 28 points. */
 #notice {
 	display: flex;
 	align-items: center;
@@ -130,8 +119,6 @@ body {
 	outline-offset: 2px;
 }
 
-/* The surface is a native sibling view drawn over this region, so the box is empty by design
-   and must not collapse: it is what the header inset leaves visible. */
 #surface {
 	min-height: 0;
 }

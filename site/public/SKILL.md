@@ -59,11 +59,30 @@ plus Solid 2, not SolidStart: Solid 2 retired it, and `dev.url` wants one SPA on
 import type { CrustConfig } from "crust";
 
 export default {
-  app: { id: "land.jyz.myapp", name: "My app", version: "0.1.0" },
-  windows: [{ label: "main", url: "/", width: 900, height: 640, title: "My app" }],
+  app: {
+    id: "land.jyz.myapp",
+    name: "My app",
+    version: "0.1.0",
+  },
+  windows: [
+    {
+      label: "main",
+      url: "/",
+      width: 900,
+      height: 640,
+      title: "My app",
+    },
+  ],
   security: {
-    capabilities: [{ name: "app", actions: ["app:greet"] }],
-    grants: { main: ["app"] },
+    capabilities: [
+      {
+        name: "app",
+        actions: ["app:greet"],
+      },
+    ],
+    grants: {
+      main: ["app"],
+    },
   },
 } satisfies CrustConfig;
 ```
@@ -130,8 +149,20 @@ a tool that needs `GIT_*`, a proxy variable or `JAVA_HOME` must have it listed. 
 
 ```ts
 security: {
-  capabilities: [{ name: "fs", actions: ["fs:*"] }, { name: "app", actions: ["app:greet"] }],
-  grants: { main: ["app", "fs"], admin: ["app"] },
+  capabilities: [
+    {
+      name: "fs",
+      actions: ["fs:*"],
+    },
+    {
+      name: "app",
+      actions: ["app:greet"],
+    },
+  ],
+  grants: {
+    main: ["app", "fs"],
+    admin: ["app"],
+  },
 }
 ```
 

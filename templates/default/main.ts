@@ -11,7 +11,6 @@ async function main(): Promise<void> {
 		console.log("  window    open");
 	});
 
-	// Closing the window ends the app instead of leaving the pump running.
 	app.on("window-all-closed", () => {
 		console.log("  window    closed; quitting");
 	});

@@ -3,14 +3,26 @@ import { onMounted, ref } from "vue";
 
 type Answer = { text: string; ok: boolean } | null;
 
-/**
- * Dark by default, readable on light: one inline palette chosen from
- * prefers-color-scheme, so the template ships no stylesheet.
- */
 const light = window.matchMedia("(prefers-color-scheme: light)").matches;
 const colors = light
-	? { bg: "#fafafa", panel: "#ffffff", line: "#e2e4e8", text: "#1b1d21", muted: "#5f646c", ok: "#3f7a1f", bad: "#b4232f" }
-	: { bg: "#0e0f11", panel: "#17191c", line: "#25292e", text: "#e8eaed", muted: "#9aa0a6", ok: "#9ece6a", bad: "#f7768e" };
+	? {
+			bg: "#fafafa",
+			panel: "#ffffff",
+			line: "#e2e4e8",
+			text: "#1b1d21",
+			muted: "#5f646c",
+			ok: "#3f7a1f",
+			bad: "#b4232f",
+		}
+	: {
+			bg: "#0e0f11",
+			panel: "#17191c",
+			line: "#25292e",
+			text: "#e8eaed",
+			muted: "#9aa0a6",
+			ok: "#9ece6a",
+			bad: "#f7768e",
+		};
 const mono = "ui-monospace, 'SF Mono', SFMono-Regular, monospace";
 const sans = "system-ui, -apple-system, 'SF Pro Text', sans-serif";
 

@@ -1,9 +1,5 @@
 import { createSignal, onSettled } from "solid-js";
 
-/**
- * Dark by default, readable on light: everything below is one inline palette,
- * chosen from prefers-color-scheme, so the template ships no stylesheet.
- */
 const light = window.matchMedia("(prefers-color-scheme: light)").matches;
 const colors = light
 	? {
@@ -28,8 +24,7 @@ const colors = light
 const mono = "ui-monospace, 'SF Mono', SFMono-Regular, monospace";
 const sans = "system-ui, -apple-system, 'SF Pro Text', sans-serif";
 
-// Solid 2's CSS types take a length as `0` or a unit-carrying string, so every
-// value below is unitful (`"15px"`, never `15`), a bare number is a type error.
+// Solid 2 CSS types take a length as `0` or a unit string; bare numbers are type errors.
 const styles = {
 	main: {
 		display: "grid",
@@ -58,8 +53,15 @@ const styles = {
 		letterSpacing: "0.14em",
 		textTransform: "uppercase",
 	},
-	heading: { margin: "0 0 12px", fontSize: "26px", letterSpacing: "-0.02em" },
-	lede: { margin: "0 0 22px", color: colors.muted },
+	heading: {
+		margin: "0 0 12px",
+		fontSize: "26px",
+		letterSpacing: "-0.02em",
+	},
+	lede: {
+		margin: "0 0 22px",
+		color: colors.muted,
+	},
 	answer: {
 		margin: 0,
 		padding: "14px 16px",
@@ -73,14 +75,10 @@ const styles = {
 
 type Answer = { text: string; ok: boolean } | null;
 
-/** The page half: one call to the backend's `greet` command, after first render. */
 export function App() {
 	const [answer, setAnswer] = createSignal<Answer>(null);
 
-	// Solid 2 replaced `onMount` with `onSettled`, and a component body may not
-	// write a signal, this callback runs after the first reactive settle.
-	// `ready` resolves on the first handshake, so the invoke never races the bridge;
-	// the returned function is the teardown, run when the component disposes.
+	// onSettled runs after first settle; ready resolves on first handshake.
 	onSettled(() => {
 		let alive = true;
 		window.crust.ready

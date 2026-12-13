@@ -6,23 +6,16 @@
 		<link rel="stylesheet" href="/style.css" />
 	</head>
 	<body>
-		<!--
-		  The chrome is one title bar and one native surface. `#surface` is a region, not a
-		  document: the platform draws the wrapped page over it, and the header's measured
-		  height is the top inset the surface is placed with. The bar reads `crust` until
-		  `app.info` names the app, so the config's name is the only thing that sets it.
-		-->
 		<header id="bar">
 			<span id="title">crust</span>
 		</header>
-		<!-- A refused link or popup: one transient row, present only while it is true. -->
 		<div id="notice" hidden>
 			<span id="notice-text"></span>
 			<button id="notice-open" type="button" hidden>Open</button>
 			<button id="notice-dismiss" type="button" aria-label="Dismiss">×</button>
 		</div>
 		<main id="surface" aria-label="{{name_html}}"></main>
-		<!-- notice.js mounts the transient row; app.js is the controller. Plain scripts, no bundler. -->
+		<!-- notice.js before app.js: the row factory must exist first. -->
 		<script src="/notice.js"></script>
 		<script src="/app.js"></script>
 	</body>
