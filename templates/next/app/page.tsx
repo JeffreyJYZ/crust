@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-/** The page-side bridge the crust window injects; only what this page touches. */
 interface CrustInvoke {
 	invoke(name: string, args?: Record<string, unknown>): Promise<unknown>;
 	baseUrl?: string;
@@ -19,9 +18,7 @@ export default function Page() {
 	const [answer, setAnswer] = useState("asking the backend…");
 	const [status, setStatus] = useState('window.crust.invoke("greet", { name: "crust" })');
 
-	// The export bakes <html> at build time, so bind language and direction on the
-	// client: `lang` drives pronunciation, `dir` flips RTL layout. The set is the
-	// RTL base languages from the locale rule; an unknown tag stays LTR.
+	// Bind lang and dir on the client; the set below is the RTL base languages.
 	useEffect(() => {
 		const locale = navigator.language;
 		document.documentElement.lang = locale;
@@ -30,8 +27,6 @@ export default function Page() {
 			: "ltr";
 	}, []);
 
-	// After mount, never during render: the export is static, and the bridge is
-	// only reachable from a client.
 	useEffect(() => {
 		const crust = window.crust;
 		if (!crust) {
@@ -60,13 +55,46 @@ export default function Page() {
 	}, []);
 
 	return (
-		<div style={{ display: "grid", gap: 10 }}>
-			<h1 style={{ margin: 0, fontSize: 20, fontWeight: 500, letterSpacing: "0.02em" }}>
+		<div
+			style={{
+				display: "grid",
+				gap: 10,
+			}}
+		>
+			<h1
+				style={{
+					margin: 0,
+					fontSize: 20,
+					fontWeight: 500,
+					letterSpacing: "0.02em",
+				}}
+			>
 				{"{{name_text}}"}
 			</h1>
-			<p style={{ margin: 0, minHeight: "1.5em", color: "LinkText" }}>{answer}</p>
-			<p style={{ margin: 0, fontSize: 12, color: "GrayText" }}>{status}</p>
-			<Link href="/about" style={{ fontSize: 13 }}>
+			<p
+				style={{
+					margin: 0,
+					minHeight: "1.5em",
+					color: "LinkText",
+				}}
+			>
+				{answer}
+			</p>
+			<p
+				style={{
+					margin: 0,
+					fontSize: 12,
+					color: "GrayText",
+				}}
+			>
+				{status}
+			</p>
+			<Link
+				href="/about"
+				style={{
+					fontSize: 13,
+				}}
+			>
 				another page →
 			</Link>
 		</div>

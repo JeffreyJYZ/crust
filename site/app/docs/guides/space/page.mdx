@@ -46,8 +46,17 @@ Add the `testing` section to your existing valid `crust.config.ts`. Shown here a
 import type { CrustConfig } from "crust";
 
 export default {
-	app: { id: "com.example.probe", name: "Probe", version: "0.1.0" },
-	windows: [{ label: "main", url: "/" }],
+	app: {
+		id: "com.example.probe",
+		name: "Probe",
+		version: "0.1.0",
+	},
+	windows: [
+		{
+			label: "main",
+			url: "/",
+		},
+	],
 	testing: { activation: "never", space: "own" },
 } satisfies CrustConfig;
 ```

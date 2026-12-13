@@ -11,6 +11,12 @@ measurements live in the docs site under `site/app/docs`; the design reasoning i
 - **The test surface is wanted as capability, not as fixed names** (2026-12-12, suggestions from the perch session rather than the owner): a declarative capture plan, layout as data, content-pixel capture with colour and differing stats, sha256, a read-only frontmost token with an assert-unchanged form, app pids, and a deep-link delivery event. Rename, merge, move or add freely; the capability is the requirement.
 - **Judge a proposed API by what it removes from an app**, not by whether it matches the suggestion: the perch list exists because about 6,800 harness lines plus 3,600 lines testing the harness sat around 1,917 assertion lines, and `testing.layout` exists so an app stops shipping a geometry seam and a dump script.
 
+## Generated files
+
+- **Every file crust writes for a user is code they will copy**: templates, `examples/hello`, and the first sample on each docs page. The style rule is the owner's (2026-12-13): every object literal with two or more properties is expanded one property per line, including nested literals, array elements and JSX `style` objects, and a line is 100 characters or fewer.
+- **A comment earns its line only by naming a failure a reader would otherwise hit**, such as a capability grant turning the bridge deny-by-default or a wrapped page's script order; a header naming the file, a JSDoc repeating a function name, or a reference to a document that does not ship is deleted.
+- **Fix the habit where it appears, not only in `templates/`**: the same slop was measured in `examples/hello`, in `templates/wrap/public`, and in the `start/*` samples, so a report that finds it in one place is a reason to sweep the others in the same pass.
+
 ## Lanes
 
 - **Never fewer than 3 subagents in flight**, unless the provider is genuinely unavailable, the work

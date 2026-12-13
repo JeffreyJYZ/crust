@@ -1,19 +1,6 @@
-/**
- * The smallest crust app: one app command, one plugin of its own, one window.
- *
- * Run it with `bun run src/cli/index.ts dev --dir examples/hello` from the repo
- * root. `crust` resolves through this package's own `exports` map, so the
- * example needs no install; a project using the published package writes the
- * same import.
- */
 import { app } from "crust";
 import { definePlugin } from "crust/plugin";
 
-/**
- * A plugin the project owns, not the framework. `app.use` mounts it before
- * `run()` creates the bridge, so the page reaches it as
- * `invoke("greeting", "greet", { name })`, the three-argument plugin form.
- */
 const greeting = definePlugin({
 	name: "greeting",
 	commands: {

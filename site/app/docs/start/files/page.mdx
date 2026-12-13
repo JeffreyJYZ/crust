@@ -19,8 +19,20 @@ The page may be anything a browser renders. Without `dev.url` the bridge serves 
 import type { CrustConfig } from "crust";
 
 export default {
-	app: { id: "land.jyz.example", name: "Example", version: "0.1.0" },
-	windows: [{ label: "main", url: "/", width: 900, height: 640, title: "Example" }],
+	app: {
+		id: "land.jyz.example",
+		name: "Example",
+		version: "0.1.0",
+	},
+	windows: [
+		{
+			label: "main",
+			url: "/",
+			width: 900,
+			height: 640,
+			title: "Example",
+		},
+	],
 } satisfies CrustConfig;
 ```
 
