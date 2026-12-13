@@ -6,10 +6,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-
-import { pageScript } from "./testing-script";
 import { createTestingPlugin, setTestingAdapter } from "./testing";
 import { testPage } from "./testing-fixture";
+import { pageScript } from "./testing-script";
 import type { TestingAdapter } from "./testing-types";
 
 /** Run one command and hand back both its answer and the source that was evaluated. */
@@ -57,7 +56,9 @@ describe("testing.scroll", () => {
 
 	test("`to: top` jumps to the start of the page", async () => {
 		const fake = testPage();
-		await createTestingPlugin(fake.adapter).commands.scroll({ by: { y: 400 } });
+		await createTestingPlugin(fake.adapter).commands.scroll({
+			by: { y: 400 },
+		});
 		const { answer, source } = await withScript(fake.adapter, (plugin) =>
 			plugin.commands.scroll({ to: "top" }),
 		);
@@ -109,7 +110,9 @@ describe("testing.scroll", () => {
 	test("no adapter answers `not-implemented` naming the WebKit call", async () => {
 		// A real test run registers the darwin adapter, so "no adapter" has to be said explicitly.
 		setTestingAdapter(undefined);
-		const answer = await createTestingPlugin().commands.scroll({ by: { y: 10 } });
+		const answer = await createTestingPlugin().commands.scroll({
+			by: { y: 10 },
+		});
 		expect(answer).toMatchObject({ ok: false, code: "not-implemented" });
 		expect("requires" in answer && answer.requires).toContain("evaluateJavaScript");
 	});
@@ -117,13 +120,25 @@ describe("testing.scroll", () => {
 
 describe("the scroll script", () => {
 	test("carries no smooth behaviour, which would answer before the page moved", () => {
-		for (const args of [{ by: { y: 1 } }, { to: "bottom" }, { selector: "#go" }]) {
+		const modes = [
+			{ by: { y: 1 } },
+			{ to: "bottom" },
+			{ selector: "#go" },
+			{ at: { x: 1, y: 2 }, deltaY: 1 },
+		];
+		for (const args of modes) {
 			expect(pageScript("scroll", args)).not.toContain("smooth");
 		}
 	});
 
 	test("reads the position back rather than echoing the request", () => {
-		for (const args of [{ by: { y: 1 } }, { to: "bottom" }, { selector: "#go" }]) {
+		const modes = [
+			{ by: { y: 1 } },
+			{ to: "bottom" },
+			{ selector: "#go" },
+			{ at: { x: 1, y: 2 }, deltaY: 1 },
+		];
+		for (const args of modes) {
 			const source = pageScript("scroll", args);
 			expect(source).toContain("window.scrollX");
 			expect(source).toContain("window.scrollY");

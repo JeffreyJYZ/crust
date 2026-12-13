@@ -6,6 +6,7 @@
 
 import { CrustError } from "../bridge/errors";
 import { requireSelector, requireText } from "./testing-args";
+import { pointerModifiersArg } from "./testing-pointer";
 import type { Runner } from "./testing-run";
 import type {
 	ClickedResult,
@@ -82,9 +83,7 @@ export function driveCommands(run: Runner) {
 				throw new CrustError("bad-request", "testing.pointerDown needs numeric { x, y }");
 			}
 			const button = args?.button ?? 0;
-			const buttons =
-				args?.buttons ??
-				(button === 0 ? 1 : button === 2 ? 2 : 4);
+			const buttons = args?.buttons ?? (button === 0 ? 1 : button === 2 ? 2 : 4);
 			const pointerId = args?.pointerId ?? 1;
 			return run<PointerResult>("pointerDown", {
 				x,
@@ -92,6 +91,7 @@ export function driveCommands(run: Runner) {
 				button,
 				buttons,
 				pointerId,
+				...pointerModifiersArg(args?.modifiers, "pointerDown"),
 				label: args?.label,
 			});
 		},
@@ -126,6 +126,7 @@ export function driveCommands(run: Runner) {
 				buttons,
 				pointerId,
 				...(steps === undefined ? {} : { steps }),
+				...pointerModifiersArg(args?.modifiers, "pointerMove"),
 				label: args?.label,
 			});
 		},
@@ -149,6 +150,7 @@ export function driveCommands(run: Runner) {
 				button,
 				buttons,
 				pointerId,
+				...pointerModifiersArg(args?.modifiers, "pointerUp"),
 				label: args?.label,
 			});
 		},
@@ -167,14 +169,14 @@ export function driveCommands(run: Runner) {
 				!Number.isFinite(to.x) ||
 				!Number.isFinite(to.y)
 			) {
-				throw new CrustError("bad-request", "testing.drag needs { from: {x,y}, to: {x,y} }");
+				throw new CrustError(
+					"bad-request",
+					"testing.drag needs { from: {x,y}, to: {x,y} }",
+				);
 			}
 			const steps = args?.steps ?? 10;
 			if (typeof steps !== "number" || !Number.isFinite(steps) || steps < 0) {
-				throw new CrustError(
-					"bad-request",
-					'testing.drag "steps" must be a number >= 0',
-				);
+				throw new CrustError("bad-request", 'testing.drag "steps" must be a number >= 0');
 			}
 			const button = args?.button ?? 0;
 			return run<DragResult>("drag", {
@@ -182,6 +184,7 @@ export function driveCommands(run: Runner) {
 				to: { x: to.x, y: to.y },
 				steps,
 				button,
+				...pointerModifiersArg(args?.modifiers, "drag"),
 				label: args?.label,
 			});
 		},

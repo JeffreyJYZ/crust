@@ -17,7 +17,7 @@ describe("testing.scroll arguments", () => {
 			plugin().commands.scroll({} as unknown as { label?: string }),
 		).rejects.toMatchObject({
 			code: "bad-request",
-			message: 'crust: testing.scroll: give exactly one of "by", "to", "selector"',
+			message: 'crust: testing.scroll: give exactly one of "by", "to", "selector", "at"',
 		});
 	});
 
@@ -25,14 +25,14 @@ describe("testing.scroll arguments", () => {
 		await expect(plugin().commands.scroll({ by: { y: 1 }, to: "top" })).rejects.toMatchObject({
 			code: "bad-request",
 			message:
-				'crust: testing.scroll: give exactly one of "by", "to", "selector", got "by", "to"',
+				'crust: testing.scroll: give exactly one of "by", "to", "selector", "at", got "by", "to"',
 		});
 		await expect(
 			plugin().commands.scroll({ to: "top", selector: "#go" }),
 		).rejects.toMatchObject({
 			code: "bad-request",
 			message:
-				'crust: testing.scroll: give exactly one of "by", "to", "selector", got "to", "selector"',
+				'crust: testing.scroll: give exactly one of "by", "to", "selector", "at", got "to", "selector"',
 		});
 	});
 
@@ -57,7 +57,9 @@ describe("testing.scroll arguments", () => {
 			message: 'crust: testing.scroll: "by" has no key "z", only x and y',
 		});
 		await expect(
-			plugin().commands.scroll({ by: { y: "10" } as unknown as { y?: number } }),
+			plugin().commands.scroll({
+				by: { y: "10" } as unknown as { y?: number },
+			}),
 		).rejects.toMatchObject({
 			code: "bad-request",
 			message: 'crust: testing.scroll: "by.y" must be a finite number, got "10"',
@@ -100,7 +102,8 @@ describe("testing.scroll arguments", () => {
 			}),
 		).rejects.toMatchObject({
 			code: "bad-request",
-			message: 'crust: testing.scroll: no key "amount", only label, by, to and selector',
+			message:
+				'crust: testing.scroll: no key "amount", only label, by, to, selector, at, deltaX, deltaY and steps',
 		});
 	});
 

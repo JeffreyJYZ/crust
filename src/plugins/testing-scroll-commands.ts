@@ -6,8 +6,9 @@
  * (`window.scrollBy`, `window.scrollTo`, `element.scrollIntoView`), so nothing moves the cursor,
  * no Accessibility grant is asked for, and the answer is the position read back afterwards.
  *
- * Exactly one of `by`, `to` and `selector` is accepted. Two would make the outcome depend on the
- * order they were applied, and none has nothing to do, so both are caller bugs rather than a
+ * Exactly one of `by`, `to`, `selector` and `at` is accepted, and `deltaX`/`deltaY`/`steps` only
+ * beside `at`. Two would make the outcome depend on the order they were applied (an element form
+ * plus a point form included), and none has nothing to do, so both are caller bugs rather than a
  * default; the refusal names every mode that was given.
  */
 
@@ -17,18 +18,27 @@ import type { Runner } from "./testing-run";
 import type {
 	ScrollResult,
 	TestingScrollArgs,
+	TestingScrollAt,
 	TestingScrollBy,
 	TestingScrollTo,
 } from "./testing-scroll-types";
+import { finite, readAt, readWheel } from "./testing-scroll-wheel";
 import type { TestingFailure } from "./testing-types";
 
-/** The one mode a call names, resolved from the three keys. */
-type ScrollMode = { by: TestingScrollBy } | { to: TestingScrollTo } | { selector: string };
+/** The one mode a call names, resolved from the four keys. A wheel carries its deltas beside it. */
+type ScrollMode =
+	| { by: TestingScrollBy }
+	| { to: TestingScrollTo }
+	| { selector: string }
+	| { at: TestingScrollAt; deltaX?: number; deltaY?: number; steps?: number };
 
-const MODES = ["by", "to", "selector"] as const;
+const MODES = ["by", "to", "selector", "at"] as const;
+
+/** Keys that only mean anything beside `at`; given without it they are refused, never dropped. */
+const SATELLITES = ["deltaX", "deltaY", "steps"] as const;
 
 /** Every key a scroll call may carry; anything else is refused by name rather than ignored. */
-const KEYS = ["label", ...MODES] as const;
+const KEYS = ["label", ...MODES, ...SATELLITES] as const;
 
 /** Refuse an unknown top-level key, then answer which mode keys were given, in read order. */
 function named(args: TestingScrollArgs | undefined): string[] {
@@ -42,7 +52,7 @@ function named(args: TestingScrollArgs | undefined): string[] {
 		if (!(KEYS as readonly string[]).includes(key))
 			throw new CrustError(
 				"bad-request",
-				`crust: testing.scroll: no key "${key}", only label, by, to and selector`,
+				`crust: testing.scroll: no key "${key}", only label, by, to, selector, at, deltaX, deltaY and steps`,
 			);
 		if (key === "label" && source.label !== undefined) {
 			if (typeof source.label !== "string" || source.label.length === 0)
@@ -53,16 +63,6 @@ function named(args: TestingScrollArgs | undefined): string[] {
 		}
 	}
 	return MODES.filter((key) => source[key] !== undefined);
-}
-
-/** A finite number, or a refusal naming the field that is not one. */
-function finite(value: unknown, field: string): number {
-	if (typeof value !== "number" || !Number.isFinite(value))
-		throw new CrustError(
-			"bad-request",
-			`crust: testing.scroll: "${field}" must be a finite number, got ${JSON.stringify(value)}`,
-		);
-	return value;
 }
 
 /** `by` needs at least one axis; an empty object scrolls nowhere and is a caller bug. */
@@ -91,17 +91,26 @@ function readBy(value: unknown): TestingScrollBy {
 /** The single mode, or the refusal that names what was given. */
 export function requireScroll(args: TestingScrollArgs | undefined): ScrollMode {
 	const given = named(args);
+	const source = args ?? {};
+	const satellites = SATELLITES.filter(
+		(key) => (source as Record<string, unknown>)[key] !== undefined,
+	);
+	if (satellites.length > 0 && !given.includes("at"))
+		throw new CrustError(
+			"bad-request",
+			`crust: testing.scroll: ${satellites.map((key) => `"${key}"`).join(", ")} ${satellites.length > 1 ? "are" : "is"} only valid with "at"`,
+		);
 	if (given.length === 0)
 		throw new CrustError(
 			"bad-request",
-			'crust: testing.scroll: give exactly one of "by", "to", "selector"',
+			'crust: testing.scroll: give exactly one of "by", "to", "selector", "at"',
 		);
 	if (given.length > 1)
 		throw new CrustError(
 			"bad-request",
-			`crust: testing.scroll: give exactly one of "by", "to", "selector", got ${given.map((key) => `"${key}"`).join(", ")}`,
+			`crust: testing.scroll: give exactly one of "by", "to", "selector", "at", got ${given.map((key) => `"${key}"`).join(", ")}`,
 		);
-	const source = args ?? {};
+	if (source.at !== undefined) return { at: readAt(source.at), ...readWheel(source) };
 	if (source.by !== undefined) return { by: readBy(source.by) };
 	if (source.to !== undefined) {
 		const to = source.to;

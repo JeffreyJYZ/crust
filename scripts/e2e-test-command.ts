@@ -25,6 +25,7 @@ import {
 	runCli,
 } from "./e2e-test-command-lib.ts";
 import { dragScenario } from "./e2e-test-command-drag.ts";
+import { wheelScenario } from "./e2e-test-command-wheel.ts";
 
 const REPO_ROOT = resolve(import.meta.dir, "..");
 const CLI = join(REPO_ROOT, "src/cli/index.ts");
@@ -93,6 +94,9 @@ async function proof(verdict: Verdict, before: string | undefined): Promise<numb
 
 		const dragSpawned = await dragScenario(verdict, before);
 		spawned.push(...dragSpawned);
+
+		const wheelSpawned = await wheelScenario(verdict, before);
+		spawned.push(...wheelSpawned);
 		return verdict.report("e2e:test");
 	} finally {
 		for (const pid of spawned) killGroup(pid);

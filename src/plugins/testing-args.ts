@@ -23,6 +23,7 @@ export const EVALUATE_REQUIRES = "WKWebView -evaluateJavaScript:completionHandle
 
 /** The codes a page may refuse with; anything else is the page's own bug and reads as a 500. */
 const CODES = new Set<string>([
+	"bad-request",
 	"unknown-window",
 	"not-found",
 	"not-implemented",

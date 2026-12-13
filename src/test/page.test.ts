@@ -82,6 +82,40 @@ describe("createTestPage", () => {
 		]);
 	});
 
+	test("pointer verbs forward modifiers when given and omit them when not", async () => {
+		const { calls, connection } = stubConnection();
+		const page = createTestPage(connection);
+
+		await page.drive.pointerDown(20, 30, { modifiers: ["shift"] });
+		await page.drive.pointerMove(20, 30, { modifiers: ["control", "option"], steps: 4 });
+		await page.drive.pointerUp(20, 30, {});
+		await page.drive.drag({ x: 20, y: 30 }, { x: 60, y: 30 }, { modifiers: ["alt"] });
+
+		expect(calls).toEqual([
+			{
+				plugin: "testing",
+				command: "pointerDown",
+				args: { x: 20, y: 30, modifiers: ["shift"], label: "main" },
+			},
+			{
+				plugin: "testing",
+				command: "pointerMove",
+				args: { x: 20, y: 30, steps: 4, modifiers: ["control", "option"], label: "main" },
+			},
+			{ plugin: "testing", command: "pointerUp", args: { x: 20, y: 30, label: "main" } },
+			{
+				plugin: "testing",
+				command: "drag",
+				args: {
+					from: { x: 20, y: 30 },
+					to: { x: 60, y: 30 },
+					modifiers: ["alt"],
+					label: "main",
+				},
+			},
+		]);
+	});
+
 	test("capture sends only the label: no prime, no ignoreOcclusion", async () => {
 		const { calls, connection } = stubConnection();
 		const page = createTestPage(connection);
