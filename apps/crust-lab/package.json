@@ -9,7 +9,8 @@
 		"frontend": "bun --bun ./node_modules/.bin/vite build",
 		"check": "bun check",
 		"typecheck": "bun check",
-		"e2e": "bun run e2e.ts"
+		"e2e": "bun run e2e.ts",
+		"test:drive": "crust test test/drive.test.ts --seconds 900"
 	},
 	"dependencies": {
 		"crust": "github:JeffreyJYZ/crust#v0.2.56",
