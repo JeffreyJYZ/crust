@@ -12,9 +12,10 @@ import {
 	STORE_FILE,
 	type StoreEntries,
 } from "./store-file";
-import { type StoreAnswer, StoreScope, storeFileFor } from "./store-scope";
+import { type StoreAnswer, StoreScope, assertNoCaseClash, storeFileFor } from "./store-scope";
 
 export {
+	isCaseInsensitive,
 	NAMED_STORE_PREFIX,
 	NAMED_STORE_SUFFIX,
 	type StoreAnswer,
@@ -101,20 +102,23 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 	const root = adapter.root ?? defaultStoreRoot(adapter.appId ?? "crust", adapter.home);
 	/** One scope per name, created on first use and reused for the life of the plugin. */
 	const scopes = new Map<string, StoreScope>();
-	const scopeFor = (name: string): StoreScope => {
+	const scopeFor = async (name: string): Promise<StoreScope> => {
 		const existing = scopes.get(name);
 		if (existing !== undefined) return existing;
 		const created = new StoreScope(storeFileFor(root, name));
+		// Before the name is claimed: a second spelling of one file is refused on a
+		// case-insensitive volume, from this instance's names or from what is on disk.
+		if (name !== "") await assertNoCaseClash(root, name, scopes.keys());
 		scopes.set(name, created);
 		return created;
 	};
-	const forArgs = (args: unknown): StoreScope => scopeFor(readName(args));
+	const forArgs = async (args: unknown): Promise<StoreScope> => await scopeFor(readName(args));
 
 	return definePlugin({
 		name: "store",
 		commands: {
 			get: async (args: StoreGetArgs): Promise<StoreGetResult> => {
-				const store = forArgs(args);
+				const store = await forArgs(args);
 				const name = requireKey(args.key, "get");
 				const current = await store.loaded();
 				return {
@@ -123,7 +127,7 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				};
 			},
 			set: async (args: StoreSetArgs): Promise<StoreSetResult> => {
-				const store = forArgs(args);
+				const store = await forArgs(args);
 				const name = requireKey(args.key, "set");
 				assertJsonValue(args.value, name);
 				// Store the JSON round trip, so what a later `get` answers is what is on disk and a
@@ -136,7 +140,7 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				return { ...store.answer(), key: name };
 			},
 			delete: async (args: StoreKeyArgs): Promise<StoreDeleteResult> => {
-				const store = forArgs(args);
+				const store = await forArgs(args);
 				const name = requireKey(args.key, "delete");
 				let existed = false;
 				await store.mutate((current) => {
@@ -149,13 +153,13 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				return { ...store.answer(), key: name, existed };
 			},
 			keys: async (args?: StoreNamedArgs): Promise<StoreKeysResult> => {
-				const store = forArgs(args);
+				const store = await forArgs(args);
 				const current = await store.loaded();
 				// Code-unit order, so the list is the same on every machine and locale.
 				return { ...store.answer(), keys: Object.keys(current).sort() };
 			},
 			clear: async (args?: StoreNamedArgs): Promise<StoreClearResult> => {
-				const store = forArgs(args);
+				const store = await forArgs(args);
 				let cleared = 0;
 				await store.mutate((current) => {
 					cleared = Object.keys(current).length;
@@ -164,7 +168,7 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				return { ...store.answer(), cleared };
 			},
 			save: async (args?: StoreNamedArgs): Promise<StoreSaveResult> => {
-				const store = forArgs(args);
+				const store = await forArgs(args);
 				let count = 0;
 				await store.mutate((current) => {
 					count = Object.keys(current).length;
