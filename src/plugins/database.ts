@@ -37,14 +37,7 @@ import type {
 } from "./database-types.ts";
 import { definePlugin, type PluginDefinition } from "./define";
 
-export {
-	isFailure,
-	readArgs,
-	readHandle,
-	readSql,
-	sqlFailure,
-	unknownHandle,
-} from "./database-args.ts";
+export { isFailure, readSql, sqlFailure, unknownHandle } from "./database-args.ts";
 export type { DatabasePathOptions } from "./database-name.ts";
 export {
 	DATABASE_SUFFIX,
@@ -99,7 +92,7 @@ export function createDatabasePlugin(
 			open: async (args: OpenArgs): Promise<OpenResult | SqlFailure> => {
 				// The args object is read before it is destructured: an absent payload is a
 				// missing field, answered by the name check, never a TypeError.
-				const { name, readonly } = readArgs(args, "open");
+				const { name, readonly } = readArgs(args);
 				// SQLite opens the canonical path the scope checked, not the name's path with its
 				// symlinks. The answer still names the path the caller asked for, as before.
 				const opened = await ensureDatabaseFile(name, options, readonly === true);
@@ -135,9 +128,10 @@ export function createDatabasePlugin(
 			exec: async (args: SqlArgs): Promise<ExecResult | SqlFailure> => {
 				const read = readSql(args);
 				if (isFailure(read)) return read;
-				const db = find(args.handle);
+				const handle = readHandle(args, "exec");
+				const db = find(handle);
 				if (!(db instanceof Database)) return db;
-				const checked = await guardSql(read, options, readonlyHandles.has(args.handle));
+				const checked = await guardSql(read, options, readonlyHandles.has(handle));
 				if (isFailure(checked)) return checked;
 				try {
 					const run = db.prepare(checked.sql).run(...(checked.bound as never[]));
@@ -154,9 +148,10 @@ export function createDatabasePlugin(
 			query: async (args: SqlArgs): Promise<QueryResult | SqlFailure> => {
 				const read = readSql(args);
 				if (isFailure(read)) return read;
-				const db = find(args.handle);
+				const handle = readHandle(args, "query");
+				const db = find(handle);
 				if (!(db instanceof Database)) return db;
-				const checked = await guardSql(read, options, readonlyHandles.has(args.handle));
+				const checked = await guardSql(read, options, readonlyHandles.has(handle));
 				if (isFailure(checked)) return checked;
 				try {
 					// The engine's readonly bit covers rows; a statement that reports readonly yet
@@ -175,9 +170,10 @@ export function createDatabasePlugin(
 			get: async (args: SqlArgs): Promise<GetResult | SqlFailure> => {
 				const read = readSql(args);
 				if (isFailure(read)) return read;
-				const db = find(args.handle);
+				const handle = readHandle(args, "get");
+				const db = find(handle);
 				if (!(db instanceof Database)) return db;
-				const checked = await guardSql(read, options, readonlyHandles.has(args.handle));
+				const checked = await guardSql(read, options, readonlyHandles.has(handle));
 				if (isFailure(checked)) return checked;
 				try {
 					// The engine's readonly bit covers rows; a statement that reports readonly yet
