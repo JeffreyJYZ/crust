@@ -20,8 +20,7 @@ const servers: Array<ReturnType<typeof Bun.serve>> = [];
 
 afterEach(async () => {
 	for (const server of servers.splice(0)) server.stop(true);
-	for (const dir of scratch.splice(0))
-		await rm(dir, { recursive: true, force: true });
+	for (const dir of scratch.splice(0)) await rm(dir, { recursive: true, force: true });
 });
 
 /** A server whose document is `entry`, and whose files are served at their own paths. */
@@ -65,32 +64,19 @@ test("a Nuxt-shaped page keeps its runtime root paths and places relative ones b
 		`<html><head><script src="/_nuxt/static/1/manifest.js"></script></head>
 		 <body><img src="./logo.svg"></body></html>`,
 		{
-			"/_nuxt/static/1/manifest.js": [
-				"window.__NUXT__=1;",
-				"application/javascript",
-			],
+			"/_nuxt/static/1/manifest.js": ["window.__NUXT__=1;", "application/javascript"],
 			"/logo.svg": ["<svg/>", "image/svg+xml"],
 		},
 	);
-	const { dir, outcome } = await bundle(
-		`http://127.0.0.1:${server.port}/battle-draw`,
-	);
+	const { dir, outcome } = await bundle(`http://127.0.0.1:${server.port}/battle-draw`);
 	expect(outcome.ok).toBe(true);
 	if (!outcome.ok) return;
 
 	// The path the SPA asks for at runtime is now served from the bridge root.
-	expect(
-		await Bun.file(join(dir, "public/_nuxt/static/1/manifest.js")).exists(),
-	).toBe(true);
+	expect(await Bun.file(join(dir, "public/_nuxt/static/1/manifest.js")).exists()).toBe(true);
 	// A relative reference lands beside the entry document, which is where it resolves once served.
-	expect(
-		await Bun.file(join(dir, "public/site/battle-draw/logo.svg")).exists(),
-	).toBe(true);
-	expect(
-		await Bun.file(
-			join(dir, "public/site/battle-draw/index.html"),
-		).exists(),
-	).toBe(true);
+	expect(await Bun.file(join(dir, "public/site/battle-draw/logo.svg")).exists()).toBe(true);
+	expect(await Bun.file(join(dir, "public/site/battle-draw/index.html")).exists()).toBe(true);
 	// And not at the root, where the served document never asks for it.
 	expect(await Bun.file(join(dir, "public/logo.svg")).exists()).toBe(false);
 });
@@ -108,12 +94,8 @@ test("a relative url() inside a root stylesheet lands beside that stylesheet", a
 	expect(outcome.ok).toBe(true);
 	if (!outcome.ok) return;
 
-	expect(await Bun.file(join(dir, "public/css/site.css")).exists()).toBe(
-		true,
-	);
-	expect(await Bun.file(join(dir, "public/css/img/x.png")).exists()).toBe(
-		true,
-	);
+	expect(await Bun.file(join(dir, "public/css/site.css")).exists()).toBe(true);
+	expect(await Bun.file(join(dir, "public/css/img/x.png")).exists()).toBe(true);
 	expect(await Bun.file(join(dir, "public/img/x.png")).exists()).toBe(false);
 	const css = await Bun.file(join(dir, "public/css/site.css")).text();
 	expect(css).toContain("url(img/x.png)");

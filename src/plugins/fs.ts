@@ -87,7 +87,10 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 						fileIdentity !== undefined &&
 						(info.dev !== fileIdentity.dev || info.ino !== fileIdentity.ino)
 					) {
-						throw new CrustError("outside-scope", `fs: ${file} is outside the app's scope`);
+						throw new CrustError(
+							"outside-scope",
+							`fs: ${file} is outside the app's scope`,
+						);
 					}
 					return await handle.readFile("utf8");
 				} finally {
@@ -125,7 +128,10 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 						fileIdentity !== undefined &&
 						(info.dev !== fileIdentity.dev || info.ino !== fileIdentity.ino)
 					) {
-						throw new CrustError("outside-scope", `fs: ${file} is outside the app's scope`);
+						throw new CrustError(
+							"outside-scope",
+							`fs: ${file} is outside the app's scope`,
+						);
 					}
 					const result = await fd.write(Buffer.from(contents, "utf8"));
 					const bytes = result.bytesWritten;

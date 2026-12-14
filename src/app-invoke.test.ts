@@ -24,7 +24,10 @@ describe("app.invoke error shapes", () => {
 	test("a thrown NotImplementedError keeps its code and requires", async () => {
 		const app = new App();
 		app.command("power.subscribe", () => {
-			throw new NotImplementedError("no distributed centre", "NSDistributedNotificationCenter");
+			throw new NotImplementedError(
+				"no distributed centre",
+				"NSDistributedNotificationCenter",
+			);
 		});
 
 		await expect(app.invoke("power.subscribe")).rejects.toMatchObject({

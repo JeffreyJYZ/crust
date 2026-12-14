@@ -74,13 +74,9 @@ export interface AssetContext {
 
 /** One reference, every cap applied, every skip named. `parentBundle` places a relative one. */
 export function assetTaker(ctx: AssetContext) {
-	const { root, pageUrl, origin, notes, files, total, text, seen, reserved } =
-		ctx;
+	const { root, pageUrl, origin, notes, files, total, text, seen, reserved } = ctx;
 	const byteCap = ctx.byteCap ?? TOTAL_BYTE_CAP;
-	return async (
-		ref: Ref,
-		parentBundle: string,
-	): Promise<Deferred | undefined> => {
+	return async (ref: Ref, parentBundle: string): Promise<Deferred | undefined> => {
 		const { url: target } = ref;
 		if (!sameOrigin(target, pageUrl)) {
 			notes.push({
@@ -141,19 +137,15 @@ export function assetTaker(ctx: AssetContext) {
 		const kind =
 			type.includes("css") || target.toLowerCase().endsWith(".css")
 				? "css"
-				: type.includes("text/html") ||
-						type.includes("application/xhtml+xml")
+				: type.includes("text/html") || type.includes("application/xhtml+xml")
 					? "html"
 					: undefined;
-		const original =
-			kind === undefined ? undefined : decoder.decode(asset.bytes);
+		const original = kind === undefined ? undefined : decoder.decode(asset.bytes);
 		let written = asset.bytes;
 		if (kind !== undefined && original !== undefined) {
 			text.set(bundle, original);
 			written = encoder.encode(
-				kind === "css"
-					? rewriteCss(original, origin)
-					: rewriteHtml(original, origin),
+				kind === "css" ? rewriteCss(original, origin) : rewriteHtml(original, origin),
 			);
 		}
 		try {

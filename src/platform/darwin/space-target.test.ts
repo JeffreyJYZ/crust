@@ -49,7 +49,10 @@ describe("pickTarget", () => {
 
 	test("refuses when every Space is shown by a display", () => {
 		const chosen = pickTarget({
-			displays: [{ current: 1, spaces: [1] }, { current: 9, spaces: [9] }],
+			displays: [
+				{ current: 1, spaces: [1] },
+				{ current: 9, spaces: [9] },
+			],
 			windowsOn: () => 0,
 		});
 		expect("refused" in chosen).toBe(true);

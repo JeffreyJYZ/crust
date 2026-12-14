@@ -102,10 +102,13 @@ describe("a test run never activates", () => {
 
 	// Fake IO, no real pid: the settle waits for an answer, then judges what it settled on.
 	test("the settle waits for the registration, then judges the settled answer", async () => {
-		const settled = (active: boolean): string | null =>
-			inactiveVerdict([{ pid: 10, active }]);
+		const settled = (active: boolean): string | null => inactiveVerdict([{ pid: 10, active }]);
 
-		const direct = await settleActivePid(10, { read: () => true, deadlineMs: 40, intervalMs: 5 });
+		const direct = await settleActivePid(10, {
+			read: () => true,
+			deadlineMs: 40,
+			intervalMs: 5,
+		});
 		expect([direct.active, direct.timedOut]).toEqual([true, false]);
 		expect(settled(true)).toContain("10 active");
 

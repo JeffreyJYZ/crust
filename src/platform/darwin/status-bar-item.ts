@@ -171,7 +171,8 @@ export function createStatusBar(): StatusBar {
 	let inner: StatusBar | undefined;
 	let destroyed = false;
 	const requireInner = (what: string): StatusBar => {
-		if (destroyed) throw new Error(`crust: status bar was destroyed; ${what} needs a live item`);
+		if (destroyed)
+			throw new Error(`crust: status bar was destroyed; ${what} needs a live item`);
 		return (inner ??= createLive());
 	};
 	const bar: StatusBar = {

@@ -51,7 +51,7 @@ export async function checkShim(): Promise<Check> {
 		label = "embedded src/platform/darwin/shim/*.c";
 	}
 
-	// `cc()` takes a path, not a source string, so the composed unit is written out  - 
+	// `cc()` takes a path, not a source string, so the composed unit is written out  -
 	// the same materialise-then-compile step the embedded branch always needed.
 	const temporary = join(tmpdir(), `crust-doctor-${process.pid}-shim.c`);
 	await Bun.write(temporary, auditSource(text));

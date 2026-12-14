@@ -39,14 +39,7 @@ export function slsNative(): SlsNative {
 	writeFileSync(path, `${head}\n${window}\n`);
 	table = cc({
 		source: path,
-		flags: [
-			"-framework",
-			"AppKit",
-			"-framework",
-			"Foundation",
-			"-framework",
-			"CoreFoundation",
-		],
+		flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "CoreFoundation"],
 		symbols: {
 			sls_available: { args: [], returns: I32 },
 			sls_display_count: { args: [], returns: I32 },

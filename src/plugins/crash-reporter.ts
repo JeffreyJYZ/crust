@@ -116,7 +116,7 @@ export function createCrashReporterPlugin(options: CrashReporterOptions = {}): P
 			},
 			/**
 			 * Where records land. Refused outside the app's data root: a record carries the app's paths,
-			 * so writing one wherever a page names is a containment hole. No `url` is accepted  - 
+			 * so writing one wherever a page names is a containment hole. No `url` is accepted  -
 			 * uploading is a privacy decision the app makes, not one a plugin makes for it.
 			 */
 			configure: (args: ConfigureCrashArgs): ConfigureCrashResult | ConfigureRefused => {

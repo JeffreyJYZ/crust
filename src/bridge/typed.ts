@@ -66,7 +66,7 @@ export interface TypedClient<M extends InvokeMap> {
 	invoke<K extends keyof M & string>(name: K, input: M[K]["input"]): Promise<M[K]["output"]>;
 	/**
 	 * Call a plugin command. `name` is the map's dotted `"plugin.command"` key, split at the first
-	 * dot into the two arguments the client's plugin form takes. Without a dot the call rejects  - 
+	 * dot into the two arguments the client's plugin form takes. Without a dot the call rejects  -
 	 * a plugin name without a command is never a valid target.
 	 */
 	invokePlugin<K extends keyof M & string>(

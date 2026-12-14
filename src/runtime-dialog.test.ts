@@ -57,12 +57,16 @@ describe("the registry's dialog registration", () => {
 	 */
 	test("registers one adapted dialog on each platform, never the bare refusal", async () => {
 		for (const os of ["win32", "linux"]) {
-			const plugins = await nativePlugins([], undefined, { app: `land.jyz.${os}-dialog` }, os);
+			const plugins = await nativePlugins(
+				[],
+				undefined,
+				{ app: `land.jyz.${os}-dialog` },
+				os,
+			);
 			const dialogs = plugins.filter((plugin) => plugin.name === "dialog");
 			expect({ os, count: dialogs.length }).toEqual({ os, count: 1 });
 			const open = dialogs[0]?.commands.openPanel as
-				| ((args: object) => Promise<unknown>)
-				| undefined;
+				((args: object) => Promise<unknown>) | undefined;
 			expect(typeof open).toBe("function");
 			let answer: unknown;
 			try {

@@ -9,7 +9,7 @@ import { start, stopAll, testPlugin } from "./fixtures.ts";
 afterEach(stopAll);
 
 const DOCUMENT =
-	'<!doctype html><html><head><title>x</title><script>window.authored = 1;</script></head>' +
+	"<!doctype html><html><head><title>x</title><script>window.authored = 1;</script></head>" +
 	"<body><h1>app</h1></body></html>";
 
 const nonces = (html: string): string[] =>

@@ -78,7 +78,7 @@ describe("notification.notify on Windows", () => {
 describe("notification.requestPermission on Windows", () => {
 	/**
 	 * There is no Windows equivalent to ask: no consent gates a balloon, and no API reports a state.
-	 * `granted` is that fact, a caller branching on it proceeds, which is the correct behaviour  - 
+	 * `granted` is that fact, a caller branching on it proceeds, which is the correct behaviour  -
 	 * and the sentence it stands behind is exported so nothing has to infer it.
 	 */
 	test("answers granted, and says why there was nothing to ask", () => {

@@ -8,11 +8,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
 import { CrustError } from "@/bridge/errors";
-import {
-	nativePorts,
-	placeProbeWindow,
-	type SpacePorts,
-} from "@/platform/darwin/space-window.ts";
+import { nativePorts, placeProbeWindow, type SpacePorts } from "@/platform/darwin/space-window.ts";
 import { resetSpacePolicy, setTestingSpace } from "@/plugins/space-policy.ts";
 
 afterEach(() => resetSpacePolicy());
@@ -62,7 +58,10 @@ describe("placing one probe window", () => {
 	test("a Space no display shows is preferred even when another holds windows", () => {
 		setTestingSpace("own");
 		const moves: { win: number; space: number }[] = [];
-		placeProbeWindow(1, ports(moves, (space) => (space === 2314 ? 2 : 0)));
+		placeProbeWindow(
+			1,
+			ports(moves, (space) => (space === 2314 ? 2 : 0)),
+		);
 		expect(moves[0]?.space).toBe(2777);
 	});
 
@@ -98,7 +97,10 @@ describe("placing one probe window", () => {
 
 	test("the refusal for an unreadable display list names the key too", () => {
 		setTestingSpace("own");
-		const blind: SpacePorts = { ...ports(), read: { ...ports().read, sls_display_count: () => 0 } };
+		const blind: SpacePorts = {
+			...ports(),
+			read: { ...ports().read, sls_display_count: () => 0 },
+		};
 		expect(() => placeProbeWindow(1, blind)).toThrow(/testing\.space/);
 	});
 });

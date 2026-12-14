@@ -30,7 +30,10 @@ export function buildDarwinSurface(
 	// Use the same teardown path as `close`, or a refused delegate or load leaks all three.
 	const discard = () => {
 		decideFor(web, undefined);
-		teardown({ label: input.label, web, view, owner: owner.label, ownerInstance: owner.win }, p);
+		teardown(
+			{ label: input.label, web, view, owner: owner.label, ownerInstance: owner.win },
+			p,
+		);
 	};
 	keep(discard);
 	// A nil content view makes -addSubview: a no-op in C, which answers 0. An invisible surface
@@ -55,7 +58,9 @@ export function buildDarwinSurface(
 	decideFor(web, input.onNavigate);
 	const navigation = p.navInstall(web);
 	if (navigation !== 0)
-		return asFailure(`browser.open: the navigation delegate was refused (status ${navigation})`);
+		return asFailure(
+			`browser.open: the navigation delegate was refused (status ${navigation})`,
+		);
 	if (!p.load(web, input.url))
 		return asFailure(`browser.open: the surface could not load ${input.url}`);
 	installPopupChannel(native, surfaces);

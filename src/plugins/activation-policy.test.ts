@@ -23,7 +23,11 @@ describe("testing.activation", () => {
 	test("production truth table: app.activate decides and testing.activation is ignored", () => {
 		for (const mode of MODES) {
 			for (const testing of TESTING) {
-				expect({ mode, testing, launch: resolveActivateMode(mode, testing, false) }).toEqual({
+				expect({
+					mode,
+					testing,
+					launch: resolveActivateMode(mode, testing, false),
+				}).toEqual({
 					mode,
 					testing,
 					launch: mode,
@@ -37,11 +41,13 @@ describe("testing.activation", () => {
 		// `never` and `on-demand` both launch without activating, whatever `app.activate` says.
 		for (const testing of ["never", "on-demand"] as const) {
 			for (const mode of MODES) {
-				expect({ mode, testing, launch: resolveActivateMode(mode, testing, true) }).toEqual({
-					mode,
-					testing,
-					launch: "never",
-				});
+				expect({ mode, testing, launch: resolveActivateMode(mode, testing, true) }).toEqual(
+					{
+						mode,
+						testing,
+						launch: "never",
+					},
+				);
 			}
 		}
 		// `inherit` is the one value that explicitly defers back to `app.activate`.

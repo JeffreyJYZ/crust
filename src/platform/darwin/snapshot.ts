@@ -86,7 +86,7 @@ export function primeAvailable(): boolean {
 }
 
 /**
- * The opt-in a probe passes to `window.capture`. `ignoreOcclusion` says what the caller wants  - 
+ * The opt-in a probe passes to `window.capture`. `ignoreOcclusion` says what the caller wants  -
  * a picture of a view WebKit considers occluded, without naming the private selector behind it.
  * Absent means today's behaviour: no SPI call, no change to WebKit's rendering for the app.
  */

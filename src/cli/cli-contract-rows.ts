@@ -72,6 +72,32 @@ export const ROWS: Row[] = [
 	bad("an unknown option is a usage error", ["build", "--wat"], ["unknown option --wat", HINT]),
 	...LOG_ROWS,
 	bad(
+		"--check on a non-migrate command is refused",
+		["build", "--check"],
+		["--check only applies to migrate"],
+	),
+	bad(
+		"--json on a non-migrate command is refused",
+		["build", "--json"],
+		["--json only applies to migrate"],
+	),
+	ok(
+		"migrate --check --json prints a ScanResult",
+		["migrate", "--check", "--json", "src/cli/migrate/fixtures/full"],
+		['"kind": "electron"', '"support"'],
+	),
+	bad(
+		"migrate --check on an empty directory exits 1 with the refusal",
+		["migrate", "--check", "<DIR>"],
+		["crust migrate: no package.json"],
+		{ freshDir: true },
+	),
+	bad(
+		"migrate --check on a non-Electron project exits 1",
+		["migrate", "--check", "src/cli/migrate/fixtures/no-electron"],
+		["crust migrate: not an Electron project"],
+	),
+	bad(
 		"init with two positionals refuses the second",
 		["init", "a", "b"],
 		["unexpected argument b"],

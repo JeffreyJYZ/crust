@@ -52,9 +52,7 @@ export interface ClickAdapter {
 		x: number,
 		y: number,
 	): Promise<WindowClickResult | TestingFailure>;
-	makeKey?(
-		label: string | undefined,
-	): Promise<MakeKeyResult | TestingFailure>;
+	makeKey?(label: string | undefined): Promise<MakeKeyResult | TestingFailure>;
 }
 /**
  * The window-targeted commands, kept out of `testing-types.ts` so that file stays under the line

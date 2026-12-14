@@ -24,10 +24,7 @@ function callbackPointer(callback: JSCallback): number {
 }
 
 /** Report one new-window request to its surface. The plugin decides what it means. */
-export function reportPopup(
-	surface: { onPopup?: (url: string) => void },
-	url: string,
-): void {
+export function reportPopup(surface: { onPopup?: (url: string) => void }, url: string): void {
 	try {
 		surface.onPopup?.(url);
 	} catch {

@@ -52,7 +52,9 @@ function assignedPointers(resolver: string): string[] {
 	// A shim_sym slot takes the pointer by address, as `(void **)&slot`.
 	for (const m of resolver.matchAll(/shim_sym\([^;]*?&(shim_[a-z0-9_]+)/g)) add(m[1] as string);
 	for (const m of resolver.matchAll(/API\((api_[a-z0-9_]+),/g)) add(m[1] as string);
-	for (const m of resolver.matchAll(/shim_dlg_bind\([^,]+,[^,]+,\s*\(void\s*\*\*\)\s*&(shim_[a-z0-9_]+)\)/g))
+	for (const m of resolver.matchAll(
+		/shim_dlg_bind\([^,]+,[^,]+,\s*\(void\s*\*\*\)\s*&(shim_[a-z0-9_]+)\)/g,
+	))
 		add(m[1] as string);
 	return names;
 }
@@ -64,22 +66,69 @@ function assignedPointers(resolver: string): string[] {
  * `81_opener.c`, and both resets clear it. That is stated in `crossPart` below and asserted.
  */
 const PARTS: Array<{ file: string; resolvers: string[]; reset: string }> = [
-	{ file: "30_webview.c", resolvers: ["int shim_webkit_resolve(void)"], reset: "void shim_webkit_reset(void)" },
-	{ file: "31_browser.c", resolvers: ["static void shim_browser_resolve(void)"], reset: "void shim_browser_reset(void)" },
-	{ file: "40_window.c", resolvers: ["int shim_gtk_resolve(void)"], reset: "void shim_gtk_reset(void)" },
+	{
+		file: "30_webview.c",
+		resolvers: ["int shim_webkit_resolve(void)"],
+		reset: "void shim_webkit_reset(void)",
+	},
+	{
+		file: "31_browser.c",
+		resolvers: ["static void shim_browser_resolve(void)"],
+		reset: "void shim_browser_reset(void)",
+	},
+	{
+		file: "40_window.c",
+		resolvers: ["int shim_gtk_resolve(void)"],
+		reset: "void shim_gtk_reset(void)",
+	},
 	{
 		file: "41_container.c",
-		resolvers: ["int shim_container_resolve(void)", "static void shim_container_resolve_reads(void)"],
+		resolvers: [
+			"int shim_container_resolve(void)",
+			"static void shim_container_resolve_reads(void)",
+		],
 		reset: "void shim_container_reset(void)",
 	},
-	{ file: "45_window_api.c", resolvers: ["static int api_resolve(void)"], reset: "void shim_window_api_reset(void)" },
-	{ file: "50_pump.c", resolvers: ["int shim_pump_resolve(void)"], reset: "void shim_pump_reset(void)" },
-	{ file: "60_screen.c", resolvers: ["static void shim_screen_resolve(void)"], reset: "void shim_screen_reset(void)" },
-	{ file: "80_clipboard.c", resolvers: ["static void shim_clipboard_resolve(void)"], reset: "void shim_clipboard_reset(void)" },
-	{ file: "81_opener.c", resolvers: ["static void shim_opener_resolve(void)"], reset: "void shim_opener_reset(void)" },
-	{ file: "82_osinfo.c", resolvers: ["static void shim_os_resolve(void)"], reset: "void shim_os_reset(void)" },
-	{ file: "83_dialog.c", resolvers: ["int shim_dialog_ready(void)"], reset: "void shim_dlg_reset(void)" },
-	{ file: "90_snapshot.c", resolvers: ["static int shim_snapshot_resolve(void)"], reset: "void shim_snapshot_reset(void)" },
+	{
+		file: "45_window_api.c",
+		resolvers: ["static int api_resolve(void)"],
+		reset: "void shim_window_api_reset(void)",
+	},
+	{
+		file: "50_pump.c",
+		resolvers: ["int shim_pump_resolve(void)"],
+		reset: "void shim_pump_reset(void)",
+	},
+	{
+		file: "60_screen.c",
+		resolvers: ["static void shim_screen_resolve(void)"],
+		reset: "void shim_screen_reset(void)",
+	},
+	{
+		file: "80_clipboard.c",
+		resolvers: ["static void shim_clipboard_resolve(void)"],
+		reset: "void shim_clipboard_reset(void)",
+	},
+	{
+		file: "81_opener.c",
+		resolvers: ["static void shim_opener_resolve(void)"],
+		reset: "void shim_opener_reset(void)",
+	},
+	{
+		file: "82_osinfo.c",
+		resolvers: ["static void shim_os_resolve(void)"],
+		reset: "void shim_os_reset(void)",
+	},
+	{
+		file: "83_dialog.c",
+		resolvers: ["int shim_dialog_ready(void)"],
+		reset: "void shim_dlg_reset(void)",
+	},
+	{
+		file: "90_snapshot.c",
+		resolvers: ["static int shim_snapshot_resolve(void)"],
+		reset: "void shim_snapshot_reset(void)",
+	},
 ];
 
 /** Pointer resolved in one part, zeroed in another. Both sides are declared here on purpose. */
@@ -89,7 +138,9 @@ describe("a failed open leaves no pointer behind", () => {
 	test("the prelude resets every part before it closes the handles", () => {
 		const close = body(PRELUDE, "static void shim_close_libraries(void)");
 		for (const item of PARTS) {
-			const reset = item.reset.replace(/^(static )?(?:int|void) /, "").replace(/\(void\)$/, "()");
+			const reset = item.reset
+				.replace(/^(static )?(?:int|void) /, "")
+				.replace(/\(void\)$/, "()");
 			expect(close).toContain(`${reset};`);
 		}
 		// The handles go last, so no reset can call into a library that is already gone.
@@ -101,7 +152,8 @@ describe("a failed open leaves no pointer behind", () => {
 		for (const item of PARTS) {
 			const source = part(item.file);
 			const names: string[] = [];
-			for (const resolver of item.resolvers) names.push(...assignedPointers(body(source, resolver)));
+			for (const resolver of item.resolvers)
+				names.push(...assignedPointers(body(source, resolver)));
 			const resetBody = body(source, item.reset);
 			expect(names.length).toBeGreaterThan(0);
 			derived += names.length;

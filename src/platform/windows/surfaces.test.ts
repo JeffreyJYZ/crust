@@ -119,7 +119,7 @@ describe("the surface table", () => {
 		shim.shim_surface_release(a.handle);
 		expect(Number(shim.shim_surface_index(BigInt(a.hwnd)))).toBe(-1);
 		expect(Number(shim.shim_surface_web(a.handle))).toBe(0);
-		// The slot is reused, that is what keeps eight failed creates from ending window creation  - 
+		// The slot is reused, that is what keeps eight failed creates from ending window creation  -
 		// and the handle that comes back is the same index, naming a different window.
 		const reused = shim.shim_surface_reserve(0x7000n);
 		expect(Number(reused)).toBe(a.handle);

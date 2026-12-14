@@ -103,7 +103,7 @@ export function signCommand(
  * already signed, so leaving a sidecar or a dylib ad-hoc makes notarization reject the whole
  * bundle. The dylib goes before sidecars and the app because signing the bundle first seals
  * the outer resource envelope: a later change to the nested library then breaks the bundle's
- * signature instead of giving the library its own identity. One invocation per artefact  - 
+ * signature instead of giving the library its own identity. One invocation per artefact  -
  * codesign rewrites the Mach-O in place, so nothing may hold a file open across its signature.
  */
 export async function signApp(options: SignOptions): Promise<SignResult> {

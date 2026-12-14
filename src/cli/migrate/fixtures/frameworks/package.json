@@ -1,0 +1,11 @@
+{
+	"name": "fixture-frameworks",
+	"version": "1.0.0",
+	"main": "main.js",
+	"dependencies": {
+		"electron": "^30.0.0",
+		"@effect/rpc": "^1.0.0",
+		"@trpc/server": "^11.0.0",
+		"comlink": "^4.4.0"
+	}
+}

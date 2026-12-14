@@ -6,7 +6,7 @@
  * that is a decision about two sends, not about AppKit.
  *
  * The measured background: `-makeKeyAndOrderFront:` raises a window but still depends on the app
- * being able to activate, and macOS 14+ refuses that for a process LaunchServices did not start  - 
+ * being able to activate, and macOS 14+ refuses that for a process LaunchServices did not start  -
  * which is exactly how `crust dev` runs (2026-11-16: the window was built, its page loaded, and it
  * was still off screen and out of the accessibility tree). `orderFrontRegardless` is what puts it
  * on screen without that gate, and `-activateIgnoringOtherApps:` is the call that lands when a

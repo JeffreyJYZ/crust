@@ -115,8 +115,7 @@ export function createGtkBackend(
 		createWindow(options, url) {
 			// Never call a null entry point: before `load()` every symbol is absent,
 			// and an unguarded call is a segfault rather than an error.
-			if (!opened)
-				throw new Error("crust: createWindow before load, start() must run first");
+			if (!opened) throw new Error("crust: createWindow before load, start() must run first");
 			const symbols = symbolsFor();
 			// A `cstring` argument is a NUL-terminated buffer: bun:ffi throws on a
 			// JavaScript string, measured against real GTK on ubuntu-sandbox.
@@ -154,8 +153,7 @@ export function createGtkBackend(
 		},
 
 		placeWebview(box, web, bounds) {
-			if (!opened)
-				throw new Error("crust: placeWebview before load, start() must run first");
+			if (!opened) throw new Error("crust: placeWebview before load, start() must run first");
 			// GTK takes points as ints. A non-finite bound reached here is a caller bug, not a
 			// rectangle, and rounding it would hide the caller's own mistake.
 			const [x, y, width, height] = [

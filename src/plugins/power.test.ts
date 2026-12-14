@@ -1,5 +1,5 @@
 /**
- * `crust:power` proofs. The C unit is compiled and its read-only calls are exercised for real  - 
+ * `crust:power` proofs. The C unit is compiled and its read-only calls are exercised for real  -
  * battery state and idle time touch no assertion and no dialog, while the assertion pair is proven
  * with a fake, because creating a real one on someone's laptop to watch it release is not a test.
  * The leak rule is the point: `sleepPrevent` then `sleepAllow` must leave nothing held, and a second

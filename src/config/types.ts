@@ -1,7 +1,7 @@
 /**
  * System backdrop behind a window. `vibrancy` is the macOS translucency effect;
  * `mica`, `acrylic` and `tabbed` are Windows 11 backdrops; `none` is the opaque
- * default. Validation refuses a value the current platform cannot apply  - 
+ * default. Validation refuses a value the current platform cannot apply  -
  * `tabbed` is Windows-only and is refused on macOS and Linux by name.
  */
 export type WindowMaterial = "vibrancy" | "mica" | "acrylic" | "tabbed" | "none";

@@ -62,8 +62,12 @@ describe('"self"', () => {
 	});
 
 	test("a relative URL cannot escape through //evil.test/x or a backslash", () => {
-		expect(policy.refusal("//evil.test/x", "open", self)).toMatchObject({ code: "bad-request" });
-		expect(policy.refusal("\\\\evil.test\\x", "open", self)).toMatchObject({ code: "bad-request" });
+		expect(policy.refusal("//evil.test/x", "open", self)).toMatchObject({
+			code: "bad-request",
+		});
+		expect(policy.refusal("\\\\evil.test\\x", "open", self)).toMatchObject({
+			code: "bad-request",
+		});
 		// A same-origin relative path resolves, and the resolution is the allowed URL.
 		expect(policy.resolve("/site/index.html", "open", self)).toMatchObject({ ok: true });
 	});

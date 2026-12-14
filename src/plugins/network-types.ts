@@ -106,7 +106,7 @@ export interface NetworkState {
 }
 
 /**
- * The two connectivity commands, beside the interception four. They answer a different question  - 
+ * The two connectivity commands, beside the interception four. They answer a different question  -
  * "does this machine have a path to the network" rather than "what happened to a `crust-net`
  * request", so they read the adapter in `network-status.ts` and touch no rule or log state.
  */

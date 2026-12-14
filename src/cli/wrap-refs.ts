@@ -24,10 +24,7 @@ const TAG_URLS: Record<string, string> = {
 
 /** One attribute value from a tag, with double, single and bare quoting all read. */
 function attrOf(tag: string, name: string): string | undefined {
-	const pattern = new RegExp(
-		`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`,
-		"i",
-	);
+	const pattern = new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, "i");
 	const found = pattern.exec(tag);
 	return (found?.[2] ?? found?.[3] ?? found?.[4] ?? "").trim() || undefined;
 }
@@ -41,11 +38,7 @@ function tags(html: string): string[] {
 function refKind(raw: string): RefKind {
 	// A scheme or a protocol-relative pair both name an origin, and a same-origin one of those is
 	// the root in another spelling. Everything else that starts with a slash is the root too.
-	if (
-		/^[a-z][a-z0-9+.-]*:/i.test(raw) ||
-		raw.startsWith("//") ||
-		raw.startsWith("/")
-	) {
+	if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("//") || raw.startsWith("/")) {
 		return "root";
 	}
 	return "relative";
@@ -123,9 +116,7 @@ export function refsInHtml(
 		}
 		const style = attrOf(tag, "style");
 		if (style !== undefined) merge(found, refsInCss(style, pageUrl));
-		for (const match of tag.matchAll(
-			/\bdata-[\w-]+\s*=\s*("([^"]*)"|'([^']*)')/gi,
-		)) {
+		for (const match of tag.matchAll(/\bdata-[\w-]+\s*=\s*("([^"]*)"|'([^']*)')/gi)) {
 			const value = match[2] ?? match[3] ?? "";
 			if (value.trim().length === 0) continue;
 			add(found, value, pageUrl);
@@ -140,9 +131,7 @@ export function refsInHtml(
 /** `url(...)` targets inside a stylesheet, resolved against the stylesheet's own URL. */
 export function refsInCss(css: string, cssUrl: string): Ref[] {
 	const found = new Map<string, Ref>();
-	for (const match of css.matchAll(
-		/url\(\s*("([^"]*)"|'([^']*)'|([^)"']*))\s*\)/gi,
-	)) {
+	for (const match of css.matchAll(/url\(\s*("([^"]*)"|'([^']*)'|([^)"']*))\s*\)/gi)) {
 		const raw = (match[2] ?? match[3] ?? match[4] ?? "").trim();
 		if (raw.length === 0) continue;
 		add(found, raw, cssUrl);
@@ -156,8 +145,7 @@ export function absolute(raw: string, base: string): string | undefined {
 	if (trimmed.length === 0 || trimmed.startsWith("#")) return undefined;
 	try {
 		const resolved = new URL(trimmed, base);
-		if (resolved.protocol !== "http:" && resolved.protocol !== "https:")
-			return undefined;
+		if (resolved.protocol !== "http:" && resolved.protocol !== "https:") return undefined;
 		return resolved.toString();
 	} catch {
 		return undefined;

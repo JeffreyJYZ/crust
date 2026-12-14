@@ -161,7 +161,6 @@ describe("store file", () => {
 	});
 });
 
-
 describe("store read failures", () => {
 	test("an unreadable file makes save fail and leaves the file byte-identical", async () => {
 		if (process.platform === "win32") return;

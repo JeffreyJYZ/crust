@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	linuxRuntimeChecks,
-	platformCheck,
-	windowsRuntimeChecks,
-} from "./platform-checks.ts";
+import { linuxRuntimeChecks, platformCheck, windowsRuntimeChecks } from "./platform-checks.ts";
 import { checkEnvironment } from "./environment.ts";
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -95,9 +91,16 @@ describe("checkEnvironment darwin floor", () => {
 	test("macos floor and arch check unchanged", async () => {
 		const dir = await mkdtemp(join(tmpdir(), "crust-doc-"));
 		await mkdir(join(dir, "src"), { recursive: true });
-		await writeFile(join(dir, "crust.config.ts"), `export default { app: { id: "a", name: "a", version: "1" }, windows: [{ label: "main" }], build: { minimumSystemVersion: "14.0" } };\n`, "utf8");
+		await writeFile(
+			join(dir, "crust.config.ts"),
+			`export default { app: { id: "a", name: "a", version: "1" }, windows: [{ label: "main" }], build: { minimumSystemVersion: "14.0" } };\n`,
+			"utf8",
+		);
 		await writeFile(join(dir, "main.ts"), "await app.run();\n", "utf8");
-		const env = await checkEnvironment({ dir }, { platform: "darwin", arch: "arm64", osVersion: "15.0" });
+		const env = await checkEnvironment(
+			{ dir },
+			{ platform: "darwin", arch: "arm64", osVersion: "15.0" },
+		);
 		const platform = env.checks.find((c) => c.name === "platform");
 		const macos = env.checks.find((c) => c.name === "macos");
 		expect(platform?.status).toBe("ok");

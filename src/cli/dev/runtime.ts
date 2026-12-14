@@ -93,7 +93,7 @@ export async function watchRuntime(options: RuntimeOptions): Promise<number> {
 
 	// An extension is backend code the generated entry imports, and it usually sits outside the
 	// entry's directory, so it needs its own watch: a fix that silently never reaches the runtime
-	// is the dev/prod divergence this whole path exists to close. `native/` is in the same set  - 
+	// is the dev/prod divergence this whole path exists to close. `native/` is in the same set  -
 	// editing clock.c and rebuilding the dylib must restart as surely as editing a .ts module.
 	// The watch is plain (non-recursive) on purpose: compiler output lives in child dirs such as
 	// target/ and zig-out/, and a recursive watch would fire on each generated object and spin

@@ -43,17 +43,14 @@ export function mirrorPath(pathname: string): string | undefined {
 		return undefined;
 	}
 	if (key.includes("\0") || key.includes("\\")) return undefined;
-	const parts = key
-		.split("/")
-		.filter((part) => part.length > 0 && part !== ".");
+	const parts = key.split("/").filter((part) => part.length > 0 && part !== ".");
 	if (parts.some((part) => part === "..")) return undefined;
 	if (parts.length === 0) return undefined;
 	const last = parts[parts.length - 1] ?? "";
 	// A trailing slash or a final segment with no extension names a directory on the host, so it is
 	// written as that directory's index. Mirroring it at the bare path writes a file where the entry
 	// page already created a directory, which fails `EISDIR` on exactly this kind of URL.
-	if (key.endsWith("/") || !last.includes("."))
-		return `${parts.join("/")}/index.html`;
+	if (key.endsWith("/") || !last.includes(".")) return `${parts.join("/")}/index.html`;
 	return parts.join("/");
 }
 
@@ -71,14 +68,11 @@ export function pageBundlePath(pathname: string): string {
 	} catch {
 		key = pathname;
 	}
-	const parts = key
-		.split("/")
-		.filter((part) => part.length > 0 && part !== ".");
+	const parts = key.split("/").filter((part) => part.length > 0 && part !== ".");
 	if (parts.length === 0) return "index.html";
 	const last = parts[parts.length - 1] ?? "";
 	// A trailing slash, or a final segment with no extension, is a directory.
-	if (key.endsWith("/") || !last.includes("."))
-		return `${parts.join("/")}/index.html`;
+	if (key.endsWith("/") || !last.includes(".")) return `${parts.join("/")}/index.html`;
 	return parts.join("/");
 }
 
@@ -92,10 +86,7 @@ export function pageBundlePath(pathname: string): string {
  * Undefined when the reference cannot be placed safely: a path that escapes the document's own
  * bundle directory, a traversal segment, or a query-only value that names the document itself.
  */
-export function bundlePathFor(
-	ref: Ref,
-	parentBundle: string,
-): string | undefined {
+export function bundlePathFor(ref: Ref, parentBundle: string): string | undefined {
 	if (ref.kind === "root") {
 		try {
 			return mirrorPath(new URL(ref.url).pathname);
@@ -116,10 +107,7 @@ export function bundlePathFor(
 	if (mirrored === undefined) return undefined;
 	// A document under the site directory resolves its relative references there at runtime, so a
 	// path that leaves that prefix is a file the served document never asks for.
-	if (
-		parentBundle.startsWith(`${SITE_BUNDLE}/`) &&
-		!mirrored.startsWith(`${SITE_BUNDLE}/`)
-	) {
+	if (parentBundle.startsWith(`${SITE_BUNDLE}/`) && !mirrored.startsWith(`${SITE_BUNDLE}/`)) {
 		return undefined;
 	}
 	return mirrored;

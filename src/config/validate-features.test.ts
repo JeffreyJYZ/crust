@@ -82,9 +82,15 @@ describe("pty, preview and browser sections", () => {
 		expect(issue({ browser: { spaFallback: null } })).toBe(undefined);
 		expect(issue({ browser: { spaFallback: "" } })?.path).toBe("browser.spaFallback");
 		expect(issue({ browser: { spaFallback: 42 } })?.path).toBe("browser.spaFallback");
-		expect(issue({ browser: { spaFallback: "/index.html" } })?.path).toBe("browser.spaFallback");
-		expect(issue({ browser: { spaFallback: "../index.html" } })?.path).toBe("browser.spaFallback");
-		expect(issue({ browser: { spaFallback: "a/../../x.html" } })?.path).toBe("browser.spaFallback");
+		expect(issue({ browser: { spaFallback: "/index.html" } })?.path).toBe(
+			"browser.spaFallback",
+		);
+		expect(issue({ browser: { spaFallback: "../index.html" } })?.path).toBe(
+			"browser.spaFallback",
+		);
+		expect(issue({ browser: { spaFallback: "a/../../x.html" } })?.path).toBe(
+			"browser.spaFallback",
+		);
 	});
 
 	test("http origins and a trailing slash are carried through", () => {

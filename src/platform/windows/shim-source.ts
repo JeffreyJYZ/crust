@@ -91,7 +91,7 @@ export const SHIM_PARTS = [
 	lf(handlerPool),
 	lf(probe),
 	lf(window),
-	// The handle table the webview stops being a singleton on, then the two halves of that surface  - 
+	// The handle table the webview stops being a singleton on, then the two halves of that surface  -
 	// window-keyed lifecycle before handle-keyed calls, because `42_webview.c` navigates the surface it
 	// has just bound.
 	lf(surfaces),

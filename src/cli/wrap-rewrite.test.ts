@@ -21,8 +21,7 @@ const servers: Array<ReturnType<typeof Bun.serve>> = [];
 
 afterEach(async () => {
 	for (const server of servers.splice(0)) server.stop(true);
-	for (const dir of scratch.splice(0))
-		await rm(dir, { recursive: true, force: true });
+	for (const dir of scratch.splice(0)) await rm(dir, { recursive: true, force: true });
 });
 
 const PAGE = `<!doctype html><html><head>
@@ -82,9 +81,7 @@ test("root refs land at the bridge root, relative ones beside the document", asy
 
 	const site = join(dir, "public", "site");
 	const html = await Bun.file(join(site, "index.html")).text();
-	const css = await Bun.file(
-		join(dir, "public", "_assets", "site.css"),
-	).text();
+	const css = await Bun.file(join(dir, "public", "_assets", "site.css")).text();
 
 	// Root-absolute references keep their bytes: they are mirrored at the bridge root, so a static
 	// `src` and a runtime `fetch` of the same path both resolve.
@@ -118,10 +115,7 @@ test("root refs land at the bridge root, relative ones beside the document", asy
 		"public/site/local.css",
 		"public/site/rel.js",
 	]) {
-		expect([file, await Bun.file(join(dir, file)).exists()]).toEqual([
-			file,
-			true,
-		]);
+		expect([file, await Bun.file(join(dir, file)).exists()]).toEqual([file, true]);
 	}
 	// Nothing was written beside the entry page that the page does not ask for.
 	expect(await Bun.file(join(site, "app.js")).exists()).toBe(false);
@@ -133,12 +127,9 @@ test("a page naming only cross-origin assets is refused, not bundled empty", asy
 		port: 0,
 		hostname: "127.0.0.1",
 		fetch: () =>
-			new Response(
-				'<html><body><img src="https://elsewhere.invalid/x.png"></body></html>',
-				{
-					headers: { "content-type": "text/html" },
-				},
-			),
+			new Response('<html><body><img src="https://elsewhere.invalid/x.png"></body></html>', {
+				headers: { "content-type": "text/html" },
+			}),
 	});
 	servers.push(server);
 	const dir = await mkdtemp(join(tmpdir(), "crust-wrap-rewrite-"));

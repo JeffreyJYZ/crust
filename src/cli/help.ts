@@ -37,6 +37,8 @@ export const COMMAND_DESCRIPTIONS: Record<CommandName, string> = {
 		"build release artefacts; --format defaults to this host's own format (dmg, appimage or nsis)",
 	doctor: "report why the app did not open",
 	test: "run a test file against the dev runtime; evidence kept, focus restored",
+	migrate:
+		"read an Electron project and report what maps, what needs a shim, what must be rewritten",
 };
 
 /** Option descriptions registered with cac and printed by the full help. */

@@ -14,8 +14,10 @@ cli.command("record", "record one sample per second from a headless WebKit windo
 	.option("--seconds <n>", "seconds to sample, 1-10 (default: 10)")
 	.option("--out <path>", "sample file to write (default: perf.json)")
 	.option("--format <fmt>", "stdout: text headline (default) or json");
-cli.command("diff <before> <after>", "report per-field deltas with direction-aware regression gates")
-	.option("--tolerance <n>", "percent a metric may move before it is a regression (default: 5)");
+cli.command(
+	"diff <before> <after>",
+	"report per-field deltas with direction-aware regression gates",
+).option("--tolerance <n>", "percent a metric may move before it is a regression (default: 5)");
 
 const VALUE_FLAGS = ["app", "seconds", "out", "format", "tolerance"];
 
@@ -24,7 +26,8 @@ function positionals(argv: string[]): string[] {
 	for (let index = 1; index < argv.length; index++) {
 		const token = argv[index] ?? "";
 		if (token.startsWith("--")) {
-			if (VALUE_FLAGS.includes(token.slice(2).replace(/^-+/, "")) && index + 1 < argv.length) index++;
+			if (VALUE_FLAGS.includes(token.slice(2).replace(/^-+/, "")) && index + 1 < argv.length)
+				index++;
 			continue;
 		}
 		if (!token.startsWith("-")) found.push(token);
@@ -57,12 +60,16 @@ export async function runPerf(argv: string[]): Promise<number> {
 		}
 		const seconds = numberOption(options.seconds, 10);
 		if (!Number.isFinite(seconds) || seconds < 1) {
-			console.error(`crust perf record: --seconds needs a positive number, got ${String(options.seconds)}`);
+			console.error(
+				`crust perf record: --seconds needs a positive number, got ${String(options.seconds)}`,
+			);
 			return 2;
 		}
 		const format = options.format ?? "text";
 		if (format !== "text" && format !== "json") {
-			console.error(`crust perf record: --format expects text or json, got ${String(format)}`);
+			console.error(
+				`crust perf record: --format expects text or json, got ${String(format)}`,
+			);
 			return 2;
 		}
 		const out = typeof options.out === "string" ? options.out : "perf.json";

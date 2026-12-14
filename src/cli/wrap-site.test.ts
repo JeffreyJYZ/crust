@@ -144,10 +144,7 @@ test("a directory-shaped path still writes index.html", async () => {
 		maxBytes: SITE_DEFAULT_BYTES,
 	});
 	if (!outcome.ok) throw new Error(outcome.message);
-	const files = [
-		"public/site/index.html",
-		"public/site/guide/index.html",
-	];
+	const files = ["public/site/index.html", "public/site/guide/index.html"];
 	for (const file of files) {
 		expect([file, await Bun.file(join(dir, file)).exists()]).toEqual([file, true]);
 	}

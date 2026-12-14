@@ -106,7 +106,9 @@ test.skipIf(process.platform !== "darwin")(
 			timeoutMs: 20_000,
 			during: async () => {
 				// Bounded wait: a pid that just started has no running application yet.
-				observed = await Promise.all(pidsWithArg(configPath).map((pid) => settleActivePid(pid)));
+				observed = await Promise.all(
+					pidsWithArg(configPath).map((pid) => settleActivePid(pid)),
+				);
 			},
 		});
 		const after = await survivorsOf(dir);

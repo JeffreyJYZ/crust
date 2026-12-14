@@ -26,7 +26,10 @@ describe("browser.open insets", () => {
 		const fake = new FakeBrowser();
 		const plugin = createBrowserPlugin({ origins: [ALLOWED] }, fake);
 		expect(
-			plugin.commands.open({ label: "docs", url: `${ALLOWED}/`, insets: INSETS }, ctx("main", "p")),
+			plugin.commands.open(
+				{ label: "docs", url: `${ALLOWED}/`, insets: INSETS },
+				ctx("main", "p"),
+			),
 		).toEqual({ ok: true, label: "docs" });
 		expect(fake.opened[0]?.insets).toEqual(INSETS);
 		expect(fake.opened[0]?.bounds).toBeUndefined();
@@ -47,7 +50,10 @@ describe("browser.open insets", () => {
 	test("neither geometry form is refused by name", () => {
 		const fake = new FakeBrowser();
 		const plugin = createBrowserPlugin({ origins: [ALLOWED] }, fake);
-		const answer = plugin.commands.open({ label: "docs", url: `${ALLOWED}/` }, ctx("main", "p"));
+		const answer = plugin.commands.open(
+			{ label: "docs", url: `${ALLOWED}/` },
+			ctx("main", "p"),
+		);
 		expect(answer).toMatchObject({ ok: false, code: "bad-request" });
 		expect((answer as { message: string }).message).toContain("bounds or insets");
 	});
@@ -67,15 +73,17 @@ describe("browser.open insets", () => {
 describe("browser.update", () => {
 	test("insets, bounds and visibility each reach the adapter", () => {
 		const { fake, plugin } = opened();
-		expect(
-			plugin.commands.update({ label: "docs", insets: INSETS }, ctx("main", "p")),
-		).toEqual({ ok: true });
-		expect(plugin.commands.update({ label: "docs", bounds: BOUNDS }, ctx("main", "p"))).toEqual({
-			ok: true,
-		});
-		expect(
-			plugin.commands.update({ label: "docs", visible: false }, ctx("main", "p")),
-		).toEqual({ ok: true });
+		expect(plugin.commands.update({ label: "docs", insets: INSETS }, ctx("main", "p"))).toEqual(
+			{ ok: true },
+		);
+		expect(plugin.commands.update({ label: "docs", bounds: BOUNDS }, ctx("main", "p"))).toEqual(
+			{
+				ok: true,
+			},
+		);
+		expect(plugin.commands.update({ label: "docs", visible: false }, ctx("main", "p"))).toEqual(
+			{ ok: true },
+		);
 		expect(fake.updates).toEqual([
 			{ label: "docs", patch: { insets: INSETS } },
 			{ label: "docs", patch: { bounds: BOUNDS } },
@@ -133,8 +141,12 @@ describe("browser.update", () => {
 
 	test("without an adapter update is not-implemented", () => {
 		const plugin = createBrowserPlugin({ origins: [ALLOWED] });
-		expect(plugin.commands.update({ label: "docs", visible: false }, ctx("main", "p"))).toMatchObject(
-			{ ok: false, code: "not-implemented", requires: "WKWebView, WebView2 or WebKitGTK" },
-		);
+		expect(
+			plugin.commands.update({ label: "docs", visible: false }, ctx("main", "p")),
+		).toMatchObject({
+			ok: false,
+			code: "not-implemented",
+			requires: "WKWebView, WebView2 or WebKitGTK",
+		});
 	});
 });

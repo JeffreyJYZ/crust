@@ -117,7 +117,7 @@ describe("window.capture in every window state", () => {
 			const rows: Row[] = [];
 			for (let i = 0; i < STATES.length; i += 4) {
 				const batch = STATES.slice(i, i + 4);
-				rows.push(...await Promise.all(batch.map((state) => measure(state))));
+				rows.push(...(await Promise.all(batch.map((state) => measure(state)))));
 			}
 			for (const row of rows) console.log(`capture ${describeRow(row)}`);
 

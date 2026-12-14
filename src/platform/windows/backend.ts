@@ -15,7 +15,7 @@ export { defaultBackend } from "./backend-default.ts";
  * The shim's exports, as `ffi.ts` declares them. Every one takes and returns a number, a byte buffer
  * or nothing: no COM pointer, no vtable and no struct ever crosses this boundary.
  *
- * Every `cstring` argument is a `Uint8Array` from `cstring()`, never a JavaScript string  - 
+ * Every `cstring` argument is a `Uint8Array` from `cstring()`, never a JavaScript string  -
  * `bun:ffi` throws on a string at that argument before C runs.
  *
  * **Composed from two interfaces on the same rule the modules follow.** The window, class, pump,

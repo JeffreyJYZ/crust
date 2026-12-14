@@ -8,7 +8,10 @@ import type { SlsNative } from "@/cli/perf/sls-native.ts";
  * Spaces. Every read is a plain number, so nothing launches and no window exists.
  */
 function fakeSls(windowsOn: (space: number) => number = () => 0): SlsNative {
-	const spaces = [[1, 2, 3], [9, 10, 11]];
+	const spaces = [
+		[1, 2, 3],
+		[9, 10, 11],
+	];
 	const current = [1, 9];
 	return {
 		sls_available: () => 1,

@@ -18,11 +18,15 @@ describe("crust test arguments", () => {
 
 	test("a missing, empty, non-whole or under-one deadline is refused by name", () => {
 		expect(validate("test", [], { seconds: true })).toBe("--seconds needs a value");
-		expect(validate("test", [], { seconds: "" })).toBe('--seconds needs a whole number, got ""');
+		expect(validate("test", [], { seconds: "" })).toBe(
+			'--seconds needs a whole number, got ""',
+		);
 		expect(validate("test", [], { seconds: "abc" })).toBe(
 			'--seconds needs a whole number, got "abc"',
 		);
-		expect(validate("test", [], { seconds: 1.5 })).toBe('--seconds needs a whole number, got "1.5"');
+		expect(validate("test", [], { seconds: 1.5 })).toBe(
+			'--seconds needs a whole number, got "1.5"',
+		);
 		expect(validate("test", [], { seconds: 0 })).toBe("--seconds must be at least 1");
 		expect(validate("test", [], { seconds: 0 }, ["test", "--seconds", ""])).toBe(
 			'--seconds needs a whole number, got ""',

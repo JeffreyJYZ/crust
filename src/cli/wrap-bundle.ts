@@ -13,11 +13,7 @@
  * asset is reported as the honest limitation it is.
  */
 
-import {
-	type AssetContext,
-	decoder,
-	scaffoldPaths,
-} from "./wrap-bundle-assets.ts";
+import { type AssetContext, decoder, scaffoldPaths } from "./wrap-bundle-assets.ts";
 import { bundleDocument } from "./wrap-bundle-page.ts";
 import {
 	BUNDLE_PAGE_BYTE_CAP,
@@ -34,9 +30,7 @@ import { pageBundlePath, SITE_BUNDLE } from "./wrap-paths.ts";
 
 export type { BundleNote, BundleResult } from "./wrap-bundle-fetch.ts";
 
-export type BundleOutcome =
-	| { ok: true; value: BundleResult }
-	| { ok: false; message: string };
+export type BundleOutcome = { ok: true; value: BundleResult } | { ok: false; message: string };
 
 /**
  * Bundle `url` into `root` (the scaffold directory), writing under `public/site/`.

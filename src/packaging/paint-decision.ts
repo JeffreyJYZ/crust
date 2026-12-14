@@ -28,9 +28,7 @@ export const PAINT_TEST_ENV = "CRUST_PAINT_TEST";
  * opt-in CI already sets on the test step, and a run that asked for it asked
  * for a desktop that can draw.
  */
-export function paintTestOptedIn(
-	env: Record<string, string | undefined> = process.env,
-): boolean {
+export function paintTestOptedIn(env: Record<string, string | undefined> = process.env): boolean {
 	return env[PAINT_TEST_ENV] === "1" || env.CRUST_SWEEP_ACTIVATE === "1";
 }
 

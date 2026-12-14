@@ -1,5 +1,5 @@
 /**
- * The live status-item adapter, driven against the real compiled AppKit unit  - 
+ * The live status-item adapter, driven against the real compiled AppKit unit  -
  * no fake can prove the one-live-bar rule, the destroyed guards, the title
  * readback or the click trampoline, because those live in this module's state.
  * No mouse is moved: `activateRow` sends the row's target/action programmatically.

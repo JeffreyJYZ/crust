@@ -5,10 +5,7 @@ const password = process.argv[3];
 const offset = Number(process.argv[4]);
 
 const plugin = createStrongholdPlugin({ root });
-const table = plugin.commands as unknown as Record<
-	string,
-	(args?: unknown) => Promise<unknown>
->;
+const table = plugin.commands as unknown as Record<string, (args?: unknown) => Promise<unknown>>;
 const call = async (name: string, args?: unknown): Promise<unknown> => {
 	const handler = table[name];
 	if (handler === undefined) throw new Error(`no command ${name}`);
