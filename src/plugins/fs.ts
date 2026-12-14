@@ -9,7 +9,6 @@ import {
 	mkdir as mkdirPath,
 	open,
 	readdir,
-	stat as statPath,
 	rename as renamePath,
 	rm,
 	unlink,
@@ -22,6 +21,7 @@ import { attempt } from "./fs-attempt.ts";
 import { binaryCommands, type ScopedPath } from "./fs-binary.ts";
 import { createFsScope, type FsScopeOptions, scopeCommands } from "./fs-scope.ts";
 import { createScoped } from "./fs-scoped.ts";
+import { statCommands } from "./fs-stat.ts";
 import type {
 	ListArgs,
 	ListEntry,
@@ -31,8 +31,6 @@ import type {
 	RemoveResult,
 	RenameArgs,
 	RenameResult,
-	StatArgs,
-	StatResult,
 	WriteTextFileArgs,
 	WriteTextFileResult,
 } from "./fs-types.ts";
@@ -154,16 +152,6 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 					entries: listed.sort((left, right) => left.name.localeCompare(right.name)),
 				};
 			},
-			stat: async ({ path }: StatArgs): Promise<StatResult> => {
-				const { path: raw, approved: target } = await scoped(path);
-				const info = await attempt("stat", target, statPath(target));
-				return {
-					path: raw,
-					directory: info.isDirectory(),
-					size: info.isDirectory() ? 0 : info.size,
-					modified: info.mtimeMs,
-				};
-			},
 			remove: async ({ path, recursive }: RemoveArgs): Promise<RemoveResult> => {
 				const { raw, entry, guard } = await scopedEntry(path, true);
 				await guard();
@@ -191,6 +179,7 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 				return { path: raw };
 			},
 			...binaryCommands(scoped, scope),
+			...statCommands(scoped),
 			...scopeCommands(scope),
 		},
 	});
