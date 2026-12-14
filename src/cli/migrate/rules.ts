@@ -14,6 +14,7 @@ import {
 	w,
 } from "./rule-builders.ts";
 import { EXTRA_RULES } from "./rules-extra.ts";
+import { loadUrlFindings } from "./window-receiver.ts";
 
 const CORE_RULES: Rule[] = [
 	b("ipcMain.handle", /\bipcMain\.handle\s*\(/, "Handler entry", "app.command(...)"),
@@ -106,6 +107,7 @@ export function classifyLine(
 	line: string,
 	role: Role,
 	ctx: Context,
+	text = "",
 ): Finding[] {
 	const found: Finding[] = [];
 	for (const rule of RULES) {
@@ -123,5 +125,6 @@ export function classifyLine(
 			confidence: rule.confidence,
 		});
 	}
+	found.push(...loadUrlFindings(file, lineNo, line, text));
 	return found;
 }
