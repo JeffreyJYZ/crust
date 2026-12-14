@@ -33,6 +33,7 @@ test("a competing waiter's fresh lock is not unlinked during stale takeover", ()
 	let fired = false;
 	const plugin = createSingleInstancePlugin({
 		dir,
+		id: "app",
 		beforeTakeover: () => {
 			if (fired) return;
 			fired = true;
@@ -55,6 +56,7 @@ test("a fresh lock written in the read-to-unlink window is never unlinked", () =
 	let fired = false;
 	const plugin = createSingleInstancePlugin({
 		dir,
+		id: "app",
 		duringTakeover: () => {
 			if (fired) return;
 			fired = true;

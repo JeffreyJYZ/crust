@@ -31,8 +31,8 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function pluginIn(dir: string, adapter?: SingleInstanceAdapter) {
-	return createSingleInstancePlugin({ dir, adapter });
+function pluginIn(dir: string, adapter?: SingleInstanceAdapter, id = "app") {
+	return createSingleInstancePlugin({ dir, adapter, id });
 }
 
 describe("the lock file", () => {
@@ -113,12 +113,11 @@ describe("the lock file", () => {
 		expect(plugin.commands.release({ id: "app" }).released).toBe(true);
 	});
 
-	test("two ids in one directory are two locks", () => {
+	test("two instances with different ids in one directory are two locks", () => {
 		const dir = tempDir();
-		const plugin = pluginIn(dir);
 
-		expect(plugin.commands.acquire({ id: "one" }).path).not.toBe(
-			plugin.commands.acquire({ id: "two" }).path,
+		expect(pluginIn(dir, undefined, "one").commands.acquire({ id: "one" }).path).not.toBe(
+			pluginIn(dir, undefined, "two").commands.acquire({ id: "two" }).path,
 		);
 	});
 });
@@ -147,9 +146,9 @@ describe("arguments", () => {
 
 describe("activate", () => {
 	test("with no adapter it answers NotImplemented instead of throwing", async () => {
-		const result = await pluginIn(tempDir()).commands.activate({
-			pid: 4242,
-		});
+		const plugin = pluginIn(tempDir());
+		plugin.commands.acquire({ id: "app" });
+		const result = await plugin.commands.activate({ pid: process.pid });
 		expect(isNotImplemented(result)).toBe(true);
 	});
 
@@ -157,10 +156,11 @@ describe("activate", () => {
 		const raised = pluginIn(tempDir(), {
 			activate: (pid) => ({ status: 0, reason: `raised ${pid}` }),
 		});
-		const taken = await raised.commands.activate({ pid: 4242 });
+		raised.commands.acquire({ id: "app" });
+		const taken = await raised.commands.activate({ pid: process.pid });
 		if (isNotImplemented(taken)) throw new Error("expected an adapter answer");
 		expect(taken.activated).toBe(true);
-		expect(taken.reason).toBe("raised 4242");
+		expect(taken.reason).toBe(`raised ${process.pid}`);
 
 		const refused = pluginIn(tempDir(), {
 			activate: () => ({
@@ -168,7 +168,8 @@ describe("activate", () => {
 				reason: "the system refused the activation",
 			}),
 		});
-		const answer = await refused.commands.activate({ pid: 4242 });
+		refused.commands.acquire({ id: "app" });
+		const answer = await refused.commands.activate({ pid: process.pid });
 		if (isNotImplemented(answer)) throw new Error("expected an adapter answer");
 		expect(answer.activated).toBe(false);
 		expect(answer.status).toBe(3);

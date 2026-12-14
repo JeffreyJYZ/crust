@@ -113,7 +113,8 @@ export async function claimSingleInstance(options: ClaimOptions): Promise<Single
 		(platform === "darwin"
 			? (await import("@/platform/darwin/single")).darwinSingleInstanceAdapter()
 			: undefined);
-	const plugin = createSingleInstancePlugin({ adapter, dir: options.dir });
+	const id = lockIdFor(options.config, options.projectDir);
+	const plugin = createSingleInstancePlugin({ adapter, dir: options.dir, id });
 	const skipped = skipReason(attachPlatform, env, platform);
 	if (skipped !== undefined) {
 		return {
@@ -131,7 +132,6 @@ export async function claimSingleInstance(options: ClaimOptions): Promise<Single
 				),
 		};
 	}
-	const id = lockIdFor(options.config, options.projectDir);
 	const held = plugin.commands.acquire({ id });
 	const release = (): void => {
 		pending.delete(held.path);

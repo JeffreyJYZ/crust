@@ -3,6 +3,7 @@
  * Raising the running copy needs a platform that can reach another process, so it arrives as an adapter exactly as `notification` does. A refused acquire is an answer, not a throw: `{ acquired: false, pid }` is the pid to activate, and only a malformed argument throws.
  */
 
+import { CrustError } from "../bridge/errors";
 import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
 import {
 	type AcquireResult,
@@ -10,6 +11,7 @@ import {
 	type BeforeTakeover,
 	checkPid,
 	defaultLockDir,
+	lockPath,
 	type ReleaseResult,
 	release,
 } from "./single-instance-lock.ts";
@@ -74,6 +76,8 @@ async function activate(
 
 export interface SingleInstanceOptions {
 	dir?: string; // where the lock files live; tests pass a temp one, the app support dir is the default
+	/** The lock this instance was constructed for: `singleInstance.id`, or the runtime's derived id. */
+	id?: string;
 	adapter?: SingleInstanceAdapter;
 	/** Test seam: forces a competing waiter to replace a stale lock mid-acquire. */
 	beforeTakeover?: BeforeTakeover;
@@ -90,13 +94,51 @@ export function createSingleInstancePlugin(options: SingleInstanceOptions = {}):
 	}
 > {
 	const dir = options.dir ?? defaultLockDir();
+	const expectedId = options.id;
+	/** The pid this instance recorded from its own acquire, held or refused. */
+	let recordedPid: number | undefined;
+
+	/**
+	 * A page value is data, never identity. Malformed ids keep their TypeError; a
+	 * well-formed id that is not this launch's lock is a bad-request.
+	 */
+	const identity = (rawId: unknown): string => {
+		lockPath(dir, rawId);
+		if (expectedId === undefined || rawId !== expectedId) {
+			throw new CrustError(
+				"bad-request",
+				"single-instance: the lock id comes from config (singleInstance.id or the app id), not from the page",
+			);
+		}
+		return expectedId;
+	};
+
+	const activateRecorded = async (rawPid: unknown): Promise<ActivateResult | NotImplemented> => {
+		const pid = checkPid(rawPid);
+		if (recordedPid === undefined || pid !== recordedPid) {
+			throw new CrustError(
+				"bad-request",
+				"single-instance: activate may only raise the pid this instance recorded from its own lock, not one the page chose",
+			);
+		}
+		return activate(options.adapter, pid);
+	};
+
 	return definePlugin({
 		name: "single-instance",
 		commands: {
-			acquire: (args: SingleInstanceArgs) =>
-				acquire(dir, args?.id, options.beforeTakeover, options.duringTakeover),
-			release: (args: SingleInstanceArgs) => release(dir, args?.id),
-			activate: (args: ActivateArgs) => activate(options.adapter, args?.pid),
+			acquire: (args: SingleInstanceArgs) => {
+				const result = acquire(
+					dir,
+					identity(args?.id),
+					options.beforeTakeover,
+					options.duringTakeover,
+				);
+				recordedPid = result.pid;
+				return result;
+			},
+			release: (args: SingleInstanceArgs) => release(dir, identity(args?.id)),
+			activate: (args: ActivateArgs) => activateRecorded(args?.pid),
 		},
 	});
 }
