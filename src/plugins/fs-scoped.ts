@@ -12,6 +12,7 @@ import { CrustError } from "../bridge/errors";
 import { canonical, entryPath, samePath } from "./fs-scope-path.ts";
 import type { FsScope } from "./fs-scope.ts";
 import type { ScopedPath } from "./fs-binary.ts";
+import type { ListEntry } from "./fs-types.ts";
 
 export function createScoped(scope: FsScope) {
 	const scoped = async (value: unknown): Promise<ScopedPath> => {
@@ -115,18 +116,34 @@ export function createScoped(scope: FsScope) {
 		return { raw, entry, guard };
 	};
 
-	const entrySize = async (entry: Dirent, full: string): Promise<number> => {
+	const entrySize = async (full: string): Promise<number | undefined> => {
 		const approved = await canonical(full);
-		if (entry.isSymbolicLink()) {
-			try {
-				await scope.check(approved);
-			} catch {
-				return 0;
-			}
+		// Every entry, not only a link: `full` is built from a canonical parent, but a name, or a
+		// swapped directory, can still resolve outside, and `stat` must never run on that target.
+		try {
+			await scope.check(approved);
+		} catch {
+			return undefined;
 		}
 		const info = await statPath(approved).catch(() => undefined);
 		return info?.size ?? 0;
 	};
 
-	return { scoped, scopedEntry, entrySize };
+	/**
+	 * One entry of `fs.list`: `dir` is canonical, so `dir/name` names the entry `readdir` saw. A
+	 * blocked entry carries no path and no size, because either would describe a file outside the scope.
+	 */
+	const listedEntry = async (entry: Dirent, dir: string): Promise<ListEntry> => {
+		const full = resolve(dir, entry.name);
+		const size = await entrySize(full);
+		if (size === undefined) return { name: entry.name, directory: false, blocked: true };
+		return {
+			name: entry.name,
+			path: full,
+			directory: entry.isDirectory(),
+			size: entry.isDirectory() ? 0 : size,
+		};
+	};
+
+	return { scoped, scopedEntry, listedEntry };
 }

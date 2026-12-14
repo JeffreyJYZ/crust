@@ -77,7 +77,7 @@ describe("a dangling symlink and the fs scope", () => {
 });
 
 describe("a symlink and the size fs.list reports", () => {
-	test("a link to an out-of-scope file reports 0, not the target's size", async () => {
+	test("a link to an out-of-scope file is blocked, with no size and no path", async () => {
 		const { root, inside, outside } = await scratch();
 		const secret = join(outside, "secret.dat");
 		await writeFile(secret, "x".repeat(12345), "utf8");
@@ -86,19 +86,13 @@ describe("a symlink and the size fs.list reports", () => {
 		const { entries } = await call<{
 			entries: Array<{
 				name: string;
-				path: string;
+				path?: string;
 				directory: boolean;
-				size: number;
+				size?: number;
+				blocked?: boolean;
 			}>;
 		}>(plugin, "list", { path: inside });
-		expect(entries).toEqual([
-			{
-				name: "leak.dat",
-				path: join(inside, "leak.dat"),
-				directory: false,
-				size: 0,
-			},
-		]);
+		expect(entries).toEqual([{ name: "leak.dat", directory: false, blocked: true }]);
 		await expect(call(plugin, "stat", { path: secret })).rejects.toMatchObject({
 			code: "outside-scope",
 		});

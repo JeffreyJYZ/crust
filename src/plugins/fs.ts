@@ -14,7 +14,7 @@ import {
 	rm,
 	unlink,
 } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname } from "node:path";
 
 import { CrustError } from "../bridge/errors";
 import { definePlugin } from "./define";
@@ -63,7 +63,7 @@ export type {
 /** The plugin, with the config's `fs.scope` (and any persisted grant) as its boundary. */
 export function createFsPlugin(options: FsScopeOptions = {}) {
 	const scope = createFsScope(options);
-	const { scoped, scopedEntry, entrySize } = createScoped(scope);
+	const { scoped, scopedEntry, listedEntry } = createScoped(scope);
 
 	return definePlugin({
 		name: "fs",
@@ -141,18 +141,12 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 				}
 			},
 			list: async ({ path }: ListArgs): Promise<ListResult> => {
-				const { path: raw, approved: dir } = await scoped(path);
+				const { approved: dir } = await scoped(path);
 				const entries = await attempt("list", dir, readdir(dir, { withFileTypes: true }));
 				const listed: ListEntry[] = [];
-				for (const entry of entries) {
-					const full = resolve(raw, entry.name);
-					listed.push({
-						name: entry.name,
-						path: full,
-						directory: entry.isDirectory(),
-						size: entry.isDirectory() ? 0 : await entrySize(entry, full),
-					});
-				}
+				// Join the canonical dir, never the caller's lexical path: `resolve()` folds `..`
+				// without following links, so a symlink before a `..` would name another file.
+				for (const entry of entries) listed.push(await listedEntry(entry, dir));
 				return {
 					entries: listed.sort((left, right) => left.name.localeCompare(right.name)),
 				};
