@@ -129,14 +129,27 @@ describe("migrate support table", () => {
 		}
 	});
 
-	test("crash-reporter is partial: configure works where the rest refuses", () => {
+	test("crash-reporter is partial as a namespace while configure itself is real", () => {
 		for (const platform of ["win32", "linux"] as const) {
 			expect(supportFor("crash-reporter", platform)).toBe("partial");
-			expect(supports("crash-reporter", "configure", platform)).toBe("partial");
+			expect(supports("crash-reporter", "configure", platform)).toBe("real");
 			expect(supports("crash-reporter", "last", platform)).toBe("none");
 			expect(commandSupport("crash-reporter", platform).works).toContain("configure");
 		}
 		expect(supportFor("crash-reporter", "darwin")).toBe("real");
+	});
+
+	test("a working command is real everywhere, even where a sibling refuses", () => {
+		for (const platform of PLATFORMS) {
+			expect(supports("window", "create", platform)).toBe("real");
+			expect(supports("window", "list", platform)).toBe("real");
+		}
+		expect(supports("window", "capture", "win32")).toBe("none");
+		for (const platform of ["darwin", "linux"] as const) {
+			expect(supports("window", "capture", platform)).toBe("real");
+		}
+		expect(supportFor("window", "win32")).toBe("partial");
+		expect(supportFor("window", "darwin")).toBe("real");
 	});
 
 	test("unknown means the registry says nothing", () => {
