@@ -1,0 +1,18 @@
+{
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"jsx": "react-jsx",
+		"strict": true,
+		"skipLibCheck": true,
+		"noEmit": true,
+		"types": ["bun", "vite/client", "node", "react", "react-dom"],
+		"paths": {
+			"@/*": ["./src/*"],
+			"@vendor/*": ["./vendor/*"]
+		}
+	},
+	"include": ["src", "vendor", "main.ts", "vite.config.ts", "crust.config.ts"],
+	"exclude": ["node_modules", "dist"]
+}
