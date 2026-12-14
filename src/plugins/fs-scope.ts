@@ -13,8 +13,9 @@
  *
  * **The store is the plugin's state, not app data.** `scope.json` sits in the app's data directory, which
  * is exactly where a page may write, so a page could grant itself any prefix by writing the file the next
- * launch reads. No page command may therefore address it, `check` refuses the store's own canonical path
- * whatever the scope says, including when no scope is configured. An HMAC over the entries cannot replace
+ * launch reads. No page command may therefore address it: `check` refuses the store by its canonical path
+ * and by its `dev`/`ino` identity, and refuses a mutation of the directory above it, whatever the scope says
+ * and including when no scope is configured. An HMAC over the entries cannot replace
  * that: an unscoped app's page reads every file the user can read, so any key on disk is readable, a
  * per-process key would break the restart persistence a host grant needs, and a Keychain key lives in
  * `src/platform/**`.
@@ -25,9 +26,10 @@
 import { join } from "node:path";
 
 import { CrustError } from "../bridge/errors";
+import { createStoreGuard, storeRefused } from "./fs-scope-identity.ts";
 import { rememberScopedFsScope } from "./fs-scope-in-force.ts";
 import { loadScopeGrants } from "./fs-scope-legacy.ts";
-import { canonical, contains, outsideScope, readPath, samePath } from "./fs-scope-path.ts";
+import { canonical, contains, outsideScope, readPath } from "./fs-scope-path.ts";
 import { SCOPE_FILE, writeStore } from "./fs-scope-store.ts";
 import { defaultStateRoot } from "./window-persist-store.ts";
 
@@ -67,19 +69,11 @@ export interface FsScope {
 	allow(args: unknown): Promise<{ ok: true; paths: string[] }>;
 	revoke(args: unknown): Promise<{ ok: true; paths: string[] }>;
 	/** Throws `outside-scope` unless `path` resolves inside a prefix; a no-op with nothing configured. */
-	check(path: string): Promise<void>;
+	check(path: string, options?: { mutate?: boolean }): Promise<void>;
 }
 
 const UNSCOPED =
 	"fs.scope is not configured, so fs reads and writes every file this user can; add fs.scope to the app config to set a boundary";
-
-/** A page addressed the store: named so a page author reads the fix rather than a bare 403. */
-export function storeRefused(path: string): CrustError {
-	return new CrustError(
-		"outside-scope",
-		`fs: ${path} is the fs scope store (${SCOPE_FILE}), which no page command may touch, grants come from the host, through fs.scope in the app config or createFsPlugin({ allow })`,
-	);
-}
 
 export function createFsScope(options: FsScopeOptions = {}): FsScope {
 	const file = join(options.root ?? defaultStateRoot(options.app ?? "crust"), SCOPE_FILE);
@@ -89,13 +83,19 @@ export function createFsScope(options: FsScopeOptions = {}): FsScope {
 	const persisted = new Set<string>();
 	let loaded: Promise<void> | undefined;
 
+	// Identity, not only the store's own canonical path: a rename changes the name, never dev/ino, and
+	// no page command may address the store even before the file exists, so writing it first is no dodge.
+	const guard = createStoreGuard(file);
+
 	// The factory is synchronous and the read is not, so the merge happens on first use; every command awaits
 	// it, and `allow` awaits it before adding, so the file cannot overwrite a grant made during startup.
-	// A first read of a per-app store also absorbs the pre-per-app shared one, once, so an upgrade does
-	// not abandon the grants a user already accepted (`fs-scope-legacy.ts`).
+	// A first read of a per-app store does not carry the pre-per-app shared grants over: `fs-scope-legacy.ts`
+	// leaves that file untouched and logs one warning, because an unattributable list cannot be split per app.
 	const ready = (): Promise<void> =>
-		(loaded ??= loadScopeGrants(file).then((paths) => {
+		(loaded ??= loadScopeGrants(file).then(async (paths) => {
 			for (const path of paths) persisted.add(path);
+			// The store's identity is known from the first use, so a rename before any check is still caught.
+			await guard.refresh();
 		}));
 
 	const current = async (): Promise<string[]> => {
@@ -110,11 +110,6 @@ export function createFsScope(options: FsScopeOptions = {}): FsScope {
 		}
 		return paths;
 	};
-
-	// Resolved once: the store's own canonical path, which no page command may address even before the file
-	// exists, so the guard cannot be dodged by writing it first.
-	let storePath: Promise<string> | undefined;
-	const store = (): Promise<string> => (storePath ??= canonical(file));
 
 	const scope: FsScope = {
 		enabled,
@@ -134,10 +129,11 @@ export function createFsScope(options: FsScopeOptions = {}): FsScope {
 					};
 		},
 
-		check: async (path: string) => {
+		check: async (path: string, options?: { mutate?: boolean }) => {
 			const target = await canonical(path);
-			// Before the scope test and before the unscoped shortcut: the store is not app data at any setting.
-			if (samePath(target, await store())) throw storeRefused(path);
+			// Before the scope test and before the unscoped shortcut: the store is not app data at any
+			// setting, and a mutation of its directory would take it away with the rename.
+			if (await guard.protects(target, options?.mutate === true)) throw storeRefused(path);
 			if (!enabled) return;
 			const prefixes = await current();
 			if (prefixes.some((prefix) => contains(prefix, target))) return;
@@ -149,6 +145,7 @@ export function createFsScope(options: FsScopeOptions = {}): FsScope {
 			await ready();
 			persisted.add(path);
 			await writeStore(file, [...persisted]);
+			await guard.refresh();
 			return { ok: true as const, paths: await current() };
 		},
 
@@ -162,6 +159,7 @@ export function createFsScope(options: FsScopeOptions = {}): FsScope {
 				removed = true;
 			}
 			if (removed) await writeStore(file, [...persisted]);
+			await guard.refresh();
 			return { ok: true as const, paths: await current() };
 		},
 	};

@@ -71,6 +71,18 @@ export function samePath(left: string, right: string): boolean {
 	return left.toLowerCase() === right.toLowerCase();
 }
 
+/**
+ * Whether `candidate` is `path` itself or one of its ancestors, compared component by component with
+ * the same fold as `samePath`. A mutation of the store's directory has to be caught this way: the
+ * directory is not the store, but removing or renaming it takes the store with it.
+ */
+export function sameOrAncestor(candidate: string, path: string): boolean {
+	const left = candidate.split(sep).filter((part) => part.length > 0);
+	const right = path.split(sep).filter((part) => part.length > 0);
+	if (left.length > right.length) return false;
+	return left.every((part, index) => samePath(part, right[index] ?? ""));
+}
+
 /** The `path` argument a scope command takes: absolute, non-empty, and nothing else. */
 export function readPath(args: unknown): string {
 	const value = (args as { path?: unknown } | undefined)?.path;

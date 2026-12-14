@@ -101,7 +101,7 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 				path,
 				contents,
 			}: WriteTextFileArgs): Promise<WriteTextFileResult> => {
-				const { approved: file, guard, fileIdentity } = await scoped(path);
+				const { approved: file, guard, fileIdentity } = await scoped(path, true);
 				if (typeof contents !== "string") {
 					throw new CrustError(
 						"bad-request",
@@ -119,7 +119,10 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 				}
 				const fd = await open(
 					file,
-					fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_NOFOLLOW,
+					fsConstants.O_WRONLY |
+						fsConstants.O_CREAT |
+						fsConstants.O_NOFOLLOW |
+						fsConstants.O_TRUNC,
 					0o666,
 				);
 				try {
@@ -162,7 +165,7 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 				};
 			},
 			remove: async ({ path, recursive }: RemoveArgs): Promise<RemoveResult> => {
-				const { raw, entry, guard } = await scopedEntry(path);
+				const { raw, entry, guard } = await scopedEntry(path, true);
 				await guard();
 				const isLink = await lstat(entry).then(
 					(info) => info.isSymbolicLink(),
@@ -175,8 +178,12 @@ export function createFsPlugin(options: FsScopeOptions = {}) {
 			},
 			rename: async ({ from, to }: RenameArgs): Promise<RenameResult> => {
 				// Both ends: a rename out of a prefix leaks the file as surely as a read.
-				const { entry: source, guard: guardSource } = await scopedEntry(from);
-				const { raw, entry: destination, guard: guardDestination } = await scopedEntry(to);
+				const { entry: source, guard: guardSource } = await scopedEntry(from, true);
+				const {
+					raw,
+					entry: destination,
+					guard: guardDestination,
+				} = await scopedEntry(to, true);
 				await guardSource();
 				await guardDestination();
 				// rename replaces a symlinked destination entry; it never writes through one.
