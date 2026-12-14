@@ -84,13 +84,21 @@ function requireKey(value: unknown, command: string): string {
 	return value;
 }
 
-/** Read the optional store name; a present but wrong-typed value is the caller's error. */
-function readName(args: unknown): string {
-	if (args === undefined || args === null) return "";
+/**
+ * The args object a command reads. Absent is the empty object, so a missing field is refused by
+ * that field's own check; anything else non-object is the caller's error, never a TypeError.
+ */
+function argsObject(args: unknown): Record<string, unknown> {
+	if (args === undefined || args === null) return {};
 	if (typeof args !== "object") {
 		throw new CrustError("bad-request", "store: command args must be an object");
 	}
-	const value = (args as { name?: unknown }).name;
+	return args as Record<string, unknown>;
+}
+
+/** Read the optional store name; a present but wrong-typed value is the caller's error. */
+function readName(args: Record<string, unknown>): string {
+	const value = args.name;
 	if (value === undefined) return "";
 	if (typeof value !== "string") {
 		throw new CrustError("bad-request", 'store: "name" must be a string when given');
@@ -112,14 +120,16 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 		scopes.set(name, created);
 		return created;
 	};
-	const forArgs = async (args: unknown): Promise<StoreScope> => await scopeFor(readName(args));
+	const forArgs = async (args: Record<string, unknown>): Promise<StoreScope> =>
+		await scopeFor(readName(args));
 
 	return definePlugin({
 		name: "store",
 		commands: {
 			get: async (args: StoreGetArgs): Promise<StoreGetResult> => {
-				const store = await forArgs(args);
-				const name = requireKey(args.key, "get");
+				const input = argsObject(args);
+				const name = requireKey(input.key, "get");
+				const store = await forArgs(input);
 				const current = await store.loaded();
 				return {
 					...store.answer(),
@@ -127,12 +137,13 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				};
 			},
 			set: async (args: StoreSetArgs): Promise<StoreSetResult> => {
-				const store = await forArgs(args);
-				const name = requireKey(args.key, "set");
-				assertJsonValue(args.value, name);
+				const input = argsObject(args);
+				const name = requireKey(input.key, "set");
+				assertJsonValue(input.value, name);
+				const store = await forArgs(input);
 				// Store the JSON round trip, so what a later `get` answers is what is on disk and a
 				// caller mutating its own object cannot drift the in-memory copy.
-				const stored = JSON.parse(JSON.stringify(args.value)) as unknown;
+				const stored = JSON.parse(JSON.stringify(input.value)) as unknown;
 				await store.mutate((current) => ({
 					...current,
 					[name]: stored,
@@ -140,8 +151,9 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				return { ...store.answer(), key: name };
 			},
 			delete: async (args: StoreKeyArgs): Promise<StoreDeleteResult> => {
-				const store = await forArgs(args);
-				const name = requireKey(args.key, "delete");
+				const input = argsObject(args);
+				const name = requireKey(input.key, "delete");
+				const store = await forArgs(input);
 				let existed = false;
 				await store.mutate((current) => {
 					if (!Object.hasOwn(current, name)) return undefined;
@@ -153,13 +165,13 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				return { ...store.answer(), key: name, existed };
 			},
 			keys: async (args?: StoreNamedArgs): Promise<StoreKeysResult> => {
-				const store = await forArgs(args);
+				const store = await forArgs(argsObject(args));
 				const current = await store.loaded();
 				// Code-unit order, so the list is the same on every machine and locale.
 				return { ...store.answer(), keys: Object.keys(current).sort() };
 			},
 			clear: async (args?: StoreNamedArgs): Promise<StoreClearResult> => {
-				const store = await forArgs(args);
+				const store = await forArgs(argsObject(args));
 				let cleared = 0;
 				await store.mutate((current) => {
 					cleared = Object.keys(current).length;
@@ -168,7 +180,7 @@ export function createStorePlugin(adapter: StoreAdapter = {}) {
 				return { ...store.answer(), cleared };
 			},
 			save: async (args?: StoreNamedArgs): Promise<StoreSaveResult> => {
-				const store = await forArgs(args);
+				const store = await forArgs(argsObject(args));
 				let count = 0;
 				await store.mutate((current) => {
 					count = Object.keys(current).length;

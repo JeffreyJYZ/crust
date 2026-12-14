@@ -56,3 +56,12 @@ export interface GetResult {
 	/** The first row, or `null` when the statement matched nothing. */
 	row: SqlRow | null;
 }
+
+/** The command table a typed page client is generated from. */
+export type DatabaseCommands = {
+	open: (args: OpenArgs) => Promise<OpenResult | SqlFailure>;
+	close: (args: { handle: string }) => CloseResult | SqlFailure;
+	exec: (args: SqlArgs) => Promise<ExecResult | SqlFailure>;
+	query: (args: SqlArgs) => Promise<QueryResult | SqlFailure>;
+	get: (args: SqlArgs) => Promise<GetResult | SqlFailure>;
+};
