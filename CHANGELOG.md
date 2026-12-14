@@ -4,6 +4,14 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.55] - 2026-12-14
+
+### Fixed
+
+- **A working command no longer reads as partial on Windows.** `crust migrate --check` marked `window.create` and `window.list` as partial there because a sibling command, `window.capture`, refuses, so the report called `BrowserWindow.getAllWindows` "darwin/linux only, partial on win". Support is answered per command now: real or none, with partial reserved for a namespace that genuinely mixes the two.
+- **Loading the app's own page no longer maps to a macOS-only command.** `loadFile` and a startup `loadURL` pointed at `navigation.loadUrl, darwin only`, which made the most basic step of a port look macOS-only. Both map to `crust.config.ts` `windows[].url`, which is cross-platform, and only a runtime navigation stays `navigation.loadUrl`.
+- Both defects were found by running the published `0.2.54` binary against real Electron projects, so the release that shipped them is the same release that proved them wrong. That check now runs before shipping, not after.
+
 ## [0.2.54] - 2026-12-14
 
 ### Added
