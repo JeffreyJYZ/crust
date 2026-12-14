@@ -1,6 +1,5 @@
 import { GlassActionButton } from "@vendor/liquid-glass/glass-action-button";
 import { GlassCard } from "@vendor/liquid-glass/glass-card";
-import { DevHarness } from "./dev/harness";
 import { useLab } from "./run/use-lab";
 import { Building, Done, Failed, Idle, Scanning, Unsupported } from "./ui/views";
 
@@ -69,7 +68,6 @@ export function App() {
 					macOS builds here · Windows CI · Linux CI
 				</p>
 			</div>
-			<DevHarness onRun={lab.runFromPath} />
 			<style>{`
 				.mesh { position: absolute; border-radius: 50%; filter: blur(100px); animation: drift 24s ease-in-out infinite; }
 				.mesh-a { width: 60vw; height: 60vh; left: 8%; top: 6%; background: rgba(10,132,255,0.20); }

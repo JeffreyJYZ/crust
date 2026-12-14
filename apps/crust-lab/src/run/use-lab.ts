@@ -141,7 +141,7 @@ export function useLab() {
 		async (event: React.DragEvent) => {
 			event.preventDefault();
 			setDragOver(false);
-			const entry = (event.dataTransfer.items?.[0] as { webkitGetAsEntry?: () => FsDirEntryLike & { isFile?: boolean } })
+			const entry = (event.dataTransfer.items?.[0] as unknown as { webkitGetAsEntry?: () => FsDirEntryLike & { isFile?: boolean } })
 				?.webkitGetAsEntry?.();
 			if (!entry || entry.isFile) {
 				setDropError("Drop a folder, not a file");
