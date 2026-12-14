@@ -4,6 +4,21 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.54] - 2026-12-14
+
+### Added
+
+- **`crust migrate --check [dir]`** reads an Electron project and tells you what porting it would take. Every call site it finds is reported as `map`, `shim` or `rewrite`, with the file, the line and the source line, so the answer can be checked instead of trusted. `--json` prints the same for tooling.
+- **It refuses by name instead of guessing.** No manifest, no main entry, a main that is a build artefact, a project that already carries crust config, and Electron tooling with no Electron dependency each get a reason and an exit code of 1.
+- **A backend target is never confused with a bridge command.** `app.on` and `app.command` are reported as `main.ts` APIs with no platform column, while a bridge command is answered against the plugin registry, so `menu.setAppMenu` says darwin only instead of reading as portable.
+- **Discovery follows what real projects do**: preload references, `loadFile`, `loadURL` with a file URL, script tags, HTML imports, directory requires and glob patterns. A pattern it cannot resolve emits one finding that states how many source files were skipped, because a report that silently omits a subtree reads as trivial work.
+- **The traps are named where a port would otherwise lose a day**: a CSP meta tag blocks the injected client, since the page policy and the response policy intersect and a static meta cannot carry the per-response nonce; `process.versions` has no chrome or electron string; a `window-all-closed` handler cannot keep the app alive, because crust quits on the last close; Effect RpcServer, electron-trpc and comlink are counted as shims that state how many channels they could not enumerate.
+
+### Limits
+
+- `--check` reads and prints only. It never writes to the target project, and the migrator that would port one does not exist yet.
+- Recall was measured against two public Electron samples rather than a large app, so treat the finding list as a floor and not a complete inventory.
+
 ## [0.2.53] - 2026-12-13
 
 ### Added
