@@ -44,6 +44,37 @@ export function secondsError(
 	return undefined;
 }
 
+/** `crust migrate` boolean flags: `--check` reads and prints, `--json` changes the format only. */
+const MIGRATE_FLAGS = ["check", "json"] as const;
+
+export interface MigrateFlags {
+	check?: boolean;
+	json?: boolean;
+}
+
+/** cac accumulates a repeated boolean into an array of `true`s, so both shapes are read. */
+const on = (value: unknown): boolean =>
+	value === true ||
+	(Array.isArray(value) && value.length > 0 && value.every((item) => item === true));
+
+function migrateFlags(raw: Record<string, unknown>): MigrateFlags {
+	const flags: MigrateFlags = {};
+	for (const flag of MIGRATE_FLAGS) if (on(raw[flag])) flags[flag] = true;
+	return flags;
+}
+
+/** Both flags belong to `migrate` alone; anywhere else they are refused by name. */
+function migrateFlagError(command: string, raw: Record<string, unknown>): string | undefined {
+	for (const flag of MIGRATE_FLAGS) {
+		if (raw[flag] !== undefined && command !== "migrate")
+			return `--${flag} only applies to migrate`;
+	}
+	return undefined;
+}
+
+/** One import for argv.ts, which is at the 200-line cap: the flags, their reader and refusal. */
+export const MIGRATE = { flags: MIGRATE_FLAGS, parse: migrateFlags, error: migrateFlagError };
+
 /** The token written after `--flag` when it was a separate argument, else undefined. */
 export function lastSeparateValue(argv: readonly string[], flag: string): string | undefined {
 	let found: string | undefined;

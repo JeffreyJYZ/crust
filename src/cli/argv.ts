@@ -6,7 +6,7 @@
 
 import { LEVEL_NAMES } from "@/logging/level.ts";
 import { isLogLevel } from "@/logging/types.ts";
-import { lastSeparateValue, secondsError, SITE_CAPS, wholeNumber } from "./argv-caps.ts";
+import { lastSeparateValue, MIGRATE, secondsError, SITE_CAPS, wholeNumber } from "./argv-caps.ts";
 import type { CommandName } from "./commands.ts";
 import type { InitOptions } from "./init.ts";
 import { parseFormats } from "./package/format.ts";
@@ -37,13 +37,14 @@ const KNOWN = new Set<string>([
 	// Boolean wrap flags, so they are not in VALUE_FLAGS but must still be known.
 	"offline",
 	"site",
+	...MIGRATE.flags,
 	"logLevel",
 	"help",
 	"h",
 	"version",
 	"v",
 ]);
-const POSITIONAL_COMMANDS = new Set<string>(["init", "wrap", "dev", "build", "test"]);
+const POSITIONAL_COMMANDS = new Set<string>(["init", "wrap", "dev", "build", "test", "migrate"]);
 
 /**
  * cac/mri accumulates a repeated boolean flag into an array of `true`s. Reading
@@ -72,7 +73,8 @@ export function globalFlags(
 }
 
 /** The translated options, shared plus the command-specific fields `crust test` adds. */
-export type TranslateOptions = InitOptions & WrapOptions & { seconds?: number; testFile?: string };
+export type TranslateOptions = InitOptions &
+	WrapOptions & { seconds?: number; testFile?: string; check?: boolean; json?: boolean };
 
 /** cac's parsed options into the options every handler already receives. */
 export function translate(
@@ -105,10 +107,11 @@ export function translate(
 		const parsedSeconds = wholeNumber(raw.seconds);
 		if (parsedSeconds !== undefined) options.seconds = parsedSeconds;
 	}
+	if (name === "migrate") Object.assign(options, MIGRATE.parse(raw));
 	if (positional !== undefined) {
 		if (name === "dev" || name === "build") options.single = positional;
 		else if (name === "test") options.testFile = positional;
-		else if (name === "init") options.dir = positional;
+		else if (name === "init" || name === "migrate") options.dir = positional;
 		else if (name === "wrap") options.url = positional;
 	}
 	for (const flag of SCAFFOLDS) if (flagValue(raw, flag)) options[flag] = true;
@@ -147,6 +150,8 @@ export function validate(
 	if (secondsRefusal !== undefined) return secondsRefusal;
 	const allowed = POSITIONAL_COMMANDS.has(command) ? 1 : 0;
 	if (positionals.length > allowed) return `unexpected argument ${positionals[allowed]}`;
+	const migrateFlag = MIGRATE.error(command, raw);
+	if (migrateFlag !== undefined) return migrateFlag;
 	for (const flag of VALUE_FLAGS) {
 		const value = raw[flag];
 		if (value === true || (Array.isArray(value) && value.some((item) => item === true))) {

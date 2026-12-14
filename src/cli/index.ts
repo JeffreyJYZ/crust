@@ -72,6 +72,11 @@ for (const name of Object.keys(COMMANDS) as CommandName[]) {
 	if (name === "dev") command.usage("dev [file]");
 	if (name === "build") command.usage("build [file]");
 	if (name === "test") command.usage("test [file]");
+	if (name === "migrate") {
+		command.usage("migrate --check [dir]");
+		command.option("--check", "read the project and print the migration report");
+		command.option("--json", "machine-readable report");
+	}
 	command.example(`crust ${name}, command help\n  ${COMMAND_DESCRIPTIONS[name]}`);
 	// Options are registered once, globally; cac includes them in every
 	// command's help, so command-level copies would only print them twice.
