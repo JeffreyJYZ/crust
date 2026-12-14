@@ -116,7 +116,10 @@ export interface ScopedPath {
 /** The three commands, addressed by the plugin that spreads them into its own table. */
 import type { FsScope } from "./fs-scope.ts";
 
-export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>, scope: FsScope) {
+export function binaryCommands(
+	scoped: (value: unknown, mutate?: boolean) => Promise<ScopedPath>,
+	scope: FsScope,
+) {
 	return {
 		readBinary: async ({ path }: ReadBinaryArgs): Promise<Uint8Array> => {
 			const { approved: file, guard, fileIdentity } = await scoped(path);
@@ -146,7 +149,7 @@ export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>, 
 		},
 
 		writeBinary: async ({ path, bytes }: WriteBinaryArgs): Promise<WriteBinaryResult> => {
-			const { approved: file, guard, fileIdentity } = await scoped(path);
+			const { approved: file, guard, fileIdentity } = await scoped(path, true);
 			const data = toBytes(bytes, "writeBinary");
 			const parent = dirname(file);
 			if (fileIdentity === undefined) {
@@ -158,7 +161,10 @@ export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>, 
 			}
 			const fd = await open(
 				file,
-				fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_NOFOLLOW,
+				fsConstants.O_WRONLY |
+					fsConstants.O_CREAT |
+					fsConstants.O_NOFOLLOW |
+					fsConstants.O_TRUNC,
 				0o666,
 			);
 			try {
@@ -178,7 +184,7 @@ export function binaryCommands(scoped: (value: unknown) => Promise<ScopedPath>, 
 		},
 
 		mkdir: async ({ path }: MkdirArgs): Promise<MkdirResult> => {
-			const { path: raw, approved } = await scoped(path);
+			const { path: raw, approved } = await scoped(path, true);
 			// Recursive mkdir returns the first path it created, or undefined if the whole chain
 			// existed, so the verdict is measured, not guessed from a prior stat.
 			const first = await mkdirPath(approved, { recursive: true });

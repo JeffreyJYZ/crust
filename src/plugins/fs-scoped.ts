@@ -15,12 +15,12 @@ import type { ScopedPath } from "./fs-binary.ts";
 import type { ListEntry } from "./fs-types.ts";
 
 export function createScoped(scope: FsScope) {
-	const scoped = async (value: unknown): Promise<ScopedPath> => {
+	const scoped = async (value: unknown, mutate = false): Promise<ScopedPath> => {
 		if (typeof value !== "string" || value.length === 0) {
 			throw new CrustError("bad-request", 'fs: "path" must be a non-empty string');
 		}
 		const approved = await canonical(value);
-		await scope.check(approved);
+		await scope.check(approved, { mutate });
 		const parent = dirname(approved);
 		const parentCanonical = await canonical(parent);
 		let parentIdentity: { dev: number; ino: number } | undefined;
@@ -77,8 +77,9 @@ export function createScoped(scope: FsScope) {
 
 	const scopedEntry = async (
 		value: unknown,
+		mutate = false,
 	): Promise<{ raw: string; entry: string; guard: () => Promise<void> }> => {
-		const { path: raw, guard: fileGuard } = await scoped(value);
+		const { path: raw, guard: fileGuard } = await scoped(value, mutate);
 		const entry = await entryPath(value as string);
 		const prefixes = await scope.list();
 		if (!prefixes.some((prefix) => samePath(prefix, entry))) {
