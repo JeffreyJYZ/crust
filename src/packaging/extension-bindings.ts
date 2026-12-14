@@ -15,7 +15,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { ARGS, FFI, RETURNS, type SymbolSpec } from "./extension-ffi.ts";
 import { checkName } from "./extension-names.ts";
-import { dylibSuffix } from "./extension-tools.ts";
+import { dylibSuffix, libraryName } from "./extension-tools.ts";
 
 export type { FfiReturn, FfiType, SymbolSpec } from "./extension-ffi.ts";
 
@@ -23,7 +23,7 @@ export interface RenderBindingsOptions {
 	/** Extension name, e.g. `math`; the module and its default dylib are named after it. */
 	name: string;
 	symbols: SymbolSpec[];
-	/** Dylib path relative to the generated module. Defaults to `<name>.dylib`. */
+	/** Dylib path relative to the generated module. Defaults to `libraryName(name)`, what the compiler emits. */
 	dylib?: string;
 	/**
 	 * The ABI number this module was generated for. When set, the dylib must export `ABI_SYMBOL` and
@@ -94,7 +94,8 @@ function validateSymbols(symbols: readonly SymbolSpec[]): void {
 
 /** The exact module text. Pure: no filesystem, so a caller can print it or diff it. */
 export function renderBindings(options: RenderBindingsOptions): string {
-	const dylib = options.dylib ?? `${options.name}${dylibSuffix()}`;
+	// The same `libraryName` the compiler emits under, so the default target is a file that exists.
+	const dylib = options.dylib ?? libraryName(options.name);
 	if (isAbsolute(dylib)) {
 		throw new Error(`dylib must be relative to the generated module, got ${dylib}`);
 	}

@@ -1,8 +1,9 @@
 /**
  * Compiling one native source into a dylib. The three command lines are the whole toolchain contract:
- * each emits into `outDir` under the exact name `bun:ffi` will later dlopen, and `rustc` is the only one
- * that prefixes a cdylib with `lib`. A missing compiler is a verdict, never a thrown error, so a build
- * that needs no extension still passes on a machine with no toolchain installed.
+ * each emits into `outDir` under the extension's own name, `<name><dylibSuffix>`, which is exactly
+ * what the generated binding module `dlopen`s. `rustc` is the only emitter that would prefix a
+ * cdylib with `lib`, and an explicit `-o` takes that away. A missing compiler is a verdict, never a
+ * thrown error, so a build that needs no extension still passes on a machine with no toolchain installed.
  */
 
 import { mkdir } from "node:fs/promises";
@@ -12,8 +13,8 @@ import {
 	type ExtensionSeams,
 	type ExtensionTool,
 	KIND,
-	dylibSuffix,
 	findTool,
+	libraryName,
 } from "./extension-tools";
 import { run } from "./exec";
 
@@ -28,34 +29,24 @@ export type CompileExtensionResult = ExtensionBuilt | ExtensionFailed;
 /** `platform` is injected so a test can assert a Linux or Windows command line without one. */
 export type CompileExtensionOptions = {
 	file: string;
+	/** The extension name: the library is emitted as `<name><dylibSuffix>`, the file its binding opens. */
+	name: string;
 	outDir: string;
 	platform?: string;
 } & ExtensionSeams;
 
 /**
- * `dylibSuffix` lives in `extension-tools` so the compiler, the bindings generator and the e2e agree on
- * the file name; the barrel re-exports it from there, not from here.
+ * The exact argv for one file, so a caller can print the command without running it. The output name
+ * is `libraryName`, the one definition the compiler, the bindings generator and the loader share.
  */
-
-/** `rustc` names a cdylib `lib<stem>` on unix; zig, clang and every Windows emitter take the stem. */
-export function dylibName(
-	file: string,
-	kind: ExtensionKind,
-	platform: string = process.platform,
-): string {
-	const stem = basename(file, extname(file));
-	const base = kind === "rust" && platform !== "win32" ? `lib${stem}` : stem;
-	return `${base}${dylibSuffix(platform)}`;
-}
-
-/** The exact argv for one file, so a caller can print the command without running it. */
 export function extensionCommand(
 	file: string,
 	kind: ExtensionKind,
+	name: string,
 	outDir: string,
 	platform: string = process.platform,
 ): { tool: ExtensionTool; argv: string[] } {
-	const out = join(outDir, dylibName(file, kind, platform));
+	const out = join(outDir, libraryName(name, platform));
 	if (kind === "zig") {
 		// `-femit-bin` carries the suffix on purpose: zig adds none on macOS or Linux.
 		return {
@@ -82,7 +73,7 @@ export async function compileExtension(
 
 	const platform = options.platform ?? process.platform;
 	const outDir = resolve(options.outDir);
-	const { tool, argv } = extensionCommand(file, kind, outDir, platform);
+	const { tool, argv } = extensionCommand(file, kind, options.name, outDir, platform);
 	if ((options.findTool ?? findTool)(tool) === undefined) {
 		const reason = `${tool} is not on PATH, so ${stem} cannot be built`;
 		return { ok: false, file, reason, requires: [tool] };
@@ -97,5 +88,5 @@ export async function compileExtension(
 		const reason = `${tool} failed (exit ${result.code}): ${detail}`;
 		return { ok: false, file, reason, requires: [] };
 	}
-	return { ok: true, file, output: join(outDir, dylibName(file, kind, platform)), tool };
+	return { ok: true, file, output: join(outDir, libraryName(options.name, platform)), tool };
 }

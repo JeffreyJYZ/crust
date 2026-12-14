@@ -25,6 +25,16 @@ export function dylibSuffix(platform: string = process.platform): string {
 	return ".so";
 }
 
+/**
+ * The dylib file name an extension's compiled library, its generated binding module and the loader
+ * all share: the extension's own name plus the platform suffix. One definition, because a compiler
+ * naming from the source stem and a generator naming from the extension name is how `zigclock.ts`
+ * came to dlopen a `clock.dylib` nobody emitted.
+ */
+export function libraryName(name: string, platform: string = process.platform): string {
+	return `${name}${dylibSuffix(platform)}`;
+}
+
 /** Resolves a tool to its absolute path, or undefined when it is absent. */
 export type ToolLookup = (tool: string) => string | undefined;
 

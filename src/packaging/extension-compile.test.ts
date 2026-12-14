@@ -26,6 +26,7 @@ async function build(dir: string, name: string, tool: string) {
 	const { calls, exec } = recorder();
 	const result = await compileExtension({
 		file,
+		name: "math",
 		outDir: out,
 		exec,
 		findTool: (wanted) => (wanted === tool ? `/fake/${tool}` : undefined),
@@ -53,10 +54,10 @@ describe("compileExtension", () => {
 		});
 	});
 
-	test("rust argv, and rustc prefixes the cdylib with lib", async () => {
+	test("rust argv, and the explicit -o emits the extension's name, no lib prefix", async () => {
 		await withDir(async (dir) => {
 			const { file, out, calls, result } = await build(dir, "math.rs", "rustc");
-			const emitted = join(out, `libmath${dylibSuffix()}`);
+			const emitted = join(out, `math${dylibSuffix()}`);
 			expect(calls).toEqual([["rustc", "--crate-type", "cdylib", "-O", "-o", emitted, file]]);
 			expect(result.ok && result.output).toBe(emitted);
 		});
@@ -87,6 +88,7 @@ describe("compileExtension", () => {
 			const attempt = (file: string, tool?: string) =>
 				compileExtension({
 					file,
+					name: "math",
 					outDir: dir,
 					exec,
 					findTool: (wanted) => (tool === wanted ? `/fake/${wanted}` : undefined),

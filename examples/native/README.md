@@ -13,10 +13,10 @@ standalone build cannot carry either.
   Only `f64` and `u32` cross the boundary, no struct, no string, which is the same rule the
   platform shims follow.
 - `src/packaging/extension-compile.ts` owns the command line: `zig build-lib … -dynamic
--femit-bin=<out> -O ReleaseSafe` emits `<stem>.dylib`, `rustc --crate-type cdylib -O -o <out>`
-  emits `lib<stem>.dylib`. That `lib` prefix is why the Rust bindings name `libclock.dylib`.
+-femit-bin=<out> -O ReleaseSafe` and `rustc --crate-type cdylib -O -o <out>`, both emitting the
+  extension's own name, `<name><dylibSuffix>` from `src/packaging/extension-tools.ts`.
 - `src/packaging/extension-bindings.ts` generates the module: `dlopen(join(import.meta.dir,
-"<dylib>"))` plus one typed export per symbol. `extensions/generated/` holds it.
+"<name><dylibSuffix>"))` plus one typed export per symbol. `extensions/generated/` holds it.
 - `extensions/clock-shared.ts` is the TypeScript half, the commands, the interval, the events.
   `zigclock.ts` and `rustclock.ts` differ only in which generated module they bind, so the language
   under the dylib is invisible above `bun:ffi`.
@@ -37,5 +37,5 @@ modules directly before the window opens, so both a direct dlopen and a bridged 
 
 `crust build` embeds the extension's TypeScript but has no native step, and a standalone binary runs
 with `import.meta.dir` at `/$bunfs/root`, so the built app dies at
-`dlopen("/$bunfs/root/clock.dylib")`. Native extensions are a `crust dev` (and plain `bun`) feature
+`dlopen("/$bunfs/root/zigclock.dylib")`. Native extensions are a `crust dev` (and plain `bun`) feature
 until the build learns to compile the sources and place the dylibs in the bundle.
