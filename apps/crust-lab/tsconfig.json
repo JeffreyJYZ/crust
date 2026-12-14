@@ -13,6 +13,6 @@
 			"@vendor/*": ["./vendor/*"]
 		}
 	},
-	"include": ["src", "vendor", "main.ts", "vite.config.ts", "crust.config.ts"],
+	"include": ["src", "vendor"],
 	"exclude": ["node_modules", "dist"]
 }
