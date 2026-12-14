@@ -4,6 +4,13 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.56] - 2026-12-14
+
+### Fixed
+
+- **Creating a window at a URL is no longer reported as macOS only.** Seven rows in a real Electron project said `loadURL` on a freshly constructed `BrowserWindow` was `navigation.loadUrl, darwin only`. Creating a window at a URL is `window.create` with that URL, which works on every platform. A receiver analysis now separates a window constructed at the call site from one that already existed, and an undecidable receiver becomes a shim that names both options instead of a confident wrong answer.
+- **One call is one row.** A site whose URL could not be resolved appeared twice, once as a shim saying so and once as a map pretending it was resolved. Rows now dedupe on file, line and symbol. Two different calls that happen to share a line both stay, because collapsing them hides a real finding: `webPreferences.partition` beside `nodeIntegration`, or `Tray` beside `nativeImage`.
+
 ## [0.2.55] - 2026-12-14
 
 ### Fixed
