@@ -87,6 +87,17 @@ describe("scanProject on a literal-channel Electron app", () => {
 		}
 	});
 
+	test("two different symbols on one line keep both rows", () => {
+		const line = lineOf("full", "main.js", "webPreferences");
+		const rows = findings.filter(
+			(finding) => finding.file === "main.js" && finding.line === line,
+		);
+		expect(rows.map((finding) => finding.electron).sort()).toEqual([
+			"webPreferences.nodeIntegration",
+			"webPreferences.partition",
+		]);
+	});
+
 	test("finds push on both sides and says it needs a plugin", () => {
 		expect(one(findings, "webContents.send").reason).toBe(
 			"Push needs a plugin, not an app command",

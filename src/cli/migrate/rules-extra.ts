@@ -2,15 +2,6 @@
 
 import { type Rule, b, c, f, s, w } from "./rule-builders.ts";
 
-/**
- * A URL argument that names the app's own page: a file URL, a path built from the app directory,
- * or a literal HTML file. Such a load is startup page loading, which maps to the cross-platform
- * config window URL; anything else through `loadURL` is a runtime navigation.
- */
-const STARTUP_PAGE = String.raw`(?:file:|__dirname|app\.getAppPath|process\.resourcesPath|["'][^"']*\.html?)`;
-const STARTUP_LOAD_URL = new RegExp(String.raw`\.loadURL\s*\([^)]*${STARTUP_PAGE}`);
-const RUNTIME_LOAD_URL = new RegExp(String.raw`\.loadURL\s*\((?!.*${STARTUP_PAGE})`);
-
 export const EXTRA_RULES: Rule[] = [
 	s(
 		"Content-Security-Policy.meta",
@@ -107,8 +98,6 @@ export const EXTRA_RULES: Rule[] = [
 		"Window lookup",
 		"window.list",
 	),
-	f("BrowserWindow.loadURL", STARTUP_LOAD_URL, "Startup page", "crust.config.ts windows[].url"),
-	c("BrowserWindow.loadURL", RUNTIME_LOAD_URL, "Navigation", "navigation.loadUrl"),
 	c("BrowserWindow.maximize", /\.maximize\s*\(/, "Window sizing", "window.maximize"),
 	c("BrowserWindow.restore", /\.restore\s*\(/, "Window sizing", "window.unminimize"),
 	c("BrowserWindow.focus", /\.focus\s*\(/, "Window focus", "window.focus"),

@@ -35,12 +35,16 @@ describe("scanProject discovery refusal", () => {
 	test("an unresolved pattern admits the files it skipped", async () => {
 		const result = await scanProject(dir("discovery-unresolved"));
 		const glob = result.findings.find((f) => f.electron === "glob.sync");
-		const url = result.findings.find((f) => f.electron === "loadURL");
+		const url = result.findings.find((f) => f.electron === "BrowserWindow.loadURL");
 		expect(glob?.verdict).toBe("shim");
 		expect(glob?.reason).toContain("glob.sync pattern not resolved statically");
 		expect(glob?.reason).toContain("source files not collected");
-		expect(url?.verdict).toBe("shim");
-		expect(url?.reason).toContain("loadURL file URL not resolved statically");
+		// One row for the loadURL site: the map wins over discovery's unresolved-target shim.
+		expect(url?.verdict).toBe("map");
+		expect(url?.crust).toBe("window.create");
+		expect(
+			result.findings.filter((f) => f.line === url?.line && f.file === url.file).length,
+		).toBe(1);
 		expect(result.findings.some((f) => f.file === "uncollected.js")).toBe(false);
 	});
 });
