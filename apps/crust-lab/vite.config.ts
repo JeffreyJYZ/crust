@@ -11,6 +11,8 @@ export default defineConfig({
 	server: {
 		port: 5173,
 		strictPort: true,
+		// The pipeline writes .work/.out inside this project; a dev-server reload would reset the app mid-run.
+		watch: { ignored: ["**/.work/**", "**/.out/**", "**/.crust/**"] },
 	},
 	resolve: {
 		alias: {
