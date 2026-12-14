@@ -44,7 +44,11 @@ export async function doctor(options: CliOptions): Promise<number> {
 		const shim = await checkShim();
 		push(shim.name, shim.status, shim.detail);
 	} else {
-		push("shim", "note", `not checked: the macOS shim compile does not apply on ${process.platform}`);
+		push(
+			"shim",
+			"note",
+			`not checked: the macOS shim compile does not apply on ${process.platform}`,
+		);
 	}
 
 	// The loopback bridge, on the port the app itself will use.
@@ -75,7 +79,11 @@ export async function doctor(options: CliOptions): Promise<number> {
 		const window = await checkWindow();
 		push(window.name, window.status, window.detail);
 	} else {
-		push("window", "note", `not checked: the macOS window layer does not apply on ${process.platform}`);
+		push(
+			"window",
+			"note",
+			`not checked: the macOS window layer does not apply on ${process.platform}`,
+		);
 	}
 
 	// The known-fatal traps, named only when the project hits one, and only in an

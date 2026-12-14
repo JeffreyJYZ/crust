@@ -81,7 +81,7 @@ export function tokenClearedOnStop(handle: BridgeHandle): BridgeHandle {
 }
 
 /**
- * Whether a URL points at this app's own bridge. A page-created window may name an absolute URL  - 
+ * Whether a URL points at this app's own bridge. A page-created window may name an absolute URL  -
  * `/spare/child/absolute` reached through `location.origin` is the usual shape, and the document
  * route refuses a request with no token, so "absolute" cannot mean "carries no credential". The
  * comparison is on the origin the bridge recorded, so a genuinely foreign URL still passes through

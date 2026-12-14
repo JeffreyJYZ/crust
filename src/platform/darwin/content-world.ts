@@ -7,7 +7,7 @@
  * between worlds and the JS object graph is not, so the two halves talk over DOM events carrying
  * JSON strings.
  *
- * What this buys, stated honestly: page script can still call every command the window is granted  - 
+ * What this buys, stated honestly: page script can still call every command the window is granted  -
  * that is the point, and can no longer read the token or replace the transport. It does not make a
  * granted command safe; `fs:*` still writes files.
  *

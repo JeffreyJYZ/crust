@@ -25,10 +25,7 @@ export interface ReadBinaryArgs {
 export interface WriteBinaryArgs {
 	path: string;
 	/** Real bytes, the bridge's tagged base64 form, or a numeric-key object from JSON.stringify of bytes. */
-	bytes:
-		| Uint8Array
-		| { [BYTES_KEY]: string }
-		| Record<string, number>;
+	bytes: Uint8Array | { [BYTES_KEY]: string } | Record<string, number>;
 }
 
 export interface WriteBinaryResult {

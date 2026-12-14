@@ -29,12 +29,12 @@ describe("detectSingle refusals", () => {
 	test("a single file cannot be combined with --config or --entry", async () => {
 		await withDir(async (dir) => {
 			await writeFile(join(dir, "app.tsx"), "export default 1;\n", "utf8");
-			expect(message(await detectSingle({ single: "app.tsx", dir, config: "crust.json" }))).toContain(
-				"--config",
-			);
-			expect(message(await detectSingle({ single: "app.tsx", dir, entry: "main.js" }))).toContain(
-				"--entry",
-			);
+			expect(
+				message(await detectSingle({ single: "app.tsx", dir, config: "crust.json" })),
+			).toContain("--config");
+			expect(
+				message(await detectSingle({ single: "app.tsx", dir, entry: "main.js" })),
+			).toContain("--entry");
 		});
 	});
 

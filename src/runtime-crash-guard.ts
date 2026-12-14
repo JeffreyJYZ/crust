@@ -196,5 +196,5 @@ if (import.meta.main) {
 	// No top-level await: this file is the guard entry a checkout runs (`bun
 	// src/runtime-crash-guard.ts --guard`), and that path must stay `--bytecode`-compilable. A built
 	// app's static import is `runtime-crash-guard-mark.ts`, which has no top-level await either.
-	guardWatchExit(target).catch((error: unknown) => { console.error(error); process.exit(1); });
+	guardWatchExit(target).catch((error: unknown) => void (console.error(error), process.exit(1)));
 }

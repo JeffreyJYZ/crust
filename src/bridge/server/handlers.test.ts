@@ -79,8 +79,8 @@ describe("absent-only registration", () => {
 
 	test("a non-function handler is refused", () => {
 		const table = new HandlerTable(new Map());
-		expect(() =>
-			table.register("a.b", "not a function" as unknown as typeof noop),
-		).toThrow("is not a function");
+		expect(() => table.register("a.b", "not a function" as unknown as typeof noop)).toThrow(
+			"is not a function",
+		);
 	});
 });

@@ -3,12 +3,7 @@
  * refusal is a `bad-request` that names the argument and what arrived, because the caller can fix
  * all of them without touching the native side.
  */
-import type {
-	BrowserBounds,
-	BrowserFailure,
-	BrowserInsets,
-	BrowserUpdate,
-} from "./browser-types";
+import type { BrowserBounds, BrowserFailure, BrowserInsets, BrowserUpdate } from "./browser-types";
 
 /** A required, non-empty string argument. */
 export function readText(args: unknown, key: string, command: string): string | BrowserFailure {
@@ -122,8 +117,7 @@ export function readInsets(args: unknown, command: string): BrowserInsets | Brow
 
 /** The geometry one open carries: exactly one of the two forms, never neither and never both. */
 export type Geometry =
-	| { bounds: BrowserBounds; insets?: undefined }
-	| { insets: BrowserInsets; bounds?: undefined };
+	{ bounds: BrowserBounds; insets?: undefined } | { insets: BrowserInsets; bounds?: undefined };
 
 /** Read `bounds` or `insets` from an open, refusing an ambiguous or empty pair. */
 export function readGeometry(args: unknown, command: string): Geometry | BrowserFailure {
@@ -154,7 +148,10 @@ export function readGeometry(args: unknown, command: string): Geometry | Browser
 }
 
 /** The patch one `browser.update` carries: at least one field, and never both geometry forms. */
-export function readUpdate(args: unknown, command: string): { patch: BrowserUpdate } | BrowserFailure {
+export function readUpdate(
+	args: unknown,
+	command: string,
+): { patch: BrowserUpdate } | BrowserFailure {
 	const outer =
 		typeof args === "object" && args !== null ? (args as Record<string, unknown>) : undefined;
 	const hasBounds = outer?.bounds !== undefined;

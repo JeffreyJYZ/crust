@@ -5,7 +5,7 @@
  *
  * `cc()` links nothing. Every Win32 and WebView2 entry point is a pointer `12_win32.c` resolves at
  * runtime, because TinyCC's PE import thunk for a DLL jumped to `0xFFFFFFFFFFFFFFFF` on the first
- * call on Windows x64 (2026-11-16). The only imports left, `LoadLibraryA` and `GetProcAddress`  - 
+ * call on Windows x64 (2026-11-16). The only imports left, `LoadLibraryA` and `GetProcAddress`  -
  * are kernel32, which TinyCC's PE runtime links for its own CRT whatever `cc()` asks for, so there
  * is no `library` entry and no `-L` path.
  */

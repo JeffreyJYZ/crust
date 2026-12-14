@@ -1,5 +1,5 @@
 /**
- * The developer-facing half. One sampler drives one `frameReport` and one `sample()` per second  - 
+ * The developer-facing half. One sampler drives one `frameReport` and one `sample()` per second  -
  * never per row or per frame. Before the `perf` plugin is mounted the panel shows page-only numbers
  * and says so. `MARKER` lets a production-bundle byte search prove this module was not pulled in.
  */

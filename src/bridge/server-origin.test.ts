@@ -38,7 +38,10 @@ describe("a page cannot claim an origin", () => {
 		const bridge = start();
 		const response = await invoke(
 			bridge,
-			headers(bridge, { authorization: `Bearer ${bridge.token}`, origin: "http://evil.test" }),
+			headers(bridge, {
+				authorization: `Bearer ${bridge.token}`,
+				origin: "http://evil.test",
+			}),
 			{ plugin: "test", command: "origin", args: {} },
 		);
 		expect(response.status).toBe(403);

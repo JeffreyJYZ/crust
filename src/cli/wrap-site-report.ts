@@ -7,13 +7,7 @@
  */
 
 /** Why a candidate page was not written. */
-export type SkipReason =
-	| "external"
-	| "depth"
-	| "cap"
-	| "bytes"
-	| "non-html"
-	| "error";
+export type SkipReason = "external" | "depth" | "cap" | "bytes" | "non-html" | "error";
 
 /** One page the crawl considered and did not write, named by URL where it has one. */
 export interface PageSkip {
@@ -39,14 +33,7 @@ export interface SiteReport {
 }
 
 /** The reason words, in the plan's order. */
-const REASONS: readonly SkipReason[] = [
-	"external",
-	"depth",
-	"cap",
-	"bytes",
-	"non-html",
-	"error",
-];
+const REASONS: readonly SkipReason[] = ["external", "depth", "cap", "bytes", "non-html", "error"];
 
 /** One count per page skip reason, external excluded because a link is not a page. */
 function pageCounts(report: SiteReport): Record<SkipReason, number> {

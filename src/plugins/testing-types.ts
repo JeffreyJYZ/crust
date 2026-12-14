@@ -135,7 +135,11 @@ export type PageAnswer = (
 
 /** The namespace's command map, so a caller reads `commands.query` as a command rather than an index. */
 export interface TestingCommands
-	extends CommandMap, ClickTypes.TestingWindowCommands, TestingScrollCommands, TestingPointerCommands {
+	extends
+		CommandMap,
+		ClickTypes.TestingWindowCommands,
+		TestingScrollCommands,
+		TestingPointerCommands {
 	click: (args: TestingSelectorArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	clickAt: (args: TestingPointArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	type: (args: TestingTypeArgs) => Promise<TypedResult | TestingFailure | NotImplemented>;

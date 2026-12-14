@@ -18,7 +18,11 @@ export const CLICK_POLL_MS = 25;
 export const CLICK_NAV_TIMEOUT_MS = 800;
 
 /** Resolve a label to a webview, raised as the code every command speaks. */
-function resolve(web: WebviewFor, label: string | undefined, surfaces?: (label: string) => number | undefined): number {
+function resolve(
+	web: WebviewFor,
+	label: string | undefined,
+	surfaces?: (label: string) => number | undefined,
+): number {
 	return resolveTestingWebview(web, surfaces, label);
 }
 

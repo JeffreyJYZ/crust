@@ -35,8 +35,7 @@ export function rewriteUrl(raw: string, origin: string): string {
 	if (/^https?:\/\//i.test(trimmed)) {
 		try {
 			const parsed = new URL(trimmed);
-			if (parsed.origin === origin)
-				return parsed.pathname + parsed.search + parsed.hash;
+			if (parsed.origin === origin) return parsed.pathname + parsed.search + parsed.hash;
 		} catch {
 			// A string that looks like a URL but is not one keeps its bytes.
 		}
@@ -57,8 +56,7 @@ export function rewriteCss(css: string, origin: string): string {
 	return css.replace(CSS_URL, (match, _quoted, double, single, bare) => {
 		const raw = (double ?? single ?? bare ?? "").trim();
 		if (raw.length === 0) return match;
-		const quote =
-			double !== undefined ? '"' : single !== undefined ? "'" : "";
+		const quote = double !== undefined ? '"' : single !== undefined ? "'" : "";
 		return `url(${quote}${rewriteUrl(raw, origin)}${quote})`;
 	});
 }
@@ -83,14 +81,7 @@ function rewriteSrcset(value: string, origin: string): string {
 }
 
 /** Attributes that name a URL the bundle mirrors or the page fetches next. */
-const URL_ATTRS = new Set([
-	"href",
-	"src",
-	"poster",
-	"action",
-	"formaction",
-	"cite",
-]);
+const URL_ATTRS = new Set(["href", "src", "poster", "action", "formaction", "cite"]);
 
 /** Rewrite every URL-bearing attribute inside one tag string. */
 function rewriteTag(tag: string, origin: string): string {
@@ -112,14 +103,8 @@ function rewriteTag(tag: string, origin: string): string {
 
 /** Rewrite a whole HTML document: every tag's URL attributes, then each inline `<style>` body. */
 export function rewriteHtml(html: string, origin: string): string {
-	const tags = html.replace(/<[a-z][^>]*>/gi, (tag) =>
-		rewriteTag(tag, origin),
-	);
-	return tags.replace(
-		/<style[^>]*>([\s\S]*?)<\/style>/gi,
-		(match, body: string) =>
-			body.length === 0
-				? match
-				: match.replace(body, () => rewriteCss(body, origin)),
+	const tags = html.replace(/<[a-z][^>]*>/gi, (tag) => rewriteTag(tag, origin));
+	return tags.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (match, body: string) =>
+		body.length === 0 ? match : match.replace(body, () => rewriteCss(body, origin)),
 	);
 }

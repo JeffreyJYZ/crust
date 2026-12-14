@@ -11,7 +11,10 @@ import { type Display, type Target, pickTarget } from "./space-target.ts";
 /** Only the reads a selection needs, so a fake answers these and nothing else. */
 export type Reads = Pick<
 	SlsNative,
-	"sls_display_count" | "sls_display_current_space" | "sls_display_space_count" | "sls_display_space_id"
+	| "sls_display_count"
+	| "sls_display_current_space"
+	| "sls_display_space_count"
+	| "sls_display_space_id"
 >;
 
 /** Every managed display, with the Space it is showing and every Space it carries. */

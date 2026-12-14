@@ -1,7 +1,7 @@
 /**
  * The panel is one fixed-position element on its own compositor layer. Dragging changes its
  * `transform` and nothing else, so showing or moving it cannot reflow the app's document. Its
- * corner is stored through the app's existing `crust:store` plugin, never a file of its own  - 
+ * corner is stored through the app's existing `crust:store` plugin, never a file of its own  -
  * and a missing or refusing store degrades to an in-memory corner.
  */
 

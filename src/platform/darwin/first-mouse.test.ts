@@ -14,8 +14,7 @@ import { join } from "node:path";
 import { shim } from "./index.ts";
 import { cls, S } from "./objc.ts";
 
-const read = (path: string): string =>
-	readFileSync(join(import.meta.dir, path), "utf8");
+const read = (path: string): string => readFileSync(join(import.meta.dir, path), "utf8");
 
 describe("the shim installs acceptsFirstMouse:", () => {
 	test("the C replaces an existing IMP and adds one only when it is missing", () => {

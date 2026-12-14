@@ -7,7 +7,11 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { CrustError } from "../bridge/errors";
-import { acquireFileLock, fileLockPath, withFileLock as crossProcessFileLock } from "./file-lock.ts";
+import {
+	acquireFileLock,
+	fileLockPath,
+	withFileLock as crossProcessFileLock,
+} from "./file-lock.ts";
 
 export { acquireFileLock, fileLockPath };
 

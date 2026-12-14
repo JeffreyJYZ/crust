@@ -64,7 +64,7 @@ export interface DarwinPreviewAdapter {
 
 /**
  * The window a panel floats over. The platform registers this resolver at construction: only it
- * owns the window registry, and the label reaches the plugin as a bridge hint. 0 means no owner  - 
+ * owns the window registry, and the label reaches the plugin as a bridge hint. 0 means no owner  -
  * in a real app `show` then refuses rather than leaving an ownerless system panel on screen.
  */
 export { setPreviewOwnerResolver } from "./preview-state.ts";

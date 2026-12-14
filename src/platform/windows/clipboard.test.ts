@@ -36,9 +36,7 @@ describe("clipboard.read on Windows", () => {
 	// payload above that comes back truncated with no error. Only the Windows runner can
 	// prove the runtime half; this guards the source against regressing to the cap.
 	test("the Win32 shim scans to the NUL without a fixed cap", async () => {
-		const source = await Bun.file(
-			new URL("./shim/50_clipboard.c", import.meta.url),
-		).text();
+		const source = await Bun.file(new URL("./shim/50_clipboard.c", import.meta.url)).text();
 		expect(source).not.toContain("SHIM_CLIPBOARD_CHARS");
 		expect(source).not.toMatch(/while\s*\(\s*chars\s*<\s*SHIM_CLIPBOARD_CHARS/);
 	});

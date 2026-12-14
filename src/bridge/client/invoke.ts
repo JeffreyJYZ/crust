@@ -1,7 +1,7 @@
 /**
  * The page's transport half: one POST, one error shape, and how a result's bytes come back. Split out
  * of `install.ts` because `installCrust` is serialised whole with `Function.prototype.toString()`
- * and had reached the file cap; both halves are composed at inject time by `bootstrap.ts`, so  - 
+ * and had reached the file cap; both halves are composed at inject time by `bootstrap.ts`, so  -
  * exactly like `installCrust`, this function may reference nothing from module scope.
  */
 

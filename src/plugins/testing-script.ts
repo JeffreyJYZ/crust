@@ -14,7 +14,12 @@
 import { CONSOLE_STORE } from "../bridge/page-console.ts";
 import { wrap } from "./testing-page-prelude.ts";
 import { scrollScript } from "./testing-scroll.ts";
-import { pointerDownScript, pointerMoveScript, pointerUpScript, dragScript } from "./testing-pointer.ts";
+import {
+	pointerDownScript,
+	pointerMoveScript,
+	pointerUpScript,
+	dragScript,
+} from "./testing-pointer.ts";
 
 const json = (value: unknown): string => JSON.stringify(value);
 
@@ -25,10 +30,24 @@ export interface SelectorScriptArgs {
 }
 
 export type TestingScriptName =
-	"click" | "clickAt" | "type" | "key" | "hover" | "query" | "console" | "scroll" | "pointerDown" | "pointerMove" | "pointerUp" | "drag";
+	| "click"
+	| "clickAt"
+	| "type"
+	| "key"
+	| "hover"
+	| "query"
+	| "console"
+	| "scroll"
+	| "pointerDown"
+	| "pointerMove"
+	| "pointerUp"
+	| "drag";
 
 /** Every script name except `scroll`, which owns its own module and wrapper. */
-type InlineScriptName = Exclude<TestingScriptName, "scroll" | "pointerDown" | "pointerMove" | "pointerUp" | "drag">;
+type InlineScriptName = Exclude<
+	TestingScriptName,
+	"scroll" | "pointerDown" | "pointerMove" | "pointerUp" | "drag"
+>;
 
 /**
  * The body of one command. Split from `pageScript` so each rule sits beside the snippet that

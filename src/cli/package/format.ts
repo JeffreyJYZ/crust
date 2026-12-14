@@ -27,7 +27,9 @@ export function hostFormat(platform: string = process.platform): PackageFormat |
 
 function hostError(platform: string, value?: string): string {
 	const canBuild = hostFormat(platform);
-	const host = canBuild ? `this host can build ${canBuild}` : `no format is known for ${platform}`;
+	const host = canBuild
+		? `this host can build ${canBuild}`
+		: `no format is known for ${platform}`;
 	return value === undefined ? host : `format "${value}" cannot be built on ${platform}, ${host}`;
 }
 

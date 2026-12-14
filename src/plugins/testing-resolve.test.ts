@@ -5,7 +5,10 @@ import { resolveTestingWebview } from "./testing-resolve";
 describe("resolveTestingWebview", () => {
 	test("a surface-only label resolves through surfaces", () => {
 		const web = (_label?: string) => {
-			throw new CrustError("bad-request", 'crust: there is no open window "tab-1"; open windows: ["main"]');
+			throw new CrustError(
+				"bad-request",
+				'crust: there is no open window "tab-1"; open windows: ["main"]',
+			);
 		};
 		const surfaces = (label: string) => (label === "tab-1" ? 42 : undefined);
 		expect(resolveTestingWebview(web, surfaces, "tab-1")).toBe(42);
@@ -19,12 +22,15 @@ describe("resolveTestingWebview", () => {
 
 	test("a label naming neither throws unknown-window listing the windows", () => {
 		const web = (_label?: string) => {
-			throw new CrustError("bad-request", 'crust: there is no open window "nope"; open windows: ["main"]');
+			throw new CrustError(
+				"bad-request",
+				'crust: there is no open window "nope"; open windows: ["main"]',
+			);
 		};
 		const surfaces = (_label: string) => undefined;
 		let thrown: unknown;
 		try {
-		 resolveTestingWebview(web, surfaces, "nope");
+			resolveTestingWebview(web, surfaces, "nope");
 		} catch (error) {
 			thrown = error;
 		}

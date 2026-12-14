@@ -46,14 +46,28 @@ export function createScoped(scope: FsScope) {
 			}
 			if (parentIdentity !== undefined) {
 				const now = await statPath(parent).catch(() => undefined);
-				if (now === undefined || now.dev !== parentIdentity.dev || now.ino !== parentIdentity.ino) {
-					throw new CrustError("outside-scope", `fs: ${approved} is outside the app's scope`);
+				if (
+					now === undefined ||
+					now.dev !== parentIdentity.dev ||
+					now.ino !== parentIdentity.ino
+				) {
+					throw new CrustError(
+						"outside-scope",
+						`fs: ${approved} is outside the app's scope`,
+					);
 				}
 			}
 			if (fileIdentity !== undefined) {
 				const now = await statPath(approved).catch(() => undefined);
-				if (now === undefined || now.dev !== fileIdentity.dev || now.ino !== fileIdentity.ino) {
-					throw new CrustError("outside-scope", `fs: ${approved} is outside the app's scope`);
+				if (
+					now === undefined ||
+					now.dev !== fileIdentity.dev ||
+					now.ino !== fileIdentity.ino
+				) {
+					throw new CrustError(
+						"outside-scope",
+						`fs: ${approved} is outside the app's scope`,
+					);
 				}
 			}
 		};
@@ -86,8 +100,15 @@ export function createScoped(scope: FsScope) {
 			}
 			if (parentIdentity !== undefined) {
 				const now = await statPath(parent).catch(() => undefined);
-				if (now === undefined || now.dev !== parentIdentity.dev || now.ino !== parentIdentity.ino) {
-					throw new CrustError("outside-scope", `fs: ${entry} is outside the app's scope`);
+				if (
+					now === undefined ||
+					now.dev !== parentIdentity.dev ||
+					now.ino !== parentIdentity.ino
+				) {
+					throw new CrustError(
+						"outside-scope",
+						`fs: ${entry} is outside the app's scope`,
+					);
 				}
 			}
 		};

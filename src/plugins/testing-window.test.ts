@@ -21,7 +21,15 @@ function fake(overrides: Partial<TestingAdapter> = {}): {
 		windowBounds: () => ({ width: 800, height: 600 }),
 		clickWindow: async (_label, x, y) => {
 			points.push({ x, y });
-			return { ok: true, before: "/", after: "/#go", changed: true, hasFocus: false, hitView: "WKWebView", hitIsTarget: true };
+			return {
+				ok: true,
+				before: "/",
+				after: "/#go",
+				changed: true,
+				hasFocus: false,
+				hitView: "WKWebView",
+				hitIsTarget: true,
+			};
 		},
 		...overrides,
 	};

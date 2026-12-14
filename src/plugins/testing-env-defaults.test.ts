@@ -114,7 +114,10 @@ describe("env-layer activation defaults", () => {
 	});
 
 	test("NODE_ENV=test alone is a test run for the env layer, as it is for isTestRun", () => {
-		setTestingActivation("inherit", { NODE_ENV: "test", [TESTING_ACTIVATION_ENV_VAR]: "never" });
+		setTestingActivation("inherit", {
+			NODE_ENV: "test",
+			[TESTING_ACTIVATION_ENV_VAR]: "never",
+		});
 		expect(testingActivation()).toBe("never");
 	});
 });

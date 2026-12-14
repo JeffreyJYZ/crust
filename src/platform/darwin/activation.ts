@@ -7,10 +7,7 @@
  * call that steals the front from another app, which is why `app.activate` exists.
  */
 import type { ActivateMode } from "@/config";
-import {
-	resolveActivateMode,
-	testingActivation,
-} from "@/plugins/activation-policy.ts";
+import { resolveActivateMode, testingActivation } from "@/plugins/activation-policy.ts";
 import { isTestRun } from "@/test-run.ts";
 import { cls, S } from "./objc.ts";
 
@@ -56,7 +53,8 @@ export function raiseApp(send: RaiseSends): void {
 	// A test run's launch activates only for `always`, or `inherit` deferring to app.activate;
 	// `on-demand` is the one accessibility raise, and `never` sends nothing.
 	const policy = testingActivation();
-	if (isTestRun() && policy !== "on-demand" && policy !== "always" && policy !== "inherit") return;
+	if (isTestRun() && policy !== "on-demand" && policy !== "always" && policy !== "inherit")
+		return;
 	try {
 		const app = send.sharedApp();
 		if (!app || send.isActive(app)) return;

@@ -24,7 +24,8 @@ afterEach(() => {
 describe("shipped boot graph", () => {
 	test("the mark sites import no probe module statically, so a gate-off boot evaluates none", () => {
 		const sites = ["src/app.ts", "src/runtime-plugins.ts", "src/platform/darwin/appkit.ts"];
-		const probe = /^[ \t]*import\s[^;]*?from\s+["'](?:@\/|\.\/)(?:boot-marks\.ts|cpu-rusage\.ts)["']/m;
+		const probe =
+			/^[ \t]*import\s[^;]*?from\s+["'](?:@\/|\.\/)(?:boot-marks\.ts|cpu-rusage\.ts)["']/m;
 		for (const site of sites) {
 			const text = readFileSync(new URL(`../${site}`, import.meta.url), "utf8");
 			expect(text).not.toMatch(probe);

@@ -19,7 +19,7 @@ export interface CrustConfig {
 	baseUrl?: string;
 	/**
 	 * The same address under the name a dev server's injected global uses.
-	 * `crust/vite` writes `{ url, token }`, the bridge writes `{ baseUrl }` and leaves `token` out  - 
+	 * `crust/vite` writes `{ url, token }`, the bridge writes `{ baseUrl }` and leaves `token` out  -
 	 * a served page reads its own token out of `location.search`, so the document it was handed
 	 * never contains the credential.
 	 */

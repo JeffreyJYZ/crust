@@ -7,12 +7,7 @@
  * named skip rather than a thrown error, because one bad page must not end the crawl.
  */
 
-import {
-	BUNDLE_PAGE_BYTE_CAP,
-	fetchCapped,
-	isHtml,
-	reason,
-} from "./wrap-bundle-fetch.ts";
+import { BUNDLE_PAGE_BYTE_CAP, fetchCapped, isHtml, reason } from "./wrap-bundle-fetch.ts";
 import { decoder } from "./wrap-bundle-assets.ts";
 import type { PageRead } from "./wrap-page.ts";
 import type { PageSkip } from "./wrap-site-report.ts";

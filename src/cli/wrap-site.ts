@@ -47,9 +47,7 @@ export interface SiteResult {
 	report: SiteReport;
 }
 
-export type SiteOutcome =
-	| { ok: true; value: SiteResult }
-	| { ok: false; message: string };
+export type SiteOutcome = { ok: true; value: SiteResult } | { ok: false; message: string };
 
 /**
  * Bundle `url` and every same-origin page it reaches within `caps`.

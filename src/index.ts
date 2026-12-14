@@ -7,11 +7,7 @@ export type {
 	WindowHandle,
 	WindowOptions,
 } from "./app.ts";
-export {
-	CONFIG_FILES,
-	findConfig,
-	loadConfig,
-} from "./config/load.ts";
+export { CONFIG_FILES, findConfig, loadConfig } from "./config/load.ts";
 export { ConfigError } from "./config/issues.ts";
 export { validateConfig } from "./config/schema.ts";
 export type {

@@ -5,7 +5,13 @@
  */
 
 export type StrongholdErrorCode =
-	"locked" | "bad-password" | "bad-request" | "not-found" | "corrupt" | "io-error" | "lock-timeout";
+	| "locked"
+	| "bad-password"
+	| "bad-request"
+	| "not-found"
+	| "corrupt"
+	| "io-error"
+	| "lock-timeout";
 
 /** Every failure this plugin answers, as a value: nothing here throws at a caller. */
 export interface StrongholdFailure {

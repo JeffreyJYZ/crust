@@ -14,12 +14,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import {
-	type AssetContext,
-	assetTaker,
-	type Deferred,
-	encoder,
-} from "./wrap-bundle-assets.ts";
+import { type AssetContext, assetTaker, type Deferred, encoder } from "./wrap-bundle-assets.ts";
 import { SITE_DIR, write } from "./wrap-bundle-fetch.ts";
 import { pageBundlePath, SITE_BUNDLE } from "./wrap-paths.ts";
 import { linksInHtml, refsInCss, refsInHtml } from "./wrap-refs.ts";
@@ -67,9 +62,7 @@ export async function bundleDocument(
 		const source = ctx.text.get(asset.bundle);
 		if (source === undefined) continue;
 		const nested =
-			asset.kind === "css"
-				? refsInCss(source, asset.url)
-				: refsInHtml(source, asset.url);
+			asset.kind === "css" ? refsInCss(source, asset.url) : refsInHtml(source, asset.url);
 		for (const ref of nested) await take(ref, asset.bundle);
 	}
 

@@ -28,7 +28,10 @@ export function guardOnScreen(onScreen: number): GuardAnswer {
 				"is showing it: refusing to measure a window the owner can see",
 		};
 	}
-	return { ok: false, refused: "the on-screen window listing could not be read, so it proves nothing" };
+	return {
+		ok: false,
+		refused: "the on-screen window listing could not be read, so it proves nothing",
+	};
 }
 
 /**
@@ -43,5 +46,8 @@ export function guardHidden(inUse: number, target: number): GuardAnswer {
 			refused: `Space ${target} is the current Space of some display, so a window moved there is visible`,
 		};
 	}
-	return { ok: false, refused: `Space ${target}'s display reads could not be read, so it is not proven hidden` };
+	return {
+		ok: false,
+		refused: `Space ${target}'s display reads could not be read, so it is not proven hidden`,
+	};
 }

@@ -61,12 +61,7 @@ function activationExpected(): string {
 }
 
 /** One string out of a fixed set, or a refusal naming that set and what was there. */
-function enumMember(
-	v: Validator,
-	path: string,
-	value: unknown,
-	accepted: readonly string[],
-): void {
+function enumMember(v: Validator, path: string, value: unknown, accepted: readonly string[]): void {
 	if (value === undefined) return;
 	if (typeof value !== "string" || !accepted.includes(value)) {
 		v.fail(path, `one of ${accepted.map((mode) => `"${mode}"`).join(", ")}`, value);

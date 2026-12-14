@@ -149,11 +149,7 @@ export async function record(args: RecordArgs): Promise<number> {
 		return await failRecord(out, "no page frame report was collected; no sample written");
 	}
 	if (!gate.ok) {
-		return await failRecord(
-			out,
-			"fail, an app process outlived the run; no sample written",
-			1,
-		);
+		return await failRecord(out, "fail, an app process outlived the run; no sample written", 1);
 	}
 	const decision = verdict(samples);
 	if (!decision.ok) return await failRecord(out, decision.reason);

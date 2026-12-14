@@ -84,7 +84,7 @@ export interface DarwinAdapter {
  * than that a call returned success.
  */
 export function darwinSurface(adapter: DarwinAdapter): PreviewSurface {
-	// No panel at all is a capability gap. A panel that exists but refused this call is not  - 
+	// No panel at all is a capability gap. A panel that exists but refused this call is not  -
 	// saying `requires: QLPreviewPanel` there would claim the framework is missing when it is not.
 	const absent = (reason: string): SurfaceRefused => ({
 		ok: false,

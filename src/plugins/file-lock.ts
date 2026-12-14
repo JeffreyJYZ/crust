@@ -81,7 +81,11 @@ function dropIfUnchanged(path: string, raw: string): boolean {
 	}
 	try {
 		if (claim !== "") {
-			const { readFileSync: rf, statSync: st, unlinkSync: un } = require("node:fs") as {
+			const {
+				readFileSync: rf,
+				statSync: st,
+				unlinkSync: un,
+			} = require("node:fs") as {
 				readFileSync: (p: string, e: string) => string;
 				statSync: (p: string) => { nlink: number };
 				unlinkSync: (p: string) => void;

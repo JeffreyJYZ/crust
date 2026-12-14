@@ -116,7 +116,10 @@ describe("deferMount", () => {
 describe("the launch pump", () => {
 	test("starts before the windows and the mounts, and ready stays last", async () => {
 		const events: string[] = [];
-		const platform: Platform = { ...fakePlatform(events), pump: () => void events.push("pump") };
+		const platform: Platform = {
+			...fakePlatform(events),
+			pump: () => void events.push("pump"),
+		};
 		const app = createApp(platform, CONFIG, { url: "http://127.0.0.1:1", token: "t" });
 		app.deferMount(async () => void events.push("mount"));
 		app.on("ready", () => void events.push("ready"));

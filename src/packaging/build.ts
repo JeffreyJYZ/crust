@@ -102,7 +102,7 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 		});
 	} catch (error) {
 		// A sidecar deleted between config validation and this copy is the TOCTOU case the
-		// message already names, but the `.app` was renamed into place before this point  - 
+		// message already names, but the `.app` was renamed into place before this point  -
 		// so the failure would leave a complete-looking bundle whose declared sidecar is
 		// absent. Remove it: a build that reports failure must leave nothing shippable.
 		// Off darwin the flat binary is the shipped artefact too, so remove it either way.

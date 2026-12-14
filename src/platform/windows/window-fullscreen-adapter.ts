@@ -4,7 +4,7 @@
  *
  * Split from `window-style-adapter.ts` because it is the one style member that keeps state: entering
  * saves the style and the window rect, leaving puts both back, and `isFullscreen` is "a record exists
- * and the style still carries `WS_POPUP`". That last half is what makes it a read rather than a flag  - 
+ * and the style still carries `WS_POPUP`". That last half is what makes it a read rather than a flag  -
  * a style someone else rewrote reads as "not fullscreen", and the record is deleted only after the
  * restore succeeded, so a refused `SetWindowPos` can be retried instead of losing the frame.
  */

@@ -57,7 +57,9 @@ describe("spa fallback", () => {
 	test("a traversal is refused before the fallback can serve anything", async () => {
 		const bridge = bundle();
 		for (const path of ["/%2e%2e%2fsecret.txt", "/..%2fsecret.txt"]) {
-			const response = await fetch(`${bridge.url}${path}`, { headers: { accept: "text/html" } });
+			const response = await fetch(`${bridge.url}${path}`, {
+				headers: { accept: "text/html" },
+			});
 			expect(response.status).toBe(400);
 			const text = await response.clone().text();
 			const body = await readJson(response);
