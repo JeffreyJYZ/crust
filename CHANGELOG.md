@@ -4,6 +4,25 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.58] - 2026-12-14
+
+### Security
+
+- **A listing could disclose the size of a file outside the scope.** `fs.list` joined entries to the caller's path textually while reading a canonical directory, so `link/../xlink` passed the check against one directory and stat'd another. A measured run reported 9999 bytes for an entry whose in-scope file was 2 bytes. Entries are joined to the canonical directory now, every entry is scope-checked before any stat, and a blocked entry is reported as `blocked` with no size and no path.
+- **The filesystem scope store could be deleted, moved or rewritten by a page.** The guard compared one cached path string, so removing or renaming the directory holding `scope.json` lost every grant, and reading and rewriting it at its new path installed a page-written grant that the next launch honoured. The guard holds the canonical path, the store's dev and inode, and ancestry for mutating commands; the store's temp file moved into a private directory the guard refuses; both writes take `O_TRUNC`.
+- **A page could raise any application and squat another application's lock.** `activate` passed a caller pid to `NSRunningApplication`, and `acquire` took a caller lock id, so page content could foreground an arbitrary app or stop another crust app launching. Both answer only for this launch's own id and the pid it recorded from its own lock.
+- **A configured CSP could block crust's own bootstrap.** A policy mixing `'unsafe-inline'` with a nonce, a hash or `'strict-dynamic'` passed validation and then ignored the inline client, so `window.crust` never installed and every command failed with nothing naming the cause. Validation resolves the effective script directive and rejects that combination.
+- **A warmed store cache answered stale values, and case-only names shared one file.** A second instance never saw a key the first wrote while the file held both, and `Alpha` and `alpha` were one file on APFS with two in-memory views. Reads validate against mtime and size, and a second spelling that folds to an existing name is refused.
+- **`fs.stat` and `fs.mkdir` could follow a swap between check and use.** Stat opens with `O_NOFOLLOW` and compares dev and ino against the approved entry; mkdir re-guards the parent immediately before creating. Three residual windows are documented in the code rather than claimed closed.
+- **Native extension bindings named libraries nobody compiled.** The compile step named the library after the source file while the bindings used the extension name, so the example could not load. One owner now, and a headless test compiles, generates and imports for real.
+- **Extension discovery reported a permission error as zero extensions**, so a build could ship without its plugins in silence. Only `ENOENT` is ignored.
+- **Malformed arguments were reported as server errors.** `store` and `database` commands answer `bad-request` for a missing argument, while a real SQL failure keeps its documented typed value.
+
+### Notes
+
+- `mkdir` of the data directory that holds the scope store is refused, including an idempotent one, because that directory is an ancestor of the store.
+- Default capabilities are unchanged. These fixes stop page input standing in for identity; they do not narrow what a page may call when the host grants it.
+
 ## [0.2.57] - 2026-12-14
 
 ### Added
