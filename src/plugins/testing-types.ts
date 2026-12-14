@@ -11,6 +11,12 @@
 
 import type { CommandMap, NotImplemented } from "./define";
 import type * as ClickTypes from "./testing-click-types.ts";
+import type { DragEventResult, TestingDragCommands } from "./testing-dnd-types.ts";
+import type {
+	EvalResult,
+	TestingEvalArgs,
+	TestingEvalCommands,
+} from "./testing-eval-command-types.ts";
 import type {
 	HoldResult,
 	ReleaseResult,
@@ -29,6 +35,8 @@ import type {
 import type { ScrollResult, TestingScrollCommands } from "./testing-scroll-types.ts";
 import type { TestingPointerCommands } from "./testing-pointer-types.ts";
 export type * from "./testing-click-types.ts";
+export type * from "./testing-dnd-types.ts";
+export type { EvalResult, TestingEvalArgs } from "./testing-eval-command-types.ts";
 export type {
 	HoldMethods,
 	HoldResult,
@@ -130,6 +138,7 @@ export type PageAnswer = (
 	| QueryResult
 	| ConsoleResult
 	| ScrollResult
+	| DragEventResult
 	| TestingFailure
 ) & { readonly fake?: true };
 
@@ -139,7 +148,9 @@ export interface TestingCommands
 		CommandMap,
 		ClickTypes.TestingWindowCommands,
 		TestingScrollCommands,
-		TestingPointerCommands {
+		TestingPointerCommands,
+		TestingDragCommands,
+		TestingEvalCommands {
 	click: (args: TestingSelectorArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	clickAt: (args: TestingPointArgs) => Promise<ClickedResult | TestingFailure | NotImplemented>;
 	type: (args: TestingTypeArgs) => Promise<TypedResult | TestingFailure | NotImplemented>;

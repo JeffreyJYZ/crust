@@ -9,11 +9,13 @@
 
 import { PAGE_CONSOLE_SOURCE } from "../bridge/page-console.ts";
 import { FakeDocument } from "./testing-fake-document.ts";
+import { FakeDataTransfer, FakeDragEvent, FakeFile } from "./testing-fake-dnd.ts";
 import { type FakeElement, FakeEvent, FakeInput, FakeTextArea } from "./testing-fake-dom.ts";
 import { fakeWindow } from "./testing-fake-window.ts";
 import type { TestingAdapter } from "./testing-types";
 
 export * from "./testing-fake-document.ts";
+export * from "./testing-fake-dnd.ts";
 export * from "./testing-fake-dom.ts";
 
 /** A console object the page tap can patch, with the calls it saw kept for the un-hooked case. */
@@ -77,19 +79,25 @@ export function fakeAdapter(document = new FakeDocument(), label = "main"): Fake
 				"KeyboardEvent",
 				"MouseEvent",
 				"PointerEvent",
+				"DataTransfer",
+				"DragEvent",
+				"File",
 				"HTMLInputElement",
 				"HTMLTextAreaElement",
 				"getComputedStyle",
 				"console",
 				`return ${source};`,
 			);
-			const answer = run(
+			const answer = await run(
 				document,
 				win,
 				FakeEvent,
 				FakeEvent,
 				FakeEvent,
 				FakeEvent,
+				FakeDataTransfer,
+				FakeDragEvent,
+				FakeFile,
 				FakeInput,
 				FakeTextArea,
 				(element: FakeElement) => ({

@@ -122,6 +122,15 @@ return JSON.stringify({ ok: true, up: true });`;
 	return wrap(body);
 }
 
+/** Route one pointer script by name, or undefined when the name is not a pointer verb. */
+export function pointerScript(name: string, args: Record<string, unknown>): string | undefined {
+	if (name === "pointerDown") return pointerDownScript(args);
+	if (name === "pointerMove") return pointerMoveScript(args);
+	if (name === "pointerUp") return pointerUpScript(args);
+	if (name === "drag") return dragScript(args);
+	return undefined;
+}
+
 export function dragScript(args: Record<string, unknown>): string {
 	const from = args.from as { x: number; y: number };
 	const to = args.to as { x: number; y: number };

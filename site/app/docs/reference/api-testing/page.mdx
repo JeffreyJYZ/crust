@@ -53,6 +53,11 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 | `pointerMove` | `{ x, y, button?, buttons?, pointerId?, steps?, modifiers?, label? }` | `{ ok: true, moved: true }` |
 | `pointerUp` | `{ x, y, button?, buttons?, pointerId?, modifiers?, label? }` | `{ ok: true, up: true }` |
 | `drag` | `{ from: {x,y}, to: {x,y}, steps?, button?, modifiers?, label? }` | `{ ok: true, dragged: true }` |
+| `dragEnter` | `{ x, y, files?, label? }` | `{ ok: true, type, defaultPrevented, target, files }` |
+| `dragOver` | `{ x, y, files?, label? }` | `{ ok: true, type, defaultPrevented, target, files }` |
+| `dragLeave` | `{ x, y, files?, label? }` | `{ ok: true, type, defaultPrevented, target, files }` |
+| `drop` | `{ x, y, files?, label? }` | `{ ok: true, type, defaultPrevented, target, files }` |
+| `eval` | `{ expression, awaitPromise?, label? }` | `{ ok: true, value }`; a failure is a raised refusal |
 | `scroll`  | `{ by?, to?, selector?, label? }` | `{ ok: true, x, y }`                                                    |
 | `scroll` (wheel) | `{ at: { x, y }, deltaX?, deltaY?, steps?, label? }` | `{ ok: true, x, y }`                                     |
 | `query`   | `{ selector, label? }`           | `{ ok: true, exists, visible, rect, text, value, attributes }`           |
@@ -66,6 +71,45 @@ The consequence a reader must plan around: a synthetic `key` does not trigger th
 `hover` scrolls the element into view and dispatches `mouseover` then `mousemove`, both bubbling, with the page coordinates of the element's centre. CSS `:hover` does not apply to a synthetic event; a `mouseover` listener does.
 
 The four pointer verbs take `modifiers`, an array of `"shift"`, `"meta"`, `"ctrl"` and `"alt"` (`"control"` and `"option"` are accepted as aliases for `ctrl` and `alt`, since people type those). Each dispatched event carries the matching `shiftKey`, `metaKey`, `ctrlKey` and `altKey` booleans, and every move of a `drag` carries them too, so a canvas that begins a marquee only with shift held, or a handler that checks `shiftKey` on the move, can be driven. Omitting `modifiers` leaves every flag false. An unknown modifier name is `bad-request` naming that name, never silently dropped. From a test file: `drive.drag(from, to, { modifiers: ["shift"] })`, and the same option on `drive.pointerDown`, `drive.pointerMove` and `drive.pointerUp`.
+
+## Drag and drop
+
+`dragEnter`, `dragOver`, `dragLeave` and `drop` dispatch a real `DragEvent` of that type at the element under `{ x, y }`, carrying a real `DataTransfer` with one `File` per entry in `files`. Each entry is `{ name, type?, base64? }`: `name` is required, `type` defaults to `""`, and `base64` is the file's bytes (absent is an empty file). The event bubbles, is cancelable, and carries the point as `clientX`/`clientY`. This is the input a drop zone's own handlers see, so the zone can be driven where a pointer drag leaves it inert.
+
+```html
+<div id="zone" data-state="idle">drop here</div>
+<script>
+	const zone = document.getElementById("zone");
+	zone.addEventListener("dragover", (event) => {
+		event.preventDefault();
+		zone.dataset.state = "over";
+	});
+	zone.addEventListener("drop", (event) => {
+		event.preventDefault();
+		zone.dataset.state = `dropped ${event.dataTransfer.files.length}`;
+	});
+</script>
+```
+
+```ts
+const files = [
+	{ name: "a.txt", type: "text/plain", base64: btoa("alpha") },
+	{ name: "b.txt", type: "text/plain", base64: btoa("beta") },
+];
+await drive.dragOver(120, 80, { files });
+const dropped = await drive.drop(120, 80, { files });
+// dropped.defaultPrevented is true and dropped.target.data["data-state"] is "dropped 2"
+```
+
+The answer is what the page decided, `{ ok: true, type, defaultPrevented, target, files }`: `type` is the DOM event type, `defaultPrevented` is the event's own flag after dispatch, `target` is the element under the point as `{ tag, id, class, data }` where `data` holds its `data-*` attributes only, and `files` is how many files the transfer held. A point with nothing painted under it is `not-found`; a non-numeric point, a file entry with an empty name or invalid base64 is `bad-request`.
+
+A directory cannot be dropped this way: `DataTransfer.items.add` takes a `File`, and no browser API constructs a `FileSystemDirectoryEntry`, so a zone that expects directories only ever sees files here.
+
+## `eval`
+
+`eval` runs one expression in the page and answers `{ ok: true, value }`. `value` is the expression's JSON-serialisable result, `null` for `undefined`; a value JSON cannot carry (a cycle, a BigInt) is a refusal with the reason rather than a half-written value.
+
+A failure is the namespace's typed refusal, which the client raises: an expression that throws answers `code: "handler-error"` with the thrown message, so a test asserts it with a catch (`await expect(drive.eval("throw new Error('boom')")).rejects.toThrow("boom")`). A returned promise is refused by name, `code: "bad-request"`, unless `awaitPromise` is true, which waits for it and answers its resolved value (a rejection is `handler-error` with its reason). The serialised answer is capped at 64 KiB (65536 bytes): a bigger value is refused naming the size and the cap, never truncated.
 
 `scroll` moves the page without any input event, so a probe can verify that a page scrolls, or drive a scroll itself, without moving the pointer or taking focus. It takes exactly one of four shapes, and answers `{ ok: true, x, y }` with the scroll position the page ends at:
 
@@ -115,7 +159,7 @@ The value is set through the prototype's own setter, `HTMLInputElement.prototype
 
 ## Refusals
 
-Malformed arguments are rejected with the bridge's `bad-request` rather than answered as a value: an empty or non-string `selector`, an empty `label`, a `text` that is not a string, `x`/`y` that are not finite numbers, an empty `key`, a negative `timeoutMs`, a non-numeric `since`, a `scroll` with none or more than one of `by`, `to`, `selector` and `at`, a wheel `at` with neither `deltaX` nor `deltaY` or a `steps` that is not a positive integer, an unknown name in a pointer verb's `modifiers`, and a `hold` label that is empty or a `ttlMs` outside `1..600000`.
+Malformed arguments are rejected with the bridge's `bad-request` rather than answered as a value: an empty or non-string `selector`, an empty `label`, a `text` that is not a string, `x`/`y` that are not finite numbers, an empty `key`, a negative `timeoutMs`, a non-numeric `since`, a `scroll` with none or more than one of `by`, `to`, `selector` and `at`, a wheel `at` with neither `deltaX` nor `deltaY` or a `steps` that is not a positive integer, an unknown name in a pointer verb's `modifiers`, a `files` entry without a non-empty `name` or with invalid base64, an empty `expression` or a non-boolean `awaitPromise`, and a `hold` label that is empty or a `ttlMs` outside `1..600000`.
 
 Commands answer a typed failure for everything else: `unknown-window` (a `label` naming no open window, or a window with no webview), `not-found` (a selector that matches nothing for `click`, `hover`, `clickAt` and `scroll`, a `waitFor` that timed out, or a `release` of an unknown or expired hold), `not-implemented` (no evaluator installed, or no console tap), `handler-error` (the page threw, or answered something other than its JSON envelope). `hold` adds `occlusion-unavailable` (production bundle, or WebKit's occlusion selector absent), `prime-unavailable` (AppKit's composited-bit selector absent) and `duplicate-label` (an active hold already owns that label); a platform without the hold/release pair is `not-implemented`, and with the gate off every command is `unknown-plugin`. The first two spellings are the same codes the [`window`](/docs/reference/api-window) namespace uses, so a caller branches once across both.
 
