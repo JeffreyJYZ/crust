@@ -10,7 +10,7 @@
 import { stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pgrepLiteral } from "../src/packaging/extension-pattern.ts";
-import { dylibSuffix } from "../src/packaging/extension-tools.ts";
+import { libraryName } from "../src/packaging/extension-tools.ts";
 import {
 	clearSurvivors,
 	guardFocus,
@@ -73,7 +73,7 @@ async function main(): Promise<number> {
 			? "scripts/native-extensions.ts exited 0"
 			: `exit ${build.code}, ${lastLine(build.stderr) || lastLine(build.stdout) || "no output"}`,
 	);
-	for (const dylib of [`clock${dylibSuffix()}`, `libclock${dylibSuffix()}`]) {
+	for (const dylib of [libraryName("zigclock"), libraryName("rustclock")]) {
 		const info = await stat(join(GENERATED, dylib)).catch(() => undefined);
 		verdict.check(
 			dylib,

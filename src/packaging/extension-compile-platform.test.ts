@@ -41,6 +41,7 @@ describe("the platform half of the compile contract", () => {
 			const attempt = (platform: string) =>
 				compileExtension({
 					file: source,
+					name: "math",
 					outDir: join(dir, platform),
 					platform,
 					exec,
@@ -62,7 +63,7 @@ describe("the platform half of the compile contract", () => {
 		});
 	});
 
-	test("zig and rustc emit the platform suffix, and rustc only prefixes lib off windows", async () => {
+	test("zig and rustc emit the platform suffix under the extension's name", async () => {
 		await withDir(async (dir) => {
 			const zig = join(dir, "math.zig");
 			const rust = join(dir, "math.rs");
@@ -72,6 +73,7 @@ describe("the platform half of the compile contract", () => {
 			const attempt = (file: string, platform: string) =>
 				compileExtension({
 					file,
+					name: "math",
 					outDir: join(dir, platform),
 					platform,
 					exec,
@@ -79,7 +81,7 @@ describe("the platform half of the compile contract", () => {
 				});
 
 			const linuxRust = await attempt(rust, "linux");
-			expect(linuxRust.ok && linuxRust.output).toBe(join(dir, "linux", "libmath.so"));
+			expect(linuxRust.ok && linuxRust.output).toBe(join(dir, "linux", "math.so"));
 			const windowsRust = await attempt(rust, "win32");
 			expect(windowsRust.ok && windowsRust.output).toBe(join(dir, "win32", "math.dll"));
 			const linuxZig = await attempt(zig, "linux");
@@ -92,7 +94,7 @@ describe("the platform half of the compile contract", () => {
 					"cdylib",
 					"-O",
 					"-o",
-					join(dir, "linux", "libmath.so"),
+					join(dir, "linux", "math.so"),
 					rust,
 				],
 				[
@@ -131,6 +133,7 @@ describe("the platform half of the compile contract", () => {
 			const shared = process.platform === "darwin" ? "-dynamiclib" : "-shared";
 			const result = await compileExtension({
 				file: source,
+				name: "math",
 				outDir: dir,
 				exec,
 				findTool: () => "/fake/clang",

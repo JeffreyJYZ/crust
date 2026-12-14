@@ -39,15 +39,15 @@ const PLAN: Plan[] = [
 
 async function build(plan: Plan): Promise<boolean> {
 	const file = join(NATIVE, plan.source);
-	const result = await compileExtension({ file, outDir: OUT });
+	const result = await compileExtension({ file, name: plan.name, outDir: OUT });
 	if (!result.ok) {
 		console.log(`  ${plan.name}  FAILED  ${result.reason}`);
 		return false;
 	}
-	// `compileExtension` already emitted into `OUT`, and the generated module opens its dylib from
-	// its own directory, so the dylib and the module end up side by side with no copy in between.
-	// The name is left to `writeBindings`, which uses the host's suffix, naming a `.dylib` here
-	// would point Linux and Windows at a file their compilers never wrote.
+	// `compileExtension` emitted `<plan.name><suffix>` (the same `libraryName` the generated
+	// module opens), so the dylib and the module end up side by side with no copy or rename in
+	// between. The suffix stays the host's, a `.dylib` literal would point Linux and Windows at a
+	// file their compilers never wrote.
 	await writeBindings({ outDir: OUT, name: plan.name, symbols: SYMBOLS });
 	console.log(`  ${plan.name}  ${result.tool} -> ${result.output}`);
 	return true;

@@ -94,7 +94,11 @@ export async function resolveExtensionFiles(
 	return options.names === undefined ? await discover(dir) : named(dir, options.names);
 }
 
-/** Filename order, not directory order, so two machines load the same table. */
+/**
+ * Filename order, not directory order, so two machines load the same table. A missing directory is
+ * the optional case and reads as no extensions; every other `readdir` error is the project's, so it
+ * is surfaced with the path and the code instead of shipping a build with its plugins silently gone.
+ */
 async function discover(dir: string): Promise<string[]> {
 	try {
 		const entries = await readdir(dir, { withFileTypes: true });
@@ -103,8 +107,10 @@ async function discover(dir: string): Promise<string[]> {
 			.map((entry) => entry.name)
 			.sort()
 			.map((name) => join(dir, name));
-	} catch {
-		return [];
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT") return [];
+		throw new Error(`cannot read extensions directory ${dir}: ${code ?? String(error)}`);
 	}
 }
 

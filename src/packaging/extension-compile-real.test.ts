@@ -25,7 +25,11 @@ describe("compileExtension with the real toolchain", () => {
 				await withDir(async (dir) => {
 					const file = join(dir, entry.file);
 					await writeFile(file, entry.source, "utf8");
-					const result = await compileExtension({ file, outDir: join(dir, "out") });
+					const result = await compileExtension({
+						file,
+						name: "answer",
+						outDir: join(dir, "out"),
+					});
 					expect(result.ok).toBe(true);
 					if (!result.ok) return;
 
