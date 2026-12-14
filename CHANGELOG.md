@@ -4,6 +4,19 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.57] - 2026-12-14
+
+### Added
+
+- **Drive a drop target.** `drive.dragEnter`, `dragOver`, `dragLeave` and `drop` dispatch a real `DragEvent` with a `DataTransfer` carrying `File` objects, and answer what the page decided: `defaultPrevented`, the element under the point with its `data-*`, and the file names, so a visual state is assertable without a screenshot.
+- **Call a page's own seam.** `drive.eval` runs one expression and answers a JSON value, bounded by the same deadline as every other page script. An app no longer has to ship dev-only controls to be testable.
+- **Two limits are documented rather than discovered later.** A directory cannot be synthesised, because no browser API builds a `FileSystemDirectoryEntry`, so a Finder drag stays a human check. And `awaitPromise` polls a settled answer because WebKit refuses a promise as a script result.
+- **Why it works the way it does.** The bridge page carries `script-src 'self' 'nonce-…'`, so `eval` and `new Function` are refused inside the page and the expression is compiled into the script source instead.
+
+### Notes
+
+- `eval` answers `{ ok: true, value }` on success and a typed refusal on failure, because the test transport raises any result whose top level is `ok: false`.
+
 ## [0.2.56] - 2026-12-14
 
 ### Fixed
