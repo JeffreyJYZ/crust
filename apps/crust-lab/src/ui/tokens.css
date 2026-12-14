@@ -1,0 +1,10 @@
+:root {
+	--canvas: #f6f6f7;
+	--ink: #0b0b0c;
+	--ink-2: #6e6e73;
+	--hairline: rgba(0, 0, 0, 0.08);
+	--accent: #0a84ff;
+	--radius-panel: 20px;
+	--radius-control: 16px;
+	--radius-row: 12px;
+}

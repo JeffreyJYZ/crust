@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+html,
+body,
+#root {
+	height: 100%;
+	margin: 0;
+}
+
+body {
+	background:
+		radial-gradient(circle at 12% 8%, rgba(10, 132, 255, 0.05), transparent 42%),
+		radial-gradient(circle at 88% 92%, rgba(180, 170, 150, 0.09), transparent 46%),
+		var(--canvas);
+	color: var(--ink);
+	font-family: system-ui, -apple-system, "SF Pro Text", sans-serif;
+	-webkit-font-smoothing: antialiased;
+	letter-spacing: -0.01em;
+}
+
+.mono {
+	font-family: ui-monospace, "SF Mono", SFMono-Regular, monospace;
+}
