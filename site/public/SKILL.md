@@ -317,7 +317,7 @@ stayed pending for the page's whole life.
 - `dock`, badge badgeLabel bounce progress
 - `downloads`, list start cancel directory setDirectory
 - `findinpage`, search next previous clear
-- `fs`, readTextFile writeTextFile list stat remove rename readBinary writeBinary mkdir scopeList
+- `fs`, readTextFile writeTextFile list remove rename readBinary writeBinary mkdir stat scopeList
   scopeAllow scopeRevoke
 - `i18n`, locale setLocale messages translate load
 - `keychain`, set get delete list
