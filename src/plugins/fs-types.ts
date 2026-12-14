@@ -25,11 +25,13 @@ export interface ListArgs {
 export interface ListEntry {
 	/** Basename, never a path. */
 	name: string;
-	/** Absolute path, so a page never has to join strings. */
-	path: string;
+	/** Absolute path, so a page never has to join strings. Absent when `blocked`. */
+	path?: string;
 	directory: boolean;
-	/** Bytes for a file; 0 for a directory. */
-	size: number;
+	/** Bytes for a file; 0 for a directory. Absent when `blocked`. */
+	size?: number;
+	/** The entry resolves outside the app's scope, so neither its path nor its size is reported. */
+	blocked?: boolean;
 }
 
 export interface ListResult {

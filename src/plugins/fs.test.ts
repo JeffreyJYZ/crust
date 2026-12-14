@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -15,7 +15,9 @@ async function call<T>(name: string, args: unknown): Promise<T> {
 }
 
 async function scratch(): Promise<string> {
-	return await mkdtemp(join(tmpdir(), "crust-fs-"));
+	// realpath, because the plugin reports entries under the canonical directory: on macOS
+	// `tmpdir()` is `/var/...`, a symlink to `/private/var/...`.
+	return await realpath(await mkdtemp(join(tmpdir(), "crust-fs-")));
 }
 
 describe("fs.list", () => {
