@@ -6,6 +6,7 @@
  * means a grant that looks right and covers nothing, or covers more than the author meant.
  */
 
+import { validateCsp } from "./validate-security-csp.ts";
 import type { Validator } from "./validator.ts";
 
 export const SECURITY_KEYS = ["csp", "capabilities", "grants", "microphone"] as const;
@@ -84,53 +85,6 @@ function validateGrants(v: Validator, value: unknown, known: ReadonlySet<string>
 }
 
 /**
- * A custom policy replaces the whole header. The bridge still injects its bootstrap as an inline
- * `<script>` with a per-response nonce, but it never rewrites an app's policy to admit that nonce.
- * The effective directive is resolved the way a browser resolves it: `script-src-elem` first, then
- * `script-src`, then `default-src`. A spelling that leaves that directive without `'unsafe-inline'`
- * loads a page where `window.crust` never installs and every invoke fails silently, refuse it
- * here, naming the directive that actually governs the bootstrap. `script-src-attr` is not in the
- * chain: it governs event handlers, not inline `<script>` blocks.
- */
-const CSP_REASON =
-	"a custom policy cannot name the bridge's per-response nonce; without 'unsafe-inline' the " +
-	"inline bootstrap is blocked, window.crust never installs and every invoke fails silently";
-
-type ScriptDirective = "script-src-elem" | "script-src" | "default-src";
-
-function cspExpectation(directive: ScriptDirective): string {
-	const base = `a policy whose ${directive} includes 'unsafe-inline' (${CSP_REASON})`;
-	if (directive === "script-src-elem") {
-		return `${base}, script-src-elem governs inline <script> blocks in CSP3 and overrides script-src and default-src`;
-	}
-	return directive === "default-src"
-		? `${base}, script-src falls back to default-src when absent; add a script-src that admits the nonce or loosen default-src`
-		: base;
-}
-
-/** The most specific inline-script directive present, independent of its order in the policy. */
-function scriptDirective(csp: string): { name: ScriptDirective; value: string } | undefined {
-	let elem: { name: ScriptDirective; value: string } | undefined;
-	let script: { name: ScriptDirective; value: string } | undefined;
-	let fallback: { name: ScriptDirective; value: string } | undefined;
-	for (const directive of csp.split(";")) {
-		if (/^\s*script-src-elem(?:\s|$)/i.test(directive)) {
-			elem ??= { name: "script-src-elem", value: directive };
-		} else if (/^\s*script-src(?:\s|$)/i.test(directive)) {
-			script ??= { name: "script-src", value: directive };
-		} else if (/^\s*default-src(?:\s|$)/i.test(directive)) {
-			fallback ??= { name: "default-src", value: directive };
-		}
-	}
-	return elem ?? script ?? fallback;
-}
-
-/** CSP directive names and source keywords are ASCII case-insensitive. */
-function admitsInline(directive: string): boolean {
-	return /(?:^|\s)'unsafe-inline'(?:\s|$)/i.test(directive);
-}
-
-/**
  * The microphone purpose string is copied verbatim into `Info.plist` and shown by macOS in the
  * permission dialog, so a placeholder like "mic" is a user-facing defect Apple also rejects. It
  * is checked as a sentence, at least two words and terminal punctuation, rather than merely
@@ -154,12 +108,7 @@ export function validateSecurity(v: Validator, value: unknown): void {
 	if (!security) return;
 	v.only(security, "security", SECURITY_KEYS);
 	const csp = v.string(security, "csp", "security", false);
-	if (csp !== undefined) {
-		const directive = scriptDirective(csp);
-		if (directive && !admitsInline(directive.value)) {
-			v.fail("security.csp", cspExpectation(directive.name), csp);
-		}
-	}
+	if (csp !== undefined) validateCsp(v, csp);
 
 	validateMicrophone(v, security);
 	validateCapabilities(v, security.capabilities);

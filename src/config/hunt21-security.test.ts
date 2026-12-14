@@ -48,6 +48,40 @@ describe("CSP3 inline-script resolution", () => {
 			cspIssue("script-src-attr 'none'; script-src 'self' 'unsafe-inline'"),
 		).toBeUndefined();
 	});
+
+	test("refuses 'unsafe-inline' beside a nonce, because the browser ignores it", () => {
+		const found = cspIssue("script-src 'self' 'unsafe-inline' 'nonce-abc'");
+		expect(found?.path).toBe("security.csp");
+		expect(found?.expected).toContain("'nonce-abc'");
+		expect(found?.expected).toContain("ignores 'unsafe-inline'");
+		expect(found?.expected).toContain("window.crust");
+	});
+
+	test("refuses 'unsafe-inline' beside a hash the same way", () => {
+		expect(cspIssue("script-src 'unsafe-inline' 'sha256-abc'")?.expected).toContain(
+			"'sha256-abc'",
+		);
+	});
+
+	test("refuses 'unsafe-inline' beside 'strict-dynamic' the same way", () => {
+		expect(cspIssue("script-src 'unsafe-inline' 'strict-dynamic'")?.expected).toContain(
+			"'strict-dynamic'",
+		);
+	});
+
+	test("refuses the mixed form through default-src too", () => {
+		expect(cspIssue("default-src 'unsafe-inline' 'nonce-abc'")?.expected).toContain(
+			"'nonce-abc'",
+		);
+	});
+
+	test("a nonce in a directive the browser does not consult is not a refusal", () => {
+		expect(cspIssue("script-src-elem 'unsafe-inline'; script-src 'nonce-abc'")).toBeUndefined();
+	});
+
+	test("the default policy, with no security.csp at all, is accepted", () => {
+		expect(validateConfig(base).security).toBeUndefined();
+	});
 });
 
 describe("shell.allow execution-capable binaries", () => {
