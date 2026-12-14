@@ -1,8 +1,9 @@
 /**
  * Platform support for every namespace.command crust registers today, derived from the plugin
- * definitions and the platform wiring, never from a docs page. `partial` is a command that works on
- * a platform where a sibling command of the same namespace refuses; the report then names which
- * commands work through `commandSupport`. A command that itself refuses is always `none`.
+ * definitions and the platform wiring, never from a docs page. A command's verdict describes that
+ * command alone: a sibling's refusal never makes it `partial`. `partial` at the command level is
+ * for a command whose own adapter is only partly implemented, and `supportFor` keeps it for a
+ * namespace that mixes working and refusing commands. A command that refuses is always `none`.
  */
 import * as plugins from "@/plugins";
 import type { PluginDefinition } from "@/plugins/define";
@@ -125,10 +126,7 @@ export function commandSupport(
 export function supports(namespace: string, command: string, platform: NodeJS.Platform): Support {
 	const all = commandsOf.get(namespace);
 	if (all === undefined || !all.includes(command) || !KNOWN.has(platform)) return "unknown";
-	if (refuses(namespace, command, platform)) return "none";
-	return all.some((other) => other !== command && refuses(namespace, other, platform))
-		? "partial"
-		: "real";
+	return refuses(namespace, command, platform) ? "none" : "real";
 }
 
 /** Namespace-level verdict for a report row that names no single command. */

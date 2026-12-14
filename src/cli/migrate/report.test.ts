@@ -7,6 +7,7 @@ import { scanProject } from "@/cli/migrate/scan.ts";
 
 const dir = (name: string): string => join(import.meta.dir, "fixtures", name);
 const full = await scanProject(dir("full"));
+const quick = await scanProject(dir("quick-start"));
 
 /** Capture what a handler writes, then restore the real writers. */
 async function capture(
@@ -62,6 +63,29 @@ describe("text report", () => {
 		const handler = lines.find((line) => line.includes("ipcMain.handle"));
 		expect(handler).toContain("app.command(...), main.ts");
 		expect(handler).not.toContain("darwin");
+	});
+});
+
+describe("startup page loading", () => {
+	const lines = textReport("/tmp/quick", quick, "darwin");
+
+	test("loadFile points at the config window URL with no platform column", () => {
+		const finding = quick.findings.find((item) => item.electron === "BrowserWindow.loadFile");
+		expect(finding?.crust).toBe("crust.config.ts windows[].url");
+		const line = lines.find((item) => item.includes("BrowserWindow.loadFile"));
+		expect(line).toBeString();
+		expect(line).not.toContain("darwin");
+		expect(line).not.toContain("navigation");
+	});
+
+	test("a startup loadURL is config while a runtime one stays darwin-only", () => {
+		const loads = quick.findings.filter((item) => item.electron === "BrowserWindow.loadURL");
+		expect(loads.map((item) => item.crust).sort()).toEqual([
+			"crust.config.ts windows[].url",
+			"navigation.loadUrl",
+		]);
+		const runtime = lines.find((item) => item.includes("navigation.loadUrl"));
+		expect(runtime).toContain("darwin only");
 	});
 });
 
