@@ -184,7 +184,12 @@ export function binaryCommands(
 		},
 
 		mkdir: async ({ path }: MkdirArgs): Promise<MkdirResult> => {
-			const { path: raw, approved } = await scoped(path, true);
+			const { path: raw, approved, guard } = await scoped(path, true);
+			// Re-verify the approved parent immediately before the create: a parent swapped since
+			// the check would place the directory somewhere the scope never allowed. Bun exposes no
+			// mkdirat, so the last stat-to-syscall window stays open and is documented in
+			// docs/plan/security-fs/briefs/D-stat-mkdir.md rather than pretended away.
+			await guard();
 			// Recursive mkdir returns the first path it created, or undefined if the whole chain
 			// existed, so the verdict is measured, not guessed from a prior stat.
 			const first = await mkdirPath(approved, { recursive: true });
