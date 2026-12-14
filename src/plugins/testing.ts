@@ -34,7 +34,9 @@ import type { WebviewFor } from "@/platform/darwin/webview-target.ts";
 
 import { definePlugin, type NotImplemented, type PluginDefinition } from "./define";
 import { missingHold, requireHoldLabel, requireTtl } from "./testing-args";
+import { dndCommands } from "./testing-dnd";
 import { driveCommands } from "./testing-drive";
+import { evalCommands } from "./testing-eval-command";
 import type { HoldMethods } from "./testing-hold-types.ts";
 import { observeCommands } from "./testing-observe";
 import { createRunner } from "./testing-run";
@@ -162,6 +164,8 @@ export function createTestingPlugin(
 		name: "testing",
 		commands: {
 			...driveCommands(run),
+			...dndCommands(run),
+			...evalCommands(native),
 			...observeCommands(run),
 			...scrollCommands(run),
 			...windowCommands(native),

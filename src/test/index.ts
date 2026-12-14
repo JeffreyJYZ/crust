@@ -21,7 +21,9 @@ export {
 } from "./connect.ts";
 export {
 	createTestPage,
+	type DragEventOptions,
 	type DragOptions,
+	type EvalOptions,
 	type LabelOption,
 	type PageInvoker,
 	type PointerModifierName,

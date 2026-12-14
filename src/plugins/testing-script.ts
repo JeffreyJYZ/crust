@@ -12,14 +12,11 @@
  */
 
 import { CONSOLE_STORE } from "../bridge/page-console.ts";
+import type { DragEventName } from "./testing-dnd-types.ts";
+import { dragEventScript } from "./testing-dnd.ts";
 import { wrap } from "./testing-page-prelude.ts";
+import { pointerScript } from "./testing-pointer.ts";
 import { scrollScript } from "./testing-scroll.ts";
-import {
-	pointerDownScript,
-	pointerMoveScript,
-	pointerUpScript,
-	dragScript,
-} from "./testing-pointer.ts";
 
 const json = (value: unknown): string => JSON.stringify(value);
 
@@ -41,12 +38,13 @@ export type TestingScriptName =
 	| "pointerDown"
 	| "pointerMove"
 	| "pointerUp"
-	| "drag";
+	| "drag"
+	| DragEventName;
 
 /** Every script name except `scroll`, which owns its own module and wrapper. */
 type InlineScriptName = Exclude<
 	TestingScriptName,
-	"scroll" | "pointerDown" | "pointerMove" | "pointerUp" | "drag"
+	"scroll" | "pointerDown" | "pointerMove" | "pointerUp" | "drag" | DragEventName
 >;
 
 /**
@@ -188,9 +186,7 @@ export function pageScript(name: TestingScriptName, args: Record<string, unknown
 	// `scroll` owns its own wrapper, in its own module, so its three modes stay beside the rules
 	// they enforce rather than growing this switch.
 	if (name === "scroll") return scrollScript(args);
-	if (name === "pointerDown") return pointerDownScript(args);
-	if (name === "pointerMove") return pointerMoveScript(args);
-	if (name === "pointerUp") return pointerUpScript(args);
-	if (name === "drag") return dragScript(args);
+	const special = pointerScript(name, args) ?? dragEventScript(name, args);
+	if (special !== undefined) return special;
 	return wrap(bodyOf(name as InlineScriptName, args));
 }

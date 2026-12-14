@@ -27,11 +27,13 @@ import type {
 	WaitResult,
 } from "../plugins/testing-types.ts";
 import type { WindowCaptureResult } from "../plugins/window-capture-types.ts";
+import { createDragVerbs } from "./page-dnd.ts";
 import type { TestConnection, TestSleep } from "./transport.ts";
 import { createWaitForText } from "./wait.ts";
 import { createPointerVerbs } from "./page-pointer.ts";
 
 export type { WaitForTextOptions } from "./wait.ts";
+export type { DragEventOptions, EvalOptions } from "./page-dnd.ts";
 export type { DragOptions, PointerModifierName, PointerVerbOptions } from "./page-pointer.ts";
 
 /** The least a page factory needs: a label and a typed invoke. */
@@ -82,6 +84,7 @@ export function createTestPage(connection: PageInvoker, options: TestPageOptions
 		connection.invoke<HoveredResult>("testing", "hover", { selector, label: labelOf(opts) });
 
 	const { pointerDown, pointerMove, pointerUp, drag } = createPointerVerbs(connection, labelOf);
+	const dragVerbs = createDragVerbs(connection, labelOf);
 
 	const scroll = (args: TestingScrollArgs): Promise<ScrollResult> =>
 		connection.invoke<ScrollResult>("testing", "scroll", {
@@ -138,6 +141,7 @@ export function createTestPage(connection: PageInvoker, options: TestPageOptions
 		pointerMove,
 		pointerUp,
 		drag,
+		...dragVerbs,
 		invoke,
 	};
 
@@ -153,6 +157,7 @@ export function createTestPage(connection: PageInvoker, options: TestPageOptions
 		pointerMove,
 		pointerUp,
 		drag,
+		...dragVerbs,
 		scroll,
 		query,
 		waitFor,
