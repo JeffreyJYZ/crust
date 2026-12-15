@@ -4,17 +4,7 @@
  */
 
 import { createHash } from "node:crypto";
-import {
-	mkdir,
-	mkdtemp,
-	readFile,
-	realpath,
-	rename,
-	rm,
-	stat,
-	symlink,
-	writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -22,6 +12,7 @@ import { type Archive, isZip, readArchive } from "./updater-archive";
 import { fileNameFor, UpdaterAdapterError } from "./updater-args";
 import { digestTreeAt } from "./updater-digest";
 import { fetchFollowing, readBounded, readJsonBounded } from "./updater-fetch";
+import { replaceBundleWithRecovery, swapFs } from "./updater-swap";
 import type { UpdaterAdapter } from "./updater-types";
 
 /**
@@ -133,32 +124,13 @@ export function nodeUpdaterAdapter(): UpdaterAdapter {
 			const info = await stat(path).catch(() => undefined);
 			return info?.isDirectory() === true;
 		},
-		// One rename on one volume is atomic, and the temp dir shares the boot volume with
-		// `/Applications`. A cross-volume EXDEV is a real install error, not a case to paper
-		// over with a copy that is no longer atomic.
+		// The swap records the parked copy before the first rename, so an interrupted run can
+		// finish or undo it, and leaves the earlier backup alone until the new bundle is in place.
+		// A cross-volume EXDEV is a real error, not a case to paper over with a non-atomic copy.
 		// A symlink to this app's bundle is that bundle, so the swap lands on what the link
-		// resolves to: renaming the link itself leaves the real bundle stale and the update
-		// installed nowhere.
+		// resolves to: renaming the link itself installs the update nowhere.
 		async replaceBundle(source, target, backup) {
-			await rm(backup, { recursive: true, force: true });
-			const real = await realpath(target).catch(() => target);
-			await rename(real, backup);
-			try {
-				await rename(source, real);
-			} catch (error) {
-				const reason = error instanceof Error ? error.message : String(error);
-				try {
-					await rename(backup, real);
-				} catch (rollback) {
-					const why = rollback instanceof Error ? rollback.message : String(rollback);
-					throw new UpdaterAdapterError(
-						"rollback-failed",
-						`updater: install failed (${reason}) and restoring ${backup} also failed (${why}); ` +
-							`the app at ${real} is absent and its only copy is parked at ${backup}`,
-					);
-				}
-				throw error;
-			}
+			await replaceBundleWithRecovery(swapFs, source, target, backup);
 		},
 		// `open -n` takes the bundle by path and asks for a new instance, so a copy still running
 		// cannot answer the launch in place of the bundle that just replaced it.

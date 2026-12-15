@@ -14,7 +14,7 @@ import {
 	readString,
 	type UpdaterFailure,
 } from "./updater-args";
-import { createLauncher, ownBundleFailure } from "./updater-bundle";
+import { createLauncher, ownBundleFailure, ownBundleOf } from "./updater-bundle";
 import { runCheck } from "./updater-check";
 import { runDownload } from "./updater-download";
 import { nodeUpdaterAdapter } from "./updater-node";
@@ -23,9 +23,12 @@ import {
 	changedSinceDownload,
 	createReceipts,
 	discardTemps,
+	installInProgress,
+	type InstallInProgressFailure,
 	unverifiedArtifact,
 } from "./updater-receipt";
 import { runRelaunch } from "./updater-relaunch-command";
+import { recoverInterruptedUpdate } from "./updater-swap";
 import { sweepTempDirs } from "./updater-temp";
 import type {
 	BundleArgs,
@@ -66,6 +69,13 @@ export function createUpdaterPlugin(
 	// A killed process never runs the receipt cleanup, so start by clearing what it left. Only this
 	// plugin's own prefixed dirs, only ones already older than a day, so a live download is safe.
 	void sweepTempDirs();
+	// The same killed process may have stopped mid-rename. Settle that swap before any command
+	// touches the bundle; `install` also awaits this, so recovery cannot race a fresh swap.
+	const own = ownBundleOf(execPath);
+	const recovered =
+		own === undefined
+			? Promise.resolve()
+			: recoverInterruptedUpdate(own).catch(() => undefined);
 
 	return definePlugin({
 		name: "updater",
@@ -85,17 +95,25 @@ export function createUpdaterPlugin(
 				runDownload(adapter, options, receipts, args),
 			install: async (
 				args: InstallArgs,
-			): Promise<InstallResult | InstallFailure | UpdaterFailure> => {
+			): Promise<
+				InstallResult | InstallFailure | UpdaterFailure | InstallInProgressFailure
+			> => {
 				if (platform !== "darwin") return platformFailure("install", platform);
 				const source = readString(args, "path");
 				const appPath = readString(args, "appPath");
 				if (source === undefined || appPath === undefined) {
 					return invalidArguments("install", "needs { path, appPath }", args);
 				}
-				const receipt = receipts.get(source);
-				if (receipt === undefined) return unverifiedArtifact(source);
+				// Claim before the first await: two concurrent calls cannot both pass verification
+				// and then both replace the bundle.
+				const claim = receipts.claim(source);
+				if (claim.kind === "missing") return unverifiedArtifact(source);
+				if (claim.kind === "busy") return installInProgress(source, appPath);
+				const receipt = claim.receipt;
 				const backup = `${appPath}.old`;
+				let settled = false;
 				try {
+					await recovered;
 					if (!(await adapter.isAppBundle(appPath))) {
 						return notAppBundle(appPath, "is not an existing .app directory");
 					}
@@ -125,6 +143,8 @@ export function createUpdaterPlugin(
 						return changedSinceDownload(source, actual, receipt.sha256);
 					}
 					await adapter.replaceBundle(source, appPath, backup);
+					settled = true;
+					receipts.consume(source);
 					await discardTemps(adapter, receipt.tempDirs);
 					if (args.relaunch !== true) return { ok: true, appPath, backup };
 					// The swap landed, but this process still holds the single-instance lock and
@@ -156,6 +176,8 @@ export function createUpdaterPlugin(
 						};
 					}
 					return { ok: false, ...failure };
+				} finally {
+					if (!settled) receipts.release(source);
 				}
 			},
 			relaunch: (args: BundleArgs): Promise<RelaunchResult | UpdaterFailure> =>
