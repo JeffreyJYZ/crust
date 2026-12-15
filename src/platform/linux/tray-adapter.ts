@@ -13,6 +13,7 @@
  * UNPROVEN ON LINUX, like the C unit behind it: the tests drive `notify-tray-fake.ts`.
  */
 import { TrayAdapterError, type TrayMenuItem, type TrayNative } from "@/plugins/tray";
+import { TRAY_LABEL_MAX_BYTES } from "@/plugins/tray-args.ts";
 import { cstring } from "./cstring.ts";
 import { type LinuxNotifyTrayShim, notifyTrayShim } from "./notify-tray-ffi.ts";
 
@@ -82,7 +83,6 @@ export function linuxTrayAdapter(options: LinuxTrayOptions = {}): LinuxTrayAdapt
 		},
 
 		setMenu(next: readonly TrayMenuItem[]): void {
-			const shim = require("setMenu");
 			if (next.length > TRAY_MAX_ITEMS) {
 				throw new TrayAdapterError(
 					"invalid-menu",
@@ -99,6 +99,25 @@ export function linuxTrayAdapter(options: LinuxTrayOptions = {}): LinuxTrayAdapt
 						"uses \\n to separate rows and cannot carry one inside a label",
 				);
 			}
+			const nul = next.findIndex((item) => item.label.includes("\0"));
+			if (nul >= 0) {
+				throw new TrayAdapterError(
+					"invalid-menu",
+					`crust: tray.setMenu item ${nul} contains an embedded NUL; the Linux menu ` +
+						"transport reads a C string and would drop that row and every row after it",
+				);
+			}
+			const encoder = new TextEncoder();
+			const byteLengths = next.map((item) => encoder.encode(item.label).length);
+			const tooLong = byteLengths.findIndex((bytes) => bytes > TRAY_LABEL_MAX_BYTES);
+			if (tooLong >= 0) {
+				throw new TrayAdapterError(
+					"invalid-menu",
+					`crust: tray.setMenu item ${tooLong}'s label is ${byteLengths[tooLong]} UTF-8 ` +
+						`bytes; the Linux menu holds at most ${TRAY_LABEL_MAX_BYTES} bytes per label`,
+				);
+			}
+			const shim = require("setMenu");
 			const joined = next.map((item) => item.label).join("\n");
 			applied(
 				shim,

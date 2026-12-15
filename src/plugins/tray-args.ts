@@ -61,6 +61,12 @@ export function readItems(args: unknown): TrayMenuItem[] | string {
 		if (typeof label !== "string" || label.length === 0) {
 			return `needs item ${index} to carry a non-empty label`;
 		}
+		if (label.includes("\0")) {
+			return (
+				`needs item ${index}'s label to contain no embedded NUL; the native menu reads ` +
+				"the joined rows as a C string and would drop that row and every row after it"
+			);
+		}
 		const bytes = new TextEncoder().encode(label).length;
 		if (bytes > TRAY_LABEL_MAX_BYTES) {
 			return (
