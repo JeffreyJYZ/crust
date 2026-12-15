@@ -16,6 +16,16 @@ What crust does not do, stated before you build on it. Each line is a boundary, 
 
 On Linux, `keychain` talks to libsecret with the synchronous `v` variants, `secret_password_storev_sync`, `secret_password_lookupv_sync` and `secret_password_clearv_sync`. Those calls spin their own GLib main loop, so crust needs none, but they do need a session D-Bus and a running Secret Service provider, `gnome-keyring` on GNOME, or an equivalent, plus an unlocked collection. A headless session has neither, and the command answers `{ ok: false, code: "handler-error" }` naming `libsecret-1-0` and the package to install. No GLib memory crosses the FFI boundary: the C half copies the secret into a static buffer and frees the `GError` itself, never handing a GLib pointer to Bun's allocator. There is no plaintext fallback: a secret crust writes to a file it protects itself is `stronghold`'s job, not the keychain's, so Linux credentials that must work without a desktop session belong in file scope.
 
+## Runtime
+
+| limit | detail |
+| ----- | ------ |
+| 16 open SQLite connections | per app, counted on one plugin instance; a 17th `open` is `too-many-requests` until a handle closes |
+| 10,000 rows per `database.query` | one more is `too-large`; narrow the query or paginate |
+| 32 live terminals per app | `pty.open` answers `terminal-limit` past it; Windows owns 4 ConPTY slots, so 4 applies there |
+| 95 UTF-8 bytes per tray label | the Windows shim's 96-byte buffer keeps the last byte for the terminator |
+| 255 bytes per dock badge | a longer label is refused, and reads are cut at 255 bytes |
+
 ## Distribution
 
 <Accordion>

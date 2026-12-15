@@ -49,4 +49,4 @@ Two refusals, distinguishable:
 
 ## Limits
 
-There is one dock tile per process, and the badge belongs to the app's own icon. Nothing here reaches another app's tile.
+There is one dock tile per process, and the badge belongs to the app's own icon. Nothing here reaches another app's tile. A badge is at most 255 bytes: a longer label is refused with `handler-error` naming the limit, and `badgeLabel` reads back at most 255 bytes without writing a truncated value back to the tile.

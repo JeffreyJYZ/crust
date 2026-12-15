@@ -90,10 +90,23 @@ shape, the invoke resolves, and `ok: false` says what happened:
 
 `sql-error` carries SQLite's own message, so a page can show it or branch on it. `unknown-handle` is
 a handle that was closed, or never opened, never a SQL error, and never a rejected invoke with a
-stack. `open` alone can reject with `bad-request`, which is the name rule refusing a path.
+stack. `open` can reject with `bad-request`, which is the name rule refusing a path, or with
+`too-many-requests`, which is the per-app connection limit below.
+
+## Limits
+
+One plugin instance holds at most 16 open connections, counted per app rather than per file: a 17th
+`open` is a rejected invoke with `too-many-requests`, so close a handle before opening another.
+`query` materialises at most 10,000 rows; one more is a rejected invoke with `too-large`, whose
+message says to narrow the query or paginate. `get` reads one row and has no row cap.
+
+Name and statement checks stay on the bridge thread; only the calls that step SQLite run in a
+worker, one per plugin instance, so a slow query does not hold up an invoke or a native timer. The
+worker is unref'd, and every connection it owns is closed at shutdown, so an app that forgets a
+handle does not keep SQLite alive after exit.
 
 ## Scope
 
 Handles are `db-<n>`, unique per plugin instance, and only handles this process opened are
-addressable. A closed handle is gone: the map entry is deleted before the engine closes, so a second
-`close` answers `unknown-handle` rather than throwing from SQLite.
+addressable. A closed handle is gone: the handle is dropped before the worker closes the connection,
+so a second `close` answers `unknown-handle` rather than throwing from SQLite.

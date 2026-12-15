@@ -23,7 +23,7 @@ const power = await window.crust.invoke("power", "state");
 | `batteryPercent` | `0`–`100`, or `null` when the machine has no battery, a desktop is on wall power |
 | `lowPowerMode`   | the System Settings flag, read through `-[NSProcessInfo isLowPowerModeEnabled]`   |
 
-`null` is a real answer for a machine without a battery, not a failure; branch on it rather than on `0`.
+`null` is a real answer for a machine without a battery, not a failure; branch on it rather than on `0`. When the native read did not happen, `state` refuses with `handler-error` naming why instead of answering a false `onAc`.
 
 ## Idle time
 
@@ -41,7 +41,7 @@ const held = await window.crust.invoke("power", "sleepPrevent", { reason: "expor
 await window.crust.invoke("power", "sleepAllow");
 ```
 
-`reason` must be a non-empty string, because IOKit shows it in `pmset -g assertions` and an unnamed assertion is one nobody can attribute. The answer carries the assertion `id`. One assertion is held per process: a second `sleepPrevent` answers with that same id rather than taking a second one the single native id could not release.
+`reason` must be a non-empty string, because IOKit shows it in `pmset -g assertions` and an unnamed assertion is one nobody can attribute. The answer carries the assertion `id`. One assertion is held per process: a second `sleepPrevent` answers with that same id rather than taking a second one the single native id could not release, and a call made while the first is still pending joins that work whatever it ends with.
 
 `sleepAllow` reports `released: false` when nothing was held. That is not an error: releasing twice is a legitimate call, and a caller that treats `false` as a failure will report one where nothing went wrong.
 
@@ -52,6 +52,6 @@ The darwin adapter also releases the assertion on process exit, so a crash mid-e
 | shape                                                                          | when                                 |
 | ------------------------------------------------------------------------------ | ------------------------------------ |
 | `{ ok: false, code: "not-implemented", requires: "IOPSCopyPowerSourcesInfo" }` | no adapter: every platform but macOS |
-| `{ ok: false, code: "handler-error", message }`                                | the OS refused the assertion         |
+| `{ ok: false, code: "handler-error", message }`                                | the OS refused the assertion, or `state`'s native read did not happen |
 
 `sleepPrevent` with a missing or empty `reason` is a rejected invoke carrying `bad-request`.

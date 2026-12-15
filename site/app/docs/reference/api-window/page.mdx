@@ -84,10 +84,10 @@ A platform whose webview cannot render a picture is not a stale adapter, so it a
 | `restore`    | `{ label }` | `{ ok: true, label, restored, frame? }` |
 | `forget`     | `{ label }` | `{ ok: true, label, removed }`          |
 | `saveAll`    | none        | `{ ok: true, saved, skipped }`          |
-| `restoreAll` | none        | `{ ok: true, restored, missing }`       |
+| `restoreAll` | none        | `{ ok: true, restored, missing, failed }` |
 | `forgetAll`  | none        | `{ ok: true, removed }`                 |
 
-`frame` is `{ x, y, width, height }`. A missing or corrupt state file is not an error: `restore` answers `restored: false` and the window opens at its configured size. `saveAll` names every window whose frame the platform could not read in `skipped` instead of aborting the rest; `restoreAll` names every label with no stored entry in `missing`; `forgetAll` answers the labels it dropped.
+`frame` is `{ x, y, width, height }`. A missing or corrupt state file is not an error: `restore` answers `restored: false` and the window opens at its configured size. `saveAll` names every window whose frame the platform could not read in `skipped` instead of aborting the rest; `restoreAll` names every label with no stored entry in `missing` and every frame the platform refused to apply in `failed`, so one bad frame does not stop the rest; `forgetAll` answers the labels it dropped. Restore, save and forget share one lock, so a forget cannot delete an entry between the read and the apply.
 
 Failure codes: `invalid-label`, `unknown-window`, `unknown-adapter` (a partial frame adapter), `handler-error`; `not-implemented` with `requires: "NSWindow"` when the plugin was built without a frame adapter.
 

@@ -47,6 +47,8 @@ const { cancelled, paths } = await window.crust.invoke("dialog", "cancel", {});
 
 `filters` is flattened to one comma-separated extension list and applied through the deprecated `-setAllowedFileTypes:`, because macOS 27's `allowedContentTypes` needs objects that cannot cross `bun:ffi`.
 
+Options may be omitted: `openPanel` and `savePanel` called with no argument, or with `null`, read as `{}`. A `filters` entry whose `name` is not a string, whose `extensions` is not an array of non-empty strings, or whose name or extension contains `|`, `;` or a newline is refused with `bad-request` before any panel opens, because those are the separators the wire format uses.
+
 ## One sheet at a time
 
 The native side holds one panel, one done flag and one path list. A second `openPanel` or `savePanel` while a sheet is up is refused **before touching anything**: a rejected invoke with `code: "handler-error"` (HTTP 500) whose message names the panel that is already up and names `dialog.cancel` as the way out.

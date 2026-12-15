@@ -18,7 +18,7 @@ await window.crust.invoke("window-state", "save", { label: "main" });
 
 `restore` applies the stored size and then the stored position, and reports the frame it applied. With
 no entry it answers `restored: false` and no `frame`, that is an answer, not a failure, and the
-window stays at its configured size. `forget` answers `removed: false` when there was nothing stored.
+window stays at its configured size. `forget` answers `removed: false` when there was nothing stored. `restoreAll` acts on every open window and answers `{ ok: true, restored, missing, failed }`: `missing` names labels with no stored entry, and `failed` names windows whose frame the platform refused to apply, so one bad frame does not stop the others. A restore, save or forget shares one lock, so a forget landing mid-restore cannot delete an entry between the read and the apply.
 
 ## Where the file is
 

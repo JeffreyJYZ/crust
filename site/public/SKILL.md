@@ -366,6 +366,11 @@ eight a first app reaches for are below, names and arg shapes only; answers and 
 | `shell` | `spawn {program,args?,cwd?,env?,stdin?}` (`stdin: "pipe"` to feed it) · `output`/`close`/`kill {id}` · `write {id,data}` · `list` |
 | `tray` | `setTitle`/`setTooltip {text}` · `setMenu {items:[{label,onClick?}]}` · `show`/`hide`/`destroy` |
 
+`database` holds 16 open connections per app, a 17th `open` refuses with `too-many-requests`, and
+`query` refuses past 10,000 rows with `too-large`; SQLite steps run on a worker, so a slow query
+cannot stall an invoke. A tray label is at most 95 UTF-8 bytes, a dock badge 255 bytes, and
+`pty.open` allows 32 live terminals per app, or 4 on Windows.
+
 ### `keychain` on ad-hoc builds
 
 An ad-hoc signed macOS bundle has no `application-identifier` entitlement, so the OS refuses
@@ -405,7 +410,7 @@ Linux build imports `crust/native/linux` and carries no AppKit or Win32 code. Th
 | `crust perf record --app <project-dir> --seconds 10 --out perf.json [--format json\|text]` | launch with the perf sink on and write one sample per second; `--app` is a directory with `index.html`, a project directory with `public/index.html`, or a bundle with `Contents/Resources/public/index.html`, never a bare binary; `--seconds` is the sampling duration, and a run in which the renderer never painted is refused with exit 2 and no file. `--format` defaults to `text`, which prints one headline `fps=<fps> p50=<ms>ms p95=<ms>ms long=<n> heap=<MB>MB`; `json` prints the summary, meta and out path as one JSON line |
 | `crust perf diff before.json after.json [--tolerance 5]` | per-field deltas with a direction per field; exit 1 when a metric regressed past the tolerance |
 
-`--dir <path>`, `--config <path>` and `--entry <path>` (backend entry relative to `--dir`; default `src/main.ts`, then `main.ts`) work on all of them.
+`--dir <path>`, `--config <path>` and `--entry <path>` (backend entry relative to `--dir`; default `src/main.ts`, then `main.ts`) work on all of them. A repeated string flag keeps its last value, a non-string value is refused by name, and tokens after a literal `--` are positionals that `--help`/`--version` do not scan.
 
 `crust sign`, `crust dmg` and `crust notarize` are gone, each prints `crust: unknown command "<verb>"`. Use the `crust build` stages in order: build → ad-hoc sign → `--sign` → `--notarize` → `--dmg`. `--notarize` needs `--sign`; the dmg is built from the stapled app and is not itself notarized.
 
@@ -656,7 +661,7 @@ open window, except `hold` and `release`, where `label` is required as the hold'
 
 A selector that matches nothing is `not-found`, except in `query`, which answers `exists: false`
 instead, so `query` is the call when the absence is the finding. `value` is `null` for an element
-with no value, keeping `""` distinguishable. `console` reads what the page-world tap recorded from
+with no value, keeping `""` distinguishable. `visible` checks ancestors too: `display: none` or `opacity: 0` on a parent hides the child, while an overriding `visibility` on the child still shows. A page success answer whose declared fields are missing or of the wrong type is `handler-error` naming the field, not a cast. `console` reads what the page-world tap recorded from
 document start, filtered by millisecond `since`. The tap is installed at document start on every page
 crust serves, and `crust/vite` injects it ahead of the client on a `dev.url` page, so both record; a
 run that connects before the navigation commits waits up to 5000 ms for the document, then answers. A
@@ -713,6 +718,8 @@ is needed; a shipped build cannot be driven this way at all.
 and no `requires` field, `not-implemented` is only for a platform with no panel. `shell` answers a
 typed `{ ok: false, code, message }` value instead of rejecting, with its own codes
 (`program-not-allowed`, `program-outside-root`, `cwd-not-allowed`, `env-not-allowed`, and others).
+`install-in-progress` is a typed `updater.install` refusal of a second concurrent install of one
+verified path; `terminal-limit` is `pty.open` past the live terminal cap.
 
 ## Gotchas that cost time
 
