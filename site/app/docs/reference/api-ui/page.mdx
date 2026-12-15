@@ -65,9 +65,9 @@ Failure codes: `bad-items`, `bad-accelerator` (with `part` naming the token at f
 | `readImage`  | none       | `{ ok: true, png }`           |
 | `writeImage` | `{ png }`  | `{ ok: true, written: true }` |
 
-`read` answers `""` for an empty pasteboard, which is a different answer from `not-implemented`. `write` accepts the empty string, that is how a page clears the clipboard. `png` is PNG bytes: `readImage` answers `null` when the pasteboard holds no image, and `writeImage` refuses anything whose first eight bytes are not the PNG magic. The binary route hands the bytes over as the argument itself, so bare `Uint8Array` and `{ png }` are the same request.
+`read` answers `""` for an empty pasteboard, which is a different answer from `not-implemented`. `write` accepts the empty string, that is how a page clears the clipboard. `png` is PNG bytes: `readImage` answers `null` when the pasteboard holds no image, and `writeImage` refuses anything whose first eight bytes are not the PNG magic. The binary route hands the bytes over as the argument itself, so bare `Uint8Array` and `{ png }` are the same request. `readImage` re-reads at the reported size when the pasteboard grows mid-read, up to three attempts, and answers `handler-error` naming the retry limit rather than a clipped PNG when it keeps changing.
 
-Failure codes: `bad-request` (`write` without a string `text`, `writeImage` without PNG bytes), `unknown-adapter`, `write-failed` (the pasteboard did not take it), `handler-error`; `not-implemented` with `requires: "NSPasteboard"`.
+Failure codes: `bad-request` (`write` without a string `text`, `writeImage` without PNG bytes), `unknown-adapter`, `write-failed` (the pasteboard did not take it), `handler-error` (an adapter throw, or `readImage` after three raced reads); `not-implemented` with `requires: "NSPasteboard"`.
 
 ## `shortcut`
 

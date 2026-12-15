@@ -43,6 +43,8 @@ graph in C, `NSImage` in, PNG bytes out, so "no image" is `png: null`, not an em
 would read as a refusal. Without an adapter both commands answer `not-implemented` naming
 `NSPasteboard`, as the text commands do.
 
+A `readImage` that finds the pasteboard grew between the size read and the byte read re-reads at the reported size, up to three attempts. A pasteboard that keeps changing answers `handler-error` naming the retry limit instead of a clipped PNG.
+
 ## Failure codes
 
 | code              | when                                                    |
@@ -50,7 +52,7 @@ would read as a refusal. Without an adapter both commands answer `not-implemente
 | `bad-request`     | `write` got no `text`, or a `text` that is not a string |
 | `write-failed`    | the pasteboard refused the string                       |
 | `unknown-adapter` | the adapter has no `readText` or `writeText` member     |
-| `handler-error`   | the adapter threw; the message is the throw's own       |
+| `handler-error`   | the adapter threw; `readImage` after three raced reads names the retry limit |
 | `not-implemented` | no pasteboard here, or the read answered `null`         |
 
 The typed failures arrive with a non-200 status mapped from `code` through the same table `CrustError` uses (`bad-request` and `write-failed` → 400, `unknown-adapter` → 501, `handler-error` → 500); the body is still `{ ok: false, code, message }`, so branch on `result.ok`.
