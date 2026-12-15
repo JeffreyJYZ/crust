@@ -135,4 +135,18 @@ describe("dialog.savePanel", () => {
 			paths: [existing],
 		});
 	});
+
+	/** The client serialises an omitted argument as null; a default parameter never sees it. */
+	test("a null payload is normalised to empty options before the adapter", async () => {
+		let seen: unknown = "not-called";
+		const plugin = createDialogPlugin({
+			pickOpen: async () => ({ paths: [] }),
+			async pickSave(options) {
+				seen = options;
+				return { paths: [] };
+			},
+		});
+		await plugin.commands.savePanel(null as unknown as SavePanelOptions);
+		expect(seen).toEqual({});
+	});
 });

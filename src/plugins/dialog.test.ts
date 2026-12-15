@@ -150,4 +150,17 @@ describe("dialog plugin", () => {
 		});
 		await expect(plugin.commands.openPanel({})).rejects.toThrow(/unsupported/);
 	});
+
+	/** The client serialises an omitted argument as null; a default parameter never sees it. */
+	test("a null payload is normalised to empty options before the adapter", async () => {
+		let seen: unknown = "not-called";
+		const plugin = createDialogPlugin({
+			async pickOpen(options) {
+				seen = options;
+				return { paths: [] };
+			},
+		});
+		await plugin.commands.openPanel(null as unknown as OpenPanelOptions);
+		expect(seen).toEqual({});
+	});
 });

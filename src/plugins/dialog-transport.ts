@@ -14,6 +14,9 @@ import type { OpenPanelOptions } from "./dialog";
 /** `SHIM_DIALOG_MAX` on both platforms: more paths than this is a malformed answer, not a pick. */
 export const DIALOG_MAX_PATHS = 16;
 
+/** The separators this format uses; a name or extension with one splits into the wrong groups. */
+export const FILTER_DELIMITERS = /[|;\r\n]/;
+
 export function filterSpec(filters: OpenPanelOptions["filters"]): string {
 	if (!filters || filters.length === 0) return "";
 	const groups: string[] = [];

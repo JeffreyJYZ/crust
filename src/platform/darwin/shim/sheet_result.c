@@ -14,7 +14,7 @@ int shim_sheet_cancel(void) {
 	if (!panel || panel_sheet_done) return 0;
 	const char *clsname = panel_sheet_is_save ? "NSSavePanel" : "NSOpenPanel";
 	if (!panel_has_instance(clsname, "cancel:")) return 0;
-	((void (*)(void *, void *))objc_msgSend)(panel, sel_registerName("cancel:"));
+	((void (*)(void *, void *, void *))objc_msgSend)(panel, sel_registerName("cancel:"), panel);
 	return 1;
 }
 
