@@ -118,26 +118,30 @@ export function createWindowStatePlugin(
 			restore: (args: WindowLabelArgs) =>
 				act("restore", args, async (native, label) => {
 					const calls = frames(native);
-					const frame = (await readState(file))[label];
 					// The automatic dev path checks visible overlap; the built app's only path is
 					// this one, so apply the same rule when work areas are available.
 					const areas = options.workAreas?.();
-					if (
-						frame === undefined ||
-						(areas !== undefined && !restorableFrame(frame, areas))
-					)
+					// Read and apply under the same lock save and forget use, so a forget cannot
+					// delete the entry between the read and the apply and leave a stale frame.
+					return await withStateLock(file, async () => {
+						const frame = (await readState(file))[label];
+						if (
+							frame === undefined ||
+							(areas !== undefined && !restorableFrame(frame, areas))
+						)
+							return {
+								ok: true as const,
+								label,
+								restored: false as const,
+							};
+						calls.apply(label, frame);
 						return {
 							ok: true as const,
 							label,
-							restored: false as const,
+							restored: true as const,
+							frame,
 						};
-					calls.apply(label, frame);
-					return {
-						ok: true as const,
-						label,
-						restored: true as const,
-						frame,
-					};
+					});
 				}),
 
 			forget: (args: WindowLabelArgs) =>
