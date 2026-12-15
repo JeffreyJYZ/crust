@@ -139,6 +139,9 @@ typedef struct {
 	unsigned int pid;
 	int used;
 	int closed;
+	// Close has shut the console and joined the reader, but the JS side has not drained the bytes
+	// the reader pushed during that join. The slot stays readable until the ring is empty.
+	int draining;
 	int finished;
 	unsigned int exit_code;
 	int head;
