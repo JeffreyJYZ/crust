@@ -4,6 +4,47 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.59] - 2026-12-15
+
+### Fixed
+
+- **Database queries no longer stall the app.** SQL runs in a worker off the bridge thread, so a long query stops blocking commands and events. The number of open connections and the size of a result are bounded, each with a named refusal past the limit.
+- **Window positions and sizes restore reliably at launch.** Restore is serialised with forget, so a save racing a launch cannot overwrite the state being read, and restoring every window keeps going when one of them fails.
+- **Repeated string flags take the last value, and arguments after `--` reach your app.** A flag given twice used to be misread, a value that was not a string is now refused by name, and global flags stop scanning at `--` so app arguments are kept.
+- **Dialog commands work with no options and refuse malformed filters.** A missing options object used to fail, invalid filters were passed through, and the native cancel call had the wrong arity. All three are corrected.
+- **`testing.query` no longer reports transparent elements as visible.** An element with zero opacity or a hidden ancestor was called visible, and a malformed answer from the page was accepted. Malformed answers are now rejected.
+- **An interrupted update can be retried.** A swap that stopped part way left the app with no way forward. The updater recovers it, and an install claims its receipt at most once.
+- **Closing a page window cleans up its webview, and the native string cache stays bounded.** A page-driven close left ownership unbalanced, and repeated C string lookups could grow without limit. Both are corrected.
+- **Reading a long dock badge no longer shortens it, and a download no longer hands back a path that already existed.** A badge read wrote a truncated copy back, a network status check leaked a native array, and the download fallback could overwrite an existing file.
+- **A killed sidecar is removed from the live registry.** After kill escalation the dead entry stayed listed, so later commands saw a process that was gone.
+- **Windows tray labels, stack frames and terminal output are bounded correctly.** Tray labels over 95 bytes are refused, the stack-frame guard counts each declarator and sums them per function, terminal capacity matches the advertised limit, and output written after exit is drained instead of lost.
+- **A failed power call no longer quits the app.** A `sleepPrevent` failure raised an unhandled rejection that exited the process, and a failed power read reported AC power instead of saying the status is unavailable.
+- **Bridge events release their listeners when the last subscriber leaves.** Page event listeners and the content-world relay used to stay attached to their transport, so an event could reach a document that had stopped listening.
+- **Native adapters compile only through the verified source loader.** A launch could previously pick up an adapter built outside the checked path.
+- **Crust Lab retry cleanup no longer logs warnings for targets that are already gone.**
+
+### Limits
+
+- One app may hold 16 database connections at a time, and a query materialises at most 10,000 rows.
+- Dock badges stop at 255 bytes and Windows tray labels at 95 bytes.
+- When a string flag is repeated on the CLI, the last value wins.
+
+### Internal
+
+- fix(darwin): stop dock reads, interface leaks and download fallback overwrites (#312)
+- fix(updater): recover interrupted swaps and claim receipts before install (#315)
+- fix(bridge): detach content-world relay on last unsubscribe (#319)
+- fix(darwin): balance page window close and webview ownership (#307)
+- fix(cli): reject malformed string flags and keep arguments after -- (#310)
+- fix(native): route launch C adapters through the verified source loader (#306)
+- fix(window-state): serialise restore with forget and isolate restoreAll failures (#314)
+- fix(windows): bound tray labels, frame sums and pty capacity (#316)
+- fix(database): bound connections, move SQL off the bridge thread, cap query rows (#317)
+- fix(dialog): normalise null options, validate filters and fix cancel: arity (#308)
+- fix(bridge): detach page event listeners on last unsubscribe (#311)
+- fix(apps): treat absent crust-lab cleanup targets as success (#313)
+- fix(sidecar): prune the live registry after kill escalation (#304)
+
 ## [0.2.58] - 2026-12-14
 
 ### Security
