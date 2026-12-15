@@ -9,6 +9,10 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import {
+	IMAGE_READ_RACE_MESSAGE,
+	MAX_IMAGE_READS,
+} from "@/platform/darwin/clipboard-image-race.ts";
 import type { ClipboardAdapter, ClipboardWriteVerdict } from "@/plugins/clipboard";
 
 // A compiled binary has no `import.meta.dir`, so the C parts travel inside the
@@ -162,20 +166,18 @@ export function darwinClipboardAdapter(
 		return verdict(native.write(bytes, bytes.length - 1));
 	};
 
-	/** Two passes for the same reason as text: the length first, then the bytes. */
+	/** Re-read at the reported size until the clipboard stops growing; never clip. */
 	const readImage = (): Uint8Array | null => {
 		let buffer = new Uint8Array(IMAGE_CHUNK);
-		let length = native.readImage(buffer);
-		if (length < 0) return null;
-		if (length === 0) return new Uint8Array(0);
-		if (length > buffer.length) {
-			buffer = new Uint8Array(length);
-			length = native.readImage(buffer);
+		for (let attempt = 0; attempt < MAX_IMAGE_READS; attempt++) {
+			const length = native.readImage(buffer);
 			if (length < 0) return null;
 			if (length === 0) return new Uint8Array(0);
+			if (length <= buffer.length) return buffer.slice(0, length);
+			// The image was swapped for a bigger one between the size and the fill.
+			buffer = new Uint8Array(length);
 		}
-		// The same race guard as text: an image swapped between the two calls.
-		return buffer.slice(0, Math.min(length, buffer.length));
+		throw new Error(IMAGE_READ_RACE_MESSAGE);
 	};
 
 	const writeImage = (png: Uint8Array): ClipboardWriteVerdict =>
