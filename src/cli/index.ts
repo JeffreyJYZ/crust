@@ -19,6 +19,7 @@
  *   missing-value signal, and a following flag is never eaten as a value.
  */
 import { cac } from "cac";
+import { allPositionals } from "./argv-values.ts";
 import { globalFlags, translate, validate, VALUE_FLAGS, type RawOptions } from "./argv.ts";
 import { COMMANDS, isCommand, type CommandName } from "./commands.ts";
 import {
@@ -107,8 +108,11 @@ async function main(argv: string[]): Promise<number> {
 	// otherwise complain, and a following flag is never eaten as a value.
 	const parsed = cli.parse(["bun", "crust", ...argv], { run: false });
 	const raw = parsed.options as RawOptions;
+	// cac leaves every token after `--` in raw["--"] instead of parsed.args; put them back in order
+	// so the command sees the same positionals the user typed.
+	const positionals = allPositionals(parsed.args, raw);
 	const { help, version } = globalFlags(argv, raw);
-	const command = cli.matchedCommandName ?? parsed.args[0];
+	const command = cli.matchedCommandName ?? positionals[0];
 
 	if (version) {
 		console.log(VERSION);
@@ -127,7 +131,7 @@ async function main(argv: string[]): Promise<number> {
 	}
 	if (!isCommand(command)) return unknownCommand(command);
 
-	const error = validate(command, [...parsed.args], raw, argv);
+	const error = validate(command, positionals, raw, argv);
 	if (error !== undefined) {
 		console.error(`crust: ${error}`);
 		console.error(HINT);
@@ -137,7 +141,7 @@ async function main(argv: string[]): Promise<number> {
 		((options: RawOptions, positional?: string) => Promise<number>) | undefined;
 	if (action === undefined) return unknownCommand(command);
 	try {
-		return await action(raw, parsed.args[0]);
+		return await action(raw, positionals[0]);
 	} catch (caught) {
 		const text = caught instanceof Error ? caught.message : String(caught);
 		console.error(`crust ${command}: ${text}`);
