@@ -25,9 +25,15 @@ function callbackPointer(callback: JSCallback): number {
 }
 
 /** Register a surface's decision, or pass undefined when it closes. */
-export function decideFor(web: number, decision?: Decision): void {
+export function decideFor(web: number | null | undefined, decision?: Decision): void {
+	if (web === null || web === undefined) return;
 	if (decision === undefined) decisions.delete(web);
 	else decisions.set(web, decision);
+}
+
+/** Live entries, so a teardown leak can be counted by a test. */
+export function decisionCount(): number {
+	return decisions.size;
 }
 
 /**
