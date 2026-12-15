@@ -9,6 +9,7 @@
 import type { BrowserFailure } from "@/plugins/browser";
 import { absent } from "@/plugins/browser-failures";
 import type { BrowserPorts } from "./browser-ports";
+import { decideFor } from "./browser-navigation-policy.ts";
 
 export interface Surface {
 	label: string;
@@ -92,6 +93,9 @@ export function releaseSurfacesFor(owner: string, store: SurfaceStore, ports: Br
 
 /** Remove one surface's views and delegates; each step is tolerant of a window that already went. */
 export function teardown(surface: Surface, ports: BrowserPorts): void {
+	// Every removal route reaches here, so the decision goes with the webview even when the host
+	// window released the surface or `mine` found it stale. A reused pointer must not inherit it.
+	decideFor(surface.web, undefined);
 	// Both delegates were installed with two retains each: the associated-object retain and the
 	// +1 from `[cls new]`. Uninstall clears and releases both before the webview itself goes.
 	try {
