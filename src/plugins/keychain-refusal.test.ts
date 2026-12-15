@@ -157,12 +157,16 @@ describe("no secret reaches a file", () => {
 		const plugin = read("src/plugins/keychain.ts");
 		expect(plugin).not.toContain("CRUST_KEYCHAIN_FILE");
 		expect(plugin).not.toContain("keychain.file");
-		// The shims write content-hashed C source to tmpdir for TinyCC, never a credential.
-		expect(read("src/platform/darwin/keychain-ffi.ts")).toContain(
-			"writeFileSync(file, UNIT_SOURCE)",
-		);
-		expect(read("src/platform/windows/keychain-ffi.ts")).toContain(
-			"writeFileSync(file, keychainSource)",
-		);
+		// The shims materialise content-hashed C through the verified private cache, never a credential.
+		for (const shim of [
+			"src/platform/darwin/keychain-ffi.ts",
+			"src/platform/windows/keychain-ffi.ts",
+		]) {
+			const text = read(shim);
+			expect(text).toContain("materialiseNativeSource(");
+			expect(text).not.toContain("createHash(");
+			expect(text).not.toContain("tmpdir()");
+			expect(text).not.toMatch(/writeFileSync\(file|writeFileSync\(source/);
+		}
 	});
 });

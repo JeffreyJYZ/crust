@@ -1,7 +1,7 @@
 /**
  * Finding 7's darwin half, pinned: a C unit that will not compile must never reach a page as a
  * fabricated battery reading or idle time. `powerUnit()` is module-level and not injectable, so the
- * refusal is forced in a child with an isolated `TMPDIR` whose source path is already occupied.
+ * refusal is forced in a child with an isolated cache whose verified source entry holds foreign C.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -10,15 +10,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const POWER_MODULE = join(import.meta.dir, "power.ts");
+const NATIVE_SOURCE = join(import.meta.dir, "..", "..", "native-source.ts");
 
 const CHILD = [
-	`import { createHash } from "node:crypto";`,
-	`import { mkdirSync } from "node:fs";`,
-	`import { tmpdir } from "node:os";`,
+	`import { mkdirSync, writeFileSync } from "node:fs";`,
 	`import { join } from "node:path";`,
+	`import { nativeSourcePath } from ${JSON.stringify(NATIVE_SOURCE)};`,
 	`const mod = await import(${JSON.stringify(POWER_MODULE)});`,
-	`const hash = createHash("sha256").update(mod.powerSource).digest("hex").slice(0, 16);`,
-	`mkdirSync(join(tmpdir(), "crust-power-" + hash + ".c"), { recursive: true });`,
+	`const dir = join(process.env.XDG_CACHE_HOME, "crust", "native");`,
+	`mkdirSync(dir, { recursive: true, mode: 0o700 });`,
+	`writeFileSync(nativeSourcePath("crust-power", mod.powerSource, dir), "int broken(void) {", { mode: 0o600 });`,
 	`const adapter = mod.darwinPowerAdapter();`,
 	`process.stdout.write(JSON.stringify({ state: adapter.state(), idle: adapter.idleSeconds() }));`,
 ].join("\n");
@@ -31,7 +32,7 @@ describe("darwin power adapter with no compilable unit", () => {
 			await writeFile(script, CHILD, "utf8");
 			const child = Bun.spawn({
 				cmd: [process.execPath, script],
-				env: { ...process.env, TMPDIR: root },
+				env: { ...process.env, XDG_CACHE_HOME: root },
 				stdout: "pipe",
 				stderr: "pipe",
 			});
@@ -52,6 +53,7 @@ describe("darwin power adapter with no compilable unit", () => {
 				available: false,
 			});
 			expect(state.reason).toContain("the power C unit did not compile:");
+			expect(state.reason).toContain("does not match the shipped source");
 			expect(idle).toEqual({ available: false, reason: state.reason });
 		} finally {
 			await rm(root, { recursive: true, force: true });

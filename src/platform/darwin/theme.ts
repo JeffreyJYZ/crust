@@ -4,10 +4,7 @@
  */
 
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
 // text and is materialised before `cc()` sees it, the device `opener.ts` uses.
@@ -25,17 +22,14 @@ export interface ThemeUnit {
 	};
 }
 
-function compile(): ThemeUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(themeSource).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-theme-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, themeSource);
-		return file;
-	}
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function themeSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-theme", themeSource, dir);
+}
 
+function compile(): ThemeUnit {
 	return cc({
-		source: sourcePath(),
+		source: themeSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "CoreFoundation"],
 		symbols: {
 			crust_theme_current: { args: [], returns: FFIType.i32 },

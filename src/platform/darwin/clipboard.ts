@@ -4,10 +4,7 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 import type { ClipboardAdapter, ClipboardWriteVerdict } from "@/plugins/clipboard";
 
@@ -17,7 +14,7 @@ import clipboardTextSource from "./shim/clipboard.c" with { type: "text" };
 import clipboardImageSource from "./shim/clipboard_image.c" with { type: "text" };
 
 /** One unit: the image part carries only `img_*` statics, so the join is safe. */
-const UNIT_SOURCE = `${clipboardTextSource}\n${clipboardImageSource}`;
+export const clipboardSource = `${clipboardTextSource}\n${clipboardImageSource}`;
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;
@@ -35,17 +32,14 @@ export interface ClipboardUnit {
 	};
 }
 
-function compile(): ClipboardUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(UNIT_SOURCE).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-clipboard-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, UNIT_SOURCE);
-		return file;
-	}
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function clipboardSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-clipboard", clipboardSource, dir);
+}
 
+function compile(): ClipboardUnit {
 	return cc({
-		source: sourcePath(),
+		source: clipboardSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation"],
 		symbols: {
 			shim_clipboard_available: { args: [], returns: I32 },

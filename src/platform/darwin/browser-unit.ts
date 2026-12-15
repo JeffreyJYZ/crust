@@ -12,10 +12,7 @@
  * process that merely loads the plugin never pays for `cc()`.
  */
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 import viewPart from "./shim/browser.c" with { type: "text" };
 import uiPart from "./shim/browser_ui.c" with { type: "text" };
@@ -78,17 +75,14 @@ export interface BrowserUnit {
 
 export type BrowserNative = BrowserUnit["symbols"];
 
-/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-function sourcePath(): string {
-	const hash = createHash("sha256").update(browserSource).digest("hex").slice(0, 16);
-	const file = join(tmpdir(), `crust-browser-${hash}.c`);
-	if (!existsSync(file)) writeFileSync(file, browserSource);
-	return file;
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function browserSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-browser", browserSource, dir);
 }
 
 function compile(): BrowserUnit {
 	return cc({
-		source: sourcePath(),
+		source: browserSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "WebKit"],
 		symbols: {
 			shim_browser_view_new: { args: [], returns: P },

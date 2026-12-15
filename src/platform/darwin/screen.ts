@@ -7,15 +7,14 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 import type { FrameRect } from "@/plugins/window-frame";
 
 // A compiled binary has no readable source tree, so the C travels inside it.
-import screenSource from "./shim/screen.c" with { type: "text" };
+import screenPart from "./shim/screen.c" with { type: "text" };
+
+export const screenSource = screenPart;
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;
@@ -45,16 +44,14 @@ interface ScreenUnit {
 	};
 }
 
-function compile(): ScreenUnit {
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(screenSource).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-screen-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, screenSource);
-		return file;
-	}
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function screenSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-screen", screenSource, dir);
+}
 
+function compile(): ScreenUnit {
 	return cc({
-		source: sourcePath(),
+		source: screenSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation"],
 		symbols: {
 			shim_screen_visible_frame: { args: [P], returns: I32 },

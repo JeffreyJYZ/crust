@@ -5,10 +5,8 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
 // text and is materialised before `cc()` sees it, the device `notifications-ffi.ts` uses.
@@ -62,17 +60,14 @@ export interface OpenerUnit {
 	};
 }
 
-function compile(): OpenerUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(openerSource).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-opener-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, openerSource);
-		return file;
-	}
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function openerSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-opener", openerSource, dir);
+}
 
+function compile(): OpenerUnit {
 	return cc({
-		source: sourcePath(),
+		source: openerSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "CoreFoundation"],
 		symbols: {
 			crust_opener_open_path: { args: [P, I64], returns: I32 },
