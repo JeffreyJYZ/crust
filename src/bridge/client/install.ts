@@ -111,8 +111,7 @@ export function installCrust<Schema extends T.CommandSchema = T.CommandSchema>(
 		},
 		reviveFactory!,
 		batchFactory!,
-	);
-
+	) as ReturnType<typeof invokeFactory> & { detach: (event: string) => void };
 	// The page's own DOM view, with its description helpers injected beside it. Absent only for a
 	// hand-built install that did not pass the factories; a real page always has `crust.a11y`.
 	const a11y: PageA11y | undefined =
@@ -126,7 +125,9 @@ export function installCrust<Schema extends T.CommandSchema = T.CommandSchema>(
 		call.attach(event);
 		return () => {
 			set.delete(handler);
-			if (set.size === 0) listeners.delete(event);
+			if (set.size !== 0) return;
+			listeners.delete(event);
+			waiters.has(event) || call.detach(event);
 		};
 	};
 
