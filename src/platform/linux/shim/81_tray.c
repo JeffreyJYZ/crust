@@ -37,10 +37,7 @@ static void (*gtk_object_unref)(GObject *object);
 // Same cleanup as libnotify's: no handle and no pointer into a closed library, and state 0 so a
 // repaired GTK is tried again on the next command instead of being refused for the process lifetime.
 static int shim_tray_fail(void) {
-	if (g_gtk) {
-		dlclose(g_gtk);
-		g_gtk = 0;
-	}
+	if (g_gtk) { dlclose(g_gtk); g_gtk = 0; }
 	gtk_status_icon_new_from_icon_name = 0;
 	gtk_status_icon_set_tooltip_text = 0; gtk_status_icon_set_visible = 0;
 	gtk_menu_new = 0; gtk_menu_item_new_with_label = 0; gtk_menu_shell_append = 0;
@@ -90,10 +87,7 @@ static void shim_tray_on_item(void *item, void *data) {
 // The icon was right-clicked. `GtkStatusIcon`'s "popup-menu" passes (icon, button, time); this
 // handler takes all four so no ABI trick is needed to drop the extras.
 static void shim_tray_on_popup(void *icon, unsigned int button, unsigned int when, void *data) {
-	(void)icon;
-	(void)button;
-	(void)when;
-	(void)data;
+	(void)icon; (void)button; (void)when; (void)data;
 	if (g_menu) gtk_menu_popup_at_pointer(g_menu, 0);
 }
 
@@ -124,14 +118,19 @@ int shim_tray_menu(const char *joined, int count) {
 	int i = 0;
 	// `count` is the number of menu items the adapter holds. Stopping at it keeps the C row table
 	// from disagreeing with the JS array `pollClick` indexes, even if a caller sends more labels
-	// than items. The adapter refuses newlines inside a label, so one item is always one row.
+	// than items. The adapter refuses newlines inside a label, so one item is always one row. A label
+	// that fills the buffer is refused rather than cut: cutting it could split a multibyte
+	// character and make the row disappear.
 	while (joined[i] && index < SHIM_TRAY_MAX && index < count) {
 		int n = 0;
-		while (joined[i] && joined[i] != '\n' && n < SHIM_LABEL_MAX - 1) {
+		while (joined[i] && joined[i] != '\n') {
+			if (n == SHIM_LABEL_MAX - 1) {
+				shim_reason("a tray label exceeded the native buffer", "shorten the label");
+				return 0;
+			}
 			g_labels[index][n++] = joined[i++];
 		}
 		g_labels[index][n] = 0;
-		while (joined[i] && joined[i] != '\n') i++; // an over-long label keeps its first 95 bytes
 		if (joined[i] == '\n') i++;
 		index++;
 	}
