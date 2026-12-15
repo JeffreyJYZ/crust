@@ -36,6 +36,8 @@ export interface WindowStateRestoreAllResult {
 	restored: string[];
 	/** Windows the file held no usable entry for; they open at their configured size. */
 	missing: string[];
+	/** Windows whose frame the platform refused to apply; named, never dropped in silence. */
+	failed: string[];
 }
 
 export interface WindowStateForgetAllResult {
@@ -87,19 +89,31 @@ export function windowStateAllCommands(seam: WindowStateAllSeam) {
 		restoreAll: () =>
 			act("restoreAll", async (adapter) => {
 				const frames = calls(adapter);
-				const state = await readState(file);
 				const restored: string[] = [];
 				const absent: string[] = [];
-				for (const label of adapter.list()) {
-					const frame = state[label];
-					if (frame === undefined) {
-						absent.push(label);
-						continue;
+				const failed: string[] = [];
+				// The read and every apply share the save and forget lock, so a forget that lands
+				// first cannot leave these windows holding frames it already dropped.
+				await lock(async () => {
+					const state = await readState(file);
+					for (const label of adapter.list()) {
+						const frame = state[label];
+						if (frame === undefined) {
+							absent.push(label);
+							continue;
+						}
+						try {
+							frames.apply(label, frame);
+						} catch {
+							// One frame the platform refuses is that window's problem: the rest
+							// of the list still get the frames the file holds for them.
+							failed.push(label);
+							continue;
+						}
+						restored.push(label);
 					}
-					frames.apply(label, frame);
-					restored.push(label);
-				}
-				return { ok: true as const, restored, missing: absent };
+				});
+				return { ok: true as const, restored, missing: absent, failed };
 			}),
 
 		forgetAll: () =>
