@@ -41,6 +41,17 @@ export function resolveMenuTag(tag: number): string | undefined {
 		: appIds[tag - APP_TAG_BASE];
 }
 
+/** The trampoline's whole dispatch, kept here so a test can send a tag without a live click. */
+export function dispatchMenuTag(tag: number): void {
+	const id = tag >= 0 ? resolveMenuTag(tag) : undefined;
+	if (id === undefined) return;
+	try {
+		route?.(id);
+	} catch {
+		// An exception crossing back into AppKit aborts the process.
+	}
+}
+
 /** Rows are added in the order C's stack expects: a container adds its entry, then descends. */
 function addRows(
 	unit: MenuUnit,
@@ -96,13 +107,7 @@ function channel(unit: MenuUnit): number {
 			(_self: number, _cmd: number, sender: number) => {
 				// The sender's tag is read in C, so no Objective-C object is held here.
 				const tag = Number(unit.symbols.menu_api_tag(Number(sender)) ?? -1);
-				const id = tag >= 0 ? resolveMenuTag(tag) : undefined;
-				if (id === undefined) return;
-				try {
-					route?.(id);
-				} catch {
-					// An exception crossing back into AppKit aborts the process.
-				}
+				dispatchMenuTag(tag);
 			},
 			{ args: [FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.void },
 		);
@@ -117,9 +122,16 @@ function channel(unit: MenuUnit): number {
  * Build the menu adapter. Nothing here compiles the unit: it resolves on the first command (or read), and `menuUnit()` keeps the per-process memo so a second command never builds a second image. `appName` names the bar `reset()` restores, the same name `startAppKit` installed, so pass the configured one when it is not `crust`. `read` and `isDefault` answer from the live bar, which is the only proof a rebuild landed.
  */
 export function darwinMenuAdapter(
-	options: { appName?: string; unit?: MenuUnit } = {},
+	options: {
+		appName?: string;
+		unit?: MenuUnit;
+		installDefault?: (appName: string) => number;
+	} = {},
 ): MenuAdapter {
 	const appName = options.appName ?? "crust";
+	const installDefault =
+		options.installDefault ??
+		((name: string) => Number(shim().symbols.shim_menu_install(cstr(name)) ?? 0));
 	// Deferred on purpose: every launch builds this adapter, and compiling the C unit
 	// for a menu no command touches dominated it (10 to 15 ms measured here). The memo
 	// is `menuUnit()`'s own, so the first use compiles one image and later calls reuse it.
@@ -150,9 +162,11 @@ export function darwinMenuAdapter(
 			popContextMenu(unit(), at.x, at.y);
 		},
 		reset(): void {
+			// The default bar is menu.c's, so it is reused rather than rebuilt here. A refused
+			// install leaves the custom bar and its rows on screen, so their tags must keep
+			// resolving until the default bar is really in place.
+			checked(installDefault(appName), "restore the default menu");
 			appIds = [];
-			// The default bar is menu.c's, so it is reused rather than rebuilt here.
-			checked(shim().symbols.shim_menu_install(cstr(appName)), "restore the default menu");
 			recordDefaultBar(liveMainMenu());
 			unit().symbols.menu_api_mark_default();
 		},

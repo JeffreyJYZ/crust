@@ -11,6 +11,7 @@ import webview from "./shim/webview.c" with { type: "text" };
 import window from "./shim/window.c" with { type: "text" };
 import app from "./shim/app.c" with { type: "text" };
 import menu from "./shim/menu.c" with { type: "text" };
+import menuReadback from "./shim/menu-readback.c" with { type: "text" };
 import panels from "./shim/panels.c" with { type: "text" };
 import sheetBlock from "./shim/sheet_block.c" with { type: "text" };
 import openPanel from "./shim/open_panel.c" with { type: "text" };
@@ -29,6 +30,7 @@ export const SHIM_PARTS = [
 	window,
 	app,
 	menu,
+	menuReadback,
 	panels,
 	sheetBlock,
 	openPanel,
@@ -54,6 +56,7 @@ export const SHIM_PART_PATHS = [
 	"src/platform/darwin/shim/window.c",
 	"src/platform/darwin/shim/app.c",
 	"src/platform/darwin/shim/menu.c",
+	"src/platform/darwin/shim/menu-readback.c",
 	"src/platform/darwin/shim/panels.c",
 	"src/platform/darwin/shim/sheet_block.c",
 	"src/platform/darwin/shim/open_panel.c",
