@@ -20,13 +20,19 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 - **Windows tray labels, stack frames and terminal output are bounded correctly.** Tray labels over 95 bytes are refused, the stack-frame guard counts each declarator and sums them per function, terminal capacity matches the advertised limit, and output written after exit is drained instead of lost.
 - **A failed power call no longer quits the app.** A `sleepPrevent` failure raised an unhandled rejection that exited the process, and a failed power read reported AC power instead of saying the status is unavailable.
 - **Bridge events release their listeners when the last subscriber leaves.** Page event listeners and the content-world relay used to stay attached to their transport, so an event could reach a document that had stopped listening.
-- **Native adapters compile only through the verified source loader.** A launch could previously pick up an adapter built outside the checked path.
+- **Native adapters compile only through the verified source loader.** A launch could previously pick up an adapter built outside the checked path. The remaining 15 adapters now take the checked path too.
 - **Crust Lab retry cleanup no longer logs warnings for targets that are already gone.**
+- **Darwin notification strings no longer grow without bound.** The notification string buffer cache kept every distinct title and body for the life of the process. It is now bounded.
+- **Concurrent autostart enables no longer collide on one temporary file.** Login-item temp writes are serialised and randomised, so two enables cannot share the same file.
+- **Closing a browser surface clears its navigation decision.** Host-window teardown now drops the navigation-policy entry, so page-context references no longer accumulate.
+- **A clipboard image read retries when the clipboard grows mid-read.** A read that used to return a truncated PNG now retries and returns the complete image.
+- **A failed menu reset keeps the custom menu working.** Menu ids survive a failed reset, and repeated default-menu installs no longer leak AppKit objects.
+- **Linux tray menus reject embedded NUL and overlong labels.** Labels with a NUL or over 95 bytes are refused before reaching the native menu, and the byte limit never splits a multibyte character.
 
 ### Limits
 
 - One app may hold 16 database connections at a time, and a query materialises at most 10,000 rows.
-- Dock badges stop at 255 bytes and Windows tray labels at 95 bytes.
+- Dock badges stop at 255 bytes and tray labels at 95 bytes on both Windows and Linux, without splitting a multibyte character.
 - When a string flag is repeated on the CLI, the last value wins.
 
 ### Internal
@@ -44,6 +50,14 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 - fix(bridge): detach page event listeners on last unsubscribe (#311)
 - fix(apps): treat absent crust-lab cleanup targets as success (#313)
 - fix(sidecar): prune the live registry after kill escalation (#304)
+- fix(tray): reject NUL and overlong labels before the Linux menu (#324)
+- fix(darwin): bound the notification string buffer cache (#327)
+- fix(darwin): keep menu ids on a failed reset and balance menu ownership (#328)
+- fix(clipboard): retry image reads when the clipboard grows mid-read (#326)
+- fix(native): route remaining adapters through the verified source loader (#322)
+- fix(browser): drop navigation decisions on every surface teardown (#325)
+- fix(autostart): serialise and randomise login-item temp writes (#323)
+- docs: align docs with 0.2.59 behaviour changes (#321)
 
 ## [0.2.58] - 2026-12-14
 
