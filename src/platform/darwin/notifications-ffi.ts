@@ -80,21 +80,37 @@ export function unit(): NotificationUnit {
 	return (unitOnce ??= compile());
 }
 
-// A JS string cannot be passed into compiled C, so every `const char *`
-// argument gets an encoded buffer whose bytes stay reachable. One per distinct
-// string, cached, exactly as platform/darwin/index.ts does it.
-const buffers = new Set<Uint8Array>();
-const bufferCache = new Map<string, number>();
+// A JS string cannot be passed into compiled C, so every `const char *` argument gets an encoded
+// buffer whose bytes stay reachable until the native call returns. Both C paths build NSStrings
+// from title and body inside the synchronous post (nf_nsstring copies through
+// initWithBytes:length:encoding:), so no native object keeps the raw pointer past the call and an
+// old buffer can be evicted safely. An unbounded cache retained one buffer per historical text;
+// keep a bounded most-recently-used window, so repeated text still reuses its pointer.
+export const CBUF_CACHE_LIMIT = 256;
+
+type CachedBuffer = { p: number; bytes: Uint8Array };
+const bufferCache = new Map<string, CachedBuffer>();
+
+/** Cache size, so a test can prove the bound without reaching into the map. */
+export function cbufCacheSize(): number {
+	return bufferCache.size;
+}
 
 export function cbuf(text: string): number {
 	let cached = bufferCache.get(text);
-	if (cached === undefined) {
-		const bytes = new TextEncoder().encode(`${text}\0`);
-		buffers.add(bytes);
-		cached = ptr(bytes);
+	if (cached !== undefined) {
+		bufferCache.delete(text);
 		bufferCache.set(text, cached);
+		return cached.p;
 	}
-	return cached;
+	const bytes = new TextEncoder().encode(`${text}\0`);
+	cached = { p: ptr(bytes), bytes };
+	bufferCache.set(text, cached);
+	if (bufferCache.size > CBUF_CACHE_LIMIT) {
+		const oldest = bufferCache.keys().next().value;
+		if (oldest !== undefined) bufferCache.delete(oldest);
+	}
+	return cached.p;
 }
 
 export function message(error: unknown): string {
