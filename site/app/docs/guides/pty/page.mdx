@@ -29,7 +29,7 @@ The pty is `Bun.Terminal` on macOS and Linux, so those need no native half. Wind
 | `close` | `{ id }` → `{ ok, closed, id }`; closing the master hangs the shell up, and a child that traps `SIGHUP` is signalled rather than left |
 | `list` | `{}` → `{ ok, ids }`, the handles still open |
 
-A refusal is a value with a `code`: `invalid-args`, `program-not-allowed`, `spawn-failed`, `unknown-terminal` (no such handle) and `terminal-closed` (the handle existed and is gone). None of them throws.
+A refusal is a value with a `code`: `invalid-args`, `program-not-allowed`, `spawn-failed`, `unknown-terminal` (no such handle), `terminal-closed` (the handle existed and is gone) and `terminal-limit` (the live cap was reached). None of them throws. `open` allows 32 live terminals per app; the Windows ConPTY backend declares its own smaller cap of 4, and the smaller of the two applies, so a fifth Windows `open` is `terminal-limit`, not a generic `spawn-failed`. A slot still draining after a record was pruned reports the same code.
 
 ## Events
 

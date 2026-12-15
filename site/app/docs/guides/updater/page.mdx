@@ -123,6 +123,8 @@ That is `hash-mismatch`. `adapter.sha256` digests a directory as a tree, so a `.
 
 Both paths must already be `.app` directories, an archive is not extracted here. The new bundle is renamed over the old one, and the old one is parked at `<appPath>.old`, which is replaced on the next install. One rename on one volume is atomic; a cross-volume move fails rather than degrading into a copy that is no longer atomic.
 
+The two renames are bracketed by a marker at `<appPath>.crust-update.json` naming the parked stage at `<appPath>.crust-stage`. At plugin startup and before each install that record settles an interrupted swap: if only the stage is left it is restored to the app path, if the app is in place the marker is cleared, and a doubled rename that cannot be resolved stays recorded rather than guessing. A receipt is claimed before the first await, so two concurrent installs of one verified path are refused with `install-in-progress`; the receipt is consumed only after the swap lands and released for a retry when it does not.
+
 Nothing runs `codesign`: the signature belongs to whoever shipped the artifact.
 
 Check `ok` to know whether the app came back. `relaunch: true` that fails answers `{ ok: false, code: "relaunch-failed", installed: true, appPath, backup }`, the new bundle is installed but not running, and no rollback is attempted. A forward rename followed by a failed restore is `rollback-failed` with `parkedAt: <backup>`, naming the only copy of the old app.
@@ -185,6 +187,7 @@ The hardening does not close the update path. A pinned `updater.pubkey`, a `down
 | `hash-mismatch`       | the computed digest differs, at download, or after the artifact changed                      |
 | `signature-mismatch`  | the bytes do not match the manifest signature                                                 |
 | `unverified-artifact` | `install` was handed a path this run never verified                                           |
+| `install-in-progress` | a second concurrent `install` claimed the same verified path                                 |
 | `install-failed`      | the rename failed, including a cross-volume move                                              |
 | `rollback-failed`     | the forward rename failed and restoring the old bundle failed too; `parkedAt` names its copy  |
 | `not-an-app-bundle`   | a path is not an existing `.app`, or is not this app's own bundle                             |
