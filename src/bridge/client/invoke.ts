@@ -58,7 +58,7 @@ export function installInvoke(
 			chunks.push(String.fromCharCode(...bytes.subarray(at, at + 0x8000)));
 		return btoa(chunks.join(""));
 	};
-	const asked: Record<string, boolean> = Object.create(null);
+	const asked: Record<string, ((message: any) => void) | null> = Object.create(null);
 	let stream: any = null;
 	let relayed = false;
 
@@ -150,22 +150,29 @@ export function installInvoke(
 		}
 		if (!body || body.ok !== true) throw fail(body?.error, status);
 		return revive(body.result, 0);
-	}) as InvokeHalf;
+	}) as InvokeHalf & { detach(event: string): void };
 
 	half.attach = (event: string) => {
-		if (asked[event]) return;
-		asked[event] = true;
+		if (event in asked) return;
+		asked[event] = null;
 		if (hasRealm) {
 			askWorld(event);
 			return;
 		}
-		bound(event);
+		bind(event);
 	};
 
 	/** Bind one listener to the live stream; a name asked for before it opened is bound by connect. */
-	const bound = (event: string) => {
-		if (!stream) return;
-		stream.addEventListener(event, (message: any) => onEvent(event, message?.data));
+	const bind = (event: string) => {
+		if (!stream || asked[event]) return;
+		asked[event] = (message: any) => onEvent(event, message?.data);
+		stream.addEventListener(event, asked[event]!);
+	};
+
+	/** The last page unsubscribe drops the stream listener and the name, so a re-listen re-attaches. */
+	half.detach = (event: string) => {
+		if (asked[event]) stream?.removeEventListener?.(event, asked[event]!);
+		delete asked[event];
 	};
 
 	half.connect = () => {
@@ -186,7 +193,7 @@ export function installInvoke(
 		// EventSource reconnects by itself, and `ready` stays pending until a frame arrives: the
 		// stream is not open until it is.
 		stream.onerror = () => {};
-		for (const event of Object.keys(asked)) bound(event);
+		for (const event of Object.keys(asked)) bind(event);
 	};
 
 	return half;
