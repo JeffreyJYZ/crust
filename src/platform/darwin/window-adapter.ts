@@ -20,7 +20,7 @@ function captureSnapshot(): typeof import("./snapshot.ts") {
 }
 
 /**
- * The native half of `crust:window` on macOS, built on the `DarwinPlatform` the runtime attached because the labels and `NSWindow *` pointers already live there. `close` sends `-close` and the object stays addressable via `setReleasedWhenClosed: 0`; `isOpen` reads the measured liveness rule, never raw `-windowNumber` (a closed window keeps its device number and a minimised one is open but not visible).
+ * The native half of `crust:window` on macOS, built on the `DarwinPlatform` the runtime attached because the labels and `NSWindow *` pointers already live there. `close` goes through `platform.destroy`, the same prune-and-release path quit and app teardown use; `isOpen` reads the measured liveness rule, never raw `-windowNumber` (a closed window keeps its device number and a minimised one is open but not visible).
  * `focus` activates at most once per process through `DarwinPlatform.activateOnce`, so switching does not make the Dock icon jump. `create` is `DarwinPlatform.createWindow` and nothing else: the adapter adds only the two facts that method cannot know, live label or stale closed one, and what the app's document is, both read from the platform. Every selector is in `PREFLIGHT`, so a system that cannot do this fails `start()` by name instead of aborting.
  */
 export function darwinWindowAdapter(platform: DarwinPlatform): WindowNative {
@@ -98,7 +98,9 @@ export function darwinWindowAdapter(platform: DarwinPlatform): WindowNative {
 			invalidateNavigation(label);
 			if (view !== undefined && view !== 0) invalidateNavigationInstance(view);
 			releaseBrowserOwner(win);
-			S.v0(win, "close");
+			// A page-facing close must take the same prune-and-release path as quit and app teardown.
+			// A direct -close here skipped the store's prune and balancing release.
+			platform.destroy(label);
 		},
 
 		focus(label: string): void {

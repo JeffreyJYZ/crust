@@ -162,10 +162,11 @@ export function createPowerPlugin(
 					held = answer.id;
 					return { ok: true, id: answer.id };
 				})();
-				taking = work;
-				void work.finally(() => {
+				const clear = () => {
 					taking = undefined;
-				});
+				};
+				taking = work;
+				void work.then(clear, clear);
 				return work;
 			},
 

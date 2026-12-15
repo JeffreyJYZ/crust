@@ -4,10 +4,7 @@
  */
 
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 import type { ActivatePost, SingleInstanceAdapter } from "@/plugins/single-instance";
 
 // A compiled binary has no `import.meta.dir`, so the C unit travels inside the
@@ -37,12 +34,14 @@ interface SingleUnit {
 	};
 }
 
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function singleSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-single", source, dir);
+}
+
 function compile(): SingleUnit {
-	const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
-	const path = join(tmpdir(), `crust-single-${hash}.c`);
-	if (!existsSync(path)) writeFileSync(path, source);
 	return cc({
-		source: path,
+		source: singleSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation"],
 		// `long` is 64-bit on arm64, and an i32 status is all that comes back.
 		symbols: { shim_single_activate: { args: [FFIType.i64], returns: FFIType.i32 } },

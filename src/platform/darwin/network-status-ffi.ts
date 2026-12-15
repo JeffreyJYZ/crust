@@ -7,10 +7,7 @@
  */
 
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 import statusPart from "./shim/network_status.c" with { type: "text" };
 
@@ -30,16 +27,14 @@ export interface NetworkStatusUnit {
 	};
 }
 
-function sourcePath(): string {
-	const hash = createHash("sha256").update(networkStatusSource).digest("hex").slice(0, 16);
-	const path = join(tmpdir(), `crust-network-status-${hash}.c`);
-	if (!existsSync(path)) writeFileSync(path, networkStatusSource);
-	return path;
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function networkStatusSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-network-status", networkStatusSource, dir);
 }
 
 function compile(): NetworkStatusUnit {
 	return cc({
-		source: sourcePath(),
+		source: networkStatusSourcePath(),
 		flags: ["-framework", "SystemConfiguration", "-framework", "Foundation"],
 		symbols: {
 			ns_abi: { args: [], returns: I32 },

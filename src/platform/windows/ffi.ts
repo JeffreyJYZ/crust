@@ -10,10 +10,7 @@
  * is no `library` entry and no `-L` path.
  */
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 import type { WindowsShim } from "./backend.ts";
 import { coreSymbols } from "./ffi-core.ts";
 import { dialogSymbols } from "./ffi-dialog.ts";
@@ -41,15 +38,12 @@ export function tccCommand(source: string): string {
 }
 
 /**
- * Materialise the embedded shim and return its path. Inside a compiled binary `import.meta.dir` is
- * `/$bunfs/root`, where the `.c` file does not exist, so the source travels as text. Content-hashed,
- * so a second launch reuses the same file and TinyCC's per-path cache.
+ * Materialise the embedded shim in the private verified cache and return its path. Inside a
+ * compiled binary `import.meta.dir` is `/$bunfs/root`, where the `.c` file does not exist, so the
+ * source travels as text; the loader refuses a file planted at the content-hashed path.
  */
-export function shimPath(): string {
-	const hash = createHash("sha256").update(shimSource).digest("hex").slice(0, 16);
-	const path = join(tmpdir(), `crust-windows-shim-${hash}.c`);
-	if (!existsSync(path)) writeFileSync(path, shimSource);
-	return path;
+export function shimPath(dir?: string): string {
+	return materialiseNativeSource("crust-windows-shim", shimSource, dir);
 }
 
 /**

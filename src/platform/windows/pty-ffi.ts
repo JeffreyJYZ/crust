@@ -7,10 +7,7 @@
  * throws on a string before C runs.
  */
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 import { ptySource } from "./pty-source.ts";
 
 const I32 = FFIType.i32;
@@ -103,16 +100,18 @@ export const PTY_PREFLIGHT: readonly PtyPreflightEntry[] = [
 	k32("DeleteCriticalSection", "a closed console's lock is never released"),
 ];
 
+/** Verified path for the bundled unit; the same call compilePty() makes. */
+export function ptySourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-pty", ptySource, dir);
+}
+
 /**
- * Materialise the unit and compile it. Content-hashed, so a second launch reuses the same file and
- * TinyCC's per-path cache. `cc()` links nothing: every kernel32 entry point is resolved by the C.
+ * Materialise the unit in the private verified cache and compile it. `cc()` links nothing: every
+ * kernel32 entry point is resolved by the C.
  */
 export function compilePty(): WindowsPtyShim {
-	const hash = createHash("sha256").update(ptySource).digest("hex").slice(0, 16);
-	const path = join(tmpdir(), `crust-pty-${hash}.c`);
-	if (!existsSync(path)) writeFileSync(path, ptySource);
 	const library = cc({
-		source: path,
+		source: ptySourcePath(),
 		symbols: {
 			shim_pty_load: { args: [], returns: I32 },
 			shim_pty_ready: { args: [], returns: I32 },

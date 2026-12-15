@@ -57,12 +57,13 @@ static int pw_text_equals(const char *a, const char *b) {
 
 static pw_t pw_key(const char *name) { return __CFStringMakeConstantString(name); }
 
-// Reads the internal battery's state: 1 on AC, 0 on battery, -1 when no battery answered. A machine
-// with no battery is on wall power, and that is the honest answer rather than a missing one.
+// Reads the internal battery's state: 1 on AC, 0 on battery, -1 when IOKit answered but no internal
+// battery exists (a desktop on wall power), -2 when the power sources could not be read at all. The
+// two negative answers are distinct: a desktop is a reading, a failed IOKit call is not.
 static int pw_battery(double *percent) {
 	if (percent) *percent = -1.0;
 	pw_t blob = IOPSCopyPowerSourcesInfo();
-	if (!blob) return -1;
+	if (!blob) return -2;
 	int answer = -1;
 	pw_t list = IOPSCopyPowerSourcesList(blob);
 	if (list) {
@@ -93,6 +94,8 @@ static int pw_battery(double *percent) {
 			break;
 		}
 		CFRelease(list);
+	} else {
+		answer = -2;
 	}
 	CFRelease(blob);
 	return answer;
@@ -110,12 +113,17 @@ static int pw_low_power_mode(void) {
 }
 
 // Writes onAc (1 on wall power, 0 on battery), the battery percentage (-1 when there is no battery)
-// and the low-power flag into out[0..2]. 1 when IOKit answered, 0 when it did not.
+// and the low-power flag into out[0..2]. 1 when IOKit answered, 0 when the power sources were not
+// readable; a 0 leaves the output untouched and a caller must not trust it.
 int crust_power_state(double *out) {
 	if (!out) return 0;
 	int battery = -1;
 	double percent = -1.0;
 	int on_ac = pw_battery(&percent);
+	if (on_ac == -2) {
+		pw_reason_set("IOKit did not answer the power sources");
+		return 0;
+	}
 	out[0] = on_ac < 0 ? 1.0 : (double)on_ac;
 	out[1] = percent;
 	out[2] = (double)pw_low_power_mode();

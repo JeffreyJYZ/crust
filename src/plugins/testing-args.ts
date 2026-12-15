@@ -8,6 +8,7 @@
 
 import { HOLD_DEFAULT_TTL_MS, HOLD_MAX_TTL_MS, holdBadTtl } from "@/platform/darwin/occlusion.ts";
 import { CrustError } from "../bridge/errors";
+import { malformedField } from "./testing-answer.ts";
 import type { NotImplemented } from "./define";
 import { notImplemented } from "./define";
 import type {
@@ -149,7 +150,24 @@ export function answered(command: string, raw: unknown): PageAnswer | TestingFai
 		requires?: unknown;
 		fake?: unknown;
 	};
-	if (answer.ok !== false) return parsed as PageAnswer;
+	if (answer.ok !== false) {
+		if (answer.ok !== true) {
+			return {
+				ok: false,
+				code: "handler-error",
+				message: `testing.${command}: page answer ok was ${JSON.stringify(answer.ok)}, not true`,
+			};
+		}
+		const malformed = malformedField(command, answer as Record<string, unknown>);
+		if (malformed !== undefined) {
+			return {
+				ok: false,
+				code: "handler-error",
+				message: `testing.${command}: malformed success answer (${malformed})`,
+			};
+		}
+		return parsed as PageAnswer;
+	}
 	const code: TestingCode =
 		typeof answer.code === "string" && CODES.has(answer.code)
 			? (answer.code as TestingCode)

@@ -79,12 +79,19 @@ function reasonOf(unit: PowerUnit, fallback: string): string {
 }
 
 /** A desktop answers no battery, and that reads as wall power with no percentage. */
-function readState(unit: PowerUnit): PowerState {
-	const out = stateOut();
+export function readState(unit: PowerUnit, out = stateOut()): PowerState {
 	const answered = Number(unit.symbols.crust_power_state(out.address) ?? 0);
+	if (answered !== 1)
+		return {
+			onAc: false,
+			batteryPercent: null,
+			lowPowerMode: false,
+			available: false,
+			reason: reasonOf(unit, "power.state: the native read did not happen"),
+		};
 	const [onAc, percent, lowPower] = Array.from(out.values);
 	return {
-		onAc: answered === 1 && onAc === 1,
+		onAc: onAc === 1,
 		batteryPercent:
 			Number.isFinite(percent) && (percent as number) >= 0
 				? Math.round(percent as number)
