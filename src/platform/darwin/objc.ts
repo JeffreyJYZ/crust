@@ -4,18 +4,34 @@ import { shim } from "./shim-instance.ts";
 // --- arguments -------------------------------------------------------------
 
 // A JS string cannot be passed into compiled C, so every `const char *`
-// parameter gets an encoded buffer whose bytes stay reachable for the process
-// lifetime. One buffer per distinct string, cached.
-const buffers = new Set<Uint8Array>();
-const cbufCache = new Map<string, { p: number; len: number }>();
+// parameter gets an encoded buffer. The cache is bounded: a page can set an
+// arbitrary title or URL, so an unbounded cache grew one pinned buffer per
+// call until the process ran out of memory. Every C caller copies the bytes
+// before it returns, so evicting an old buffer cannot leave a native pointer
+// dangling. Most recently used last, so the hot path keeps its buffers.
+export const CSTR_CACHE_LIMIT = 256;
+
+type CachedBuffer = { p: number; len: number; bytes: Uint8Array };
+const cbufCache = new Map<string, CachedBuffer>();
+
+/** Cache size, so a test can prove the bound without reaching into the map. */
+export function cstrCacheSize(): number {
+	return cbufCache.size;
+}
 
 function cbuf(s: string): { p: number; len: number } {
 	let cached = cbufCache.get(s);
-	if (cached === undefined) {
-		const bytes = new TextEncoder().encode(`${s}\0`);
-		buffers.add(bytes);
-		cached = { p: ptr(bytes), len: bytes.length - 1 };
+	if (cached !== undefined) {
+		cbufCache.delete(s);
 		cbufCache.set(s, cached);
+		return cached;
+	}
+	const bytes = new TextEncoder().encode(`${s}\0`);
+	cached = { p: ptr(bytes), len: bytes.length - 1, bytes };
+	cbufCache.set(s, cached);
+	if (cbufCache.size > CSTR_CACHE_LIMIT) {
+		const oldest = cbufCache.keys().next().value;
+		if (oldest !== undefined) cbufCache.delete(oldest);
 	}
 	return cached;
 }
