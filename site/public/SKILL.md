@@ -368,8 +368,9 @@ eight a first app reaches for are below, names and arg shapes only; answers and 
 
 `database` holds 16 open connections per app, a 17th `open` refuses with `too-many-requests`, and
 `query` refuses past 10,000 rows with `too-large`; SQLite steps run on a worker, so a slow query
-cannot stall an invoke. A tray label is at most 95 UTF-8 bytes, a dock badge 255 bytes, and
-`pty.open` allows 32 live terminals per app, or 4 on Windows.
+cannot stall an invoke. A tray label is at most 95 UTF-8 bytes with no embedded NUL on every
+platform; a dock badge is 255 bytes, and `pty.open` allows 32 live terminals per app, or 4 on
+Windows.
 
 ### `keychain` on ad-hoc builds
 

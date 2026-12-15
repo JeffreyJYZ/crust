@@ -26,7 +26,7 @@ await window.crust.invoke("tray", "setMenu", {
 });
 ```
 
-Every row needs a non-empty `label`, at most 95 UTF-8 bytes: the Windows shim stores one in 96 bytes with the last held for the terminator, so a longer one is refused rather than cut at a boundary that could break a multibyte character. An empty list detaches the menu, and `setMenu` replaces the whole menu rather than adding to it.
+Every row needs a non-empty `label` of at most 95 UTF-8 bytes; the shared validator enforces that on every platform. Windows and Linux hold one in 96 bytes with the last kept for the terminator, so a longer label is refused rather than cut at a boundary that could break a multibyte character. A label holding an embedded NUL is refused too, because the native menu reads a C string and would drop that row and every row after it while still reporting success. An empty list detaches the menu, and `setMenu` replaces the whole menu rather than adding to it.
 
 ## Clicks arrive as an event
 
@@ -61,7 +61,7 @@ A tray failure is a value inside the resolved result, not a rejected invoke; the
 | code              | when                                                       |
 | ----------------- | ---------------------------------------------------------- |
 | `invalid-text`    | `setTitle` without a string `text`                         |
-| `invalid-menu`    | `items` not an array, or a row without a non-empty `label`, or a label over 95 UTF-8 bytes |
+| `invalid-menu`    | `items` not an array, a row without a non-empty `label`, a label over 95 UTF-8 bytes, or a label holding an embedded NUL |
 | `unknown-adapter` | the platform adapter does not implement that command       |
 | `destroyed`       | the adapter reported the item gone                         |
 | `handler-error`   | the adapter threw                                          |
