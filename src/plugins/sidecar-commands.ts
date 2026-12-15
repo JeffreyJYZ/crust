@@ -24,6 +24,33 @@ const unknownId = (id: string): SidecarFailure => ({
 	message: `sidecar: unknown child id ${JSON.stringify(id)}`,
 });
 
+/** After SIGKILL the group lingers until the kernel reaps it, so pruning is bounded and polled. */
+const REAP_POLL_MS = 25;
+const REAP_CAP_MS = 2000;
+
+/**
+ * The exit handler already ran when the daemon died and kept the record for the pending escalation,
+ * so it will not prune again. Poll after SIGKILL until the group is empty, then drop the record. The
+ * cap keeps a stuck group from holding a list entry forever, and a group that was already gone takes
+ * the same prune on the first tick.
+ */
+const reapAfterKill = (live: LiveSidecar, running: Map<string, LiveSidecar>): void => {
+	const deadline = Date.now() + REAP_CAP_MS;
+	const check = (): void => {
+		if (!running.has(live.id)) return;
+		if (departed(live.child) && !groupAlive(live.child)) {
+			running.delete(live.id);
+			return;
+		}
+		if (Date.now() > deadline) {
+			running.delete(live.id);
+			return;
+		}
+		setTimeout(check, REAP_POLL_MS);
+	};
+	setTimeout(check, REAP_POLL_MS);
+};
+
 export interface LiveSidecar {
 	id: string;
 	name: string;
@@ -134,8 +161,11 @@ export function makeControlCommands(deps: {
 			try {
 				signalGroup(live.child, "SIGKILL");
 			} catch {
+				// The group was already gone; the reap is unnecessary.
 				running.delete(live.id);
+				return;
 			}
+			reapAfterKill(live, running);
 		}, grace);
 		return { ok: true, id: args.id, killed: true };
 	};
