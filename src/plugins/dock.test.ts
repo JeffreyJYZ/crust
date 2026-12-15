@@ -42,6 +42,13 @@ describe("dock.c", () => {
 		expect(Number(compiled.symbols.crust_dock_set_progress(1.5))).toBe(0);
 		expect(String(compiled.symbols.crust_dock_reason())).toContain("fraction");
 	});
+
+	test("a badge longer than the read buffer is refused with a named reason", () => {
+		const compiled = dockUnit();
+		const long = bytesOf("A".repeat(300));
+		expect(Number(compiled.symbols.crust_dock_set_badge(long.address, long.length))).toBe(0);
+		expect(String(compiled.symbols.crust_dock_reason())).toContain("255 bytes");
+	});
 });
 
 describe("the byte range handed to C", () => {
