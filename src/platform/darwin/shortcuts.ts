@@ -5,10 +5,7 @@
  */
 
 import { cc, FFIType, JSCallback } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 import type { ParsedAccelerator, ShortcutAdapter, ShortcutResult } from "@/plugins/shortcuts";
 import source from "./shim/shortcuts.c" with { type: "text" };
 import { KEYCODES, MODIFIER_BITS } from "./shortcut-keycodes";
@@ -31,12 +28,14 @@ export interface ShortcutUnit {
 	};
 }
 
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function shortcutSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-shortcuts", source, dir);
+}
+
 function compile(): ShortcutUnit {
-	const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
-	const path = join(tmpdir(), `crust-shortcuts-${hash}.c`);
-	if (!existsSync(path)) writeFileSync(path, source);
 	return cc({
-		source: path,
+		source: shortcutSourcePath(),
 		flags: ["-framework", "Carbon", "-framework", "Foundation"],
 		symbols: {
 			shortcut_abi: { args: [], returns: I32 },

@@ -8,10 +8,7 @@
  */
 
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 import api from "./shim/downloads/api.c" with { type: "text" };
 import block from "./shim/downloads/block.c" with { type: "text" };
@@ -46,17 +43,14 @@ export interface DownloadsUnit {
 	};
 }
 
-/** Content-hashed, so a second launch reuses the file and TinyCC's per-path cache. */
-function sourcePath(): string {
-	const hash = createHash("sha256").update(downloadsSource).digest("hex").slice(0, 16);
-	const path = join(tmpdir(), `crust-downloads-${hash}.c`);
-	if (!existsSync(path)) writeFileSync(path, downloadsSource);
-	return path;
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function downloadsSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-downloads", downloadsSource, dir);
 }
 
 function compile(): DownloadsUnit {
 	return cc({
-		source: sourcePath(),
+		source: downloadsSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "WebKit"],
 		symbols: {
 			dl_abi: { args: [], returns: I32 },
