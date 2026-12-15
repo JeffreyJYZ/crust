@@ -31,7 +31,17 @@ var visible = function (element) {
 	var rect = element.getBoundingClientRect();
 	if (!(rect.width > 0 && rect.height > 0)) return false;
 	var style = getComputedStyle(element);
-	return style.display !== "none" && style.visibility !== "hidden" && style.visibility !== "collapse" && style.opacity !== "0";
+	if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse" || Number(style.opacity) === 0) return false;
+	// Opacity multiplies down the chain and display:none removes the subtree: neither can be
+	// re-enabled by a child. Visibility is inherited but overridable, so its computed value on
+	// the element already accounts for an ancestor without hiding a child that turned it back on.
+	var parent = element.parentElement;
+	while (parent) {
+		var ancestor = getComputedStyle(parent);
+		if (ancestor.display === "none" || Number(ancestor.opacity) === 0) return false;
+		parent = parent.parentElement;
+	}
+	return true;
 };
 `;
 
