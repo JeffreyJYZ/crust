@@ -18,6 +18,7 @@ extern void *SCNetworkInterfaceGetInterfaceType(void *interface);
 extern long CFArrayGetCount(void *array);
 extern void *CFArrayGetValueAtIndex(void *array, long index);
 extern int CFStringGetCString(void *string, char *buffer, long size, unsigned int encoding);
+extern void CFRelease(void *cf);
 
 #define NS_UTF8 0x08000100
 
@@ -107,5 +108,7 @@ int ns_kinds(char *dst, int cap) {
 		}
 	}
 	dst[written] = 0;
+	// CopyAll hands back an owned array; Get... answers are borrowed and stay with it.
+	CFRelease(all);
 	return (int)written;
 }

@@ -60,6 +60,27 @@ describe("dock commands with an adapter", () => {
 		});
 	});
 
+	test("reading a long badge never writes a truncated value back", async () => {
+		const full = "A".repeat(400);
+		const shown = { value: full };
+		const writes: string[] = [];
+		const adapter: DockAdapter = {
+			setBadge: (label) => {
+				writes.push(label);
+				shown.value = label;
+				return { ok: true, reason: "badge set" };
+			},
+			// The native read fits 255 bytes into its buffer, as dock.c does today.
+			badgeLabel: () => shown.value.slice(0, 255),
+			bounce: () => ({ ok: true, request: 1, reason: "bounced" }),
+			setProgress: () => ({ ok: true, reason: "progress set" }),
+		};
+		const answer = await createDockPlugin(adapter).commands.badgeLabel();
+		expect(answer).toEqual({ ok: true, label: full.slice(0, 255) });
+		expect(writes).toEqual([]);
+		expect(shown.value).toBe(full);
+	});
+
 	test("bounce maps critical to the request it asked for", async () => {
 		const { adapter, calls } = fake();
 		const plugin = createDockPlugin(adapter);

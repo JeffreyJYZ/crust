@@ -75,10 +75,12 @@ export function uniquePath(directory: string, suggested: string): string {
 		reserved.add(candidate);
 		return candidate;
 	}
-	// A thousand names taken is a directory this process already filled; the clock is the escape.
-	let fallback = join(directory, `${stem} (${Date.now()})${extension}`);
-	for (let extra = 1; reserved.has(fallback); extra++) {
-		fallback = join(directory, `${stem} (${Date.now()}) (${extra})${extension}`);
+	// A thousand names taken is a directory this process already filled; the clock is the escape,
+	// but it still has to clear the same disk check as every other candidate.
+	const stamp = Date.now();
+	let fallback = join(directory, `${stem} (${stamp})${extension}`);
+	for (let extra = 1; existsSync(fallback) || reserved.has(fallback); extra++) {
+		fallback = join(directory, `${stem} (${stamp}) (${extra})${extension}`);
 	}
 	reserved.add(fallback);
 	return fallback;

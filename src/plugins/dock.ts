@@ -119,12 +119,14 @@ export function createDockPlugin(adapter?: DockAdapter): PluginDefinition<
 			badgeLabel: async (): Promise<DockLabelResult | DockFailure | NotImplemented> => {
 				if (!adapter) return missing("badgeLabel");
 				const label = await adapter.badgeLabel();
-				// The native read returns "" both for "no badge" and for "the C unit did not compile".
-				// Re-apply what we just read, an idempotent set, so the tile does not change, to prove
-				// the tile is reachable. Without that probe a failed read would be reported as an empty
-				// badge, and every other dock command would refuse on the same machine.
-				const probe = await adapter.setBadge(label);
-				if (!probe.ok) return refusal(probe.reason);
+				// An empty read is the only ambiguous one: "no badge" and "the C unit never compiled"
+				// both answer "". Re-applying the empty label is idempotent and proves the tile is
+				// reachable. A non-empty read already proves it, and writing that value back would
+				// replace a long badge with the 255-byte copy the native read buffered.
+				if (label.length === 0) {
+					const probe = await adapter.setBadge(label);
+					if (!probe.ok) return refusal(probe.reason);
+				}
 				return { ok: true, label };
 			},
 

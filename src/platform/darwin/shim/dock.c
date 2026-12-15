@@ -75,6 +75,12 @@ int crust_dock_set_badge(const char *bytes, long len) {
 		dock_reason_set("the badge text arrived without bytes");
 		return 0;
 	}
+	// The read buffer holds 255 bytes. Refuse a longer label here so a badge crust set can never be
+	// read back truncated, and a read probe can never write a shorter copy over the original.
+	if (len < 0 || len > 255) {
+		dock_reason_set("the badge must be at most 255 bytes");
+		return 0;
+	}
 	dock_t tile = dock_tile();
 	if (!tile) {
 		dock_reason_set("NSApplication has no dock tile");
