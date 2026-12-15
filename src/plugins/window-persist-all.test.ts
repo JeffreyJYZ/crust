@@ -96,6 +96,7 @@ test("restoreAll moves every saved window and names the ones with no entry", asy
 		ok: true,
 		restored: ["main", "prefs"],
 		missing: ["third"],
+		failed: [],
 	});
 	expect(adapter.windows.get("main")).toEqual({
 		x: 120,
