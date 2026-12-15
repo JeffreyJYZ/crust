@@ -105,6 +105,9 @@ export function createNativeWindow(
 		const content = S.p0(win, "contentView");
 		if (!content) throw new Error("-[NSWindow contentView] returned null");
 		S.v1(content, "addSubview:", web);
+		// `initWithFrame:configuration:` returned +1 and `addSubview:` retains it, so this drops
+		// the original owned reference. The pointer stays live: the content view owns one now.
+		S.v0(web, "release");
 		// Layer-backed content. Without this a window's backing can be torn down when the app
 		// resigns active, and the page keeps running while its pixels disappear, measured with
 		// a heartbeat page: six invokes arrived while the window was empty.
