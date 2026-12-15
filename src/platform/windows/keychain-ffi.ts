@@ -9,15 +9,12 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 import keychainPart from "./shim/48_keychain.c" with { type: "text" };
 import targetPart from "./shim/49_keychain_target.c" with { type: "text" };
 // One translation unit: the target helpers are declared in 48 and defined in 49.
-const keychainSource = `${keychainPart}\n${targetPart}`;
+export const windowsKeychainSource = `${keychainPart}\n${targetPart}`;
 const P = FFIType.ptr;
 const I32 = FFIType.i32;
 const I64 = FFIType.i64;
@@ -69,19 +66,16 @@ export const WINDOWS_KEYCHAIN_STATUS = {
 	badName: -2,
 } as const;
 
-function compile(): WindowsKeychainUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's per-path cache. */
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(keychainSource).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-win-keychain-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, keychainSource);
-		return file;
-	}
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function windowsKeychainSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-win-keychain", windowsKeychainSource, dir);
+}
 
+function compile(): WindowsKeychainUnit {
 	// No `library:` and no `flags:`, the unit resolves advapi32 itself, and a PE import thunk is
 	// the defect this design removed. The `symbols: {` map keeps the shape `ffi.ts` uses.
 	const library = cc({
-		source: sourcePath(),
+		source: windowsKeychainSourcePath(),
 		symbols: {
 			shim_keychain_available: { args: [], returns: I32 },
 			shim_keychain_set: { args: [P, I64, P, I64, P, I64], returns: I32 },

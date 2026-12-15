@@ -4,10 +4,7 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no `import.meta.dir`, so the C unit travels inside the
 // binary as text and is materialised before `cc()` sees it, the same device
@@ -46,17 +43,14 @@ export interface NotificationUnit {
 	};
 }
 
-function compile(): NotificationUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(notificationsSource).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-notifications-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, notificationsSource);
-		return file;
-	}
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function notificationsSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-notifications", notificationsSource, dir);
+}
 
+function compile(): NotificationUnit {
 	return cc({
-		source: sourcePath(),
+		source: notificationsSourcePath(),
 		flags: [
 			"-framework",
 			"AppKit",

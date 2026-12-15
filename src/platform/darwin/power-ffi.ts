@@ -9,10 +9,7 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no readable `import.meta.dir`, so the C units travel inside it as text.
 import powerPart from "./shim/power.c" with { type: "text" };
@@ -63,17 +60,14 @@ export interface PowerUnit {
 	};
 }
 
-/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-function sourcePath(): string {
-	const hash = createHash("sha256").update(powerSource).digest("hex").slice(0, 16);
-	const file = join(tmpdir(), `crust-power-${hash}.c`);
-	if (!existsSync(file)) writeFileSync(file, powerSource);
-	return file;
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function powerSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-power", powerSource, dir);
 }
 
 function compile(): PowerUnit {
 	return cc({
-		source: sourcePath(),
+		source: powerSourcePath(),
 		flags: [
 			"-framework",
 			"IOKit",

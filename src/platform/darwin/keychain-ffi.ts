@@ -8,16 +8,13 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 import keychainA from "./shim/keychain_a.c" with { type: "text" };
 import keychainB from "./shim/keychain_b.c" with { type: "text" };
 
 /** One unit: the second part uses the first's `kc_*` statics, so the join is load-bearing. */
-const UNIT_SOURCE = `${keychainA}\n${keychainB}`;
+export const keychainSource = `${keychainA}\n${keychainB}`;
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;
@@ -70,17 +67,14 @@ export interface KeychainUnit {
 	};
 }
 
-function compile(): KeychainUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's per-path cache. */
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(UNIT_SOURCE).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-keychain-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, UNIT_SOURCE);
-		return file;
-	}
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function keychainSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-keychain", keychainSource, dir);
+}
 
+function compile(): KeychainUnit {
 	return cc({
-		source: sourcePath(),
+		source: keychainSourcePath(),
 		flags: ["-framework", "Security", "-framework", "CoreFoundation"],
 		symbols: {
 			shim_keychain_available: { args: [], returns: I32 },

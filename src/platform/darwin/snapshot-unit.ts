@@ -10,10 +10,7 @@
  */
 
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no readable `import.meta.dir`, so the C parts travel inside it as text.
 import blockPart from "./shim/snapshot.c" with { type: "text" };
@@ -99,13 +96,14 @@ export interface SnapshotUnit {
 
 export type SnapshotNative = SnapshotUnit["symbols"];
 
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function snapshotSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-snapshot", snapshotSource, dir);
+}
+
 function compile(): SnapshotUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	const hash = createHash("sha256").update(snapshotSource).digest("hex").slice(0, 16);
-	const file = join(tmpdir(), `crust-snapshot-${hash}.c`);
-	if (!existsSync(file)) writeFileSync(file, snapshotSource);
 	return cc({
-		source: file,
+		source: snapshotSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "WebKit"],
 		symbols: {
 			crust_shot_set_sink: { args: [P], returns: V },

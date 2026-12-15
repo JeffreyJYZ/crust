@@ -6,10 +6,7 @@
  */
 
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside it as text.
 import accessibilityPart from "./shim/accessibility.c" with { type: "text" };
@@ -39,17 +36,14 @@ export interface AccessibilityUnit {
 	};
 }
 
-/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-function sourcePath(): string {
-	const hash = createHash("sha256").update(accessibilitySource).digest("hex").slice(0, 16);
-	const file = join(tmpdir(), `crust-accessibility-${hash}.c`);
-	if (!existsSync(file)) writeFileSync(file, accessibilitySource);
-	return file;
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function accessibilitySourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-accessibility", accessibilitySource, dir);
 }
 
 function compile(): AccessibilityUnit {
 	return cc({
-		source: sourcePath(),
+		source: accessibilitySourcePath(),
 		flags: ["-framework", "ApplicationServices", "-framework", "CoreFoundation"],
 		symbols: {
 			crust_ax_abi: { args: [], returns: I32 },

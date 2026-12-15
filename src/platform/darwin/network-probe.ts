@@ -15,27 +15,19 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { networkProbeSourcePath } from "./network-probe-source.ts";
 
 import { createNetworkPlugin } from "@/plugins/network";
 import { darwinNetworkAdapter, networkServed } from "./network";
 import { BODY, DATA, PAGE, PIXEL, PREFIX, WIDTH } from "./network-probe-page";
-import probeSource from "./shim/network_probe.c" with { type: "text" };
 
 const P = FFIType.ptr;
 const I32 = FFIType.i32;
 const V = FFIType.void;
 const D = FFIType.f64;
 
-const hash = createHash("sha256").update(probeSource).digest("hex").slice(0, 16);
-const source = join(tmpdir(), `crust-network-probe-${hash}.c`);
-if (!existsSync(source)) writeFileSync(source, probeSource);
-
 const probe = cc({
-	source,
+	source: networkProbeSourcePath(),
 	flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "WebKit"],
 	symbols: {
 		net_probe_app: { args: [], returns: I32 },

@@ -7,10 +7,7 @@
  */
 
 import { cc, FFIType, ptr } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside it as text and
 // is materialised before `cc()` sees it, the device `platform/darwin/opener.ts` uses.
@@ -48,17 +45,14 @@ export interface DockUnit {
 	};
 }
 
-/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-function sourcePath(): string {
-	const hash = createHash("sha256").update(dockSource).digest("hex").slice(0, 16);
-	const file = join(tmpdir(), `crust-dock-${hash}.c`);
-	if (!existsSync(file)) writeFileSync(file, dockSource);
-	return file;
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function dockSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-dock", dockSource, dir);
 }
 
 function compile(): DockUnit {
 	return cc({
-		source: sourcePath(),
+		source: dockSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "Foundation", "-framework", "CoreFoundation"],
 		symbols: {
 			crust_dock_abi: { args: [], returns: I32 },

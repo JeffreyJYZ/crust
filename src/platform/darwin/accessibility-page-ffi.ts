@@ -9,10 +9,7 @@
  */
 
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside it as text.
 import focusPart from "./shim/accessibility_focus.c" with { type: "text" };
@@ -42,20 +39,18 @@ export interface AccessibilityPageUnit {
 	};
 }
 
-/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-function sourcePath(): string {
-	const hash = createHash("sha256")
-		.update(compiledAccessibilityPageSource)
-		.digest("hex")
-		.slice(0, 16);
-	const file = join(tmpdir(), `crust-accessibility-page-${hash}.c`);
-	if (!existsSync(file)) writeFileSync(file, compiledAccessibilityPageSource);
-	return file;
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function accessibilityPageSourcePath(dir?: string): string {
+	return materialiseNativeSource(
+		"crust-accessibility-page",
+		compiledAccessibilityPageSource,
+		dir,
+	);
 }
 
 function compile(): AccessibilityPageUnit {
 	return cc({
-		source: sourcePath(),
+		source: accessibilityPageSourcePath(),
 		flags: ["-framework", "AppKit", "-framework", "ApplicationServices", ...auditFlags()],
 		symbols: {
 			...auditSymbols,

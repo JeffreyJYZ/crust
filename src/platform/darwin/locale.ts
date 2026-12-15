@@ -4,10 +4,7 @@
  */
 
 import { cc, FFIType } from "bun:ffi";
-import { createHash } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { materialiseNativeSource } from "@/native-source.ts";
 
 // A compiled binary has no readable `import.meta.dir`, so the C unit travels inside the binary as
 // text and is materialised before `cc()` sees it, the device `opener.ts` uses.
@@ -23,17 +20,14 @@ export interface LocaleUnit {
 	};
 }
 
-function compile(): LocaleUnit {
-	/** Content-hashed, so a second launch reuses the file and TinyCC's cache. */
-	function sourcePath(): string {
-		const hash = createHash("sha256").update(localeSource).digest("hex").slice(0, 16);
-		const file = join(tmpdir(), `crust-locale-${hash}.c`);
-		if (!existsSync(file)) writeFileSync(file, localeSource);
-		return file;
-	}
+/** Verified path for the bundled unit; the same call compile() makes. */
+export function localeSourcePath(dir?: string): string {
+	return materialiseNativeSource("crust-locale", localeSource, dir);
+}
 
+function compile(): LocaleUnit {
 	return cc({
-		source: sourcePath(),
+		source: localeSourcePath(),
 		flags: ["-framework", "Foundation", "-framework", "CoreFoundation"],
 		symbols: {
 			crust_locale_preferred: { args: [], returns: FFIType.cstring },
