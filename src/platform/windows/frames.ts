@@ -10,143 +10,25 @@
  * comment someone has to remember; this module is the scan it runs, kept apart so the test file stays
  * under the line cap and so a probe script can print the same list.
  */
+import { type LocalArray, blank, declaration, STATEMENTS } from "./frame-declare.ts";
 import { readShimPart, SHIM_PART_NAMES } from "./shim-source.ts";
 
-/** Bytes per element, for every element type this unit declares. `*` is handled separately. */
-const SIZES: Record<string, number> = {
-	char: 1,
-	"unsigned char": 1,
-	int: 4,
-	shim_wchar: 2,
-	shim_u64: 8,
-};
-
-const POINTER = 8;
+export type { LocalArray } from "./frame-declare.ts";
 
 /** The frame size at which the prologue changes shape. */
 export const FRAME_LIMIT = 4096;
 
-/** Statement keywords that occupy the same slot as a type in `return buf[0]` and `sizeof x[1]`. */
-const STATEMENTS = new Set([
-	"return",
-	"if",
-	"else",
-	"while",
-	"for",
-	"do",
-	"switch",
-	"case",
-	"default",
-	"break",
-	"continue",
-	"goto",
-	"sizeof",
-	"typedef",
-	"struct",
-	"union",
-	"enum",
-]);
-
-export interface LocalArray {
-	file: string;
-	line: number;
-	text: string;
-	/** `undefined` when the element type or the bound could not be measured, which is also a failure. */
-	bytes: number | undefined;
-}
-
-/** Comments and literals as spaces, so a comment documenting `shim_wchar x[4096]` is not a declaration. */
-function blank(text: string): string {
-	let out = "";
-	let index = 0;
-	while (index < text.length) {
-		const char = text[index];
-		const next = text[index + 1];
-		if (char === "/" && next === "*") {
-			const end = text.indexOf("*/", index + 2);
-			const stop = end < 0 ? text.length : end + 2;
-			out += text.slice(index, stop).replace(/[^\n]/g, " ");
-			index = stop;
-		} else if (char === "/" && next === "/") {
-			const end = text.indexOf("\n", index);
-			const stop = end < 0 ? text.length : end;
-			out += " ".repeat(stop - index);
-			index = stop;
-		} else if (char === '"' || char === "'") {
-			let scan = index + 1;
-			while (scan < text.length && text[scan] !== char) scan += text[scan] === "\\" ? 2 : 1;
-			const stop = Math.min(scan + 1, text.length);
-			out += " ".repeat(stop - index);
-			index = stop;
-		} else {
-			out += char;
-			index++;
-		}
-	}
-	return out;
-}
-
-/** Drop an initialiser, then split at top-level commas, so `a[2], b[2]` and `= {0}` both parse. */
-function declarators(text: string): string[] {
-	let depth = 0;
-	let cut = text.length;
-	const commas: number[] = [];
-	for (let index = 0; index < text.length; index++) {
-		const char = text[index];
-		if (char === "[" || char === "(" || char === "{") depth++;
-		else if (char === "]" || char === ")" || char === "}") depth--;
-		else if (char === "=" && depth === 0 && text[index + 1] !== "=") {
-			cut = index;
-			break;
-		} else if (char === "," && depth === 0) commas.push(index);
-	}
-	const clean = text.slice(0, cut);
-	const parts: string[] = [];
-	let start = 0;
-	for (const comma of commas) {
-		parts.push(clean.slice(start, comma));
-		start = comma + 1;
-	}
-	parts.push(clean.slice(start));
-	return parts;
-}
-
-/** One declaration, when it is a local array. `static` storage lives in the image and costs no frame. */
-function declaration(file: string, line: number, raw: string): LocalArray[] {
-	const text = raw.trim();
-	if (!text || /^static\b/.test(text)) return [];
-	const parts = declarators(text);
-	const shape = /^([A-Za-z_][\w\s]*?\*?)\s+(\*+\s*)?([A-Za-z_]\w*)\s*((?:\[[^\]]*\])+)$/.exec(
-		(parts[0] ?? "").trim(),
-	);
-	if (!shape) return [];
-	const type = (shape[1] ?? "").replace(/\b(?:volatile|const|register|signed)\b\s*/g, "").trim();
-	if (STATEMENTS.has(type)) return [];
-	const pointer = Boolean(shape[2]) || type.includes("*");
-	const size = pointer ? POINTER : SIZES[type];
-	const bounds = [...(shape[4] ?? "").matchAll(/\[\s*([^\]]*?)\s*\]/g)].map((m) =>
-		(m[1] ?? "").trim(),
-	);
-	const elements = bounds.every((bound) => /^\d+$/.test(bound))
-		? bounds.reduce((total, bound) => total * Number(bound), 1)
-		: undefined;
-	const bytes = elements === undefined || size === undefined ? undefined : elements * size;
-	return parts.map((part, index) => ({
-		file,
-		line,
-		text: index === 0 ? part.trim() : `${type} ${part.trim()}`,
-		bytes,
-	}));
-}
-
 /**
  * Every local array in one shim part. Braces are tracked so a struct body and a file-scope declaration
  * are both skipped; `segment` accumulates a declaration across lines and resets at `;`, `{` and `}`.
+ * `scopes` parallels the brace stack so each array names the function whose frame it costs: two
+ * 2,048-byte locals in one function cross the limit that each alone stays under.
  */
 export function localArrays(file: string, source: string): LocalArray[] {
 	const text = blank(source);
 	const found: LocalArray[] = [];
 	const structish: boolean[] = [];
+	const scopes: string[] = [];
 	let segment = "";
 	let segmentLine = 1;
 	let line = 1;
@@ -161,7 +43,11 @@ export function localArrays(file: string, source: string): LocalArray[] {
 				initializer++;
 				segment += char;
 			} else {
-				structish.push(/\b(struct|union|enum)\b/.test(segment));
+				const isStruct = /\b(struct|union|enum)\b/.test(segment);
+				const named = /([A-Za-z_]\w*)\s*\([^)]*\)\s*$/.exec(segment)?.[1] ?? "";
+				const parent = scopes[scopes.length - 1] ?? "";
+				structish.push(isStruct);
+				scopes.push(isStruct ? "" : STATEMENTS.has(named) || !named ? parent : named);
 				segment = "";
 				segmentLine = line;
 			}
@@ -171,12 +57,15 @@ export function localArrays(file: string, source: string): LocalArray[] {
 				segment += char;
 			} else {
 				structish.pop();
+				scopes.pop();
 				segment = "";
 				segmentLine = line;
 			}
 		} else if (char === ";") {
 			if (structish.length > 0 && !structish.includes(true)) {
-				found.push(...declaration(file, segmentLine, segment));
+				found.push(
+					...declaration(file, segmentLine, segment, scopes[scopes.length - 1] ?? ""),
+				);
 			}
 			segment = "";
 			segmentLine = line;
@@ -192,9 +81,22 @@ export function unitArrays(): LocalArray[] {
 	return SHIM_PART_NAMES.flatMap((name) => localArrays(name, readShimPart(name)));
 }
 
-/** The entries the rule forbids, as printable lines: at or above the limit, or unmeasurable. */
+/**
+ * The entries the rule forbids: an unmeasurable array, or a function whose arrays add up to the
+ * limit or more. Every array of that function is printed, so a reader sees all the locals that have
+ * to shrink rather than only the last one the scanner happened to visit.
+ */
 export function offences(entries: LocalArray[]): string[] {
+	const totals = new Map<string, number>();
+	for (const entry of entries) {
+		const key = `${entry.file}\0${entry.scope}`;
+		totals.set(key, (totals.get(key) ?? 0) + (entry.bytes ?? 0));
+	}
 	return entries
-		.filter((entry) => entry.bytes === undefined || entry.bytes >= FRAME_LIMIT)
+		.filter(
+			(entry) =>
+				entry.bytes === undefined ||
+				(totals.get(`${entry.file}\0${entry.scope}`) ?? 0) >= FRAME_LIMIT,
+		)
 		.map((entry) => `${entry.file}:${entry.line} ${entry.text} = ${entry.bytes} bytes`);
 }

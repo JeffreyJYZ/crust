@@ -7,6 +7,7 @@
 import { childEnv } from "./child-env";
 import type { NotImplemented, PluginContext } from "./define";
 import { type OpenArgs, readOpen } from "./pty-args";
+import { backendCapacity, errorCode, TERMINAL_LIMIT } from "./pty-capacity.ts";
 import type { PtyBackend, PtyTerminal } from "./pty-backend";
 import { homeDir } from "./pty-helpers.ts";
 import { sameProgram } from "./pty-host";
@@ -57,6 +58,7 @@ export function openTerminal(deps: {
 	nextId(): string;
 }): (args: OpenArgs, ctx?: PluginContext) => Opened {
 	const { pty, host, terminals, envPassthrough, windowsRefusal, nextId } = deps;
+	const capacity = Math.min(MAX_LIVE_TERMINALS, backendCapacity(pty) ?? MAX_LIVE_TERMINALS);
 	return (args, ctx) => {
 		if (pty === undefined) return windowsRefusal();
 		const parsed = readOpen(args);
@@ -64,10 +66,10 @@ export function openTerminal(deps: {
 		// A page that opens terminals and never closes them is unbounded: the record cap prunes only
 		// closed rows, so 200 live opens were 200 live terminals and subprocesses. Refuse past the
 		// live cap by name, so the caller is told instead of watching `list()` grow.
-		if (liveCount(terminals) >= MAX_LIVE_TERMINALS)
+		if (liveCount(terminals) >= capacity)
 			return ptyFailure(
-				"terminal-limit",
-				`pty.open: ${MAX_LIVE_TERMINALS} terminals are already open; close one first (pty.list names them)`,
+				TERMINAL_LIMIT,
+				`pty.open: ${capacity} terminals are already open; close one first (pty.list names them)`,
 			);
 		if (parsed.program !== undefined && !sameProgram(parsed.program, host)) {
 			return ptyFailure(
@@ -91,6 +93,13 @@ export function openTerminal(deps: {
 			});
 		} catch (error) {
 			const detail = error instanceof Error ? error.message : String(error);
+			// The backend's own table can fill before the app's cap, for example when a record was
+			// pruned but its native slot is still draining. Name that refusal, do not bury it.
+			if (errorCode(error) === TERMINAL_LIMIT)
+				return ptyFailure(
+					TERMINAL_LIMIT,
+					`pty.open: ${capacity} terminals are already open; close one first (pty.list names them): ${detail}`,
+				);
 			return ptyFailure("spawn-failed", `pty.open: ${JSON.stringify(host)}: ${detail}`);
 		}
 		const record: Live = {

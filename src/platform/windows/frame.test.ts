@@ -115,4 +115,27 @@ describe("frame size", () => {
 		expect(offences(large).length).toBe(1);
 		expect(offences(keychain(probe(2047)))).toEqual([]);
 	});
+
+	test("each declarator is measured from its own bound, not the first one's", () => {
+		const source = "int f(void) {\n\tunsigned char small[1], large[8192];\n\treturn 0;\n}\n";
+		const entries = localArrays("x.c", source);
+		expect(entries.map((entry) => entry.bytes)).toEqual([1, 8192]);
+		// Both locals are printed: the 8,192-byte one is over on its own, and the sum crosses too.
+		expect(offences(entries).length).toBe(2);
+	});
+
+	test("array bytes are summed per function, not per declaration", () => {
+		const together = localArrays(
+			"x.c",
+			"int f(void) {\n\tunsigned char a[2048], b[2048];\n\treturn 0;\n}\n",
+		);
+		expect(offences(together).length).toBe(2);
+		const apart = localArrays(
+			"x.c",
+			"int f(void) {\n\tunsigned char a[2048];\n\treturn 0;\n}\n" +
+				"int g(void) {\n\tunsigned char b[2048];\n\treturn 0;\n}\n",
+		);
+		expect(apart.map((entry) => entry.scope)).toEqual(["f", "g"]);
+		expect(offences(apart)).toEqual([]);
+	});
 });

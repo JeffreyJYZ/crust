@@ -11,6 +11,7 @@
  */
 import { ptr } from "bun:ffi";
 import type { PtyBackend, PtyOpenRequest, PtyTerminal } from "@/plugins/pty-backend";
+import { PTY_CAPACITY, terminalLimitError } from "@/plugins/pty-capacity.ts";
 import { cstring } from "./cstring.ts";
 import { conptyShim, type WindowsPtyShim } from "./pty-ffi.ts";
 
@@ -25,6 +26,13 @@ const POLL_MS = 20;
  * bytes that do arrive reach the page in the terminal's own order.
  */
 const MAX_DRAIN_FRAMES = 8;
+
+/**
+ * The shim's slot table. Each slot owns a 64 KiB ring, a reader thread, a ConPTY host and four
+ * handles; four simultaneous shells are enough for one app without spending a host process per tab.
+ * The C's `SHIM_PTY_MAX` is guarded against this number by `pty-capacity.test.ts`.
+ */
+export const WINDOWS_PTY_MAX = 4;
 
 /** Why `open` refused, in the C's own words, a machine missing an export names the export. */
 function refuseOpen(shim: WindowsPtyShim): string {
@@ -68,7 +76,13 @@ function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTermina
 			request.rows,
 		),
 	);
-	if (index < 0) throw new Error(refuseOpen(shim));
+	if (index < 0) {
+		const message = refuseOpen(shim);
+		const reason = shim.shim_pty_reason() ?? "";
+		throw reason.includes("pseudo-consoles are in use")
+			? terminalLimitError(message)
+			: new Error(message);
+	}
 	const pid = Number(shim.shim_pty_pid(index));
 	if (pid <= 0) {
 		shim.shim_pty_close(index);
@@ -96,10 +110,15 @@ function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTermina
 	const finish = (): void => {
 		if (finished) return;
 		finished = true;
+		clearInterval(timer);
+		// The child's handle can signal while its reader thread is still copying the last pipe bytes
+		// into the ring. Close joins that thread, so a drain after it is the first one that can be
+		// complete. The shim keeps the ring readable until that drain has emptied it.
+		shim.shim_pty_close(index);
 		drain();
 		code = Number(shim.shim_pty_exit_code(index));
+		closed = true;
 		resolveExit(code);
-		clearInterval(timer);
 	};
 
 	const tick = (): void => {
@@ -133,11 +152,9 @@ function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTermina
 			}
 		},
 		close: () => {
-			if (closed) return;
-			// Before the close, so `pty-exit` still carries the child's status rather than -1.
+			// `finish` is the only close path: it joins the reader, drains, then resolves `exited`,
+			// so a page close and a natural exit deliver the same complete output.
 			finish();
-			closed = true;
-			shim.shim_pty_close(index);
 		},
 		kill: () => {
 			if (!finished) shim.shim_pty_kill(index);
@@ -150,5 +167,8 @@ function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTermina
  * parameter so the adapter is testable against a fake symbol table off Windows.
  */
 export function windowsPtyBackend(load: () => WindowsPtyShim = conptyShim): PtyBackend {
-	return { open: (request) => openTerminal(load(), request) };
+	return {
+		open: (request) => openTerminal(load(), request),
+		[PTY_CAPACITY]: WINDOWS_PTY_MAX,
+	} as PtyBackend;
 }

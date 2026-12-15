@@ -38,6 +38,16 @@ unsigned long shim_pty_reader(void *arg) {
 	return 0;
 }
 
+// A slot is free only once its ring is empty. Close joins the reader but cannot deliver bytes, so
+// the JS side reads them through this same call; releasing earlier would discard the final burst.
+static void shim_pty_release(shim_pty_slot *slot) {
+	if (slot->closed) return;
+	DeleteCriticalSection(&slot->lock);
+	slot->draining = 0;
+	slot->closed = 1;
+	slot->used = 0;
+}
+
 // What has arrived since the last call, up to `cap` bytes. 0 means "nothing yet"; -1 is a bad index.
 int shim_pty_read(int index, char *dst, int cap) {
 	shim_pty_slot *slot = shim_pty_at(index);
@@ -49,13 +59,14 @@ int shim_pty_read(int index, char *dst, int cap) {
 		slot->tail = (slot->tail + 1) % SHIM_PTY_RING;
 	}
 	LeaveCriticalSection(&slot->lock);
+	if (slot->draining && slot->tail == slot->head) shim_pty_release(slot);
 	return count;
 }
 
 // Type into the console. Answers the bytes accepted, or -1 with `shim_pty_reason`.
 int shim_pty_write(int index, const void *data, int length) {
 	shim_pty_slot *slot = shim_pty_at(index);
-	if (!slot || !data || length <= 0) return -1;
+	if (!slot || slot->draining || !data || length <= 0) return -1;
 	unsigned int wrote = 0;
 	if (!WriteFile(slot->input, data, (unsigned int)length, &wrote, 0)) {
 		shim_pty_fail("WriteFile to the console's input returned FALSE", GetLastError());
@@ -67,7 +78,7 @@ int shim_pty_write(int index, const void *data, int length) {
 // The size the program inside reads back from its console. 1 resized, 0 refused.
 int shim_pty_resize(int index, int cols, int rows) {
 	shim_pty_slot *slot = shim_pty_at(index);
-	if (!slot) return 0;
+	if (!slot || slot->draining) return 0;
 	shim_pty_coord size;
 	size.x = (short)cols;
 	size.y = (short)rows;
@@ -86,6 +97,7 @@ int shim_pty_resize(int index, int cols, int rows) {
 int shim_pty_state(int index) {
 	shim_pty_slot *slot = shim_pty_at(index);
 	if (!slot) return -1;
+	if (slot->draining) return 1;
 	if (!slot->finished && WaitForSingleObject(slot->process, 0) == SHIM_PTY_WAIT_OBJECT) {
 		unsigned int code = 0;
 		GetExitCodeProcess(slot->process, &code);
@@ -101,17 +113,20 @@ int shim_pty_total(int index) {
 	return slot ? (int)slot->total : -1;
 }
 
-// The child's own exit code, or -1 while it runs. Never the pty's lifecycle number.
+// The child's own exit code, or -1 for a slot that was never used. Never the pty's lifecycle number.
+// Read past close too: the slot may already be free while the adapter still needs the child's status.
 int shim_pty_exit_code(int index) {
-	shim_pty_slot *slot = shim_pty_at(index);
-	return slot ? (int)slot->exit_code : -1;
+	if (index < 0 || index >= SHIM_PTY_MAX) return -1;
+	shim_pty_slot *slot = &g_pty[index];
+	if (!slot->used && !slot->closed) return -1;
+	return (int)slot->exit_code;
 }
 
 // End the child without releasing the handle, so `pty.close` can be the only close the page sees.
 int shim_pty_kill(int index) {
 	shim_pty_slot *slot = shim_pty_at(index);
 	if (!slot) return 0;
-	if (slot->finished) return 1;
+	if (slot->finished || slot->draining) return 1;
 	if (!TerminateProcess(slot->process, 1)) {
 		shim_pty_fail("TerminateProcess returned FALSE", GetLastError());
 		return 0;
@@ -120,13 +135,14 @@ int shim_pty_kill(int index) {
 	return 1;
 }
 
-// Hang up and release everything. Idempotent, and it answers 1 once the slot is free.
+// Hang up and release the handles. Idempotent, and it answers 1 once the reader has joined.
 // The order matters: the child first (so the console has no client left), then
 // `ClosePseudoConsole` (which breaks the output pipe and ends the reader), then the handles.
+// The ring stays readable until the caller drains it, so the final burst is not lost.
 int shim_pty_close(int index) {
 	if (index < 0 || index >= SHIM_PTY_MAX) return 0;
 	shim_pty_slot *slot = &g_pty[index];
-	if (!slot->used) return 1;
+	if (!slot->used || slot->draining) return 1;
 	if (!slot->finished && WaitForSingleObject(slot->process, 0) != SHIM_PTY_WAIT_OBJECT) {
 		TerminateProcess(slot->process, 1);
 		WaitForSingleObject(slot->process, 3000);
@@ -155,16 +171,16 @@ int shim_pty_close(int index) {
 	slot->output = 0;
 	slot->process = 0;
 	slot->thread = 0;
-	slot->closed = 1;
 	if (!joined) {
 		// A reader that never saw the pipe break still holds this slot, so it is never reused: a
 		// second open on it would hand a thread memory that was zeroed under it.
 		shim_pty_fail("the reader thread did not end, so this pseudo-console stays spent", 0);
 		return 0;
 	}
-	DeleteCriticalSection(&slot->lock);
-	// Freed for the next open, which zeroes the slot first; `exit_code` stays readable until then.
-	slot->used = 0;
+	// The reader may have pushed bytes during the join. Keep the ring readable until shim_pty_read
+	// has delivered them; an empty ring needs no drain and releases the slot straight away.
+	if (slot->tail == slot->head) shim_pty_release(slot);
+	else slot->draining = 1;
 	shim_pty_fail("the pseudo-console is closed", 0);
 	return 1;
 }

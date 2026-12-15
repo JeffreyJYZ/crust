@@ -36,6 +36,16 @@ shim_i64 shim_tray_proc(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp)
 	return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+// The UTF-8 width of a lead byte. An invalid lead counts as one byte, which shim_utf16 rejects as
+// before; the point is never to hand it the tail of a valid multi-byte character.
+static int shim_tray_utf8_width(unsigned char lead) {
+	if (lead < 0x80u) return 1;
+	if ((lead & 0xE0u) == 0xC0u) return 2;
+	if ((lead & 0xF0u) == 0xE0u) return 3;
+	if ((lead & 0xF8u) == 0xF0u) return 4;
+	return 1;
+}
+
 // Build the popup from the stored labels and run it modally at the cursor. Returns the chosen
 // one-based command id, or 0 when the human dismissed it.
 int shim_tray_menu_open(shim_h hwnd) {
@@ -82,8 +92,17 @@ int shim_tray_menu(const char *joined, int count) {
 		while (joined[i] && joined[i] != '\n' && n < SHIM_LABEL_MAX - 1) {
 			g_labels[index][n++] = joined[i++];
 		}
+		// A caller outside the plugin can still hand us an over-long label. Keep only whole
+		// characters so shim_utf16 never rejects a row that was cut inside a code point.
+		int whole = 0;
+		while (whole < n) {
+			int width = shim_tray_utf8_width((unsigned char)g_labels[index][whole]);
+			if (whole + width > n) break;
+			whole += width;
+		}
+		n = whole;
 		g_labels[index][n] = 0;
-		while (joined[i] && joined[i] != '\n') i++; // an over-long label keeps its first 95 bytes
+		while (joined[i] && joined[i] != '\n') i++; // skip what did not fit, whole characters only
 		if (joined[i] == '\n') i++;
 		index++;
 	}
