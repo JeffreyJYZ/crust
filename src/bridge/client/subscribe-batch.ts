@@ -26,14 +26,17 @@ export function subscribeBatch(
 	scope: Record<string, any>,
 	doc: DocumentLike | undefined,
 	hooks: BatchHooks,
-): { ask: (event: string) => void } {
+): { ask: (event: string) => void; detach: (event: string) => void } {
 	let pending: string[] = [];
+	let pendingDetach: string[] = [];
 	let scheduled = false;
 	const flush = () => {
 		scheduled = false;
-		if (pending.length === 0) return;
-		const fresh = pending;
+		if (pending.length === 0 && pendingDetach.length === 0) return;
+		const fresh = pending.filter((name) => !pendingDetach.includes(name));
+		const gone = pendingDetach;
 		pending = [];
+		pendingDetach = [];
 		const emit = doc?.dispatchEvent;
 		if (typeof emit !== "function" || typeof scope.CustomEvent !== "function") return;
 		if (!hooks.isRelayed()) {
@@ -50,16 +53,30 @@ export function subscribeBatch(
 				hooks.onEvent(frame.event, frame.data);
 			});
 		}
-		emit.call(doc, new scope.CustomEvent("crust:sub", { detail: JSON.stringify(fresh) }));
+		if (fresh.length > 0)
+			emit.call(doc, new scope.CustomEvent("crust:sub", { detail: JSON.stringify(fresh) }));
+		if (gone.length > 0)
+			emit.call(doc, new scope.CustomEvent("crust:unsub", { detail: JSON.stringify(gone) }));
+	};
+	const schedule = () => {
+		if (scheduled) return;
+		scheduled = true;
+		const queue = scope.queueMicrotask ?? globalThis.queueMicrotask;
+		if (typeof queue === "function") queue(flush);
+		else flush();
 	};
 	return {
 		ask(event: string) {
-			pending.push(event);
-			if (scheduled) return;
-			scheduled = true;
-			const schedule = scope.queueMicrotask ?? globalThis.queueMicrotask;
-			if (typeof schedule === "function") schedule(flush);
-			else flush();
+			const at = pendingDetach.indexOf(event);
+			if (at >= 0) pendingDetach.splice(at, 1);
+			if (!pending.includes(event)) pending.push(event);
+			schedule();
+		},
+		detach(event: string) {
+			const at = pending.indexOf(event);
+			if (at >= 0) pending.splice(at, 1);
+			if (!pendingDetach.includes(event)) pendingDetach.push(event);
+			schedule();
 		},
 	};
 }

@@ -15,8 +15,13 @@ import { installReviver } from "./reviver.ts";
 import { subscribeBatch } from "./subscribe-batch.ts";
 
 /** A document that records every `crust:sub` payload this world sent. */
-function page(): { scope: Record<string, any>; sent: string[][] } {
+function page(): {
+	scope: Record<string, any>;
+	sent: string[][];
+	events: Array<{ type: string; detail: string }>;
+} {
 	const sent: string[][] = [];
+	const events: Array<{ type: string; detail: string }> = [];
 	const listeners = new Map<string, Array<(event: any) => void>>();
 	const scope = {
 		crustInvoke: async () => ({ ok: true, result: null }),
@@ -27,6 +32,7 @@ function page(): { scope: Record<string, any>; sent: string[][] } {
 				listeners.set(name, list);
 			},
 			dispatchEvent: (event: any) => {
+				events.push({ type: event.type, detail: event.detail });
 				if (event.type === "crust:sub") sent.push(JSON.parse(event.detail));
 				for (const fn of listeners.get(event.type) ?? []) fn(event);
 				return true;
@@ -42,7 +48,7 @@ function page(): { scope: Record<string, any>; sent: string[][] } {
 		},
 		queueMicrotask: (fn: () => void) => queueMicrotask(fn),
 	};
-	return { scope, sent };
+	return { scope, sent, events };
 }
 
 function attachMany(count: number): { sent: string[][] } {
@@ -109,5 +115,56 @@ describe("content-world subscriptions", () => {
 		call.attach("evt:once");
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(sent).toEqual([]);
+	});
+
+	test("the last detach sends crust:unsub and a later listen re-attaches", async () => {
+		const { scope, events } = page();
+		const call = installInvoke(
+			scope,
+			"http://127.0.0.1:1",
+			undefined,
+			undefined,
+			() => {},
+			() => {},
+			installReviver,
+			subscribeBatch,
+		);
+		const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+		const verbs = () => events.map((event) => event.type);
+		const payloads = (type: string) =>
+			events.filter((event) => event.type === type).map((event) => JSON.parse(event.detail));
+
+		call.attach("tick");
+		await tick();
+		expect(verbs()).toEqual(["crust:sub"]);
+		expect(payloads("crust:sub")).toEqual([["tick"]]);
+
+		call.detach("tick");
+		await tick();
+		expect(payloads("crust:unsub")).toEqual([["tick"]]);
+
+		events.length = 0;
+		call.attach("tick");
+		await tick();
+		expect(verbs()).toEqual(["crust:sub"]);
+		expect(payloads("crust:sub")).toEqual([["tick"]]);
+	});
+
+	test("detach then re-attach in one tick leaves one subscription", async () => {
+		const { scope, events } = page();
+		const call = installInvoke(
+			scope,
+			"http://127.0.0.1:1",
+			undefined,
+			undefined,
+			() => {},
+			() => {},
+			installReviver,
+			subscribeBatch,
+		);
+		call.detach("tick");
+		call.attach("tick");
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(events.map((event) => event.type)).toEqual(["crust:sub"]);
 	});
 });

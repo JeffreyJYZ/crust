@@ -32,7 +32,7 @@ export function installInvoke(
 	reviveFactory: (scope: Record<string, any>) => Revive,
 	/** Injected like `reviveFactory`: this function is serialised, so it cannot name module scope. */
 	batchFactory: typeof subscribeBatch,
-): InvokeHalf {
+): InvokeHalf & { detach(event: string): void } {
 	const revive = reviveFactory(scope);
 	class InvokeFailure extends Error implements T.CrustInvokeError {
 		readonly code: string;
@@ -161,7 +161,6 @@ export function installInvoke(
 		}
 		bind(event);
 	};
-
 	/** Bind one listener to the live stream; a name asked for before it opened is bound by connect. */
 	const bind = (event: string) => {
 		if (!stream || asked[event]) return;
@@ -173,6 +172,7 @@ export function installInvoke(
 	half.detach = (event: string) => {
 		if (asked[event]) stream?.removeEventListener?.(event, asked[event]!);
 		delete asked[event];
+		if (hasRealm) batch.detach(event);
 	};
 
 	half.connect = () => {
