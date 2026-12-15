@@ -7,6 +7,9 @@
 import { LEVEL_NAMES } from "@/logging/level.ts";
 import { isLogLevel } from "@/logging/types.ts";
 import { lastSeparateValue, MIGRATE, secondsError, SITE_CAPS, wholeNumber } from "./argv-caps.ts";
+import { flagValue } from "./argv-global.ts";
+import { stringValue, stringValueError } from "./argv-values.ts";
+export { flagValue, globalFlags } from "./argv-global.ts";
 import type { CommandName } from "./commands.ts";
 import type { InitOptions } from "./init.ts";
 import { parseFormats } from "./package/format.ts";
@@ -46,32 +49,6 @@ const KNOWN = new Set<string>([
 ]);
 const POSITIONAL_COMMANDS = new Set<string>(["init", "wrap", "dev", "build", "test", "migrate"]);
 
-/**
- * cac/mri accumulates a repeated boolean flag into an array of `true`s. Reading
- * `raw[name] === true` alone silently drops `--sign --sign` and `--react --react`,
- * so the command reports success for work it never did. Normalise once here and
- * have both translation and validation read the same value.
- */
-export function flagValue(raw: RawOptions, name: string): boolean {
-	const value = raw[name];
-	if (value === true) return true;
-	return Array.isArray(value) && value.length > 0 && value.every((item) => item === true);
-}
-
-/** Help and version from cac's parsed keys, so a combined `-hv` is not ignored. */
-export function globalFlags(
-	argv: readonly string[],
-	raw: RawOptions,
-): { help: boolean; version: boolean } {
-	const literal = (flag: string, short: string): boolean =>
-		argv.includes(flag) ||
-		argv.some((arg) => arg.startsWith("-") && !arg.startsWith("--") && arg.includes(short));
-	return {
-		help: literal("--help", "h") || flagValue(raw, "help") || flagValue(raw, "h"),
-		version: literal("--version", "v") || flagValue(raw, "version") || flagValue(raw, "v"),
-	};
-}
-
 /** The translated options, shared plus the command-specific fields `crust test` adds. */
 export type TranslateOptions = InitOptions &
 	WrapOptions & { seconds?: number; testFile?: string; check?: boolean; json?: boolean };
@@ -83,15 +60,15 @@ export function translate(
 	raw: RawOptions,
 ): TranslateOptions {
 	const options: TranslateOptions = {
-		dir: typeof raw.dir === "string" ? raw.dir : process.cwd(),
+		dir: stringValue(raw, "dir") ?? process.cwd(),
 	};
 	// `dir` always defaults to the current directory, so only the raw flag says whether the user
 	// named one; `crust wrap` needs that to tell "scaffold here" from an explicit `--dir .`.
-	if (name === "wrap" && typeof raw.dir === "string") options.dirGiven = true;
-	if (typeof raw.config === "string") options.config = raw.config;
-	if (typeof raw.entry === "string") options.entry = raw.entry;
-	if (typeof raw.name === "string") options.name = raw.name;
-	if (typeof raw.icon === "string") options.icon = raw.icon;
+	if (name === "wrap" && stringValue(raw, "dir") !== undefined) options.dirGiven = true;
+	for (const flag of ["config", "entry", "name", "icon"] as const) {
+		const value = stringValue(raw, flag);
+		if (value !== undefined) options[flag] = value;
+	}
 	if (flagValue(raw, "offline")) options.offline = true;
 	if (flagValue(raw, "site")) options.site = true;
 	if (name === "wrap") {
@@ -158,7 +135,9 @@ export function validate(
 			return `--${flag} needs a value`;
 		}
 	}
-	if (command === "init" && positionals.length === 1 && typeof raw.dir === "string") {
+	const stringError = stringValueError(raw);
+	if (stringError !== undefined) return stringError;
+	if (command === "init" && positionals.length === 1 && stringValue(raw, "dir") !== undefined) {
 		return "init takes one directory, pass <dir> or --dir, not both";
 	}
 	for (const flag of SCAFFOLDS) {
