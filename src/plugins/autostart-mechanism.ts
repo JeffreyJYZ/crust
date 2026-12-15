@@ -4,7 +4,8 @@
  * call gets; nothing here knows what the file means to the OS that reads it.
  */
 
-import { rename, stat, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { rename, stat, unlink, writeFile } from "node:fs/promises";
 
 /** One OS's login item: where it lives, how to arm it, and how to read what is really there. */
 export interface AutostartMechanism {
@@ -29,9 +30,34 @@ export async function exists(path: string): Promise<boolean> {
 	);
 }
 
+const pending = new Map<string, Promise<unknown>>();
+
+/** Entries for one path queue behind each other across plugin instances in this process. */
+async function withTargetLock<T>(target: string, work: () => Promise<T>): Promise<T> {
+	const previous = pending.get(target);
+	const current = (async () => {
+		if (previous !== undefined) await previous.catch(() => {});
+		return await work();
+	})();
+	pending.set(target, current);
+	try {
+		return await current;
+	} finally {
+		if (pending.get(target) === current) pending.delete(target);
+	}
+}
+
 /** Write beside the target then rename, so the entry is either absent or complete. */
 export async function writeAtomic(target: string, contents: string): Promise<void> {
-	const temp = `${target}.${process.pid}.${Date.now()}.tmp`;
-	await writeFile(temp, contents, { encoding: "utf8", mode: 0o644 });
-	await rename(temp, target);
+	await withTargetLock(target, async () => {
+		let temp: string | undefined = `${target}.${process.pid}.${randomUUID()}.tmp`;
+		try {
+			// `wx` refuses an existing name instead of truncating another writer's temp file.
+			await writeFile(temp, contents, { encoding: "utf8", mode: 0o644, flag: "wx" });
+			await rename(temp, target);
+			temp = undefined;
+		} finally {
+			if (temp !== undefined) await unlink(temp).catch(() => {});
+		}
+	});
 }
