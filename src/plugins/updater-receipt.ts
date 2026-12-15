@@ -30,10 +30,22 @@ export interface DownloadReceipt {
 	readonly tempDirs?: readonly string[];
 }
 
+/** The result of trying to claim one verified receipt for an install. */
+export type ClaimResult =
+	| { readonly kind: "claimed"; readonly receipt: DownloadReceipt }
+	| { readonly kind: "missing" }
+	| { readonly kind: "busy" };
+
 export interface Receipts {
 	record(receipt: DownloadReceipt): Promise<void>;
 	/** The receipt `download` recorded for exactly this path, if this run recorded one. */
 	get(path: string): DownloadReceipt | undefined;
+	/** Claim the receipt before any await, so two installs cannot both verify and replace. */
+	claim(path: string): ClaimResult;
+	/** Give an unlanded claim back, so a retry may install the same verified artifact. */
+	release(path: string): void;
+	/** Remove a receipt whose install landed; it is no longer verified for another install. */
+	consume(path: string): void;
 	/** Discard every receipt and its temp dirs; the shutdown hook calls this. */
 	dispose(): Promise<void>;
 }
@@ -60,6 +72,7 @@ export async function cleanupAllReceipts(): Promise<void> {
 
 export function createReceipts(adapter: UpdaterAdapter): Receipts {
 	const byPath = new Map<string, DownloadReceipt>();
+	const claimed = new Set<string>();
 	const registry: Receipts = {
 		record: async (receipt) => {
 			const key = resolve(receipt.path);
@@ -68,9 +81,10 @@ export function createReceipts(adapter: UpdaterAdapter): Receipts {
 				byPath.delete(key);
 				await discardTemps(adapter, previous.tempDirs);
 			}
-			// A `Map` keeps insertion order, so the oldest unconsumed download goes first.
+			// A `Map` keeps insertion order, so the oldest unconsumed download goes first. A
+			// claimed receipt is mid-install, so evicting it would delete the artifact in use.
 			while (byPath.size >= MAX_OUTSTANDING_DOWNLOADS) {
-				const oldest = byPath.keys().next().value;
+				const oldest = [...byPath.keys()].find((candidate) => !claimed.has(candidate));
 				if (oldest === undefined) break;
 				const evicted = byPath.get(oldest);
 				byPath.delete(oldest);
@@ -79,9 +93,26 @@ export function createReceipts(adapter: UpdaterAdapter): Receipts {
 			byPath.set(key, receipt);
 		},
 		get: (path) => byPath.get(resolve(path)),
+		claim: (path) => {
+			const key = resolve(path);
+			const receipt = byPath.get(key);
+			if (receipt === undefined) return { kind: "missing" };
+			if (claimed.has(key)) return { kind: "busy" };
+			claimed.add(key);
+			return { kind: "claimed", receipt };
+		},
+		release: (path) => {
+			claimed.delete(resolve(path));
+		},
+		consume: (path) => {
+			const key = resolve(path);
+			byPath.delete(key);
+			claimed.delete(key);
+		},
 		dispose: async () => {
 			const all = [...byPath.values()];
 			byPath.clear();
+			claimed.clear();
 			live.delete(registry);
 			for (const receipt of all) await discardTemps(adapter, receipt.tempDirs);
 		},
@@ -106,6 +137,22 @@ export function unverifiedArtifact(path: string): UpdaterFailure {
 		`crust: updater.install refuses ${path}: no updater.download verified it in this run, ` +
 		"so nothing proves these bytes are the update the app fetched";
 	return { ok: false, code: "unverified-artifact", message, path };
+}
+
+/** A second install of a receipt this run is already installing, refused before it touches disk. */
+export interface InstallInProgressFailure {
+	readonly ok: false;
+	readonly code: "install-in-progress";
+	readonly message: string;
+	readonly path: string;
+	readonly appPath: string;
+}
+
+export function installInProgress(path: string, appPath: string): InstallInProgressFailure {
+	const message =
+		`crust: updater.install: ${path} is already being installed into ${appPath} by this run; ` +
+		"a second concurrent install of one verified artifact is refused";
+	return { ok: false, code: "install-in-progress", message, path, appPath };
 }
 
 /** A verified artifact that changed afterwards is refused, not installed. */
