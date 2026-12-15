@@ -56,12 +56,26 @@ export const CONTENT_WORLD_SOURCE = `(function () {
 	var relaying = Object.create(null);
 	var relay = function (name) {
 		if (relaying[name] || !stream) return;
-		relaying[name] = true;
-		stream.addEventListener(name, function (message) {
+		var listener = function (message) {
 			document.dispatchEvent(new CustomEvent("crust:evt", {
 				detail: JSON.stringify({ event: name, data: message.data })
 			}));
-		});
+		};
+		relaying[name] = listener;
+		stream.addEventListener(name, listener);
+	};
+	// An unsub for a name that was never relayed, or one already released, is a no-op. The stream
+	// is held only while something wants frames, so releasing the last relay closes it; a later
+	// sub reopens the stream and rebinds the name.
+	var unrelay = function (name) {
+		var listener = relaying[name];
+		if (!listener) return;
+		delete relaying[name];
+		if (stream) stream.removeEventListener(name, listener);
+		if (stream && Object.keys(relaying).length === 0) {
+			stream.close();
+			stream = null;
+		}
 	};
 	var openStream = function () {
 		if (stream) return;
@@ -78,6 +92,15 @@ export const CONTENT_WORLD_SOURCE = `(function () {
 		var names = Array.isArray(asked) ? asked : Object.keys(asked);
 		for (var index = 0; index < names.length; index++) {
 			relay(String(names[index]));
+		}
+	});
+	document.addEventListener("crust:unsub", function (event) {
+		var asked;
+		try { asked = JSON.parse(event.detail); } catch (error) { return; }
+		if (!asked) return;
+		var names = Array.isArray(asked) ? asked : Object.keys(asked);
+		for (var index = 0; index < names.length; index++) {
+			unrelay(String(names[index]));
 		}
 	});
 	document.addEventListener("crust:req", function (event) {
