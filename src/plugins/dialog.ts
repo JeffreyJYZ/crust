@@ -4,6 +4,7 @@
  */
 
 import { definePlugin, type NotImplemented, notImplemented, type PluginDefinition } from "./define";
+import { normalizeOptions, validateFilters } from "./dialog-filters.ts";
 
 export interface OpenPanelFilter {
 	name: string;
@@ -63,8 +64,8 @@ export interface DialogNative {
 export function createDialogPlugin(native?: DialogNative): PluginDefinition<
 	"dialog",
 	{
-		openPanel: (options: OpenPanelOptions) => Promise<OpenPanelResult | NotImplemented>;
-		savePanel: (options: SavePanelOptions) => Promise<SavePanelResult | NotImplemented>;
+		openPanel: (options: OpenPanelOptions | null) => Promise<OpenPanelResult | NotImplemented>;
+		savePanel: (options: SavePanelOptions | null) => Promise<SavePanelResult | NotImplemented>;
 		cancel: () => Promise<CancelPanelResult | NotImplemented>;
 	}
 > {
@@ -73,15 +74,17 @@ export function createDialogPlugin(native?: DialogNative): PluginDefinition<
 		native: { requires: "NSOpenPanel", available: native !== undefined },
 		commands: {
 			openPanel: async (
-				options: OpenPanelOptions = {},
+				options: OpenPanelOptions | null = {},
 			): Promise<OpenPanelResult | NotImplemented> => {
+				const panel = normalizeOptions(options);
+				validateFilters(panel.filters, "dialog.openPanel");
 				if (!native) {
 					return notImplemented(
 						"dialog.openPanel needs a DialogNative adapter: none was passed. The darwin half binds NSOpenPanel; pass darwinDialogAdapter() or another adapter that picks a file.",
 						"NSOpenPanel",
 					);
 				}
-				return native.pickOpen(options);
+				return native.pickOpen(panel);
 			},
 			/**
 			 * The save panel. The native half decides where the file goes; crust
@@ -90,15 +93,17 @@ export function createDialogPlugin(native?: DialogNative): PluginDefinition<
 			 * confirmation of its own.
 			 */
 			savePanel: async (
-				options: SavePanelOptions = {},
+				options: SavePanelOptions | null = {},
 			): Promise<SavePanelResult | NotImplemented> => {
+				const panel = normalizeOptions(options);
+				validateFilters(panel.filters, "dialog.savePanel");
 				if (!native?.pickSave) {
 					return notImplemented(
 						"dialog.savePanel needs a DialogNative adapter with pickSave: none was passed. The darwin half binds NSSavePanel; pass darwinDialogAdapter() or another adapter that picks a save path.",
 						"NSSavePanel",
 					);
 				}
-				return native.pickSave(options);
+				return native.pickSave(panel);
 			},
 			/**
 			 * End the sheet that is up, the way its Cancel button would. Nothing pending
