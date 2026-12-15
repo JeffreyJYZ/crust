@@ -5,13 +5,11 @@
  * path. `readonly: true` opens the file read-only at the SQLite level, so a write fails in the
  * engine rather than depending on the plugin to refuse it.
  *
- * A statement that throws answers `{ ok: false, code: "sql-error", message }` carrying SQLite's own
- * message: a page branches on `ok`, and a rejected invoke with a stack tells it nothing. Arguments
- * are bound parameters, `args` is an array handed to `stmt.run(...)` / `.all(...)`; nothing is
- * ever interpolated into SQL, and a name, a number and a string all stay data.
+ * Names and statements are checked here, on the bridge thread. Only the primitive calls that step
+ * SQLite run in a worker, so a slow query cannot delay an invoke or a native timer. Handles stay
+ * here too, which keeps `close` synchronous and a stale handle a typed refusal.
  */
-
-import { Database } from "bun:sqlite";
+import { CrustError } from "../bridge/errors";
 import {
 	isFailure,
 	readArgs,
@@ -20,8 +18,8 @@ import {
 	sqlFailure,
 	unknownHandle,
 } from "./database-args.ts";
+import { MAX_OPEN_CONNECTIONS } from "./database-limits.ts";
 import { type DatabasePathOptions, databaseFile, ensureDatabaseFile } from "./database-name.ts";
-import { prepareRead } from "./database-readonly.ts";
 import { fileEffect, guardSql } from "./database-sql.ts";
 import type {
 	CloseResult,
@@ -33,11 +31,12 @@ import type {
 	QueryResult,
 	SqlArgs,
 	SqlFailure,
-	SqlRow,
 } from "./database-types.ts";
+import { createDatabaseWorker } from "./database-worker-client.ts";
 import { definePlugin, type PluginDefinition } from "./define";
 
 export { isFailure, readSql, sqlFailure, unknownHandle } from "./database-args.ts";
+export { MAX_OPEN_CONNECTIONS, MAX_QUERY_ROWS } from "./database-limits.ts";
 export type { DatabasePathOptions } from "./database-name.ts";
 export {
 	DATABASE_SUFFIX,
@@ -59,69 +58,64 @@ export type {
 	SqlRow,
 } from "./database-types.ts";
 
-/**
- * The plugin. Handles are `db-<n>`, unique per plugin instance, and the map is the only thing a
- * page can name, so a handle from another app's process is not addressable.
- */
-export function createDatabasePlugin(
-	options: DatabasePathOptions = {},
-): PluginDefinition<"database", DatabaseCommands> {
-	const open = new Map<string, Database>();
-	/** A readonly main handle may not open a second file through ATTACH either. */
+export interface DatabasePlugin extends PluginDefinition<"database", DatabaseCommands> {
+	/** Terminate this instance's worker, closing every connection it owns. Idempotent. */
+	dispose(): void;
+}
+
+/** A plugin instance owns one worker and one global connection count, per app, not per path. */
+export function createDatabasePlugin(options: DatabasePathOptions = {}): DatabasePlugin {
+	const handles = new Set<string>();
 	const readonlyHandles = new Set<string>();
-	let next = 0;
+	const worker = createDatabaseWorker();
 
-	const handleOf = (db: Database): string => {
-		const handle = `db-${++next}`;
-		open.set(handle, db);
-		return handle;
-	};
+	/** A stale handle never reaches the worker, so `close` stays typed and idempotent. */
+	const invalid = (handle: string): SqlFailure | undefined =>
+		handles.has(handle) ? undefined : unknownHandle(handle);
 
-	/** A handle's database, or the typed refusal, never a throw for a stale handle. */
-	const find = (handle: unknown): Database | SqlFailure => {
-		if (typeof handle !== "string" || handle === "") {
-			return unknownHandle(String(handle));
-		}
-		const db = open.get(handle);
-		return db ?? unknownHandle(handle);
-	};
-
-	return definePlugin({
+	const definition = definePlugin({
 		name: "database",
 		commands: {
 			open: async (args: OpenArgs): Promise<OpenResult | SqlFailure> => {
 				// The args object is read before it is destructured: an absent payload is a
 				// missing field, answered by the name check, never a TypeError.
 				const { name, readonly } = readArgs(args);
+				if (handles.size >= MAX_OPEN_CONNECTIONS) {
+					throw new CrustError(
+						"too-many-requests",
+						`database: ${MAX_OPEN_CONNECTIONS} open connections is the per-app limit, ` +
+							"close a handle before opening another",
+					);
+				}
 				// SQLite opens the canonical path the scope checked, not the name's path with its
 				// symlinks. The answer still names the path the caller asked for, as before.
 				const opened = await ensureDatabaseFile(name, options, readonly === true);
 				try {
-					// A real read-only open: SQLite refuses a write on the file handle itself.
-					const db = new Database(
-						opened,
-						readonly === true ? { readonly: true } : { create: true },
-					);
-					const handle = handleOf(db);
-					if (readonly === true) readonlyHandles.add(handle);
+					const result = await worker.request<
+						{ ok: true; handle: string } | SqlFailure
+					>({ command: "open", file: opened, readOnly: readonly === true });
+					if (isFailure(result)) return result;
+					handles.add(result.handle);
+					if (readonly === true) readonlyHandles.add(result.handle);
 					return {
 						ok: true,
-						handle,
+						handle: result.handle,
 						path: databaseFile(name, options),
 						readonly: readonly === true,
 					};
 				} catch (error) {
+					if (error instanceof CrustError) throw error;
 					return sqlFailure(error);
 				}
 			},
 
 			close: (args: { handle: string }): CloseResult | SqlFailure => {
 				const handle = readHandle(args, "close");
-				const db = find(handle);
-				if (!(db instanceof Database)) return db;
-				open.delete(handle);
+				const refusal = invalid(handle);
+				if (refusal !== undefined) return refusal;
+				handles.delete(handle);
 				readonlyHandles.delete(handle);
-				db.close();
+				worker.post({ command: "close", handle });
 				return { ok: true, handle };
 			},
 
@@ -129,67 +123,67 @@ export function createDatabasePlugin(
 				const read = readSql(args);
 				if (isFailure(read)) return read;
 				const handle = readHandle(args, "exec");
-				const db = find(handle);
-				if (!(db instanceof Database)) return db;
+				const refusal = invalid(handle);
+				if (refusal !== undefined) return refusal;
 				const checked = await guardSql(read, options, readonlyHandles.has(handle));
 				if (isFailure(checked)) return checked;
-				try {
-					const run = db.prepare(checked.sql).run(...(checked.bound as never[]));
-					return {
-						ok: true,
-						changes: run.changes,
-						lastInsertRowid: Number(run.lastInsertRowid),
-					};
-				} catch (error) {
-					return sqlFailure(error);
-				}
+				return await worker.request<ExecResult | SqlFailure>({
+					command: "exec",
+					handle,
+					sql: checked.sql,
+					bound: checked.bound,
+				});
 			},
 
 			query: async (args: SqlArgs): Promise<QueryResult | SqlFailure> => {
 				const read = readSql(args);
 				if (isFailure(read)) return read;
 				const handle = readHandle(args, "query");
-				const db = find(handle);
-				if (!(db instanceof Database)) return db;
+				const refusal = invalid(handle);
+				if (refusal !== undefined) return refusal;
 				const checked = await guardSql(read, options, readonlyHandles.has(handle));
 				if (isFailure(checked)) return checked;
-				try {
-					// The engine's readonly bit covers rows; a statement that reports readonly yet
-					// rewrites the file passes it, so the file-level check runs first.
-					const effect = fileEffect(checked.sql);
-					if (effect !== undefined) return effect;
-					const statement = prepareRead(db, checked.sql, "query");
-					if (isFailure(statement)) return statement;
-					const rows = statement.all(...(checked.bound as never[])) as SqlRow[];
-					return { ok: true, rows };
-				} catch (error) {
-					return sqlFailure(error);
-				}
+				// The engine's readonly bit covers rows; a statement that reports readonly yet
+				// rewrites the file passes it, so the file-level check runs first.
+				const effect = fileEffect(checked.sql);
+				if (effect !== undefined) return effect;
+				return await worker.request<QueryResult | SqlFailure>({
+					command: "query",
+					handle,
+					sql: checked.sql,
+					bound: checked.bound,
+				});
 			},
 
 			get: async (args: SqlArgs): Promise<GetResult | SqlFailure> => {
 				const read = readSql(args);
 				if (isFailure(read)) return read;
 				const handle = readHandle(args, "get");
-				const db = find(handle);
-				if (!(db instanceof Database)) return db;
+				const refusal = invalid(handle);
+				if (refusal !== undefined) return refusal;
 				const checked = await guardSql(read, options, readonlyHandles.has(handle));
 				if (isFailure(checked)) return checked;
-				try {
-					// The engine's readonly bit covers rows; a statement that reports readonly yet
-					// rewrites the file passes it, so the file-level check runs first.
-					const effect = fileEffect(checked.sql);
-					if (effect !== undefined) return effect;
-					const statement = prepareRead(db, checked.sql, "get");
-					if (isFailure(statement)) return statement;
-					const row = statement.get(...(checked.bound as never[])) as SqlRow | null;
-					return { ok: true, row: row ?? null };
-				} catch (error) {
-					return sqlFailure(error);
-				}
+				// The engine's readonly bit covers rows; a statement that reports readonly yet
+				// rewrites the file passes it, so the file-level check runs first.
+				const effect = fileEffect(checked.sql);
+				if (effect !== undefined) return effect;
+				return await worker.request<GetResult | SqlFailure>({
+					command: "get",
+					handle,
+					sql: checked.sql,
+					bound: checked.bound,
+				});
 			},
 		},
 	});
+	return {
+		...definition,
+		dispose: () => {
+			handles.clear();
+			readonlyHandles.clear();
+			worker.dispose();
+		},
+	};
 }
 
 /** The default registration: `~/Library/Application Support/crust/*.sqlite` until an app names itself. */
