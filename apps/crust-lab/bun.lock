@@ -5,7 +5,7 @@
     "": {
       "name": "crust-lab",
       "dependencies": {
-        "crust": "github:JeffreyJYZ/crust#v0.2.59",
+        "crust": "github:JeffreyJYZ/crust#v0.2.60",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "tailwindcss": "^4.3.5",
@@ -112,7 +112,7 @@
 
     "cac": ["cac@7.1.1", "", {}, "sha512-8zc+h51HxpodKsA7L4PpBNd+9qlrfuUcyUDE5a793BJfN4NZgwk7v9NmrY3ptZ+Sk0+ToigxSzkb47AsEgyizw=="],
 
-    "crust": ["crust@github:JeffreyJYZ/crust#1bbd2c5", { "dependencies": { "cac": "^7.1.0" }, "bin": { "crust": "src/cli/index.ts" } }, "JeffreyJYZ-crust-1bbd2c5", "sha512-dwuRuQ6QZaE5RcKte9N9NRHmTUdzhdPltzkHWoms44YgCCTzaUQYVAdjtcZQpcLc5C/LqtW3+KqrzacBo3StBg=="],
+    "crust": ["crust@github:JeffreyJYZ/crust#97c0590", { "dependencies": { "cac": "^7.1.0" }, "bin": { "crust": "src/cli/index.ts" } }, "JeffreyJYZ-crust-97c0590", "sha512-obhuSEahx5cmNL6AJFlHl0wxCwFa37KlpJy7sHZcHbcdh2COUVXweEY+B5+Eg8+bqTjR6DUapPr4vksAx5i82A=="],
 
     "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 
