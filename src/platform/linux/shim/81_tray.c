@@ -112,6 +112,8 @@ int shim_tray_menu(const char *joined, int count) {
 		gtk_widget_destroy(g_menu);
 		g_menu = 0;
 	}
+	// A click on the destroyed menu is stale on its replacement; clear before the detach return.
+	g_click = -1;
 	g_label_count = 0;
 	if (!joined || count <= 0) return 1;
 	int index = 0;
