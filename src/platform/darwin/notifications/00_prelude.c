@@ -23,6 +23,19 @@ extern int usleep(unsigned int usec);
 extern void *malloc(unsigned long size);
 extern void free(void *object);
 
+// Completion uses libdispatch semaphores and the lifetime hand-off uses os_unfair_lock. TinyCC has
+// no stdatomic and no framework headers here, so every symbol is hand-declared over void *.
+#define NF_NS_PER_MS 1000000ULL
+#define DISPATCH_TIME_NOW 0ULL
+#define DISPATCH_TIME_FOREVER (~0ULL)
+extern void *dispatch_semaphore_create(long value);
+extern long dispatch_semaphore_wait(void *sema, unsigned long long deadline);
+extern long dispatch_semaphore_signal(void *sema);
+extern void dispatch_release(void *object);
+extern unsigned long long dispatch_time(unsigned long long when, long long delta);
+extern void os_unfair_lock_lock(unsigned int *lock);
+extern void os_unfair_lock_unlock(unsigned int *lock);
+
 // --- state -----------------------------------------------------------------
 
 static char nf_reason[NF_REASON_BYTES]; // why the last post ended as it did

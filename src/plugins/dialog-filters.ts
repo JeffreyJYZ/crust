@@ -6,7 +6,7 @@
  * than throwing deep in a C string builder or changing the requested filter.
  */
 import { CrustError } from "../bridge/errors";
-import { FILTER_DELIMITERS } from "./dialog-transport";
+import { DIALOG_FILTER_SPEC_MAX_UNITS, FILTER_DELIMITERS, filterSpec } from "./dialog-transport";
 
 /** The page client serialises an omitted argument as null; a default parameter never sees it. */
 export function normalizeOptions<T extends object>(value: T | null | undefined): T {
@@ -57,5 +57,11 @@ export function validateFilters(filters: unknown, command: string): void {
 				);
 			}
 		}
+	}
+	// An unbounded spec used to reach the C builder, where an early return left stale filter entries
+	// for comdlg32 to read. Refuse by name before any adapter is called.
+	const spec = filterSpec(filters as Parameters<typeof filterSpec>[0]);
+	if (spec.length > DIALOG_FILTER_SPEC_MAX_UNITS) {
+		throw new CrustError("bad-request", `${command}: filters are too long`);
 	}
 }

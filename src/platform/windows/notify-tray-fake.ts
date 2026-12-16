@@ -23,6 +23,12 @@ export interface FakeNotifyTrayOptions {
 	destroyResult?: number;
 	/** The clicks `shim_tray_click` hands out, in order; then -1 forever. */
 	clicks?: number[];
+	/**
+	 * The menu generation each click belongs to, in the same order. C records it when the row is
+	 * chosen; no Win32 runs here, so a click from `clicks` defaults to the first menu the adapter
+	 * sets. Pin a later one here when a test replaces the menu before polling.
+	 */
+	clickGenerations?: number[];
 	lastError?: number;
 }
 
@@ -43,6 +49,8 @@ export function fakeNotifyTray(
 	calls: string[] = [],
 ): FakeNotifyTray {
 	const clicks = [...(options.clicks ?? [])];
+	const clickGenerations = [...(options.clickGenerations ?? [])];
+	let consumed = 0;
 	const fake: FakeNotifyTray = {
 		calls,
 		labels: "",
@@ -79,8 +87,10 @@ export function fakeNotifyTray(
 			calls.push("destroy");
 			return options.destroyResult ?? 1;
 		},
+		shim_tray_click_generation: () => clickGenerations[consumed] ?? 1,
 		shim_tray_click: () => {
 			const next = clicks.shift();
+			consumed++;
 			calls.push(`click:${next ?? -1}`);
 			return next ?? -1;
 		},

@@ -8,12 +8,14 @@ static void nf_park(nf_entry_t *entry) {
 	nf_pending = entry;
 }
 
-/* Retire a parked entry whose callback is overdue. The block is NOT freed, the OS may still invoke
-   it, so it is repointed at the graveyard entry first, making a late invoke a write to a static.
-   What this frees is the per-post entry, so a service that never answers cannot grow the list. */
+/* Retire a parked entry whose callback is overdue. Caller holds nf_lifetime, so no callback can
+   still be writing through entry: the block is repointed at the graveyard first for a late invoke,
+   and the entry's semaphore is released because its callback can only ever signal the graveyard
+   after the repoint. The block itself is NOT freed; the OS may still invoke it. */
 static void nf_retire(nf_entry_t *entry) {
 	void **where = (void **)entry->block;
 	if (where) where[4] = (void *)&nf_graveyard;
+	if (entry->sem) dispatch_release(entry->sem);
 	free(entry);
 }
 
@@ -22,11 +24,13 @@ static void nf_retire(nf_entry_t *entry) {
 // posts and never arrived (entry only, the block is repointed), and nothing else.
 static void nf_reap(void) {
 	nf_entry_t **link = &nf_pending;
+	nf_lifetime_lock();
 	while (*link) {
 		nf_entry_t *entry = *link;
 		if (entry->done) {
 			*link = entry->next;
 			free(entry->block);
+			if (entry->sem) dispatch_release(entry->sem);
 			free(entry);
 			continue;
 		}
@@ -38,5 +42,5 @@ static void nf_reap(void) {
 		}
 		link = &entry->next;
 	}
+	nf_lifetime_unlock();
 }
-

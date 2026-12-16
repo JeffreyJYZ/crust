@@ -1,6 +1,7 @@
 // --- the notification area icon, and the balloon it carries -----------------
 // One translation unit with `60_notify_tray.c`, so its statics (`g_hwnd`, `g_added`, `g_click`,
-// `g_reason`) are the same objects here. The icon is created once and shared: `crust:tray` shows it,
+// `g_menu_generation`, `g_click_generation`, `g_reason`) are the same objects here. The icon is
+// created once and shared: `crust:tray` shows it,
 // and a balloon is attached to it, so a machine with no notification area has no notification path
 // at all, which is the status this part reports rather than a silent no-op.
 
@@ -79,10 +80,29 @@ int shim_notify_post(const char *title, const char *body) {
 	return 0;
 }
 
+// The generation of the menu that produced the pending click. The adapter reads it before the index
+// and drops a pair from a superseded menu.
+int shim_tray_click_generation(void) {
+	// The worker can publish a fresh pair at any time, including before this very read; a poll that
+	// starts before it must not suddenly see the new generation with the old index.
+	int gen;
+	if (g_lock_ready) EnterCriticalSection(g_click_lock);
+	gen = g_click_generation;
+	if (g_lock_ready) LeaveCriticalSection(g_click_lock);
+	return gen;
+}
+
 // The recorded click, cleared as it is read. -1 when nothing was clicked since the last call; the
 // adapter's poll turns it into `tray:click`, because a Win32 message is not a JavaScript callback.
+// Both slots clear together, so a stale pair cannot be read a second time.
 int shim_tray_click(void) {
-	int index = g_click;
+	int index;
+	// The poll can be the unit's first call, before any load resolved the locks. Zeroed statics are
+	// safe to read, so only a resolved lock is entered; C clears both slots as one critical section.
+	if (g_lock_ready) EnterCriticalSection(g_click_lock);
+	index = g_click;
 	g_click = -1;
+	g_click_generation = -1;
+	if (g_lock_ready) LeaveCriticalSection(g_click_lock);
 	return index;
 }

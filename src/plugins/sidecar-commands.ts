@@ -150,6 +150,8 @@ export function makeControlCommands(deps: {
 		// A child that ignores SIGTERM gets SIGKILL after the grace. The exit handler clears the
 		// timer, so the exit event fires exactly once and no timer outlives the child. A child that
 		// left in the meantime is pruned rather than signalled a second time.
+		// A repeated kill replaces the pending escalation; clear it so no orphan timer survives.
+		if (live.killTimer !== undefined) clearTimeout(live.killTimer);
 		live.killTimer = setTimeout(() => {
 			if (!running.has(live.id)) return;
 			live.killTimer = undefined;

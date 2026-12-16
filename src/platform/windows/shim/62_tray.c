@@ -1,10 +1,9 @@
 // --- `crust:tray`'s menu and the icon's life ------------------------------
 // One translation unit with the two parts above, so the statics there are the same objects here.
 //
-// The menu is built when the human right-clicks and destroyed as soon as `TrackPopupMenu` returns, so
-// a `setMenu` call stores labels and nothing else. `TPM_RETURNCMD` makes the choice synchronous,
-// which is what lets the click reach JavaScript as a number the adapter polls rather than a callback
-// fired from inside the pump.
+// The modal menu does NOT run here. `shim_tray_proc` only posts SHIM_WM_OPEN_MENU to the worker
+// window; `62b_tray_thread.c` owns `TrackPopupMenu` and its own queue, so one right-click never
+// blocks Bun's pump. `TPM_RETURNCMD` still makes the choice one number the adapter polls.
 
 #define SHIM_TRAY_MAX 12
 #define SHIM_LABEL_MAX 96
@@ -24,13 +23,22 @@ shim_i64 shim_tray_proc(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp)
 		unsigned int mouse = (unsigned int)lp & 0xFFFFu;
 		if (mouse == SHIM_WM_RBUTTONUP || mouse == SHIM_WM_LBUTTONUP ||
 		    mouse == SHIM_WM_LBUTTONDBLCLK) {
-			shim_tray_menu_open(hwnd);
+			EnterCriticalSection(g_click_lock);
+			shim_h worker = g_worker_hwnd;
+			LeaveCriticalSection(g_click_lock);
+			// Post, never open: TrackPopupMenu belongs to the worker's thread and queue.
+			if (worker) PostMessageW(worker, SHIM_WM_OPEN_MENU, 0, 0);
 		}
 		return 0;
 	}
 	if (msg == SHIM_WM_COMMAND) {
 		unsigned int id = (unsigned int)wp & 0xFFFFu;
-		if (id > 0 && (int)id <= g_label_count) g_click = (int)id - 1;
+		if (id > 0 && (int)id <= g_label_count) {
+			EnterCriticalSection(g_click_lock);
+			g_click = (int)id - 1;
+			g_click_generation = g_menu_generation;
+			LeaveCriticalSection(g_click_lock);
+		}
 		return 0;
 	}
 	return DefWindowProcW(hwnd, msg, wp, lp);
@@ -46,45 +54,21 @@ static int shim_tray_utf8_width(unsigned char lead) {
 	return 1;
 }
 
-// Build the popup from the stored labels and run it modally at the cursor. Returns the chosen
-// one-based command id, or 0 when the human dismissed it.
-int shim_tray_menu_open(shim_h hwnd) {
-	if (g_label_count <= 0) {
-		shim_reason_set("tray.setMenu has not stored a menu, so there is nothing to show");
-		return 0;
-	}
-	shim_h menu = CreatePopupMenu();
-	if (!menu) {
-		shim_reason_set("CreatePopupMenu returned NULL");
-		return 0;
-	}
-	shim_wchar text[SHIM_LABEL_MAX];
-	for (int i = 0; i < g_label_count; i++) {
-		if (shim_utf16(g_labels[i], text, SHIM_LABEL_MAX) < 0) continue;
-		AppendMenuW(menu, SHIM_MF_STRING, (unsigned long long)(i + 1), text);
-	}
-	int point[2];
-	point[0] = 0;
-	point[1] = 0;
-	GetCursorPos(point);
-	// Both of these are required, not style: without SetForegroundWindow the menu does not dismiss
-	// when the human clicks elsewhere, and the WM_NULL after it is the documented workaround for the
-	// same symptom.
-	SetForegroundWindow(hwnd);
-	int chosen = (int)TrackPopupMenu(
-	    menu, SHIM_TPM_RETURNCMD | SHIM_TPM_RIGHTBUTTON | SHIM_TPM_NONOTIFY, point[0], point[1], 0,
-	    hwnd, 0);
-	PostMessageW(hwnd, SHIM_WM_NULL, 0, 0);
-	DestroyMenu(menu);
-	if (chosen > 0 && chosen <= g_label_count) g_click = chosen - 1;
-	return chosen;
-}
-
 // The labels, one per line, in the order the plugin sent them. An empty list detaches the menu.
 int shim_tray_menu(const char *joined, int count) {
 	if (!shim_notify_load()) return 0;
+	shim_worker_ensure();
+	// The worker may be snapshotting labels for a menu that is still open. One lock around the whole
+	// replacement, generation included, keeps it from reading half a new menu.
+	EnterCriticalSection(g_menu_lock);
+	// Every stored menu is a new generation, the empty detach included. A click still pending from
+	// the old menu must not resolve against the rows of this one.
+	g_menu_generation++;
 	g_label_count = 0;
-	if (!joined || count <= 0) return 1;
+	if (!joined || count <= 0) {
+		LeaveCriticalSection(g_menu_lock);
+		return 1;
+	}
 	int index = 0;
 	int i = 0;
 	while (joined[i] && index < SHIM_TRAY_MAX) {
@@ -107,6 +91,7 @@ int shim_tray_menu(const char *joined, int count) {
 		index++;
 	}
 	g_label_count = index;
+	LeaveCriticalSection(g_menu_lock);
 	return 1;
 }
 
@@ -133,6 +118,7 @@ int shim_tray_tooltip(const char *text) {
 
 int shim_tray_show(void) {
 	if (!shim_notify_load()) return 0;
+	shim_worker_ensure();
 	return shim_icon_ensure();
 }
 
@@ -156,12 +142,23 @@ int shim_tray_hide(void) {
 // The icon and the window both go: after this the adapter holds nothing, and a `show` builds again.
 int shim_tray_destroy(void) {
 	if (!shim_notify_load()) return 0;
+	// Posts the worker's stop message and returns. A menu that is up keeps its own queue alive, so
+	// no wait here can stall Bun's thread, and the worker closes its own window on the way out.
+	shim_worker_stop();
 	int ok = shim_tray_hide();
 	if (g_hwnd) {
 		DestroyWindow(g_hwnd);
 		g_hwnd = 0;
 	}
+	EnterCriticalSection(g_menu_lock);
 	g_label_count = 0;
+	// The adapter restarts its generation only on an applied destroy. Leave this one behind on a
+	// refusal, or a later show's clicks would carry numbers the adapter can never match.
+	if (ok) g_menu_generation = 0;
+	LeaveCriticalSection(g_menu_lock);
+	EnterCriticalSection(g_click_lock);
 	g_click = -1;
+	g_click_generation = -1;
+	LeaveCriticalSection(g_click_lock);
 	return ok;
 }
