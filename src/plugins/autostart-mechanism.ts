@@ -5,7 +5,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { rename, stat, unlink, writeFile } from "node:fs/promises";
+import { rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 
 /** One OS's login item: where it lives, how to arm it, and how to read what is really there. */
 export interface AutostartMechanism {
@@ -59,5 +59,12 @@ export async function writeAtomic(target: string, contents: string): Promise<voi
 		} finally {
 			if (temp !== undefined) await unlink(temp).catch(() => {});
 		}
+	});
+}
+
+/** Remove under the same per-target lock the write holds, so a delete cannot land between write and rename. */
+export async function removeAtomic(target: string): Promise<void> {
+	await withTargetLock(target, async () => {
+		await rm(target, { force: true });
 	});
 }

@@ -8,10 +8,10 @@
  * again, so a path holding `$` reaches the shell as `$` rather than as an expansion.
  */
 
-import { readFile, rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { type AutostartMechanism, writeAtomic } from "./autostart-mechanism";
+import { type AutostartMechanism, removeAtomic, writeAtomic } from "./autostart-mechanism";
 
 /** The characters the `Exec` key must quote, from the spec's reserved set. */
 const RESERVED = /[\s"'\\><~|&;$*?#()`]/;
@@ -79,6 +79,6 @@ export function linuxMechanism(configHome: string, name: string): AutostartMecha
 		path,
 		write: async (appPath) => await writeAtomic(path, desktopDocument(name, appPath)),
 		enabled: async () => await desktopEnabled(path),
-		remove: async () => await rm(path, { force: true }),
+		remove: async () => await removeAtomic(path),
 	};
 }
