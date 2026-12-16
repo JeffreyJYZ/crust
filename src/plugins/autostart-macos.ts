@@ -10,10 +10,10 @@
  * and answers from what launchd would actually exec, not from a bare `stat` of the plist.
  */
 
-import { readFile, rm, stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 
-import { type AutostartMechanism, exists, writeAtomic } from "./autostart-mechanism";
+import { type AutostartMechanism, exists, removeAtomic, writeAtomic } from "./autostart-mechanism";
 
 /** The macOS launcher that turns a bundle directory into something `execve` can run. */
 export const BUNDLE_LAUNCHER = "/usr/bin/open";
@@ -103,6 +103,6 @@ export function macosMechanism(home: string, bundleId: string): AutostartMechani
 				return argv.length === 2 && (await exists(argv[1] ?? ""));
 			return true;
 		},
-		remove: async () => await rm(path, { force: true }),
+		remove: async () => await removeAtomic(path),
 	};
 }
