@@ -173,6 +173,9 @@ export function createPowerPlugin(
 			/** Release the assertion; `released: false` means none was held, not that the OS refused. */
 			sleepAllow: async (): Promise<SleepAllowResult | PowerFailure | NotImplemented> => {
 				if (!adapter) return missing("sleepAllow");
+				// An acquisition started before this release must settle first: releasing before the
+				// native assertion exists lets the in-flight prevent populate `held` afterwards.
+				if (taking !== undefined) await taking.catch(() => undefined);
 				const answer = await adapter.allowSleep();
 				if (!answer.ok)
 					return {
