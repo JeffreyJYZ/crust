@@ -5,6 +5,7 @@
  */
 
 import { afterAll, describe, expect, mock, test } from "bun:test";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const real = await import("node:fs/promises");
@@ -54,10 +55,9 @@ mock.module("node:fs/promises", () => ({ ...real, rename: gatedRename, rm: gated
 const { createAutostartPlugin } = await import("@/plugins/autostart");
 
 const ID = "land.jyz.example";
-const TEMP_ROOT = "/private/var/folders/mv/nj8xwzr10psf34t9m8dsxhwc0000gn/T/opencode";
 
 async function scratch(): Promise<string> {
-	return await mkdtemp(join(TEMP_ROOT, "crust-autostart-race-"));
+	return await mkdtemp(join(tmpdir(), "crust-autostart-race-"));
 }
 
 type AutostartResult = {
