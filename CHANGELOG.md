@@ -4,6 +4,33 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.61] - 2026-12-16
+
+### Fixed
+
+- **A pending sleep-prevention request no longer survives a concurrent release.** `sleepAllow()` now waits for an in-flight `sleepPrevent()` before releasing, so a stale held assertion cannot be recreated after the release returns.
+- **Multiple Darwin power-event adapters now all receive power events.** One shared callback broadcasts to every adapter's listeners instead of the newest adapter overwriting the previous sink.
+- **Repeated sidecar kills no longer leak grace timers.** The previous kill timer is cleared before a new one is scheduled.
+- **Darwin notifications wake waiters safely and retire entries without use-after-free.** Completion uses dispatch semaphores with a timeout status, callback and reaper share a lock around entry load, write and free, and late callbacks only touch the parked graveyard entry.
+- **Windows tray clicks from a replaced menu are dropped.** Menu generations travel through the shim, FFI, fake and adapter so stale indices cannot fire a replacement row.
+- **Windows tray menus no longer block the Bun main thread.** `TrackPopupMenu` runs on a dedicated tray worker thread with a label snapshot and locked click publication.
+- **Windows dialog filters always terminate and are bounded.** The shim clears the full filter buffer, writes both NUL terminators on every path, and the plugin rejects specs beyond the buffer limit.
+- **Linux tray clicks queued before a menu replacement are dropped.** `shim_tray_menu()` clears any pending click when the old menu is destroyed.
+
+### Limits
+
+- Windows tray menu interaction and dialog picker behavior rely on source assertions and Windows CI compilation; no automated live Windows menu or picker test runs here.
+
+### Internal
+
+- fix(power): wait for pending sleep prevent before allow
+- fix(power): share darwin power event sink across adapters
+- fix(sidecar): clear previous kill grace timer
+- fix(notifications): synchronize completion and entry lifetime
+- fix(tray): clear stale click on Linux menu replacement
+- fix(tray): drop stale Windows clicks and open menus off main thread
+- fix(dialog): terminate and bound Windows filter buffer (#335)
+
 ## [0.2.60] - 2026-12-16
 
 ### Fixed
