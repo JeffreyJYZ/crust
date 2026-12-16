@@ -14,6 +14,16 @@ import type { OpenPanelOptions } from "./dialog";
 /** `SHIM_DIALOG_MAX` on both platforms: more paths than this is a malformed answer, not a pick. */
 export const DIALOG_MAX_PATHS = 16;
 
+/** `SHIM_DIALOG_FILTER_MAX` on Windows, in UTF-16 code units: the width of `lpstrFilter`. */
+export const DIALOG_FILTER_MAX_UNITS = 2048;
+
+/**
+ * Longest serialized spec accepted before a native pick. `filterSpec` separators become NULs in the
+ * C list and the list needs a trailing empty string, so a spec this size occupies MAX - 1 units.
+ * Four spare units keep every field start inside the builder's `MAX - 4` loop margin.
+ */
+export const DIALOG_FILTER_SPEC_MAX_UNITS = DIALOG_FILTER_MAX_UNITS - 4;
+
 /** The separators this format uses; a name or extension with one splits into the wrong groups. */
 export const FILTER_DELIMITERS = /[|;\r\n]/;
 

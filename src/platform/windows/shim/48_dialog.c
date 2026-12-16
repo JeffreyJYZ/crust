@@ -128,9 +128,19 @@ void shim_dialog_reset(void) {
 	// NUL but leaves the tail of a longer previous pick intact, which used to make a short second
 	// pick look like a multi-select built from new directory + old filenames.
 	for (i = 0; i < SHIM_DIALOG_NAME_MAX; i++) g_dlg_names[i] = 0;
-	g_dlg_filter[0] = 0;
+	// A short new filter after a long one left old entries past g_dlg_filter[0], which comdlg32 read
+	// as further filters when the new list ended early. Zero the whole buffer like the name one.
+	for (i = 0; i < SHIM_DIALOG_FILTER_MAX; i++) g_dlg_filter[i] = 0;
 	g_dlg_title[0] = 0;
 	for (i = 0; i < SHIM_DIALOG_MAX; i++) g_dlg_paths[i][0] = 0;
+}
+
+// The empty string that ends an lpstrFilter list is a second NUL after the last field's own. Every
+// return path calls this, so an early overflow cannot leave a list comdlg32 reads past its end. The
+// conversion cap leaves two units, so n never exceeds 2046 and both writes stay inside the buffer.
+static void shim_dialog_filter_end(int n) {
+	g_dlg_filter[n] = 0;
+	g_dlg_filter[n + 1] = 0;
 }
 
 // `Name|*.txt;*.md\nImages|*.png` -> the NUL-separated wide form, double-terminated. A group with no
@@ -139,7 +149,10 @@ void shim_dialog_reset(void) {
 void shim_dialog_filters(const char *src) {
 	int i = 0;
 	int n = 0;
-	if (!src || !src[0]) return;
+	if (!src || !src[0]) {
+		shim_dialog_filter_end(0);
+		return;
+	}
 	while (src[i] && n < SHIM_DIALOG_FILTER_MAX - 4) {
 		char field[512];
 		int f = 0;
@@ -153,7 +166,10 @@ void shim_dialog_filters(const char *src) {
 		}
 		if (f == 0) continue;
 		written = shim_utf16(field, &g_dlg_filter[n], SHIM_DIALOG_FILTER_MAX - n - 2);
-		if (written <= 0) return;
+		if (written <= 0) {
+			shim_dialog_filter_end(n);
+			return;
+		}
 		n += written + 1;
 		// The pattern field is required: a name with no pattern is not a filter.
 		f = 0;
@@ -162,9 +178,11 @@ void shim_dialog_filters(const char *src) {
 		if (src[i] == '\n') i++;
 		if (f == 0) continue;
 		written = shim_utf16(field, &g_dlg_filter[n], SHIM_DIALOG_FILTER_MAX - n - 2);
-		if (written <= 0) return;
+		if (written <= 0) {
+			shim_dialog_filter_end(n);
+			return;
+		}
 		n += written + 1;
 	}
-	// The list ends with an empty string, which is a second NUL after the last field's own.
-	g_dlg_filter[n] = 0;
+	shim_dialog_filter_end(n);
 }
