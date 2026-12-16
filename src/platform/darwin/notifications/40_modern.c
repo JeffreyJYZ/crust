@@ -67,8 +67,7 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 	// The caller owns this wait: a first post triggers the system permission prompt, and
 	// 1500 ms, what this used to allow, is shorter than a person takes to read a dialog.
 	// Clamped, because a negative or absurd value would stall an invoke for no reason.
-	nf_wait(&auth->done, auth_wait_ms < 0 ? 0 : auth_wait_ms > 120000 ? 120000 : auth_wait_ms);
-	if (!auth->done) {
+	if (nf_wait(auth, auth_wait_ms < 0 ? 0 : auth_wait_ms > 120000 ? 120000 : auth_wait_ms)) {
 		nf_cat(nf_reason, NF_REASON_BYTES,
 		       "UNUserNotificationCenter: authorization was requested and the OS has not answered "
 		       "yet, so nothing is confirmed as delivered");
@@ -174,8 +173,7 @@ static int nf_post_modern(const char *title, const char *body, int auth_wait_ms)
 	nf_park(job);
 	((void (*)(void *, void *, obj_t, void *))objc_msgSend)(
 	    center, nf_sel("addNotificationRequest:withCompletionHandler:"), request, job_block);
-	nf_wait(&job->done, NF_DELIVER_WAIT_MS);
-	if (!job->done) {
+	if (nf_wait(job, NF_DELIVER_WAIT_MS)) {
 		nf_cat(nf_reason, NF_REASON_BYTES,
 		       "UNUserNotificationCenter: the request was handed over and the OS has not answered "
 		       "yet, so delivery is unconfirmed");

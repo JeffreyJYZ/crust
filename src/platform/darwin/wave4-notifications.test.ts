@@ -2,7 +2,8 @@
  * Wave-4 notification isolation. Two posts mint different blocks and different result entries;
  * a late callback writes only the entry it was handed, and reaping frees only completed entries.
  * The C unit is compiled against a stub Objective-C runtime with fixed objc_msgSend prototypes  -
- * no UserNotifications call, no notification posted, no GUI touched.
+ * no UserNotifications call, no notification posted, no GUI touched. A test-only allocator poisons
+ * freed memory so a stale callback write is observable without ASan, which TinyCC cannot provide.
  */
 
 import { cc, FFIType } from "bun:ffi";
@@ -11,6 +12,11 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+	COMPLETION_DRIVER,
+	TIMEOUT_DRIVER,
+} from "./notifications/wave4-notifications-completion.ts";
+import { DRIVER, RACE_DRIVER } from "./notifications/wave4-notifications-drivers.ts";
 
 const DIR = join(import.meta.dir, "notifications");
 const PARTS = [
@@ -18,6 +24,8 @@ const PARTS = [
 	"10_strings.c",
 	"20_bundle_id.c",
 	"30_blocks.c",
+	"31_sync.c",
+	"32_callbacks.c",
 	"35_reap.c",
 	"40_modern.c",
 	"50_deprecated.c",
@@ -54,75 +62,18 @@ void *class_getInstanceMethod(void *cls, void *sel) { (void)cls; (void)sel; retu
 int usleep(unsigned int usec) { (void)usec; return 0; }
 `;
 
-const DRIVER = `
-int test_wave4(void) {
-	nf_entry_t *first = 0;
-	nf_entry_t *second = 0;
-	void *block1 = nf_auth_block_new(&first);
-	void *block2 = nf_auth_block_new(&second);
-	if (!block1 || !block2 || block1 == block2 || first == second) return -1;
-	nf_park(first);
-	nf_park(second);
-	/* A block is invoked through its invoke word, with the block as the first argument. */
-	((nf_auth_block_t *)block2)->invoke(block2, 1, 0);
-	((nf_auth_block_t *)block1)->invoke(block1, 0, (void *)777);
-	if (!second->done || !second->granted || second->error_code || second->error_text[0]) return -2;
-	if (!first->done || first->granted || first->error_code != 1) return -3;
-	if (!nf_same(first->error_domain, "UNErrorDomain")) return -4;
-	if (!nf_same(first->error_text, "stale text")) return -5;
-	nf_reap();
-	if (nf_pending != 0) return -6;
-	return 100;
-}
-
-/* An OS callback that never arrives must not park its entry for the life of the process: after
-   NF_PARK_GENERATIONS posts the entry is retired, and its block is repointed at the graveyard so a
-   late invoke writes nowhere that matters. */
-int test_retire(void) {
-	nf_entry_t *stale = 0;
-	void *block = nf_auth_block_new(&stale);
-	if (!block || !stale) return -1;
-	nf_park(stale);
-	/* One generation short of the bound: still parked, never freed. */
-	nf_generation = stale->generation + NF_PARK_GENERATIONS;
-	nf_reap();
-	if (nf_pending != stale) return -2;
-	/* One past it: retired, and the block can no longer reach the freed entry. */
-	nf_generation = stale->generation + NF_PARK_GENERATIONS + 1;
-	nf_reap();
-	if (nf_pending != 0) return -3;
-	if (((nf_auth_block_t *)block)->entry != &nf_graveyard) return -4;
-	/* A late invoke is a write to the graveyard, not a use-after-free. */
-	((nf_auth_block_t *)block)->invoke(block, 1, 0);
-	if (!nf_graveyard.done) return -5;
-	return 100;
-}
-
-/* A retired entry never grows the list without bound: 200 abandoned posts leave at most the
-   NF_PARK_GENERATIONS window parked, whatever the post count. */
-int test_retire_bounded(void) {
-	int i;
-	int parked = 0;
-	for (i = 0; i < 200; i++) {
-		nf_entry_t *entry = 0;
-		if (!nf_auth_block_new(&entry)) return -1;
-		nf_park(entry);
-		nf_generation++;
-		nf_reap();
-	}
-	{
-		nf_entry_t *walk = nf_pending;
-		while (walk) {
-			parked++;
-			walk = walk->next;
-		}
-	}
-	if (parked > (int)NF_PARK_GENERATIONS) return -2;
-	return 100;
-}
+/* Inserted after the prelude, so its extern free() declaration is not rewritten by the macro.
+   Quarantined pages stay mapped, which lets a driver read 0xA5 where a stale write landed. */
+const TEST_FREE = `
+void nf_test_free(void *p) { memset(p, 0xA5, 48); }
+#define free(p) nf_test_free((p))
+extern int pthread_create(void **th, void *attr, void *(*fn)(void *), void *arg);
+extern int pthread_join(void *th, void **result);
 `;
 
-function compile(body: string, symbol: string): number {
+function compile(driver: string, symbol: string): number {
+	const [prelude, ...rest] = PARTS.map(read);
+	const body = `${STUB}\n${prelude}\n${TEST_FREE}\n${rest.join("\n")}\n${driver}`;
 	const hash = createHash("sha256").update(body).digest("hex").slice(0, 16);
 	const path = join(tmpdir(), `crust-wave4-notifications-${hash}.c`);
 	if (!existsSync(path)) writeFileSync(path, body);
@@ -132,41 +83,95 @@ function compile(body: string, symbol: string): number {
 
 describe("per-post completion identity", () => {
 	test("two posts get different blocks and entries; a late error stays in its own entry", () => {
-		const body = `${STUB}\n${PARTS.map(read).join("\n")}\n${DRIVER}`;
-		expect(compile(body, "test_wave4")).toBe(100);
+		expect(compile(DRIVER, "test_wave4")).toBe(100);
 	});
 
 	test("an entry whose callback never arrives is retired, and a late invoke cannot read it", () => {
-		const body = `${STUB}\n${PARTS.map(read).join("\n")}\n${DRIVER}`;
-		expect(compile(body, "test_retire")).toBe(100);
+		expect(compile(DRIVER, "test_retire")).toBe(100);
 	});
 
 	test("200 abandoned posts park nothing, so the list cannot grow with the post count", () => {
-		const body = `${STUB}\n${PARTS.map(read).join("\n")}\n${DRIVER}`;
-		expect(compile(body, "test_retire_bounded")).toBe(100);
+		expect(compile(DRIVER, "test_retire_bounded")).toBe(100);
 	});
 
-	test("the modern path reads its own entry, never the old global flags", () => {
-		const modern = read("40_modern.c");
+	test("a callback racing retirement cannot write into the freed entry", () => {
+		expect(compile(RACE_DRIVER, "test_retire_race")).toBe(100);
+	});
+
+	test("a signalled completion exposes its payload; a timeout leaves done at zero", () => {
+		expect(compile(COMPLETION_DRIVER, "test_completion")).toBe(100);
+		expect(compile(TIMEOUT_DRIVER, "test_timeout")).toBe(100);
+	});
+
+	test("the prelude declares the dispatch and lock primitives", () => {
+		const prelude = read("00_prelude.c");
 		for (const symbol of [
-			"auth->done",
+			"NF_NS_PER_MS",
+			"DISPATCH_TIME_NOW",
+			"dispatch_semaphore_create",
+			"dispatch_semaphore_wait",
+			"dispatch_semaphore_signal",
+			"dispatch_release",
+			"dispatch_time",
+			"os_unfair_lock_lock",
+			"os_unfair_lock_unlock",
+		]) {
+			expect(prelude).toContain(symbol);
+		}
+	});
+
+	test("no part keeps the volatile flag or the old flag-only wait", () => {
+		for (const name of PARTS) {
+			const source = read(name);
+			expect(source).not.toContain("volatile int done");
+			expect(source).not.toContain("nf_wait(volatile int *flag");
+		}
+	});
+
+	test("sync and callbacks hold the lifetime lock and signal completion", () => {
+		const sync = read("31_sync.c");
+		for (const symbol of [
+			"nf_lifetime_lock",
+			"nf_sync_init",
+			"static int nf_wait(nf_entry_t *entry, int millis)",
+			"dispatch_semaphore_wait(entry->sem, deadline) == 0 ? 0 : 1",
+		]) {
+			expect(sync).toContain(symbol);
+		}
+		const callbacks = read("32_callbacks.c");
+		for (const symbol of ["nf_lifetime_lock()", "nf_lifetime_unlock()"]) {
+			expect(callbacks).toContain(symbol);
+		}
+		expect(callbacks.split("dispatch_semaphore_signal(entry->sem)").length - 1).toBe(2);
+		expect(callbacks.split("if (nf_load_hook)").length - 1).toBe(2);
+	});
+
+	test("reap holds the lock across both free paths and releases both semaphores", () => {
+		const reap = read("35_reap.c");
+		expect(reap).toContain("nf_lifetime_lock()");
+		expect(reap).toContain("nf_lifetime_unlock()");
+		expect(reap.split("dispatch_release(entry->sem)").length - 1).toBe(2);
+	});
+
+	test("modern waits on entries and both part arrays list the new parts in order", () => {
+		const modern = read("40_modern.c");
+		expect(modern).toContain("if (nf_wait(auth,");
+		expect(modern).toContain("if (nf_wait(job,");
+		for (const gone of ["if (!auth->done)", "if (!job->done)", "nf_wait(&"]) {
+			expect(modern).not.toContain(gone);
+		}
+		for (const symbol of [
 			"auth->granted",
-			"job->done",
 			"job->failed",
 			"auth->error_text",
 			"auth->error_code",
 		]) {
 			expect(modern).toContain(symbol);
 		}
-		for (const gone of [
-			"nf_auth_done",
-			"nf_auth_granted",
-			"nf_job_done",
-			"nf_job_failed",
-			"nf_error_",
-		]) {
-			expect(modern).not.toContain(gone);
-		}
+		const ffi = readFileSync(join(import.meta.dir, "notifications-ffi.ts"), "utf8");
+		expect(ffi).toContain('import sync from "./notifications/31_sync.c"');
+		expect(ffi).toContain('import callbacks from "./notifications/32_callbacks.c"');
+		expect(PARTS.slice(3, 6)).toEqual(["30_blocks.c", "31_sync.c", "32_callbacks.c"]);
 		expect(read("60_exports.c")).toContain("nf_reap();");
 	});
 });

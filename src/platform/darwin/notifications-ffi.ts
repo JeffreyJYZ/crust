@@ -13,6 +13,8 @@ import prelude from "./notifications/00_prelude.c" with { type: "text" };
 import strings from "./notifications/10_strings.c" with { type: "text" };
 import bundleId from "./notifications/20_bundle_id.c" with { type: "text" };
 import blocks from "./notifications/30_blocks.c" with { type: "text" };
+import sync from "./notifications/31_sync.c" with { type: "text" };
+import callbacks from "./notifications/32_callbacks.c" with { type: "text" };
 import reap from "./notifications/35_reap.c" with { type: "text" };
 import modern from "./notifications/40_modern.c" with { type: "text" };
 import deprecated from "./notifications/50_deprecated.c" with { type: "text" };
@@ -24,6 +26,8 @@ export const notificationsSource = [
 	strings,
 	bundleId,
 	blocks,
+	sync,
+	callbacks,
 	reap,
 	modern,
 	deprecated,
