@@ -4,6 +4,16 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.60] - 2026-12-16
+
+### Fixed
+
+- **A login-item change is no longer undone by a concurrent enable or disable.** The remove step ran outside the lock that serialises writes, so a disable could delete the entry a simultaneous enable had just written, or finish after an enable and leave the item off. Writes and removals now queue on one per-target lock, so the final state matches the last mutation.
+
+### Internal
+
+- fix(autostart): serialise removals with the target lock (#333)
+
 ## [0.2.59] - 2026-12-15
 
 ### Fixed
