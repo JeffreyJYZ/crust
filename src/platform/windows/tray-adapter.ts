@@ -69,6 +69,7 @@ export function windowsTrayAdapter(options: WindowsTrayOptions = {}): WindowsTra
 	};
 
 	let items: readonly TrayMenuItem[] = [];
+	let generation = 0;
 
 	return {
 		setTitle(text: string): void {
@@ -111,6 +112,7 @@ export function windowsTrayAdapter(options: WindowsTrayOptions = {}): WindowsTra
 				Number(shim.shim_tray_menu(cstring(joined), next.length) ?? 0),
 				"setMenu",
 			);
+			generation++;
 			items = next;
 		},
 
@@ -127,18 +129,23 @@ export function windowsTrayAdapter(options: WindowsTrayOptions = {}): WindowsTra
 		destroy(): void {
 			const shim = require("destroy");
 			applied(shim, Number(shim.shim_tray_destroy() ?? 0), "destroy");
+			generation = 0;
 			items = [];
 		},
 
 		/**
-		 * One recorded click, handed to the plugin's own wiring. An index with no row is dropped: the
-		 * C and the menu were replaced between the click and the poll, and a stale index would fire
-		 * the wrong handler.
+		 * One recorded click, handed to the plugin's own wiring. C pairs it with the menu generation
+		 * that produced it, so a click pending across a `setMenu` is dropped instead of indexing the
+		 * replacement. An index with no row is dropped as before.
 		 */
 		pollClick(): number {
 			const shim = shimOf();
 			if (shim === undefined) return -1;
+			// Read both slots even when the generation is stale: C clears the pair when the index is
+			// read, and a stale click must not be offered to the next poll.
+			const clickGeneration = Number(shim.shim_tray_click_generation() ?? -1);
 			const index = Number(shim.shim_tray_click() ?? -1);
+			if (clickGeneration !== generation) return -1;
 			const row = index >= 0 ? items[index] : undefined;
 			if (row === undefined) return -1;
 			try {

@@ -3,7 +3,9 @@
  *
  * These are read-from-code claims, not measurements: nothing here runs Win32. What they do prove is
  * that the unit cannot quietly acquire the three things this layer must not have, a second message
- * pump, a `NOTIFYICONDATAW` that crosses `bun:ffi`, or a bound entry point nobody classified.
+ * pump on Bun's thread, a `NOTIFYICONDATAW` that crosses `bun:ffi`, or a bound entry point nobody
+ * classified. The tray worker's own queue is a separate thread and is checked in
+ * `tray-menu-thread.test.ts`, not here.
  */
 import { describe, expect, test } from "bun:test";
 import { NOTIFY_TRAY_PREFLIGHT } from "./notify-tray-ffi.ts";
@@ -19,22 +21,24 @@ const SHARED = readNotifyTrayPart("60_notify_tray.c");
 const LOAD = readNotifyTrayPart("60b_notify_load.c");
 const NOTIFY = readNotifyTrayPart("61_notify.c");
 const TRAY = readNotifyTrayPart("62_tray.c");
-const ALL = `${SHARED}\n${LOAD}\n${NOTIFY}\n${TRAY}`;
+const WORKER = readNotifyTrayPart("62b_tray_thread.c");
+const ALL = `${SHARED}\n${LOAD}\n${NOTIFY}\n${TRAY}\n${WORKER}`;
 /** The same text with its `//` comment lines dropped, for the assertions about what the code calls. */
 const CODE = ALL.split("\n")
 	.filter((line) => !line.trim().startsWith("//"))
 	.join("\n");
 
 describe("the unit's parts", () => {
-	test("four parts, in the order the statics need", () => {
+	test("five parts, in the order the statics need", () => {
 		expect(NOTIFY_TRAY_PART_NAMES).toEqual([
 			"60_notify_tray.c",
 			"60b_notify_load.c",
 			"61_notify.c",
 			"62_tray.c",
+			"62b_tray_thread.c",
 		]);
-		expect(NOTIFY_TRAY_PART_PATHS).toHaveLength(4);
-		expect(NOTIFY_TRAY_PARTS).toHaveLength(4);
+		expect(NOTIFY_TRAY_PART_PATHS).toHaveLength(5);
+		expect(NOTIFY_TRAY_PARTS).toHaveLength(5);
 	});
 
 	test("the embedded source is the parts, joined and LF-only", () => {
@@ -53,12 +57,16 @@ describe("the unit's parts", () => {
 
 describe("the pump", () => {
 	/**
-	 * The hidden window is dispatched by the app's own `shim_pump`, because `DispatchMessageW` is
-	 * thread-wide. A second `PeekMessageW` loop here would steal every message from the first.
+	 * The main hidden window is dispatched by the app's own `shim_pump`, because a second
+	 * `PeekMessageW` loop on Bun's thread would steal every message from the first. The worker owns
+	 * its own window and queue on its own thread, so its `GetMessageW`/`DispatchMessageW` loop is the
+	 * only dispatch this unit may contain, and only in the worker part.
 	 */
-	test("the unit never peeks or dispatches messages itself", () => {
+	test("no peek loop, and dispatch only on the worker's own queue", () => {
 		expect(CODE).not.toContain("PeekMessageW");
-		expect(CODE).not.toContain("DispatchMessageW");
+		expect(CODE.match(/DispatchMessageW\(&msg\)/g)?.length).toBe(1);
+		expect(WORKER).toContain("GetMessageW(&msg, 0, 0, 0)");
+		expect(WORKER).toContain("DispatchMessageW(&msg)");
 		expect(TRAY).toContain("DefWindowProcW(hwnd, msg, wp, lp)");
 	});
 });
@@ -79,12 +87,30 @@ describe("NOTIFYICONDATAW", () => {
 		expect(NOTIFY).toContain("nid.szInfoTitle");
 	});
 
-	test("the menu is modal with TPM_RETURNCMD, so a click is a number", () => {
-		expect(TRAY).toContain("SHIM_TPM_RETURNCMD");
-		expect(TRAY).toContain("TrackPopupMenu(");
-		// Both halves of the documented dismissal fix.
-		expect(TRAY).toContain("SetForegroundWindow(hwnd);");
-		expect(TRAY).toContain("PostMessageW(hwnd, SHIM_WM_NULL, 0, 0);");
+	test("the menu is modal with TPM_RETURNCMD on the worker, so a click is a number", () => {
+		expect(WORKER).toContain("SHIM_TPM_RETURNCMD");
+		expect(WORKER).toContain("TrackPopupMenu(");
+		// Both halves of the documented dismissal fix stay with the window that owns the menu.
+		expect(WORKER).toContain("SetForegroundWindow(owner);");
+		expect(WORKER).toContain("PostMessageW(owner, SHIM_WM_NULL, 0, 0);");
+	});
+});
+
+describe("the WM_COMMAND click path", () => {
+	/**
+	 * A raw index without its generation is a stale click waiting to happen: the adapter compares the
+	 * two against its own menu generation before it dispatches a row.
+	 */
+	test("every g_click write in the arm also writes g_click_generation", () => {
+		const start = CODE.indexOf("if (msg == SHIM_WM_COMMAND)");
+		const end = CODE.indexOf("return DefWindowProcW", start);
+		const arm = CODE.slice(start, end);
+		const writes = [...arm.matchAll(/g_click = [^;]+;/g)];
+		expect(writes.length).toBeGreaterThan(0);
+		for (const write of writes) {
+			const after = arm.slice((write.index ?? 0) + write[0].length);
+			expect(after).toMatch(/g_click_generation = [^;]+;/);
+		}
 	});
 });
 
@@ -97,6 +123,7 @@ describe("the entry points the C binds", () => {
 	test("are exactly the preflight table, module for module", () => {
 		const modules: Record<string, string> = {
 			user32: "user32.dll",
+			kernel32: "kernel32.dll",
 			shell32: "shell32.dll",
 		};
 		// Anchored at the indented call site, so the `#define SHIM_BIND(module, name)` header itself is

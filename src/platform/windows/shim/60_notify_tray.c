@@ -10,7 +10,9 @@
 //
 // The message pump is NOT here. The hidden window is created on the same thread Bun owns, and the
 // app's existing `shim_pump` dispatches its messages, because `DispatchMessageW` is thread-wide, not
-// per-module, a second `PeekMessageW` loop would fight the first one for every message.
+// per-module, a second `PeekMessageW` loop would fight the first one for every message. The popup
+// menu is different: it runs on its own worker thread with its own window and queue, so the modal
+// `TrackPopupMenu` there never blocks Bun's pump (`62b_tray_thread.c`).
 
 typedef void *shim_h;
 typedef unsigned short shim_wchar;
@@ -108,6 +110,10 @@ static int g_state; // 0 not resolved yet (and retryable), 1 ready
 static shim_h g_hwnd;
 static int g_added;
 static int g_click = -1;
+// A click carries the generation of the menu that produced it, so a click recorded before a
+// `setMenu` cannot be read against the replacement's rows.
+static int g_menu_generation;
+static int g_click_generation;
 
 static void shim_copy(char *dst, int cap, const char *src) {
 	int i = 0;

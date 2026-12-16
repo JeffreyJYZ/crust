@@ -174,8 +174,11 @@ describe("tray clicks on Windows", () => {
 	});
 
 	test("an index with no row is dropped, so a stale click fires nothing", () => {
-		const { adapter } = built({ clicks: [4] });
+		// The adapter starts at generation 0 and no setMenu ran, so the fake must report 0 too.
+		// With its default 1 the generation drop would answer -1 before the row guard was reached.
+		const { adapter, calls } = built({ clicks: [4], clickGenerations: [0] });
 		expect(adapter.pollClick()).toBe(-1);
+		expect(calls).toContain("click:4");
 	});
 
 	test("a unit that will not compile answers no click at all", () => {

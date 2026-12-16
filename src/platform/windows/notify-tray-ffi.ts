@@ -41,7 +41,9 @@ export interface WindowsNotifyTrayShim {
 	shim_tray_show(): number;
 	shim_tray_hide(): number;
 	shim_tray_destroy(): number;
-	/** The row clicked since the last call, or -1. Cleared as it is read. */
+	/** The menu generation the pending click was recorded against; -1 once the pair is read. */
+	shim_tray_click_generation(): number;
+	/** The row clicked since the last call, or -1. Cleared with its generation as it is read. */
 	shim_tray_click(): number;
 }
 
@@ -54,6 +56,12 @@ export interface NotifyTrayPreflightEntry {
 
 const user32 = (symbol: string, breaks: string): NotifyTrayPreflightEntry => ({
 	module: "user32.dll",
+	symbol,
+	breaks,
+});
+
+const kernel32 = (symbol: string, breaks: string): NotifyTrayPreflightEntry => ({
+	module: "kernel32.dll",
 	symbol,
 	breaks,
 });
@@ -82,6 +90,37 @@ export const NOTIFY_TRAY_PREFLIGHT: readonly NotifyTrayPreflightEntry[] = [
 	user32("GetCursorPos", "the menu has no place to open"),
 	user32("SetForegroundWindow", "the menu does not dismiss when the human clicks elsewhere"),
 	user32("PostMessageW", "the same dismissal bug, by the documented workaround's other half"),
+	user32(
+		"GetMessageW",
+		"the worker cannot wait for an open-menu message, so no popup ever shows",
+	),
+	user32("DispatchMessageW", "the worker's open-menu message is never delivered to its window"),
+	user32("PostQuitMessage", "tray.destroy cannot stop the worker thread on teardown"),
+	user32(
+		"AttachThreadInput",
+		"the worker cannot borrow Bun's foreground right, so the menu may not dismiss on outside clicks",
+	),
+	kernel32(
+		"InitializeCriticalSection",
+		"labels and clicks have no lock, so setMenu can tear a popup or a stale pair can index a new menu",
+	),
+	kernel32(
+		"EnterCriticalSection",
+		"the shared labels and click pair are read and written unlocked",
+	),
+	kernel32(
+		"LeaveCriticalSection",
+		"a locked section is never released, so the worker or pump stalls",
+	),
+	kernel32(
+		"CreateThread",
+		"there is no tray UI thread, so a right-click freezes Bun's pump again",
+	),
+	kernel32("CloseHandle", "each new worker thread leaks its handle for the life of the process"),
+	kernel32(
+		"GetCurrentThreadId",
+		"the worker cannot borrow Bun's input queue, so SetForegroundWindow may be refused",
+	),
 	{
 		module: "shell32.dll",
 		symbol: "Shell_NotifyIconW",
@@ -113,6 +152,7 @@ export function compileNotifyTray(): WindowsNotifyTrayShim {
 			shim_tray_show: { args: [], returns: I32 },
 			shim_tray_hide: { args: [], returns: I32 },
 			shim_tray_destroy: { args: [], returns: I32 },
+			shim_tray_click_generation: { args: [], returns: I32 },
 			shim_tray_click: { args: [], returns: I32 },
 		},
 	}) as unknown as { symbols: WindowsNotifyTrayShim };
