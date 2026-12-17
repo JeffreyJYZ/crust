@@ -38,6 +38,7 @@ function fullShim(capacity: number): { shim: WindowsPtyShim; opens: () => number
 		shim_pty_exit_code: () => 0,
 		shim_pty_kill: () => 1,
 		shim_pty_close: () => 1,
+		shim_pty_reap: () => 1,
 	};
 	return { shim, opens: () => opened };
 }

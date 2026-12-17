@@ -4,7 +4,7 @@
  * tests own is the plugin's side of the contract, frames, lifecycle, argument readers and handle map.
  */
 
-import type { PtyBackend, PtyOpenRequest, PtyTerminal } from "./pty-backend";
+import type { PtyBackend, PtyCleanup, PtyOpenRequest, PtyTerminal } from "./pty-backend";
 
 export interface FakePty {
 	backend: PtyBackend;
@@ -12,6 +12,8 @@ export interface FakePty {
 	writes: string[];
 	resized: Array<{ cols: number; rows: number }>;
 	closes: number;
+	/** Flip to `incomplete` to model a native close that could not release its handle. */
+	setCleanup(value: PtyCleanup): void;
 	data(bytes: Uint8Array): void;
 	finish(code: number): void;
 }
@@ -27,10 +29,14 @@ export function fakePty(): FakePty {
 	});
 	let request: PtyOpenRequest | undefined;
 	let code: number | null = null;
+	let cleanup: PtyCleanup = "clean";
 	const terminal: PtyTerminal = {
 		pid: 777,
 		get closed() {
 			return closes > 0;
+		},
+		get cleanup() {
+			return cleanup;
 		},
 		get exitCode() {
 			return code;
@@ -42,7 +48,19 @@ export function fakePty(): FakePty {
 			return Buffer.byteLength(data, "utf8");
 		},
 		resize: (cols, rows) => void resized.push({ cols, rows }),
-		close: () => void (closes += 1),
+		close: async () => {
+			// The plugin's exit handler also closes on exit; only the first call is a page close.
+			if (closes === 0) {
+				closes++;
+				// A close ends the stand-in child, so the plugin's exit await settles as it does in a
+				// real backend. An explicit `finish(code)` first still wins with its own status.
+				if (code === null) {
+					code = 0;
+					resolveExit(0);
+				}
+			}
+			return cleanup;
+		},
 		kill: () => {},
 	};
 	return {
@@ -59,6 +77,7 @@ export function fakePty(): FakePty {
 		get closes() {
 			return closes;
 		},
+		setCleanup: (value) => void (cleanup = value),
 		data: (bytes) => request?.onData(bytes),
 		finish: (value) => {
 			code = value;

@@ -106,7 +106,7 @@ describe("crust:pty", () => {
 		const { id, pid } = answer as { id: string; pid: number };
 		pty.plugin.commands.write({ id, data: "echo up\n" });
 		expect(await pty.waitFor("up")).toBe(true);
-		expect(pty.plugin.commands.close({ id })).toMatchObject({
+		expect(await pty.plugin.commands.close({ id })).toMatchObject({
 			ok: true,
 			closed: true,
 		});

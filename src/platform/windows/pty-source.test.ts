@@ -15,22 +15,24 @@ const CONTRACT = readPtyPart("63_pty.c");
 const BINDS = readPtyPart("64_pty_bind.c");
 const OPEN = readPtyPart("65_pty_open.c");
 const IO = readPtyPart("66_pty_io.c");
-const ALL = `${CONTRACT}\n${BINDS}\n${OPEN}\n${IO}`;
+const REAP = readPtyPart("67_pty_reap.c");
+const ALL = `${CONTRACT}\n${BINDS}\n${OPEN}\n${IO}\n${REAP}`;
 /** The same text with its `//` comment lines dropped, for the assertions about what the code calls. */
 const CODE = ALL.split("\n")
 	.filter((line) => !line.trim().startsWith("//"))
 	.join("\n");
 
 describe("the unit's parts", () => {
-	test("four parts, in the order the statics need", () => {
+	test("five parts, in the order the statics need", () => {
 		expect(PTY_PART_NAMES).toEqual([
 			"63_pty.c",
 			"64_pty_bind.c",
 			"65_pty_open.c",
 			"66_pty_io.c",
+			"67_pty_reap.c",
 		]);
-		expect(PTY_PART_PATHS).toHaveLength(4);
-		expect(PTY_PARTS).toHaveLength(4);
+		expect(PTY_PART_PATHS).toHaveLength(5);
+		expect(PTY_PARTS).toHaveLength(5);
 	});
 
 	test("the embedded source is the parts, joined and LF-only", () => {

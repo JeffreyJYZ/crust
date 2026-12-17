@@ -36,6 +36,7 @@ function floodShim(frames: Uint8Array[]): WindowsPtyShim {
 		shim_pty_exit_code: () => 0,
 		shim_pty_kill: () => 1,
 		shim_pty_close: () => 1,
+		shim_pty_reap: () => 1,
 	};
 }
 
@@ -68,7 +69,7 @@ describe("the ConPTY emit budget", () => {
 			expect(seen.length).toBeLessThanOrEqual(8);
 			for (let i = 0; i < 10; i++) tick?.();
 			expect(seen).toEqual(Array.from({ length: 40 }, (_, i) => i));
-			terminal.close();
+			void terminal.close();
 		} finally {
 			(globalThis as unknown as { setInterval: typeof setInterval }).setInterval = original;
 		}

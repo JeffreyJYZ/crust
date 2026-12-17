@@ -67,6 +67,10 @@ function fake(overrides: Partial<WindowsPtyShim> = {}): Fake {
 			calls.push("close");
 			return 1;
 		},
+		shim_pty_reap: () => {
+			calls.push("reap");
+			return 1;
+		},
 		...overrides,
 	};
 	return shim;
@@ -112,7 +116,7 @@ describe("opening", () => {
 		const terminal = windowsPtyBackend(() => shim).open(request);
 		expect(terminal.pid).toBe(4242);
 		expect(shim.calls[0]).toBe(`open ${request.shell}\0 \0 ${request.cwd}\0`);
-		terminal.close();
+		void terminal.close();
 	});
 
 	/**
@@ -126,7 +130,7 @@ describe("opening", () => {
 			env: { TERM: "xterm-256color", PATH: "C:\\bin" },
 		});
 		expect(shim.envBlocks[0]).toBe("PATH=C:\\bin\0TERM=xterm-256color\0\0");
-		terminal.close();
+		void terminal.close();
 	});
 });
 
@@ -146,7 +150,7 @@ describe("the stream", () => {
 		]);
 		// A copy, not a view of the adapter's reused buffer.
 		expect(seen[0]).not.toBe(seen[1]);
-		terminal.close();
+		void terminal.close();
 	});
 
 	test("the child's own exit code is what `exited` answers", async () => {
@@ -157,7 +161,7 @@ describe("the stream", () => {
 		expect(terminal.exitCode).toBe(7);
 		// Windows ends a process with a code, never a POSIX signal.
 		expect(terminal.signalCode).toBe(null);
-		terminal.close();
+		void terminal.close();
 	});
 });
 
@@ -167,7 +171,7 @@ describe("the calls a page makes", () => {
 		const terminal = windowsPtyBackend(() => shim).open(request);
 		expect(terminal.write("echo héllo\r\n")).toBe(13);
 		expect(Buffer.from(shim.written[0] as Uint8Array).toString("utf8")).toBe("echo héllo\r\n");
-		terminal.close();
+		void terminal.close();
 	});
 
 	test("a refused write and a refused resize throw the shim's reason", () => {
@@ -175,14 +179,14 @@ describe("the calls a page makes", () => {
 		const terminal = windowsPtyBackend(() => shim).open(request);
 		expect(() => terminal.write("x")).toThrow("the stub's reason");
 		expect(() => terminal.resize(80, 24)).toThrow("the stub's reason");
-		terminal.close();
+		void terminal.close();
 	});
 
 	test("close is idempotent and releases the slot once", () => {
 		const shim = fake();
 		const terminal = windowsPtyBackend(() => shim).open(request);
-		terminal.close();
-		terminal.close();
+		void terminal.close();
+		void terminal.close();
 		expect(terminal.closed).toBe(true);
 		expect(shim.calls.filter((call) => call === "close")).toHaveLength(1);
 	});

@@ -168,7 +168,7 @@ export async function provePty(): Promise<PtyCheck[]> {
 			: JSON.stringify(resized).slice(0, 160),
 	});
 
-	const closed = pty.close({ id });
+	const closed = await pty.close({ id });
 	const gone = await waitForGone(pid);
 	checks.push({
 		name: "pty:close",

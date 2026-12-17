@@ -84,7 +84,7 @@ async function main(): Promise<number> {
 		"the shell echoed the typed line, so the child really received keystrokes",
 	);
 
-	const closed = plugin.commands.close({ id });
+	const closed = await plugin.commands.close({ id });
 	verdict.check(
 		"close",
 		closed.ok === true && closed.closed === true,

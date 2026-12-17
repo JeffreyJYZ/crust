@@ -53,7 +53,10 @@ export interface WindowsPtyShim {
 	/** The child's own exit code, or -1 while it runs. */
 	shim_pty_exit_code(index: number): number;
 	shim_pty_kill(index: number): number;
+	/** 1 joined and released (or already closed), 0 while a quarantined reader still holds the slot. */
 	shim_pty_close(index: number): number;
+	/** Reclaim a quarantined slot; 1 only after the reader is gone and the ring can be drained. */
+	shim_pty_reap(index: number): number;
 }
 
 /** One kernel32 entry point the C resolves at runtime, and what stops working without it. */
@@ -128,6 +131,7 @@ export function compilePty(): WindowsPtyShim {
 			shim_pty_exit_code: { args: [I32], returns: I32 },
 			shim_pty_kill: { args: [I32], returns: I32 },
 			shim_pty_close: { args: [I32], returns: I32 },
+			shim_pty_reap: { args: [I32], returns: I32 },
 		},
 	}) as unknown as { symbols: WindowsPtyShim };
 	return library.symbols;
