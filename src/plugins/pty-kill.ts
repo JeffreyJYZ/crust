@@ -3,8 +3,9 @@
  * process group is still live. Split from `pty-posix.ts` so the sequence can be driven with an
  * injected child, signal function and liveness check, without a real shell or a real timer.
  *
- * Liveness is the group's, never the direct child's: a shell that exited can leave a descendant
- * holding the group, and that descendant is what the escalation exists to end.
+ * `clean` needs two facts, not one: the group has no members and the direct child has actually
+ * exited. A group can disappear from `kill(-pgid, 0)` while the child is still being reaped, so
+ * answering on the group check alone reports `closed: true` for a pid that is still in the table.
  */
 
 import { groupAlive, signalGroup, type GroupChild } from "./shell-group";
@@ -13,7 +14,7 @@ import type { PtyCleanup } from "./pty-backend";
 
 /** One group check inside the escalation; short enough that an exited group is noticed promptly. */
 export const PTY_POLL_MS = 20;
-/** Bounded wait for the group to disappear after SIGKILL, before reporting incomplete. */
+/** Bounded wait for the group and the child to disappear after SIGKILL, before reporting incomplete. */
 export const PTY_REAP_MS = 250;
 
 /** Signal through the same group path `shell.kill` uses; `alive` is injectable for fakes. */
@@ -23,9 +24,8 @@ export function terminatePty(
 	alive: (child: GroupChild) => boolean = groupAlive,
 	grace = KILL_GRACE_MS,
 ): Promise<PtyCleanup> {
-	// A group with no members has nothing to terminate, whatever the direct child's status says.
-	if (!alive(child)) return Promise.resolve("clean");
 	return new Promise((resolve) => {
+		let exited = child.exitCode !== null || child.signalCode !== null;
 		let poll: ReturnType<typeof setInterval> | undefined;
 		let killer: ReturnType<typeof setTimeout> | undefined;
 		let deadline: ReturnType<typeof setTimeout> | undefined;
@@ -38,18 +38,36 @@ export function terminatePty(
 			if (deadline !== undefined) clearTimeout(deadline);
 			resolve(result);
 		};
+		const check = (): void => {
+			// Both halves: an ESRCH group alone is not proof the child has been reaped.
+			if (!alive(child) && exited) finish("clean");
+		};
+		if (child.exited !== undefined) {
+			void child.exited.then(
+				() => {
+					exited = true;
+					check();
+				},
+				() => {
+					exited = true;
+					check();
+				},
+			);
+		}
+		if (!alive(child) && exited) {
+			finish("clean");
+			return;
+		}
 		try {
 			signal(child, "SIGTERM");
 		} catch {
-			resolve("incomplete");
+			finish("incomplete");
 			return;
 		}
-		poll = setInterval(() => {
-			if (!alive(child)) finish("clean");
-		}, PTY_POLL_MS);
+		poll = setInterval(check, PTY_POLL_MS);
 		killer = setTimeout(() => {
 			killer = undefined;
-			if (!alive(child)) {
+			if (!alive(child) && exited) {
 				finish("clean");
 				return;
 			}
@@ -61,7 +79,7 @@ export function terminatePty(
 		}, grace);
 		deadline = setTimeout(() => {
 			deadline = undefined;
-			finish(alive(child) ? "incomplete" : "clean");
+			finish(!alive(child) && exited ? "clean" : "incomplete");
 		}, grace + PTY_REAP_MS);
 	});
 }
