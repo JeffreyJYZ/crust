@@ -79,6 +79,9 @@ export async function fetchFollowing(
 	for (let followed = 0; ; followed++) {
 		const response = await send(current);
 		if (!isRedirect(response)) return response;
+		// The hop body belongs to no caller: cancel it before any follow or refusal throws,
+		// swallowing a locked/consumed body's TypeError so it cannot mask the redirect error.
+		if (response.body !== null) await response.body.cancel().catch(() => {});
 		const location = response.headers.get("location");
 		if (location === null) {
 			throw new UpdaterAdapterError(
