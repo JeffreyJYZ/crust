@@ -5,9 +5,15 @@
 // All structs live on the C stack. Only integers, byte buffers and opaque handles cross bun:ffi.
 
 #define SHIM_FS_BACKUP_SEMANTICS 0x02000000u
-#define SHIM_FS_OPEN_REPARSE_POINT 0x00000200u
+// 0x00200000 is both the CreateFileW flag and the NtCreateFile CreateOptions value. Using 0x200
+// here meant FILE_NO_EA_KNOWLEDGE, which NtCreateFile refuses with FILE_DIRECTORY_FILE and which
+// did not bypass reparse processing at all.
+#define SHIM_FS_OPEN_REPARSE_POINT 0x00200000u
 #define SHIM_FS_OPEN_EXISTING 3u
 #define SHIM_FS_READ_ATTRIBUTES 0x00000080u
+// A RootDirectory handle needs FILE_TRAVERSE; enumeration needs FILE_LIST_DIRECTORY on the same fd.
+#define SHIM_FS_TRAVERSE 0x00000020u
+#define SHIM_FS_LIST_DIRECTORY 0x00000001u
 #define SHIM_FS_WRITE_DATA 0x00000002u
 #define SHIM_FS_DELETE 0x00010000u
 #define SHIM_FS_SYNCHRONIZE 0x00100000u
@@ -20,6 +26,9 @@
 #define SHIM_FS_CREATE 2u
 #define SHIM_FS_FILE_DIRECTORY 0x00000010u
 #define SHIM_FS_FILE_REPARSE 0x00000400u
+// OBJ_CASE_INSENSITIVE: the NT default is a case-sensitive lookup, but Win32 and node:fs on Windows
+// are case-insensitive. A relative component has to follow the same rule as the path it replaced.
+#define SHIM_FS_OBJ_CASE_INSENSITIVE 0x00000040u
 #define SHIM_FS_EOF_INFO 20
 #define SHIM_FS_DISPOSITION_INFO 13
 #define SHIM_FS_STATUS_BAD 0xC000000Du
@@ -62,8 +71,11 @@ typedef struct {
 
 static unsigned int g_fs_status;
 
-// Defined below; the identity and reparse checks need to release their handle before returning.
-int shim_fs_close(shim_h handle);
+// Defined here so the identity and reparse checks can release their handle on every error path.
+int shim_fs_close(shim_h handle) {
+	if (!shim_win32_load() || !handle) return 0;
+	return CloseHandle(handle) ? 1 : 0;
+}
 
 static int shim_fs_fail(unsigned int status) {
 	g_fs_status = status;
@@ -95,7 +107,7 @@ static int shim_fs_child(shim_h root, const char *name, unsigned int access,
 	attrs.length = sizeof(attrs);
 	attrs.root = root;
 	attrs.name = &text;
-	attrs.attrs = 0;
+	attrs.attrs = SHIM_FS_OBJ_CASE_INSENSITIVE;
 	attrs.security = 0;
 	attrs.quality = 0;
 	iosb.status = 0;
@@ -136,7 +148,6 @@ int shim_fs_is_link(shim_h root, const char *name) {
 	shim_fs_close(child);
 	return (info.attrs & SHIM_FS_FILE_REPARSE) ? 1 : 0;
 }
-
 /** The one path opens: an already canonical prefix, with reparse points refused rather than followed. */
 shim_h shim_fs_open_root(const char *path) {
 	shim_wchar *wide;
@@ -159,7 +170,8 @@ shim_h shim_fs_open_root(const char *path) {
 		return 0;
 	}
 	root = CreateFileW(
-		wide, SHIM_FS_READ_ATTRIBUTES | SHIM_FS_SYNCHRONIZE, SHIM_FS_SHARE_ALL, 0,
+		wide, SHIM_FS_READ_ATTRIBUTES | SHIM_FS_SYNCHRONIZE | SHIM_FS_TRAVERSE |
+			SHIM_FS_LIST_DIRECTORY, SHIM_FS_SHARE_ALL, 0,
 		SHIM_FS_OPEN_EXISTING,
 		SHIM_FS_BACKUP_SEMANTICS | SHIM_FS_OPEN_REPARSE_POINT, 0);
 	HeapFree(GetProcessHeap(), 0, wide);
@@ -184,14 +196,5 @@ shim_h shim_fs_open_file(shim_h root, const char *name, int create) {
 			create ? SHIM_FS_CREATE : SHIM_FS_OPEN, SHIM_FS_NON_DIRECTORY_FILE, &file))
 		return 0;
 	return file;
-}
-
-shim_h shim_fs_open_child(shim_h root, const char *name, int wantDir) {
-	shim_h dir;
-	unsigned int options = wantDir ? SHIM_FS_DIRECTORY_FILE : SHIM_FS_NON_DIRECTORY_FILE;
-	if (!shim_fs_child(root, name, SHIM_FS_READ_ATTRIBUTES | SHIM_FS_SYNCHRONIZE, SHIM_FS_OPEN,
-	                   options, &dir))
-		return 0;
-	return dir;
 }
 

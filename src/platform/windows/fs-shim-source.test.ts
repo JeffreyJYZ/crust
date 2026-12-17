@@ -68,6 +68,15 @@ describe("the two new shim parts", () => {
 	test("every component opens from a handle with reparse points refused", () => {
 		expect(CORE).toContain("attrs.root = root;");
 		expect(CODE).toContain("SHIM_FS_OPEN_REPARSE_POINT");
+		expect(CORE).toContain("#define SHIM_FS_OPEN_REPARSE_POINT 0x00200000u");
+		// 0x200 is FILE_NO_EA_KNOWLEDGE. NtCreateFile rejects it with FILE_DIRECTORY_FILE, and it
+		// never opened the link itself, so neither the open nor the root check worked on Windows.
+		expect(CORE).not.toContain("#define SHIM_FS_OPEN_REPARSE_POINT 0x00000200u");
+		expect(CORE).toContain("attrs.attrs = SHIM_FS_OBJ_CASE_INSENSITIVE;");
+		expect(CORE).toContain("SHIM_FS_TRAVERSE");
+		expect(CORE).toContain("SHIM_FS_LIST_DIRECTORY");
+		expect(OPS).toContain("SHIM_FS_TRAVERSE");
+		expect(OPS).toContain("SHIM_FS_LIST_DIRECTORY");
 		expect(CODE).toContain("NtCreateFile(");
 		expect(CODE).not.toContain("DeleteFileW");
 		expect(CODE).not.toContain("NtCreateFileEx");

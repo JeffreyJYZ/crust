@@ -184,9 +184,13 @@ int shim_fs_truncate(shim_h handle) {
 	return (int)g_fs_status >= 0;
 }
 
-int shim_fs_close(shim_h handle) {
-	if (!shim_win32_load() || !handle) return 0;
-	return CloseHandle(handle) ? 1 : 0;
+shim_h shim_fs_open_child(shim_h root, const char *name, int wantDir) {
+	shim_h dir;
+	unsigned int options = wantDir ? SHIM_FS_DIRECTORY_FILE : SHIM_FS_NON_DIRECTORY_FILE;
+	if (!shim_fs_child(root, name, SHIM_FS_READ_ATTRIBUTES | SHIM_FS_SYNCHRONIZE |
+			SHIM_FS_TRAVERSE | SHIM_FS_LIST_DIRECTORY, SHIM_FS_OPEN, options, &dir))
+		return 0;
+	return dir;
 }
 
 /** The last NTSTATUS (or Win32 error) as a signed 32-bit value; 0 after a successful call. */
