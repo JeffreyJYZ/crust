@@ -78,16 +78,23 @@ shell.spawn: "env" is not available to a page; createShellPlugin({ env: true }) 
 
 Even with the opt-in, the names that turn a permitted program into an execution primitive stay refused one by one:
 
-| name                                   | why it is code                                           |
-| -------------------------------------- | -------------------------------------------------------- |
-| `NODE_OPTIONS`                         | `--require` / `--import` a file of the caller's choosing |
-| `BASH_ENV`, `ENV`                      | sourced by bash and sh before the program runs           |
-| `GIT_EXEC_PATH`                        | swaps where git looks for its own subcommands            |
-| `GIT_SSH_COMMAND`, `GIT_ASKPASS`       | run a program of the caller's choosing for git           |
-| `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`, `GIT_CONFIG_*` | run an editor or set `core.sshCommand` / `core.askPass` |
-| `PYTHONSTARTUP`, `PERL5OPT`, `RUBYOPT` | run code at start-up                                     |
-| `LD_PRELOAD`, `LD_LIBRARY_PATH`        | replace or redirect the loader's libraries               |
-| `DYLD_*`                               | the macOS family that does the same                      |
+| name | why it is code |
+| --- | --- |
+| `NODE_OPTIONS` | `--require` / `--import` a file of the caller's choosing |
+| `BASH_ENV`, `ENV` | sourced by bash and sh before the program runs |
+| `GIT_EXEC_PATH` | swaps where git looks for its own subcommands |
+| `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `SSH_ASKPASS` | run a program of the caller's choosing for git or ssh |
+| `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`, `EDITOR`, `VISUAL` | run an editor the caller chooses |
+| `GIT_CONFIG_*` | set `core.sshCommand` / `core.askPass` or hooks |
+| `GIT_EXTERNAL_DIFF` | the program git runs to render a diff |
+| `GIT_PAGER`, `PAGER`, `MANPAGER` | the program a tool runs to page its output |
+| `LESSOPEN` | less pipes each file through the named preprocessor |
+| `PYTHONSTARTUP`, `PYTHONPATH`, `PYTHONHOME` | run or import code at start-up |
+| `PERL5OPT`, `PERL5LIB`, `RUBYOPT`, `RUBYLIB`, `NODE_PATH` | run code or prepend module search paths |
+| `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`, `_JAVA_OPTIONS` | JVM options such as `-javaagent:` on every start |
+| `PHP_INI_SCAN_DIR` | scanned ini can set `auto_prepend_file` |
+| `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `GCONV_PATH` | replace or redirect loader libraries and modules |
+| `DYLD_*` | the macOS family that does the same |
 
 A malformed `env` is `invalid-args` whatever the host configured, the shape is checked before the opt-in, so a bad payload never reports a policy answer.
 
