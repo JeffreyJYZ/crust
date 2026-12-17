@@ -70,12 +70,8 @@ function terminal(request: PtyOpenRequest): PtyTerminal {
 			// Already closed under us; the group's own exit is what still matters.
 		}
 		closed = true;
-		// A child that already exited can still leave descendants in its group. A retry whose group
-		// has since gone is a clean close, whatever the earlier attempt reported.
-		if (!groupAlive(child)) {
-			cleanup = "clean";
-			return cleanup;
-		}
+		// Always go through the escalation: even when the group has vanished, the direct child may
+		// still be reaping, and `terminatePty` waits for both before answering clean.
 		try {
 			cleanup = await terminatePty(child, signalGroup, groupAlive);
 		} catch {

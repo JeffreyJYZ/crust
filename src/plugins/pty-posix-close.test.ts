@@ -11,13 +11,24 @@ import { terminatePty } from "./pty-kill";
 import { retryableClose } from "./pty-posix";
 import type { GroupChild } from "./shell-group";
 
-function fakeChild(): GroupChild & { exitCode: number | null; signalCode: string | null } {
-	return {
+function fakeChild() {
+	let resolveExit: (code: number) => void = () => {};
+	const exited = new Promise<number>((resolve) => {
+		resolveExit = resolve;
+	});
+	const child = {
 		pid: 4242,
-		exitCode: null,
-		signalCode: null,
+		exitCode: null as number | null,
+		signalCode: null as string | number | null,
+		exited,
 		kill: () => {},
+		finish(code: number, signal: string): void {
+			child.exitCode = code;
+			child.signalCode = signal;
+			resolveExit(code);
+		},
 	};
+	return child;
 }
 
 describe("POSIX termination escalation", () => {
@@ -29,7 +40,10 @@ describe("POSIX termination escalation", () => {
 			let live = true;
 			const signal = (_child: GroupChild, name: string): void => {
 				signals.push(name);
-				if (name === "SIGKILL") live = false;
+				if (name === "SIGKILL") {
+					live = false;
+					child.finish(0, name);
+				}
 			};
 			const pending = terminatePty(child, signal, () => live, 100);
 			expect(signals).toEqual(["SIGTERM"]);
@@ -50,7 +64,10 @@ describe("POSIX termination escalation", () => {
 			let live = true;
 			const signal = (_child: GroupChild, name: string): void => {
 				signals.push(name);
-				if (name === "SIGTERM") live = false;
+				if (name === "SIGTERM") {
+					live = false;
+					child.finish(0, name);
+				}
 			};
 			const pending = terminatePty(child, signal, () => live, 100);
 			jest.advanceTimersByTime(100);
@@ -70,7 +87,10 @@ describe("POSIX termination escalation", () => {
 			let live = true;
 			const signal = (_child: GroupChild, name: string): void => {
 				signals.push(name);
-				if (name === "SIGKILL") live = false;
+				if (name === "SIGKILL") {
+					live = false;
+					child.finish(0, name);
+				}
 			};
 			const pending = terminatePty(child, signal, () => live, 100);
 			jest.advanceTimersByTime(120);
