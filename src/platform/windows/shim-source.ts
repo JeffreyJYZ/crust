@@ -34,6 +34,8 @@ import dialog from "./shim/48_dialog.c" with { type: "text" };
 import dialogPaths from "./shim/48_dialog_paths.c" with { type: "text" };
 import cursorMembers from "./shim/49_cursor.c" with { type: "text" };
 import dialogCalls from "./shim/49_dialog.c" with { type: "text" };
+import fsCore from "./shim/49_fs_core.c" with { type: "text" };
+import fsOps from "./shim/49_fs_ops.c" with { type: "text" };
 import clipboard from "./shim/50_clipboard.c" with { type: "text" };
 import opener from "./shim/51_opener.c" with { type: "text" };
 import osInfo from "./shim/52_osinfo.c" with { type: "text" };
@@ -104,6 +106,11 @@ export const SHIM_PARTS = [
 	lf(dialog),
 	lf(dialogPaths),
 	lf(dialogCalls),
+	// The handle-relative fs backend. Core opens and verifies; ops delete, rename and enumerate
+	// from those verified handles. Both need the pointers `12_win32.c` bound, and nothing above
+	// calls either half, so they can sit here without a forward declaration in the full prelude.
+	lf(fsCore),
+	lf(fsOps),
 	// The three namespaces a normal app reaches first: `50`–`52`, over the pointer table above.
 	// Last, because `52_osinfo.c` calls `shim_utf8` from `50_clipboard.c` and needs no other order.
 	lf(clipboard),
@@ -163,6 +170,8 @@ export const SHIM_PART_PATHS = [
 	"src/platform/windows/shim/48_dialog.c",
 	"src/platform/windows/shim/48_dialog_paths.c",
 	"src/platform/windows/shim/49_dialog.c",
+	"src/platform/windows/shim/49_fs_core.c",
+	"src/platform/windows/shim/49_fs_ops.c",
 	"src/platform/windows/shim/50_clipboard.c",
 	"src/platform/windows/shim/51_opener.c",
 	"src/platform/windows/shim/52_osinfo.c",

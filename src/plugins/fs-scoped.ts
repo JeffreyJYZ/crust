@@ -1,46 +1,87 @@
 /**
  * The `scoped` and `scopedEntry` helpers for `crust:fs`, split out so `fs.ts` stays under the line cap.
- * They resolve once, check the scope, and capture the parent's identity so the open can be verified
- * against it: a symlink flip of the parent between approval and open changes the parent's canonical
- * path or its dev/ino.
+ * They resolve once, check the scope, and capture the identities the descriptor walk re-verifies:
+ * a symlink flip of any parent between approval and mutation changes that component's dev/ino, and
+ * the walk opens each component with no-follow so a flipped link is refused before any syscall.
  */
 import type { Dirent } from "node:fs";
-import { stat as statPath } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { lstat, stat as statPath } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { CrustError } from "../bridge/errors";
-import { canonical, entryPath, samePath } from "./fs-scope-path.ts";
+import type { ChainComponent, FileIdentity, ScopedPath } from "./fs-mutate-types.ts";
+import { canonical, contains, entryPath, samePath } from "./fs-scope-path.ts";
 import type { FsScope } from "./fs-scope.ts";
-import type { ScopedPath } from "./fs-binary.ts";
 import type { ListEntry } from "./fs-types.ts";
 
+const identity = async (path: string): Promise<FileIdentity | undefined> => {
+	try {
+		const info = await statPath(path);
+		return { dev: info.dev, ino: info.ino };
+	} catch {
+		return undefined;
+	}
+};
+
+/** A parent component is verified with no-follow, so a link in place of a directory is refused. */
+const componentIdentity = async (path: string): Promise<FileIdentity | undefined> => {
+	try {
+		const info = await lstat(path);
+		return { dev: info.dev, ino: info.ino };
+	} catch {
+		return undefined;
+	}
+};
+
 export function createScoped(scope: FsScope) {
-	const scoped = async (value: unknown, mutate = false): Promise<ScopedPath> => {
-		if (typeof value !== "string" || value.length === 0) {
-			throw new CrustError("bad-request", 'fs: "path" must be a non-empty string');
-		}
-		const approved = await canonical(value);
+	/**
+	 * Build the immutable description the backend walks. `parent` is already canonical, and `leaf`
+	 * is left as the caller named it, so `remove`/`rename` still act on a leaf symlink itself.
+	 */
+	const describe = async (
+		path: string,
+		approved: string,
+		parent: string,
+		leaf: string,
+		mutate: boolean,
+	): Promise<ScopedPath> => {
 		await scope.check(approved, { mutate });
-		const parent = dirname(approved);
+		const prefixes = await scope.list();
+		let prefix: string | undefined;
+		for (const candidate of prefixes) {
+			if (
+				contains(candidate, parent) &&
+				(prefix === undefined || candidate.length > prefix.length)
+			) {
+				prefix = candidate;
+			}
+		}
+		const chain: ChainComponent[] = [];
+		const missing: string[] = [];
+		let prefixIdentity: FileIdentity | undefined;
+		if (prefix !== undefined) {
+			prefixIdentity = await identity(prefix);
+			let cursor = prefix;
+			let absent = false;
+			for (const name of relative(prefix, parent).split(sep).filter(Boolean)) {
+				cursor = join(cursor, name);
+				if (!absent) {
+					const id = await componentIdentity(cursor);
+					if (id !== undefined) {
+						chain.push({ name, identity: id });
+						continue;
+					}
+					absent = true;
+				}
+				missing.push(name);
+			}
+		}
+		const parentIdentity = await identity(parent);
+		const fileIdentity = await identity(approved);
 		const parentCanonical = await canonical(parent);
-		let parentIdentity: { dev: number; ino: number } | undefined;
-		try {
-			const info = await statPath(parent);
-			parentIdentity = { dev: info.dev, ino: info.ino };
-		} catch {
-			/* parent may be absent for a write; the open will fail then */
-		}
-		let fileIdentity: { dev: number; ino: number } | undefined;
-		try {
-			const info = await statPath(approved);
-			fileIdentity = { dev: info.dev, ino: info.ino };
-		} catch {
-			/* a not-yet-existing file has no identity to compare */
-		}
 		const guard = async (): Promise<void> => {
-			// Re-verify the parent immediately before the open: a swapped parent changes its
-			// canonical path or its dev/ino, and this is the only synchronous check left before
-			// the open happens.
+			// Re-verify the parent immediately before a path-based open: a swapped parent changes
+			// its canonical path or its dev/ino, and this is the only check left before that open.
 			const nowCanonical = await canonical(parent);
 			if (nowCanonical !== parentCanonical) {
 				throw new CrustError("outside-scope", `fs: ${approved} is outside the app's scope`);
@@ -72,49 +113,49 @@ export function createScoped(scope: FsScope) {
 				}
 			}
 		};
-		return { path: resolve(value), approved, guard, fileIdentity };
+		return {
+			path,
+			approved,
+			guard,
+			fileIdentity,
+			prefix,
+			prefixIdentity,
+			parent,
+			leaf,
+			chain,
+			missing,
+		};
+	};
+
+	const scoped = async (value: unknown, mutate = false): Promise<ScopedPath> => {
+		if (typeof value !== "string" || value.length === 0) {
+			throw new CrustError("bad-request", 'fs: "path" must be a non-empty string');
+		}
+		const approved = await canonical(value);
+		const parent = dirname(approved);
+		return describe(resolve(value), approved, parent, basename(approved), mutate);
 	};
 
 	const scopedEntry = async (
 		value: unknown,
 		mutate = false,
-	): Promise<{ raw: string; entry: string; guard: () => Promise<void> }> => {
-		const { path: raw, guard: fileGuard } = await scoped(value, mutate);
-		const entry = await entryPath(value as string);
+	): Promise<{
+		raw: string;
+		entry: string;
+		guard: () => Promise<void>;
+		scopedPath: ScopedPath;
+	}> => {
+		if (typeof value !== "string" || value.length === 0) {
+			throw new CrustError("bad-request", 'fs: "path" must be a non-empty string');
+		}
+		const raw = resolve(value);
+		const entry = await entryPath(value);
 		const prefixes = await scope.list();
 		if (!prefixes.some((prefix) => samePath(prefix, entry))) {
 			await scope.check(dirname(entry));
 		}
-		const parent = dirname(entry);
-		const parentCanonical = await canonical(parent);
-		let parentIdentity: { dev: number; ino: number } | undefined;
-		try {
-			const info = await statPath(parent);
-			parentIdentity = { dev: info.dev, ino: info.ino };
-		} catch {
-			/* parent may be absent */
-		}
-		const guard = async (): Promise<void> => {
-			await fileGuard();
-			const nowCanonical = await canonical(parent);
-			if (nowCanonical !== parentCanonical) {
-				throw new CrustError("outside-scope", `fs: ${entry} is outside the app's scope`);
-			}
-			if (parentIdentity !== undefined) {
-				const now = await statPath(parent).catch(() => undefined);
-				if (
-					now === undefined ||
-					now.dev !== parentIdentity.dev ||
-					now.ino !== parentIdentity.ino
-				) {
-					throw new CrustError(
-						"outside-scope",
-						`fs: ${entry} is outside the app's scope`,
-					);
-				}
-			}
-		};
-		return { raw, entry, guard };
+		const scopedPath = await describe(raw, entry, dirname(entry), basename(entry), mutate);
+		return { raw, entry, guard: scopedPath.guard, scopedPath };
 	};
 
 	const entrySize = async (full: string): Promise<number | undefined> => {

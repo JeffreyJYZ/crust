@@ -7,6 +7,7 @@
 import type { WindowsShim } from "./backend.ts";
 import type { FakeOptions } from "./fake-backend.ts";
 import { text } from "./fake-bytes.ts";
+import { fakeFs } from "./fake-fs.ts";
 import { fakeNamespaces } from "./fake-namespaces.ts";
 import { fakeWindowStyle } from "./fake-style.ts";
 import { fakeWebView } from "./fake-webview.ts";
@@ -43,6 +44,9 @@ export function fakeShim(
 		...fakeWindowStyle(calls, options),
 		// The clipboard, opener, `os.info` and file-panel members, see `fake-namespaces.ts`.
 		...fakeNamespaces(calls, options),
+		// The handle-relative fs members, see `fake-fs.ts`. They only answer when a scoped fs drives
+		// them, so existing window, clipboard and PTY call logs stay exactly as they were.
+		...fakeFs(calls),
 		shim_win32_ready: () => {
 			calls.push("win32_ready");
 			return options.win32Ready ?? 1;

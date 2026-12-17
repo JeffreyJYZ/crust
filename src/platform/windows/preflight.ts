@@ -4,6 +4,7 @@
  * on Windows 10 and a different build on every machine, and an unresolvable export is a crash with
  * no JavaScript error to catch.
  */
+import { FS_ENTRIES } from "./preflight-fs.ts";
 
 /** Microsoft's Evergreen Bootstrapper: the remedy when the runtime is absent. */
 export const WEBVIEW2_BOOTSTRAPPER_URL = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
@@ -139,11 +140,9 @@ const win32: ReadonlyArray<readonly [string, string, string]> = [
 ];
 
 /** Every entry point the shim calls, checked before a window is attempted. */
-export const PREFLIGHT: readonly PreflightEntry[] = win32.map(([module, symbol, breaks]) => ({
-	module,
-	symbol,
-	breaks,
-}));
+export const PREFLIGHT: readonly PreflightEntry[] = [...win32, ...FS_ENTRIES].map(
+	([module, symbol, breaks]) => ({ module, symbol, breaks }),
+);
 
 /** Answers whether one export resolves on this machine. Injected so the scan is testable off Windows. */
 export type SymbolResolver = (module: string, symbol: string) => boolean;

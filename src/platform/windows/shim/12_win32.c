@@ -15,6 +15,29 @@ static shim_h g_ole32;
 static shim_h g_shell32;
 static shim_h g_ntdll;
 
+// --- handle-relative filesystem entry points --------------------------------
+// `49_fs_core.c` and `49_fs_ops.c` walk every path component from a verified parent handle. Their
+// structs (OBJECT_ATTRIBUTES, IO_STATUS_BLOCK, FILE_RENAME_INFO) stay on the C stack, so every
+// argument here is a pointer or an int and nothing crosses `bun:ffi` by value. Declared here rather
+// than in `10_prelude.c`, which is already at the 200-line cap.
+static shim_h (*CreateFileW)(const shim_wchar *path, unsigned int access, unsigned int share,
+                             void *security, unsigned int disposition, unsigned int flags,
+                             shim_h template);
+static int (*GetFileInformationByHandle)(shim_h handle, void *info);
+static int (*CloseHandle)(shim_h handle);
+static int (*NtCreateFile)(shim_h *handle, unsigned int access, void *attrs, void *iosb,
+                           void *alloc, unsigned int attributes, unsigned int share,
+                           unsigned int disposition, unsigned int options, void *ea,
+                           unsigned int eaLength);
+static int (*NtWriteFile)(shim_h handle, void *event, void *apc, void *context, void *iosb,
+                          const void *bytes, unsigned int length, void *offset, void *key);
+static int (*NtQueryDirectoryFile)(shim_h handle, void *event, void *apc, void *context,
+                                   void *iosb, void *info, unsigned int length,
+                                   unsigned int infoClass, unsigned int single, void *pattern,
+                                   unsigned int restart);
+static int (*NtSetInformationFile)(shim_h handle, void *iosb, void *info, unsigned int length,
+                                   int infoClass);
+
 // `__typeof__` keeps each pointer's exact prototype, so no cast is written twice and no call site
 // is retyped here. It is the one GNU extension in this unit; TinyCC and clang both accept it.
 #define SHIM_BIND(module, name)                           \
@@ -100,6 +123,15 @@ int shim_win32_load(void) {
 	g_ntdll = LoadLibraryA("ntdll.dll");
 	if (!g_ntdll) return 0;
 	SHIM_BIND(g_ntdll, RtlGetVersion);
+	// A scoped `fs` fails closed when one of these is absent: no path-based mutation exists as a
+	// fallback, so an unbound pointer has to be a launch-time answer rather than a call-time fault.
+	SHIM_BIND(g_kernel32, CreateFileW);
+	SHIM_BIND(g_kernel32, GetFileInformationByHandle);
+	SHIM_BIND(g_kernel32, CloseHandle);
+	SHIM_BIND(g_ntdll, NtCreateFile);
+	SHIM_BIND(g_ntdll, NtWriteFile);
+	SHIM_BIND(g_ntdll, NtQueryDirectoryFile);
+	SHIM_BIND(g_ntdll, NtSetInformationFile);
 
 	g_ole32 = LoadLibraryA("ole32.dll");
 	if (!g_ole32) return 0;

@@ -14,6 +14,7 @@ import { materialiseNativeSource } from "@/native-source.ts";
 import type { WindowsShim } from "./backend.ts";
 import { coreSymbols } from "./ffi-core.ts";
 import { dialogSymbols } from "./ffi-dialog.ts";
+import { fsSymbols } from "./ffi-fs.ts";
 import { previewSymbols } from "./ffi-preview.ts";
 import { webviewSymbols } from "./ffi-webview.ts";
 import { shimSource } from "./shim-source.ts";
@@ -120,6 +121,9 @@ export const windowsShimSymbols = {
 
 	// The preview host: the shell's IPreviewHandler in a child window.
 	...previewSymbols,
+
+	// The handle-relative filesystem calls, over the same unit and def exports.
+	...fsSymbols,
 
 	// The surface table, the WebView2 steps and the probe readbacks: their own table, on the
 	// same rule, because the handle refactor pushed this map past the line cap.

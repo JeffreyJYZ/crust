@@ -513,6 +513,11 @@ jobs:
 
             - run: bun test src/platform/windows
 
+            # A real junction swaps a verified parent after approval. A path-based backend would
+            # write into the outside tree; the handle-relative one must refuse and keep the handle.
+            - name: scoped fs junction swap proof
+              run: bun test src/platform/windows/fs-scope-swap.win.test.ts
+
             # A real HWND, a real WebView2 controller, two real PeekMessageW slices.
             - name: real WebView2 smoke
               run: bun run scripts/windows-smoke.ts
