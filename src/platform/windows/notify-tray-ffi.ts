@@ -91,6 +91,10 @@ export const NOTIFY_TRAY_PREFLIGHT: readonly NotifyTrayPreflightEntry[] = [
 	user32("SetForegroundWindow", "the menu does not dismiss when the human clicks elsewhere"),
 	user32("PostMessageW", "the same dismissal bug, by the documented workaround's other half"),
 	user32(
+		"RegisterWindowMessageW",
+		"Explorer restarts go unnoticed, so the tray icon stays gone after the shell rebuilds",
+	),
+	user32(
 		"GetMessageW",
 		"the worker cannot wait for an open-menu message, so no popup ever shows",
 	),

@@ -18,6 +18,15 @@ static int g_label_count;
 
 // The hidden window's procedure. Two messages matter and everything else is DefWindowProcW's.
 shim_i64 shim_tray_proc(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp) {
+	if (g_taskbar_created && msg == g_taskbar_created) {
+		// Explorer discarded the icon and will not ask us to re-add it. This procedure runs on the
+		// thread that owns g_hwnd and g_added; the worker's modal menu cannot see this broadcast.
+		if (g_added && g_hwnd) {
+			g_added = 0;
+			shim_icon_ensure(); // records its own reason if the re-add is refused
+		}
+		return 0;
+	}
 	if (msg == SHIM_WM_TRAY) {
 		// Vista and later put the mouse message in the low word of lParam.
 		unsigned int mouse = (unsigned int)lp & 0xFFFFu;
@@ -108,6 +117,7 @@ int shim_tray_tooltip(const char *text) {
 		shim_reason_set("the tooltip did not convert to UTF-16 (MultiByteToWideChar)");
 		return 0;
 	}
+	shim_copy(g_tip, 128, text);
 	if (!Shell_NotifyIconW(SHIM_NIM_MODIFY, &nid)) {
 		shim_reason_set("Shell_NotifyIconW(NIM_MODIFY, NIF_TIP) returned FALSE");
 		return 0;
@@ -147,8 +157,15 @@ int shim_tray_destroy(void) {
 	shim_worker_stop();
 	int ok = shim_tray_hide();
 	if (g_hwnd) {
-		DestroyWindow(g_hwnd);
-		g_hwnd = 0;
+		// Only a destroyed window is gone. On failure keep the handle for a later retry and keep
+		// g_added with it: an icon cannot outlive its window, but a failed destroy has not ended it.
+		if (DestroyWindow(g_hwnd)) {
+			g_hwnd = 0;
+			g_added = 0;
+		} else {
+			shim_reason_set("DestroyWindow(g_hwnd) returned FALSE");
+			ok = 0;
+		}
 	}
 	EnterCriticalSection(g_menu_lock);
 	g_label_count = 0;
