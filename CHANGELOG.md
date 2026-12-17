@@ -4,6 +4,35 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.62] - 2026-12-17
+
+### Fixed
+
+- **Scoped filesystem writes, removals, and renames now act only through verified directory handles.** Each parent component is checked with no-follow and device/inode anchors before any mutation, so a parent-directory symlink or junction swap can no longer truncate or create an outside file, delete an outside entry, or redirect a rename. Missing POSIX or Windows backends fail closed.
+- **PTY shutdown is bounded and reports cleanup truthfully.** POSIX closes escalate from SIGTERM to SIGKILL across the process group and resolve only after bounded termination, or return `terminal-cleanup-incomplete`. ConPTY close quarantines a stuck reader slot, reaps with zero wait and retryable cleanup, and leaves exit pending until the slot is reclaimed.
+- **Overlapping sidecar writes are serialized per child.** A write queue replaces competing `getWriter()` locks so a second write waits instead of failing `sidecar-write-failed`.
+- **Shell environment injection hooks are blocked.** The page-supplied environment denylist now covers `LD_AUDIT`, `GCONV_PATH`, `PYTHONPATH`, `PYTHONHOME`, Java option hooks, Git/SSH/PHP/Less/pager hooks, module-path variables, and 19 added names total, with the shell guide table updated.
+- **Updater redirect bodies are cancelled.** Redirect responses are cancelled before following or refusing, while the returned final body stays untouched and cancel rejection cannot mask a policy error.
+- **Windows tray recovers after Explorer restarts and reports destruction failures.** `TaskbarCreated` re-adds the icon with the cached tooltip, and `DestroyWindow` failure keeps the handle and returns a typed error instead of reporting success.
+
+### Limits
+
+- Windows handle-relative filesystem operations, ConPTY quarantine/reap, and tray recovery rely on source assertions plus Windows CI compile/runtime checks; live Windows UI interaction is not automated on macOS.
+- Windows ConPTY close still performs its existing one-time bounded reader join for a stuck reader; subsequent reaping is zero-wait and retryable.
+- The POSIX handle backend relies on native libc directory-descriptor APIs; Linux layouts/flags are verified by CI rather than this macOS host.
+
+### Internal
+
+- fix(tray): recover Windows tray icon after Explorer restart
+- fix(pty): bound terminal shutdown and quarantine stuck ConPTY slots
+- fix(sidecar): serialise overlapping stdin writes
+- fix(shell): block loader and runtime environment hooks
+- fix(updater): cancel redirect response bodies
+- fix(fs): perform scoped mutations through verified directory handles
+- fix(fs): use real Windows reparse and traverse flags
+- fix(windows): move fs shim buffers off the stack
+- test(fs): truncate verified handle in Windows swap proof (#337)
+
 ## [0.2.61] - 2026-12-16
 
 ### Fixed
