@@ -45,6 +45,7 @@ static int (*TrackPopupMenu)(shim_h menu, unsigned int flags, int x, int y, int 
 static int (*GetCursorPos)(void *point);
 static int (*SetForegroundWindow)(shim_h hwnd);
 static int (*PostMessageW)(shim_h hwnd, unsigned int msg, shim_u64 wp, shim_i64 lp);
+static unsigned int (*RegisterWindowMessageW)(const shim_wchar *name);
 
 // `WNDCLASSEXW`, 80 bytes on x64. A struct, not a byte array: the offsets are the ABI, and
 // `notify-tray-abi.test.ts` measures every one of them against a real compiler.
@@ -103,12 +104,20 @@ typedef struct {
 #define SHIM_WM_LBUTTONDBLCLK 0x0203u
 #define SHIM_TRAY_ID 1u
 #define SHIM_IDI_APPLICATION ((const shim_wchar *)32512)
+// Explorer broadcasts this registered message to every top-level window when it rebuilds the
+// notification area. Code units, not L"...", because no Windows headers are available here.
+static const shim_wchar SHIM_TASKBAR_CREATED[] =
+	{'T','a','s','k','b','a','r','C','r','e','a','t','e','d',0};
 
 static char g_missing[64];
 static char g_reason[256];
 static int g_state; // 0 not resolved yet (and retryable), 1 ready
 static shim_h g_hwnd;
 static int g_added;
+// The registered TaskbarCreated id. 0 means registration was unavailable, so recovery is skipped.
+static unsigned int g_taskbar_created;
+// The last tooltip the page set, in UTF-8, so an icon re-added after Explorer restarts shows it.
+static char g_tip[128] = "crust";
 static int g_click = -1;
 // A click carries the generation of the menu that produced it, so a click recorded before a
 // `setMenu` cannot be read against the replacement's rows.

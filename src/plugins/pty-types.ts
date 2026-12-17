@@ -27,13 +27,17 @@ export interface PtyOptions {
 	envPassthrough?: readonly string[];
 }
 
+/** A close that could not release the native pty or child; the handle stays open and unlisted. */
+export const TERMINAL_CLEANUP_INCOMPLETE = "terminal-cleanup-incomplete";
+
 export type PtyFailureCode =
 	| "invalid-args"
 	| "program-not-allowed"
 	| "spawn-failed"
 	| "unknown-terminal"
 	| "terminal-closed"
-	| "terminal-limit";
+	| "terminal-limit"
+	| typeof TERMINAL_CLEANUP_INCOMPLETE;
 
 /** The refusal shape every `crust:pty` command answers with; never a throw. */
 export interface PtyFailure {

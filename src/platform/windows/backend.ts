@@ -3,6 +3,7 @@
  * needs from Windows goes through this interface, which is what lets the five `Platform` methods be
  * tested on a machine that has no user32, no test ever reaches a real Win32 symbol.
  */
+import type { WindowsFsShim } from "./backend-fs.ts";
 import type { WindowsNamespaceShim } from "./backend-namespaces.ts";
 import type { WindowsWebViewShim } from "./backend-webview.ts";
 import type { WindowsRuntimeReport } from "./preflight.ts";
@@ -18,12 +19,12 @@ export { defaultBackend } from "./backend-default.ts";
  * Every `cstring` argument is a `Uint8Array` from `cstring()`, never a JavaScript string  -
  * `bun:ffi` throws on a string at that argument before C runs.
  *
- * **Composed from two interfaces on the same rule the modules follow.** The window, class, pump,
- * display and style members are here; the WebView2 calls are `WindowsWebViewShim` and the namespace
- * members, clipboard, opener, `os.info`, the file panels, are `WindowsNamespaceShim`. All three are
- * one type to a caller, which is what keeps `WindowsShim` the only thing the platform names.
+ * **Composed from three interfaces on the same rule the modules follow.** The window, class, pump,
+ * display and style members are here; the WebView2 calls are `WindowsWebViewShim`, the namespace
+ * members are `WindowsNamespaceShim`, and the handle-relative fs calls are `WindowsFsShim`. All four
+ * are one type to a caller, which keeps `WindowsShim` the only thing the platform names.
  */
-export interface WindowsShim extends WindowsWebViewShim, WindowsNamespaceShim {
+export interface WindowsShim extends WindowsWebViewShim, WindowsNamespaceShim, WindowsFsShim {
 	/**
 	 * 1 when every Win32 entry point resolved, 0 when a module or an export was missing. Asked
 	 * before any other call, because the pointers behind them are null until `12_win32.c` binds

@@ -39,6 +39,7 @@ function lateShim(late: Uint8Array): WindowsPtyShim {
 			queue.push(late);
 			return 1;
 		},
+		shim_pty_reap: () => 1,
 	};
 }
 
@@ -73,7 +74,7 @@ describe("output buffered at exit", () => {
 			expect(seen).toEqual([]);
 			tick?.();
 			const code = await terminal.exited;
-			terminal.close(); // what the plugin's exit handler does
+			void terminal.close(); // what the plugin's exit handler does
 			expect(code).toBe(7);
 			expect(seen).toEqual([...late]);
 			expect(order).toEqual(["data", "exit"]);

@@ -20,6 +20,25 @@ const INJECTION = [
 	"RUBYOPT", // -r… switches for ruby
 	"LD_PRELOAD", // the libraries the Linux loader loads first
 	"LD_LIBRARY_PATH", // the libraries the Linux loader prefers
+	"LD_AUDIT", // the loader's audit object, loaded into every dynamic child
+	"GCONV_PATH", // glibc iconv loads a gconv module from these directories
+	"PYTHONPATH", // Python prepends these directories and auto-imports sitecustomize
+	"PYTHONHOME", // relocates the standard library the interpreter imports at startup
+	"JAVA_TOOL_OPTIONS", // JVM options such as -javaagent, read on every start
+	"JDK_JAVA_OPTIONS", // JVM options read on every start
+	"_JAVA_OPTIONS", // JVM options read on every start
+	"GIT_EXTERNAL_DIFF", // the program git runs to render a diff
+	"SSH_ASKPASS", // the helper ssh runs for a passphrase
+	"PHP_INI_SCAN_DIR", // scanned ini files can set auto_prepend_file
+	"LESSOPEN", // less pipes each file through the named preprocessor
+	"RUBYLIB", // Ruby module search path
+	"PERL5LIB", // Perl module search path
+	"NODE_PATH", // Node module search path
+	"PAGER", // the program a tool runs to page its output
+	"MANPAGER", // the program man runs to page its output
+	"GIT_PAGER", // the program git runs to page its output
+	"EDITOR", // the program a tool runs to edit a file
+	"VISUAL", // the program a tool runs to edit a file
 ] as const;
 
 /** `DYLD_*` is a family, not a name: every member redirects or injects a library on macOS. */

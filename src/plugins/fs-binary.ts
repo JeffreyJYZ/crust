@@ -12,9 +12,14 @@
 
 import { constants as fsConstants } from "node:fs";
 import { mkdir as mkdirPath, open } from "node:fs/promises";
-import { dirname } from "node:path";
 
 import { CrustError } from "../bridge/errors";
+import { fromBackendError } from "./fs-mutate-error.ts";
+import type { FsMutateBackend, ScopedPath } from "./fs-mutate-types.ts";
+import { resolveBackend } from "./fs-mutate.ts";
+import { writeLegacy, writeScoped } from "./fs-write.ts";
+
+export type { ScopedPath } from "./fs-mutate-types.ts";
 
 const BYTES_KEY = "__crustBytes";
 
@@ -103,22 +108,13 @@ function toBytes(value: unknown, command: string): Uint8Array {
 	);
 }
 
-/** A caller's path and the canonical path the scope approved. Only `approved` may be opened. */
-export interface ScopedPath {
-	path: string;
-	approved: string;
-	/** Re-verify the parent and identity immediately before the open. */
-	guard: () => Promise<void>;
-	/** Identity of the approved file when it existed at approval time. */
-	fileIdentity?: { dev: number; ino: number };
-}
-
 /** The three commands, addressed by the plugin that spreads them into its own table. */
 import type { FsScope } from "./fs-scope.ts";
 
 export function binaryCommands(
 	scoped: (value: unknown, mutate?: boolean) => Promise<ScopedPath>,
 	scope: FsScope,
+	backend?: FsMutateBackend,
 ) {
 	return {
 		readBinary: async ({ path }: ReadBinaryArgs): Promise<Uint8Array> => {
@@ -149,37 +145,15 @@ export function binaryCommands(
 		},
 
 		writeBinary: async ({ path, bytes }: WriteBinaryArgs): Promise<WriteBinaryResult> => {
-			const { approved: file, guard, fileIdentity } = await scoped(path, true);
+			const scopedPath = await scoped(path, true);
 			const data = toBytes(bytes, "writeBinary");
-			const parent = dirname(file);
-			if (fileIdentity === undefined) {
-				await mkdirPath(parent, { recursive: true });
-				await scope.check(parent);
-				await scope.check(file);
-			} else {
-				await guard();
-			}
-			const fd = await open(
-				file,
-				fsConstants.O_WRONLY |
-					fsConstants.O_CREAT |
-					fsConstants.O_NOFOLLOW |
-					fsConstants.O_TRUNC,
-				0o666,
-			);
+			const active = await resolveBackend(scopedPath, backend);
 			try {
-				const info = await fd.stat();
-				if (
-					fileIdentity !== undefined &&
-					(info.dev !== fileIdentity.dev || info.ino !== fileIdentity.ino)
-				) {
-					throw new CrustError("outside-scope", `fs: ${file} is outside the app's scope`);
-				}
-				const result = await fd.write(data);
-				const written = result.bytesWritten;
-				return { bytes: written };
-			} finally {
-				await fd.close();
+				return active !== undefined
+					? await writeScoped(active, scopedPath, data)
+					: await writeLegacy(scope, scopedPath, data, "writeBinary");
+			} catch (error) {
+				fromBackendError(error, scopedPath.approved, "writeBinary");
 			}
 		},
 

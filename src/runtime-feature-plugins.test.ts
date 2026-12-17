@@ -34,7 +34,7 @@ describe("feature plugin registration", () => {
 		expect(open).toMatchObject({ ok: true });
 		const id = (open as { id: string }).id;
 		expect(plugin.commands.list().ids).toContain(id);
-		expect(plugin.commands.close({ id })).toMatchObject({ ok: true, closed: true, id });
+		expect(await plugin.commands.close({ id })).toMatchObject({ ok: true, closed: true, id });
 		expect(plugin.commands.list().ids).not.toContain(id);
 	});
 

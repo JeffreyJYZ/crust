@@ -16,16 +16,26 @@ function fakeBackend(): { backend: PtyBackend; opens: () => number } {
 	const backend = {
 		open: (): PtyTerminal => {
 			opens++;
-			const id = `fake-term-${++next}`;
+			let resolveExit: (code: number) => void = () => {};
+			const exited = new Promise<number>((resolve) => {
+				resolveExit = resolve;
+			});
 			return {
-				cols: 80,
-				rows: 24,
-				exited: new Promise<number>(() => {}),
-				write: () => {},
+				pid: ++next,
+				closed: false,
+				cleanup: "clean",
+				// Already finished: this stand-in must not add 32 live children to the reap set.
+				exitCode: 0,
+				signalCode: null,
+				exited,
+				write: () => 0,
 				resize: () => {},
-				close: () => {},
-				output: new ReadableStream<Uint8Array>({ start() {} }),
-			} as unknown as PtyTerminal & { id: string };
+				close: async () => {
+					resolveExit(0);
+					return "clean";
+				},
+				kill: () => {},
+			};
 		},
 	} as unknown as PtyBackend;
 	return { backend, opens: () => opens };
@@ -47,7 +57,7 @@ describe("pty live terminal cap", () => {
 		expect(opens()).toBe(MAX_LIVE_TERMINALS);
 	});
 
-	test("closing one frees a slot", () => {
+	test("closing one frees a slot", async () => {
 		const { backend, opens } = fakeBackend();
 		const plugin = createPtyPlugin({ shell: "/bin/sh" }, "darwin", backend);
 		const ctx = { emit: () => {} };
@@ -58,7 +68,7 @@ describe("pty live terminal cap", () => {
 			opened.push(answer.id);
 		}
 		const victim = opened.pop() as string;
-		plugin.commands.close({ id: victim });
+		await plugin.commands.close({ id: victim });
 		expect(plugin.commands.open({ cols: 80, rows: 24 }, ctx)).toMatchObject({
 			ok: true,
 		});

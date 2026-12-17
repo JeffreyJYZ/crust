@@ -10,9 +10,10 @@
  * well inside the time a person can notice, and an idle terminal costs one shim call per tick.
  */
 import { ptr } from "bun:ffi";
-import type { PtyBackend, PtyOpenRequest, PtyTerminal } from "@/plugins/pty-backend";
+import type { PtyBackend, PtyCleanup, PtyOpenRequest, PtyTerminal } from "@/plugins/pty-backend";
 import { PTY_CAPACITY, terminalLimitError } from "@/plugins/pty-capacity.ts";
 import { cstring } from "./cstring.ts";
+import { boundedClose, cleanupControl } from "./pty-cleanup.ts";
 import { conptyShim, type WindowsPtyShim } from "./pty-ffi.ts";
 
 /** One read's ceiling, matching `PTY_FRAME_BYTES`: a flood becomes many frames, not one giant one. */
@@ -43,26 +44,9 @@ function refuseOpen(shim: WindowsPtyShim): string {
 	return code === 0 ? reason : `${reason} [${code}]`;
 }
 
-/**
- * `CreateProcessW` with CREATE_UNICODE_ENVIRONMENT takes a UTF-16 block of `KEY=VALUE` entries,
- * separated by one NUL and ended by two. The order must be case-insensitive Unicode (code-unit)
- * order; `localeCompare` is locale-aware and fails that rule. Windows also rejects a name containing
- * `=` (the hidden `=C:` drive variables Bun exposes in `process.env`), so those are dropped.
- */
-export function environmentBlock(env: Record<string, string>): Uint8Array {
-	const names = Object.keys(env)
-		.filter((key) => key.length > 0 && !key.includes("=") && !key.includes("\0"))
-		.sort((a, b) => {
-			const left = a.toUpperCase();
-			const right = b.toUpperCase();
-			if (left !== right) return left < right ? -1 : 1;
-			// Case-insensitive ties still need a stable ordinal order; Windows uses Unicode order.
-			return a < b ? -1 : a > b ? 1 : 0;
-		});
-	const entries = names.map((key) => `${key}=${String(env[key] ?? "").replace(/\0/g, "")}`);
-	// One NUL between entries, two at the end, including when there are no entries.
-	return new Uint8Array(Buffer.from(`${entries.join("\0")}\0\0`, "utf16le"));
-}
+// Re-exported from its own file so existing callers keep one import path.
+import { environmentBlock } from "./pty-env.ts";
+export { environmentBlock } from "./pty-env.ts";
 
 function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTerminal {
 	if (Number(shim.shim_pty_load()) !== 1) throw new Error(refuseOpen(shim));
@@ -89,11 +73,14 @@ function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTermina
 		throw new Error("ConPTY opened a console whose process has no pid");
 	}
 	let closed = false;
-	let finished = false;
 	let code: number | null = null;
 	let resolveExit: (value: number) => void = () => {};
 	const exited = new Promise<number>((resolve) => {
 		resolveExit = resolve;
+	});
+	let resolveClose: (value: PtyCleanup) => void = () => {};
+	const closeDone = new Promise<PtyCleanup>((resolve) => {
+		resolveClose = resolve;
 	});
 	const buffer = new Uint8Array(READ_BYTES);
 
@@ -107,23 +94,43 @@ function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTermina
 		}
 	};
 
-	const finish = (): void => {
-		if (finished) return;
-		finished = true;
-		clearInterval(timer);
-		// The child's handle can signal while its reader thread is still copying the last pipe bytes
-		// into the ring. Close joins that thread, so a drain after it is the first one that can be
-		// complete. The shim keeps the ring readable until that drain has emptied it.
-		shim.shim_pty_close(index);
+	const cleanup = cleanupControl(shim, index);
+
+	// The child's handle can signal while its reader thread is still copying the last pipe bytes
+	// into the ring. Close joins that thread, so a drain after it is the first one that can be
+	// complete. The shim keeps the ring readable until that drain has emptied it.
+	const settle = (): void => {
 		drain();
 		code = Number(shim.shim_pty_exit_code(index));
 		closed = true;
+		clearInterval(timer);
 		resolveExit(code);
+		resolveClose("clean");
+	};
+
+	// No `finished` latch on a failed close: a quarantined slot is retried by the tick and by every
+	// later `close`, so recovery stays reachable until the reader really leaves.
+	const finish = (): void => {
+		if (closed) return;
+		if (cleanup.state === "incomplete") {
+			if (cleanup.reap() === 1) settle();
+			return;
+		}
+		if (cleanup.close() === 1) settle();
 	};
 
 	const tick = (): void => {
-		drain();
-		if (Number(shim.shim_pty_state(index)) === 1) finish();
+		try {
+			if (cleanup.state === "incomplete") {
+				if (cleanup.reap() === 1) settle();
+				return;
+			}
+			drain();
+			if (Number(shim.shim_pty_state(index)) === 1) finish();
+		} catch {
+			// A failed poll must not escape into the timer; stop rather than spin on a broken shim.
+			clearInterval(timer);
+		}
 	};
 	const timer = setInterval(tick, POLL_MS);
 	// A pty does not by itself keep the process alive: the app's own window and bridge do.
@@ -133,6 +140,9 @@ function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTermina
 		pid,
 		get closed() {
 			return closed;
+		},
+		get cleanup() {
+			return cleanup.state;
 		},
 		get exitCode() {
 			return code;
@@ -152,12 +162,13 @@ function openTerminal(shim: WindowsPtyShim, request: PtyOpenRequest): PtyTermina
 			}
 		},
 		close: () => {
-			// `finish` is the only close path: it joins the reader, drains, then resolves `exited`,
-			// so a page close and a natural exit deliver the same complete output.
+			// `finish` is the only close path: it joins the reader or starts the non-blocking reap,
+			// and the promise resolves only when a settled slot has delivered its final bytes.
 			finish();
+			return boundedClose(closeDone);
 		},
 		kill: () => {
-			if (!finished) shim.shim_pty_kill(index);
+			if (!closed && cleanup.state !== "incomplete") shim.shim_pty_kill(index);
 		},
 	};
 }

@@ -52,7 +52,7 @@ describe("the Windows arm", () => {
 		});
 	});
 
-	test("write, resize and close reach the backend and leave the handle list", () => {
+	test("write, resize and close reach the backend and leave the handle list", async () => {
 		const pty = fakePty();
 		const plugin = createPtyPlugin({}, "win32", pty.backend);
 		const id = (plugin.commands.open({ cols: 80, rows: 24 }, ctx) as { id: string }).id;
@@ -64,7 +64,7 @@ describe("the Windows arm", () => {
 		expect(pty.writes).toEqual(["dir\r\n"]);
 		expect(plugin.commands.resize({ id, cols: 120, rows: 40 })).toMatchObject({ ok: true });
 		expect(pty.resized).toEqual([{ cols: 120, rows: 40 }]);
-		expect(plugin.commands.close({ id })).toMatchObject({
+		expect(await plugin.commands.close({ id })).toMatchObject({
 			ok: true,
 			closed: true,
 		});

@@ -42,7 +42,9 @@ static int shim_icon_ensure(void) {
 	nid.uFlags = SHIM_NIF_MESSAGE | SHIM_NIF_ICON | SHIM_NIF_TIP;
 	nid.uCallbackMessage = SHIM_WM_TRAY;
 	nid.hIcon = LoadIconW(0, SHIM_IDI_APPLICATION);
-	shim_utf16("crust", nid.szTip, 128);
+	// The cached tooltip, not a hard-coded default, so a re-add after Explorer restarts restores
+	// the text the page last set.
+	shim_utf16(g_tip, nid.szTip, 128);
 	if (!Shell_NotifyIconW(SHIM_NIM_ADD, &nid)) {
 		shim_reason_set("Shell_NotifyIconW(NIM_ADD) returned FALSE, no notification area");
 		return 0;

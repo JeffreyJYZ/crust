@@ -17,7 +17,12 @@ import {
 	type PluginDefinition,
 } from "./define";
 import { type OpenArgs, readId } from "./pty-args";
-import type { PtyBackend, PtyTerminal } from "./pty-backend";
+import {
+	PTY_CLOSE_DEADLINE_MS,
+	type PtyBackend,
+	type PtyCleanup,
+	type PtyTerminal,
+} from "./pty-backend";
 import { unknown } from "./pty-helpers.ts";
 import { hostShell, windowsRefusal } from "./pty-host";
 import { makeIoCommands, type ResizeOutcome, type WriteOutcome } from "./pty-io";
@@ -32,7 +37,14 @@ import {
 export { MAX_LIVE_TERMINALS } from "./pty-open.ts";
 
 import { posixPtyBackend } from "./pty-posix";
-import { isPtyFailure, type PtyExit, type PtyFailure, type PtyOptions } from "./pty-types";
+import {
+	isPtyFailure,
+	ptyFailure,
+	type PtyExit,
+	type PtyFailure,
+	type PtyOptions,
+	TERMINAL_CLEANUP_INCOMPLETE,
+} from "./pty-types";
 import { signalName } from "./shell-stream";
 
 /** What `signalName` reads: Bun's own `Signals` union, which a backend may answer as a plain string. */
@@ -50,7 +62,7 @@ export type PtyCommands = {
 	open: (args: OpenArgs, ctx?: PluginContext) => OpenOutcome;
 	write: (args: { id: string; data: string }) => WriteOutcome;
 	resize: (args: { id: string; cols: number; rows: number }) => ResizeOutcome;
-	close: (args: { id: string }) => CloseOutcome;
+	close: (args: { id: string }) => Promise<CloseOutcome>;
 	list: () => ListOutcome;
 };
 
@@ -96,11 +108,8 @@ export function createPtyPlugin(
 					// A shell that typed `exit` still owns a master fd and a handle entry. Release both and
 					// prune the record, or `list()` keeps reporting a dead terminal as open.
 					record.dead = true;
-					try {
-						record.term.close();
-					} catch {
-						// Already closed under us; the child is gone either way.
-					}
+					// The child is already gone here; the backend's close is idempotent and bounded.
+					void record.term.close().catch(() => {});
 					pruneRecords(terminals);
 				});
 				trackChild(record.term);
@@ -108,7 +117,7 @@ export function createPtyPlugin(
 				return { ok: true, id, pid: record.term.pid };
 			},
 			...makeIoCommands(terminals),
-			close: (args): CloseOutcome => {
+			close: async (args): Promise<CloseOutcome> => {
 				const asked = readId(args, "close");
 				if (isPtyFailure(asked)) return asked;
 				const record = terminals.get(asked.id);
@@ -118,10 +127,31 @@ export function createPtyPlugin(
 				// Set before the native close: the `exited` handler reads it to report a termination
 				// rather than a child status, including on Windows where close fabricates code 0.
 				record.closing = true;
+				let cleanup: PtyCleanup;
 				try {
-					record.term.close();
+					// The promise resolves only once the child and its group are gone, or with an
+					// explicit incomplete state at the backend's bounded deadline.
+					cleanup = await record.term.close();
 				} catch {
-					// Already closed under us; the close the page asked for still happened.
+					cleanup = "incomplete";
+				}
+				// The child's exit handler prunes the reap set. Do not answer `closed: true` before it
+				// ran, or a page sees a live entry in `liveChildren()` immediately after a close.
+				const settled = await Promise.race([
+					record.term.exited.then(
+						() => true,
+						() => false,
+					),
+					new Promise<boolean>((resolve) => {
+						const timer = setTimeout(() => resolve(false), PTY_CLOSE_DEADLINE_MS);
+						timer.unref?.();
+					}),
+				]);
+				if (!settled || cleanup === "incomplete" || record.term.cleanup === "incomplete") {
+					return ptyFailure(
+						TERMINAL_CLEANUP_INCOMPLETE,
+						`pty.close: ${record.id} still holds a native pty; try again`,
+					);
 				}
 				record.closed = true;
 				return { ok: true, closed: true, id: asked.id };

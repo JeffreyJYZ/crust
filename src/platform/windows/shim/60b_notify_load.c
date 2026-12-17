@@ -87,6 +87,7 @@ int shim_notify_load(void) {
 	SHIM_BIND(user32, GetCursorPos);
 	SHIM_BIND(user32, SetForegroundWindow);
 	SHIM_BIND(user32, PostMessageW);
+	SHIM_BIND(user32, RegisterWindowMessageW);
 	SHIM_BIND(user32, GetMessageW);
 	SHIM_BIND(user32, DispatchMessageW);
 	SHIM_BIND(user32, PostQuitMessage);
@@ -108,6 +109,9 @@ int shim_notify_load(void) {
 		return 0;
 	}
 	SHIM_BIND(shell32, Shell_NotifyIconW);
+	// Explorer broadcasts its registered TaskbarCreated id when it rebuilds the notification area.
+	// A 0 is not a load failure: recovery is skipped, the rest of the unit still works.
+	g_taskbar_created = RegisterWindowMessageW(SHIM_TASKBAR_CREATED);
 	// Only after every pointer resolved: a half-bound lock is worse than none, and the click poll
 	// can run before any tray call, so it needs this guard rather than assuming a load happened.
 	if (!g_lock_ready) {

@@ -43,6 +43,7 @@ function membersOf(name: string, seen = new Set<string>()): string[] {
 		"backend-webview.ts",
 		"backend-browser.ts",
 		"backend-namespaces.ts",
+		"backend-fs.ts",
 	]) {
 		const source = lf(readFileSync(join(DIR, file), "utf8"));
 		const at = source.indexOf(`export interface ${name}`);
@@ -68,17 +69,20 @@ function declaredSymbols(): string[] {
 	// WebView2 symbols, `ffi-core.ts` the clipboard, opener and `os.info` symbols, `ffi-dialog.ts` the
 	// file panels and `ffi-preview.ts` the preview host. All are read, because a table in one file
 	// only would let this cross-check pass while half the map went unexamined.
-	return ["ffi.ts", "ffi-webview.ts", "ffi-core.ts", "ffi-dialog.ts", "ffi-preview.ts"].flatMap(
-		(name) => {
-			const source = lf(readFileSync(join(DIR, name), "utf8"));
-			const start = source.indexOf("symbols: {");
-			// `ffi-core.ts` exports the table itself, so the whole file is the block.
-			const block = start >= 0 ? source.slice(start) : source;
-			return [...block.matchAll(/([a-z_][\w]*):\s*\{\s*args:/g)].map(
-				(match) => match[1] ?? "",
-			);
-		},
-	);
+	return [
+		"ffi.ts",
+		"ffi-webview.ts",
+		"ffi-core.ts",
+		"ffi-dialog.ts",
+		"ffi-preview.ts",
+		"ffi-fs.ts",
+	].flatMap((name) => {
+		const source = lf(readFileSync(join(DIR, name), "utf8"));
+		const start = source.indexOf("symbols: {");
+		// `ffi-core.ts` exports the table itself, so the whole file is the block.
+		const block = start >= 0 ? source.slice(start) : source;
+		return [...block.matchAll(/([a-z_][\w]*):\s*\{\s*args:/g)].map((match) => match[1] ?? "");
+	});
 }
 
 describe("the cc() symbol map", () => {

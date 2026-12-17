@@ -139,6 +139,9 @@ typedef struct {
 	unsigned int pid;
 	int used;
 	int closed;
+	// A reader that did not end within close's join still owns `output`. The slot is kept alive for
+	// `shim_pty_reap`; no call may use its handles until the reader is confirmed gone.
+	int quarantined;
 	// Close has shut the console and joined the reader, but the JS side has not drained the bytes
 	// the reader pushed during that join. The slot stays readable until the ring is empty.
 	int draining;
