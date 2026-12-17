@@ -54,6 +54,10 @@ describe.skipIf(process.platform !== "win32")("handle-relative Windows fs", () =
 				exclusive: false,
 			});
 			opened.push(file);
+			// `write` is a raw NtWriteFile on the verified handle. The core truncates after identity
+			// verification and before the write (`fs-write.ts`), so the proof must do the same order
+			// to expect exact bytes; without it a 2-byte write leaves the old 4-byte tail.
+			await backend.truncate(file);
 			expect(await backend.write(file, new TextEncoder().encode("OK"))).toBe(2);
 			expect(readFileSync(join(scope, "parent-real", "victim.txt"), "utf8")).toBe("OK");
 			expect(readFileSync(join(outside, "victim.txt"), "utf8")).toBe("OUTSIDE");
