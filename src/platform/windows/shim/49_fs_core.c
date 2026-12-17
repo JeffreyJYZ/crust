@@ -113,16 +113,6 @@ static int shim_fs_child(shim_h root, const char *name, unsigned int access,
 	return 1;
 }
 
-/** Delete and rename need DELETE access on the child; `-1` leaves the file/dir option unset. */
-int shim_fs_open_delete(shim_h root, const char *name, int wantDir, shim_h *out) {
-	unsigned int options = wantDir < 0 ? 0 :
-		(wantDir ? SHIM_FS_DIRECTORY_FILE : SHIM_FS_NON_DIRECTORY_FILE);
-	return shim_fs_child(
-		root, name, SHIM_FS_READ_ATTRIBUTES | SHIM_FS_WRITE_DATA | SHIM_FS_DELETE |
-			SHIM_FS_SYNCHRONIZE,
-		SHIM_FS_OPEN, options, out);
-}
-
 /** Read volume serial, file index high/low and attributes from a handle, never from a path. */
 static int shim_fs_info(shim_h handle, shim_fs_by_handle *info) {
 	if (!shim_win32_load() || !handle || !info) return shim_fs_fail(SHIM_FS_STATUS_BAD);
@@ -149,7 +139,7 @@ int shim_fs_is_link(shim_h root, const char *name) {
 
 /** The one path opens: an already canonical prefix, with reparse points refused rather than followed. */
 shim_h shim_fs_open_root(const char *path) {
-	shim_wchar wide[2048];
+	shim_wchar *wide;
 	shim_fs_by_handle info;
 	shim_h root;
 	int n;
@@ -157,8 +147,14 @@ shim_h shim_fs_open_root(const char *path) {
 		shim_fs_fail(SHIM_FS_STATUS_BAD);
 		return 0;
 	}
+	wide = HeapAlloc(GetProcessHeap(), 0, 2048 * sizeof(shim_wchar));
+	if (!wide) {
+		shim_fs_fail(SHIM_FS_STATUS_BAD);
+		return 0;
+	}
 	n = shim_utf16(path, wide, 2048);
 	if (n <= 0) {
+		HeapFree(GetProcessHeap(), 0, wide);
 		shim_fs_fail(SHIM_FS_STATUS_BAD);
 		return 0;
 	}
@@ -166,6 +162,7 @@ shim_h shim_fs_open_root(const char *path) {
 		wide, SHIM_FS_READ_ATTRIBUTES | SHIM_FS_SYNCHRONIZE, SHIM_FS_SHARE_ALL, 0,
 		SHIM_FS_OPEN_EXISTING,
 		SHIM_FS_BACKUP_SEMANTICS | SHIM_FS_OPEN_REPARSE_POINT, 0);
+	HeapFree(GetProcessHeap(), 0, wide);
 	if (!root || root == (shim_h)-1) {
 		shim_fs_fail((unsigned int)shim_last_error());
 		return 0;

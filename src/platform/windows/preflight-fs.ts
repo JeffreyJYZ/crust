@@ -20,4 +20,7 @@ export const FS_ENTRIES: ReadonlyArray<readonly [string, string, string]> = [
 	["ntdll.dll", "NtWriteFile", "a scoped write cannot put bytes on a verified handle"],
 	["ntdll.dll", "NtQueryDirectoryFile", "a scoped recursive remove cannot list a directory"],
 	["ntdll.dll", "NtSetInformationFile", "a scoped delete, truncate or rename cannot be issued"],
+	["kernel32.dll", "GetProcessHeap", "wide path and rename buffers have no allocator"],
+	["kernel32.dll", "HeapAlloc", "the wide path and rename buffers cannot be allocated"],
+	["kernel32.dll", "HeapFree", "every allocated conversion buffer leaks"],
 ];

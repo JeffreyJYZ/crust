@@ -86,11 +86,11 @@ describe("the two new shim parts", () => {
 			(match) => `${match[1] === "g_ntdll" ? "ntdll.dll" : "kernel32.dll"}!${match[2]}`,
 		);
 		const fsBound = bound.filter((name) =>
-			/Nt(CreateFile|WriteFile|QueryDirectoryFile|SetInformationFile)|CreateFileW|GetFileInformationByHandle|CloseHandle/.test(
+			/Nt(CreateFile|WriteFile|QueryDirectoryFile|SetInformationFile)|CreateFileW|GetFileInformationByHandle|CloseHandle|GetProcessHeap|HeapAlloc|HeapFree/.test(
 				name,
 			),
 		);
-		expect(fsBound).toHaveLength(7);
+		expect(fsBound).toHaveLength(10);
 		for (const name of fsBound) {
 			expect(PREFLIGHT.some((entry) => `${entry.module}!${entry.symbol}` === name)).toBe(
 				true,

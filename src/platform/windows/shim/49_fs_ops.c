@@ -9,6 +9,16 @@
 // This part follows `49_fs_core.c` in the one compilation unit, so its statics and helpers are in
 // scope here without a second declaration, and no `extern` import reaches the compiled shim.
 
+/** Delete and rename need DELETE access on the child; `-1` leaves the file/dir option unset. */
+int shim_fs_open_delete(shim_h root, const char *name, int wantDir, shim_h *out) {
+	unsigned int options = wantDir < 0 ? 0 :
+		(wantDir ? SHIM_FS_DIRECTORY_FILE : SHIM_FS_NON_DIRECTORY_FILE);
+	return shim_fs_child(
+		root, name, SHIM_FS_READ_ATTRIBUTES | SHIM_FS_WRITE_DATA | SHIM_FS_DELETE |
+			SHIM_FS_SYNCHRONIZE,
+		SHIM_FS_OPEN, options, out);
+}
+
 // FILE_FULL_DIR_INFORMATION on x64: attributes at 56, name at 68, no child open needed.
 typedef struct {
 	unsigned int next;
@@ -53,16 +63,24 @@ int shim_fs_unlink(shim_h root, const char *name, int directory) {
 }
 
 int shim_fs_rename(shim_h fromRoot, const char *fromName, shim_h toRoot, const char *toName) {
-	unsigned char storage[2072];
-	shim_fs_rename_info *info = (shim_fs_rename_info *)storage;
+	unsigned char *storage;
+	shim_fs_rename_info *info;
 	shim_h child;
 	shim_fs_iosb iosb;
 	shim_wchar wide[1024];
 	int result;
 	int n;
 	if (!shim_fs_open_delete(fromRoot, fromName, -1, &child)) return 0;
+	storage = HeapAlloc(GetProcessHeap(), 0, sizeof(shim_fs_rename_info) + 1024 * sizeof(shim_wchar));
+	if (!storage) {
+		shim_fs_close(child);
+		shim_fs_fail(SHIM_FS_STATUS_BAD);
+		return 0;
+	}
+	info = (shim_fs_rename_info *)storage;
 	n = shim_utf16(toName, wide, 1024);
 	if (n <= 0) {
+		HeapFree(GetProcessHeap(), 0, storage);
 		shim_fs_close(child);
 		shim_fs_fail(SHIM_FS_STATUS_BAD);
 		return 0;
@@ -78,6 +96,7 @@ int shim_fs_rename(shim_h fromRoot, const char *fromName, shim_h toRoot, const c
 		(unsigned int)((unsigned char *)info->name - (unsigned char *)info) + info->length,
 		SHIM_FS_RENAME_INFO);
 	g_fs_status = (unsigned int)result;
+	HeapFree(GetProcessHeap(), 0, storage);
 	shim_fs_close(child);
 	return result >= 0 ? 1 : 0;
 }

@@ -25,6 +25,12 @@ static shim_h (*CreateFileW)(const shim_wchar *path, unsigned int access, unsign
                              shim_h template);
 static int (*GetFileInformationByHandle)(shim_h handle, void *info);
 static int (*CloseHandle)(shim_h handle);
+// Heap scratch for the two conversions that would otherwise put a 4096-byte array on the frame.
+// TinyCC's PE generator calls an unresolved `__chkstk` at that size, so the buffers live on the
+// process heap and are released on every return path.
+static shim_h (*GetProcessHeap)(void);
+static void *(*HeapAlloc)(shim_h heap, unsigned int flags, unsigned long long bytes);
+static int (*HeapFree)(shim_h heap, unsigned int flags, void *block);
 static int (*NtCreateFile)(shim_h *handle, unsigned int access, void *attrs, void *iosb,
                            void *alloc, unsigned int attributes, unsigned int share,
                            unsigned int disposition, unsigned int options, void *ea,
@@ -128,6 +134,9 @@ int shim_win32_load(void) {
 	SHIM_BIND(g_kernel32, CreateFileW);
 	SHIM_BIND(g_kernel32, GetFileInformationByHandle);
 	SHIM_BIND(g_kernel32, CloseHandle);
+	SHIM_BIND(g_kernel32, GetProcessHeap);
+	SHIM_BIND(g_kernel32, HeapAlloc);
+	SHIM_BIND(g_kernel32, HeapFree);
 	SHIM_BIND(g_ntdll, NtCreateFile);
 	SHIM_BIND(g_ntdll, NtWriteFile);
 	SHIM_BIND(g_ntdll, NtQueryDirectoryFile);
