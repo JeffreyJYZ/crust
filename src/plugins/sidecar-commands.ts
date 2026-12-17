@@ -10,6 +10,7 @@ import type {
 	SidecarCommands,
 	SidecarFailure,
 	SidecarListEntry,
+	SidecarWritten,
 } from "./sidecar-types";
 
 const text = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -66,6 +67,12 @@ export function makeControlCommands(deps: {
 	grace: number;
 }): Pick<SidecarCommands, "write" | "list" | "kill"> {
 	const { running, names, grace } = deps;
+	/**
+	 * Writes to one child share a stdin stream and its single writer lock. Queue them per child so
+	 * an overlapping write never throws from getWriter() while an earlier write still holds it. A
+	 * new child gets its own chain; the swallowed tail keeps a failed write out of later writes.
+	 */
+	const writeChains = new WeakMap<SidecarChild, Promise<unknown>>();
 
 	const write: SidecarCommands["write"] = async (args) => {
 		if (typeof args !== "object" || args === null || typeof args.id !== "string") {
@@ -91,28 +98,41 @@ export function makeControlCommands(deps: {
 				message: 'sidecar.write: "data" must be a string or Uint8Array',
 			};
 		}
-		if (live.child.stdin === null) {
+		const stdin = live.child.stdin;
+		if (stdin === null) {
 			return {
 				ok: false,
 				code: "sidecar-write-failed",
 				message: `sidecar.write: child ${JSON.stringify(args.id)} has no stdin pipe`,
 			};
 		}
-		try {
-			const writer = live.child.stdin.getWriter();
+		const runWrite = async (): Promise<SidecarWritten | SidecarFailure> => {
 			try {
-				await writer.write(bytes);
-			} finally {
-				writer.releaseLock();
+				const writer = stdin.getWriter();
+				try {
+					await writer.write(bytes);
+				} finally {
+					writer.releaseLock();
+				}
+			} catch (error) {
+				return {
+					ok: false,
+					code: "sidecar-write-failed",
+					message: `sidecar.write: ${text(error)}`,
+				};
 			}
-		} catch (error) {
-			return {
-				ok: false,
-				code: "sidecar-write-failed",
-				message: `sidecar.write: ${text(error)}`,
-			};
-		}
-		return { ok: true, id: args.id, bytes: bytes.byteLength };
+			return { ok: true, id: args.id, bytes: bytes.byteLength };
+		};
+		const previous = writeChains.get(live.child) ?? Promise.resolve();
+		const next = previous.then(runWrite, runWrite);
+		writeChains.set(
+			live.child,
+			next.then(
+				() => undefined,
+				() => undefined,
+			),
+		);
+		return next;
 	};
 
 	const list: SidecarCommands["list"] = async () => {
