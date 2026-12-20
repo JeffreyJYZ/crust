@@ -32,6 +32,7 @@ import {
 	withPerfCommand,
 } from "./help.ts";
 import { runPerf } from "./perf/index.ts";
+import { runCompiledRuntime } from "../runtime-cli.ts";
 import { VERSION } from "./util.ts";
 
 /** The no-config error is thrown by config/load.ts, which this layer does not own. */
@@ -104,6 +105,13 @@ function unknownCommand(name: string): number {
 async function main(argv: string[]): Promise<number> {
 	// `perf` owns its own argv and help; it is not in COMMANDS, so cac never sees it.
 	if (argv[0] === "perf") return await runPerf(argv.slice(1));
+	// Hidden: the interpreter path a compiled binary uses in place of `BUN_BE_BUN=1`.
+	// `crust dev` spawns `crust runtime <file>` so a trimmed AOT binary can still
+	// run TypeScript without a system `bun` on PATH.
+	if (argv[0] === "runtime") {
+		await runCompiledRuntime(argv.slice(1));
+		return (process.exitCode as number | null) ?? 0;
+	}
 	// Decided from raw argv: a global flag answers even when a value flag would
 	// otherwise complain, and a following flag is never eaten as a value.
 	const parsed = cli.parse(["bun", "crust", ...argv], { run: false });

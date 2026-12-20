@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `crust dev` from a compiled binary, the path no other proof covers. Two things only fail inside an executable: the runtime child needs an interpreter and a crust-only machine has no `bun` on PATH, so the binary re-executes itself with `BUN_BE_BUN=1`; and the generated runner names the framework by absolute path while `/$bunfs` is mounted in one process only, so a child gets the materialised copy.
+ * `crust dev` from a compiled binary, the path no other proof covers. Two things only fail inside an executable: the runtime child needs an interpreter and a crust-only machine has no `bun` on PATH, so the binary re-executes itself as `crust runtime <file>`; and the generated runner names the framework by absolute path while `/$bunfs` is mounted in one process only, so a child gets the materialised copy.
  * Both shapes are exercised (single file and `crust dev --dir`), the interpreter case twice, Bun on PATH and a deliberately bare one are different branches. Survivors are checked after both runs, not only the last. Fixture in `dev-binary/fixture.ts`.
  */
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
@@ -57,21 +57,17 @@ async function main(): Promise<number> {
 		const tree = join(homedir(), ".cache", "crust", "framework", version);
 
 		// The fallback interpreter exists at all: the binary, told to be Bun, answers as one.
-		const beBun = Bun.spawnSync([
-			"/usr/bin/env",
-			"-i",
-			`PATH=${NO_BUN_PATH}`,
-			`BUN_BE_BUN=1`,
-			BIN,
-			"-e",
-			"process.stdout.write(Bun.version)",
-		]);
+		const probe = join(tmpdir(), "crust-e2e-dev-bin-probe.ts");
+		await writeFile(probe, "process.stdout.write(Bun.version);", "utf8");
+		const beBun = Bun.spawnSync([...bare(NO_BUN_PATH), "runtime", probe], {
+			timeout: 20_000,
+		});
 		verdict.check(
 			"interpreter",
 			beBun.exitCode === 0 && beBun.stdout.toString().trim().length > 0,
 			beBun.exitCode === 0
-				? `BUN_BE_BUN=1 ${basename(BIN)} answers as Bun ${beBun.stdout.toString().trim()}`
-				: `BUN_BE_BUN=1 exited ${beBun.exitCode}: ${lastLine(beBun.stderr.toString()) || "no output"}`,
+				? `${basename(BIN)} runtime answers as Bun ${beBun.stdout.toString().trim()}`
+				: `${basename(BIN)} runtime exited ${beBun.exitCode}: ${lastLine(beBun.stderr.toString()) || "no output"}`,
 		);
 
 		// `Bun.which` is what the CLI consults, so the empty answer is the premise of the
