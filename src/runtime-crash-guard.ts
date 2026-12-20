@@ -194,7 +194,7 @@ if (import.meta.main) {
 	const target = guardTarget(process.env, process.argv.slice(2));
 	if (target === null) process.exit(2);
 	// No top-level await: this file is the guard entry a checkout runs (`bun
-	// src/runtime-crash-guard.ts --guard`), and that path must stay `--bytecode`-compilable. A built
-	// app's static import is `runtime-crash-guard-mark.ts`, which has no top-level await either.
+	// src/runtime-crash-guard.ts --guard`). The `--bytecode`-compilable reason is gone (bytecode
+	// removed; `bun compile` accepts TLA), and `runtime-crash-guard-mark.ts` stays TLA-free too.
 	guardWatchExit(target).catch((error: unknown) => void (console.error(error), process.exit(1)));
 }

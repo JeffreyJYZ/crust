@@ -59,6 +59,7 @@ export async function buildSingle(
 		entry: wrapperPath,
 		binaryName: "crust-app",
 		outDir,
+		noAot: options.noAot,
 		// The same wiring `crust build` uses: a single-file config is built in memory, so
 		// today there are no declared sidecars, but the manifest must still name the set
 		// that was shipped instead of silently writing `[]` if one is ever declared.

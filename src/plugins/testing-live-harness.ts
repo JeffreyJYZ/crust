@@ -38,6 +38,8 @@ export interface LivePage {
 	};
 	/** The bridge-less adapter, for the plain-assignment control and a trivial evaluate. */
 	evaluate: (script: string) => Promise<unknown>;
+	/** The page's own loopback server, pinned to development mode for its diagnostics. */
+	server: ReturnType<typeof Bun.serve>;
 	/** Release every SPI hold, close the window, stop the pump and the server. */
 	stop: () => void;
 }
@@ -66,9 +68,13 @@ export async function startLivePage(): Promise<LivePage> {
 	let frames = 0;
 	let heartbeat = 0;
 	let visibility = "n/a";
+	// Bun 1.5 defaults a serve to production when NODE_ENV is unset (`server.development` reads
+	// false); this harness always ran development mode, and the console tap and evaluate callbacks
+	// the live proof reads are its diagnostics, so the mode is pinned instead of left to the default.
 	const server = Bun.serve({
 		hostname: "127.0.0.1",
 		port: 0,
+		development: true,
 		fetch: (req) => {
 			const u = new URL(req.url);
 			if (u.pathname === "/frames") {
@@ -164,6 +170,7 @@ export async function startLivePage(): Promise<LivePage> {
 			heartbeat: () => heartbeat,
 		}),
 		evaluate: (script) => darwinTestingAdapter(() => web).evaluate(undefined, script),
+		server,
 		stop: () => {
 			releaseOcclusion(web);
 			releasePrime?.();

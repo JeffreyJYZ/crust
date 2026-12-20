@@ -57,6 +57,11 @@ jobs:
             # Type errors and formatting-independent checks over src/.
             - run: bun check
 
+            # Bun 1.5's built-in linter, scoped to src and scripts. Warnings are advisory
+            # and exit 0; errors fail. bunfig.toml's [lint] ignorePatterns keeps the
+            # deliberately unresolved migrate fixtures out of the run.
+            - run: bun run lint
+
             # The Butter sweep is the one child process that may activate its app: AppKit
             # lists a window in AXWindows only on the active Space. Opt in here so CI keeps
             # the AX rows; a local run leaves it off and never takes the owner's focus.
@@ -102,7 +107,7 @@ jobs:
             - name: verify package
               run: bun run verify:package
 
-            # Compiles `dist/crust` with `bun build --compile --asset=…` and then drives that
+            # Compiles `dist/crust` with `bun compile --trim --asset=…` and then drives that
             # binary the way a user does: from a temp dir, with `PATH=/usr/bin:/bin`, so
             # nothing in this checkout can stand in for an embedded file. It asserts the
             # version against package.json, all three scaffolds (templates must be inside the
@@ -146,7 +151,7 @@ jobs:
 
             # `crust build` signs and bundles `examples/hello`, launches its binary
             # directly (never `open`) and asserts the page's command was answered.
-            # Cost: the job's cost centre, it runs a real `bun build --compile`, signs and
+            # Cost: the job's cost centre, it runs a real `bun compile --trim`, signs and
             # bundles a `.app`, then launches it. Expect a minute or two on a runner, more
             # than every other step combined; it is expensive because it is the only proof
             # that a built app answers a command, so it is not noise.
@@ -446,7 +451,7 @@ jobs:
             # the AppDir `--appimage-extract` gives back (`AppRun`, the binary it names, the
             # `.desktop` entry, the icon). It is the only step that proves the format builds;
             # the unit suite only checks the options it is handed. Cost: a 105 MiB
-            # `bun build --compile` plus the squashfs, measured 4.8 s on an arm64 Ubuntu 25.10.
+            # `bun compile --trim` plus the squashfs, measured 4.8 s on an arm64 Ubuntu 25.10.
             - name: e2e appimage
               run: bun run e2e:appimage
 

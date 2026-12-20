@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 /**
- * Build crust as one standalone executable and prove it works with no checkout: `bun build --compile --asset` embeds the templates and `src/` tree that `dev` and `build` materialise at runtime, and the checks run the binary from a bare environment and an unrelated directory.
+ * Build crust as one standalone executable and prove it works with no checkout: `bun compile --trim --asset` embeds the templates and `src/` tree that `dev` and `build` materialise at runtime, and the checks run the binary from a bare environment and an unrelated directory.
  *
- * `--target bun-<os>-<arch>` compiles for another platform, which is what a release needs: one machine per OS emits that OS's binaries. The assets are embedded either way, but a binary for another OS cannot be *executed* here, so the version/init/doctor half is host-only and says so instead of pretending. `--expect-version v0.1.22` is the release's own assertion: the tag must name `package.json`'s version, which is what the binary embeds and what `--version` prints.
+ * AOT compiles for the host only: `bun compile` refuses a `--target` naming another platform, so this script refuses it first with the same answer instead of letting bun fail mid-release. Every release leg runs on its own OS runner and compiles that platform natively; the assets are embedded either way, but a binary for another OS cannot be *executed* here, so the version/init/doctor half is host-only and says so instead of pretending. `--expect-version v0.1.22` is the release's own assertion: the tag must name `package.json`'s version, which is what the binary embeds and what `--version` prints.
  */
 import { stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { supportsAot } from "../src/packaging/aot.ts";
+import { assertBunCompile } from "../src/packaging/aot.ts";
 import { shimLibraryName } from "../src/packaging/native.ts";
 import { proveStandalone } from "./release/standalone-prove.ts";
 import { artifactName, hostTarget, TARGETS, type Target, VERSION } from "./release/targets.ts";
@@ -65,7 +65,10 @@ function requireHost(): Target {
 	return host;
 }
 
-/** `--target` picks another OS/arch; absent means the host, so the script behaves as before. */
+/**
+ * `--target` must name the host's own target: AOT refuses to cross-compile, so a request for
+ * another platform is a usage error here rather than a refusal from bun mid-release.
+ */
 function readTarget(argv: string[]): Target | undefined {
 	const index = argv.indexOf("--target");
 	if (index < 0) return undefined;
@@ -91,6 +94,9 @@ async function main(): Promise<void> {
 	const argv = Bun.argv.slice(2);
 	const requested = readTarget(argv);
 	const host = requireHost();
+	if (requested !== undefined && requested !== host) {
+		die("--aot can't cross-compile. It only builds for the platform it runs on");
+	}
 	const target = requested ?? host;
 
 	// With `--target` the output is a release artefact; without it, the local `dist/crust`
@@ -100,6 +106,9 @@ async function main(): Promise<void> {
 		: join(outdir, `crust${TARGETS[host].os === "windows" ? ".exe" : ""}`);
 
 	assertExpectedVersion(argv);
+	// Before the real compile, so a 1.4 toolchain answers with the minimum version named
+	// here rather than bun's own `Script not found compile`.
+	assertBunCompile();
 
 	const native = await nativeAsset(target);
 	if (native !== undefined) pass("native", `${native} embedded`);
@@ -107,11 +116,13 @@ async function main(): Promise<void> {
 	const compile = Bun.spawnSync(
 		[
 			"bun",
-			"build",
-			"--compile",
-			// Free on stable 1.4.4 (byte-identical), a size win on toolchains that implement AOT.
-			...(supportsAot() ? ["--aot"] : []),
-			...(requested ? [`--target=${target}`] : []),
+			"compile",
+			"--trim",
+			// Both mandatory, measured in the AOT audit: crust's own binary loads every
+			// project's crust.config.ts and extensions from disk at run time, and autoloads
+			// .env, which AOT otherwise turns off.
+			"--aot-allow-code-from-disk",
+			"--compile-autoload-dotenv",
 			"--outfile",
 			outfile,
 			"src/cli/index.ts",
@@ -120,7 +131,7 @@ async function main(): Promise<void> {
 		{ cwd: root, stdio: ["inherit", "inherit", "inherit"] },
 	);
 	if (compile.exitCode !== 0) {
-		fail("compile", `bun build --compile exited ${compile.exitCode} for ${target}`);
+		fail("compile", `bun compile exited ${compile.exitCode} for ${target}`);
 		return;
 	}
 

@@ -49,7 +49,7 @@ measurements live in the docs site under `site/app/docs`; the design reasoning i
 
 ## The gate
 
-`bun check` && `bun run test` && `bun run verify:package` && `bun run e2e` && `bun run check:lines`,
+`bun check` && `bun run lint` && `bun run test` && `bun run verify:package` && `bun run e2e` && `bun run check:lines`,
 plus `bun run site:build` and `bun run check:links` when you touch `site/`, and whichever e2e owns
 the path you touched:
 
@@ -94,6 +94,8 @@ A green gate is the only proof a landing is safe.
 - **When a formatting sweep lands, keep the formatting edits, never revert**, reverting wiped two
   lanes' first passes at 15:39 on 2026-11-16, while a formatting-only diff costs nothing; a revert
   destroys real work, so keep it and carry on.
+
+- **Every standalone compile uses `bun compile --trim`, never `bun build --compile`** (user, 2026-12-19): Bun 1.5 AOT is the compile standard and `--trim` strips unused Bun/Node APIs as well as the CLI, so every compile command carries `--trim`.
 
 ## Traps
 

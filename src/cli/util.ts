@@ -41,6 +41,8 @@ export interface CliOptions {
 	sign?: boolean;
 	notarize?: boolean;
 	dmg?: boolean;
+	/** `crust build --no-aot`: compile a JIT binary with no type gate. */
+	noAot?: boolean;
 }
 
 const LABEL_WIDTH = 9;

@@ -50,9 +50,11 @@ export function artefactName(platform: Platform, arch: string): string {
 }
 
 /**
- * Every release runner builds its own OS and arch. The two cross cases are deliberate: the
- * macOS arm64 runner still emits an x86_64 dylib through the universal SDK, and the ubuntu x64
- * runner emits an aarch64 object through the cross compiler installed by the workflow.
+ * Cross compilation is a local-development path only: every release runner builds its own OS
+ * and arch, because bun 1.5's AOT compile refuses foreign targets. The cross plans stay for a
+ * dev machine on another host: macOS arm64 can still emit an x86_64 dylib through the
+ * universal SDK, and an x64 Linux box can emit an aarch64 object through a cross compiler the
+ * developer installs (CI installs none any more).
  */
 export function planFor(
 	target: Target,

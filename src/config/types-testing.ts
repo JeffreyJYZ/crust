@@ -13,7 +13,7 @@
  * The old names `none` and `auto` are accepted by the validator as aliases for `never` and
  * `inherit`, so a config that shipped with them keeps working.
  */
-export type TestingActivation = "never" | "on-demand" | "inherit" | "always";
+export type TestingActivation = "never" | "on-demand" | "inherit" | "always" | "none" | "auto";
 
 /**
  * `testing.space` places the probe's windows on a Space the human is not looking at. `own` is the

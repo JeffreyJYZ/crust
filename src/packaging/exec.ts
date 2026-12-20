@@ -1,5 +1,5 @@
 /**
- * Process helpers shared by the packaging modules. Everything shells out to a tool macOS ships: `bun build`, `codesign`, `spctl`, `hdiutil`, `sips` and `iconutil` are the whole toolchain, with no dependency added.
+ * Process helpers shared by the packaging modules. Everything shells out to a tool macOS ships: `bun compile`, `codesign`, `spctl`, `hdiutil`, `sips` and `iconutil` are the whole toolchain, with no dependency added.
  */
 
 import { readdir, stat } from "node:fs/promises";

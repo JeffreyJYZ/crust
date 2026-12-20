@@ -2,7 +2,7 @@
  * `crust/native/<platform>` is the supported way for an app that mounts its own native set to get
  * that platform's adapter factories. Three proofs: the package maps one subpath per platform, each
  * subpath re-exports only its own platform statically (no computed load, no other platform), and
- * a `bun build --compile` consumer actually embeds and loads the factories, the trace that used
+ * a `bun compile` consumer actually embeds and loads the factories, the trace that used
  * to end in `Cannot find package 'crust' imported from /$bunfs`.
  *
  * The compiled consumer prints type names and exits; it opens no panel and creates no window,
@@ -130,7 +130,7 @@ describe("crust/native/<platform>", () => {
 				writeFileSync(file, source, "utf8");
 
 				const built = Bun.spawnSync(
-					["bun", "build", "--compile", "--trim", "--outfile", binary, file],
+					["bun", "compile", "--trim", "--outfile", binary, file],
 					{ cwd: dir, stdout: "pipe", stderr: "pipe" },
 				);
 				expect(built.exitCode).toBe(0);
@@ -166,8 +166,9 @@ describe("crust/native/<platform>", () => {
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
-		// Six `bun build` processes (three --compile, three --target=bun). Alone that is ~3.3 s,
-		// but the gate runs 617 files in parallel and the same work measured 15.3-16.7 s with
-		// twelve copies contending, so the 5 s default is what failed, not the assertion.
+		// Six `bun` processes (three `bun compile --trim`, three `--target=bun` bundles). The
+		// AOT compiles cost seconds each, but the gate runs 617 files in parallel and the same
+		// work measured 15.3-16.7 s with twelve copies contending, so the 5 s default is what
+		// failed, not the assertion.
 	}, 30_000);
 });

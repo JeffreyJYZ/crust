@@ -172,9 +172,9 @@ async function main(): Promise<void> {
 	}
 }
 
-// No top-level await: `bun build --compile --bytecode` refuses it, and this entry is the
-// shipped-arm fixture the budget measures. The awaits keep their order inside `main`, and
-// the snapshot still sits at the first line after module evaluation.
+// No top-level await: the bytecode-era refusal that required the shape is gone (`bun compile`
+// accepts TLA), but the fixture keeps it. The awaits keep their order inside `main`, and the
+// snapshot still sits at the first line after module evaluation.
 main().catch((error: unknown) => {
 	console.error(error);
 	process.exit(1);

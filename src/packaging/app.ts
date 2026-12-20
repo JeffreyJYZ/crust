@@ -28,7 +28,7 @@ export interface AssembleAppOptions {
 	name: string;
 	/** Short version, e.g. `0.1.0`. Written to both version keys. */
 	version: string;
-	/** Path to the `bun build --compile` output. Copied to `Contents/MacOS/`. */
+	/** Path to the `bun compile` output. Copied to `Contents/MacOS/`. */
 	binary: string;
 	/** Optional `.icns` (copied) or `.png` >= 1024px (converted through `sips`). */
 	iconPath?: string;
@@ -98,7 +98,7 @@ export async function assembleApp(options: AssembleAppOptions): Promise<Assemble
 
 		const executablePath = join(macos, executableName);
 		await copyFile(options.binary, executablePath);
-		// `bun build --compile` already emits 0755; a copy preserves the mode, but
+		// `bun compile` already emits 0755; a copy preserves the mode, but
 		// the bundle is useless if anything ever carries it through a tool that
 		// does not, and one chmod is cheaper than diagnosing "does not launch".
 		await chmod(executablePath, 0o755);

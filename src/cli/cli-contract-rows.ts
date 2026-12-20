@@ -1,5 +1,6 @@
 /** The one table of CLI contract rows. The runner lives in cli-contract.test.ts. */
 
+import { BUILD_ROWS } from "./cli-build-rows.ts";
 import { LOG_ROWS } from "./cli-log-rows.ts";
 import { bad, HINT, ok, type Row } from "./cli-row-shape.ts";
 import { VERSION } from "./util.ts";
@@ -40,6 +41,7 @@ export const ROWS: Row[] = [
 			"--sign",
 			"--notarize",
 			"--dmg",
+			"--no-aot",
 		],
 		outNot: ["crust sign", "crust notarize", "crust dmg", "crust init <dir>"],
 		errEmpty: true,
@@ -148,39 +150,7 @@ export const ROWS: Row[] = [
 			[`crust: unknown command "${verb}"`, HINT],
 		),
 	),
-	...["sign", "notarize", "dmg"].map<Row>((flag) =>
-		bad(
-			`--${flag} on a non-build command is refused`,
-			["init", `--${flag}`],
-			[`--${flag} only applies to build`],
-		),
-	),
-	bad(
-		"build --notarize without --sign is refused by name",
-		["build", "--notarize"],
-		["notarize requires --sign", "ad-hoc"],
-		{ env: { CRUST_SIGNING_IDENTITY: "" } },
-	),
-	bad(
-		"build --sign with no identity is refused by name",
-		["build", "--sign"],
-		["sign requires CRUST_SIGNING_IDENTITY", "Developer ID Application: Name (TEAMID)"],
-		{ env: { CRUST_SIGNING_IDENTITY: "" } },
-	),
-	bad(
-		"build --sign --notarize with no credential is refused by name",
-		["build", "--sign", "--notarize"],
-		["notarize requires notarytool credentials", "appleId + password"],
-		{
-			env: {
-				CRUST_SIGNING_IDENTITY: "Developer ID Application: Crust (ABCDE12345)",
-				CRUST_NOTARY_PROFILE: "",
-				CRUST_NOTARY_APPLE_ID: "",
-				CRUST_NOTARY_PASSWORD: "",
-				CRUST_NOTARY_TEAM_ID: "",
-			},
-		},
-	),
+	...BUILD_ROWS,
 	ok("--help answers even when another flag would fail", ["--help", "--react"], HELP),
 	ok(
 		"--help overrides an unknown option",

@@ -35,6 +35,9 @@ describe("a live page", () => {
 				return;
 			}
 			const live = await startLivePage();
+			// The harness pins its page server to development mode (Bun 1.5 defaults a serve to
+			// production); the console tap and evaluate callbacks are the diagnostics this reads.
+			expect(live.server.development).toBe(true);
 			const { setTestingTimeoutFrames, setTestingTimeoutSignals, darwinTestingAdapter } =
 				await import("./testing-darwin.ts");
 			const { createTestingPlugin } = await import("./testing.ts");

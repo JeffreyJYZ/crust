@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { crustRoot } from "./util.ts";
 
 /**
- * A file crust ships with itself: a template, a doc, the C shim. In a checkout it is a real file under the package root; in a `bun build --compile` output the same paths are embedded with `--asset` and `crustRoot` collapses to `/`, so a disk read must fall back to what the executable carries.
+ * A file crust ships with itself: a template, a doc, the C shim. In a checkout it is a real file under the package root; in a `bun compile` output the same paths are embedded with `--asset` and `crustRoot` collapses to `/`, so a disk read must fall back to what the executable carries.
  */
 export type CrustAsset = {
 	/** Path relative to the crust root, always with forward slashes. */

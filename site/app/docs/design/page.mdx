@@ -174,8 +174,9 @@ loads, and `crypto.subtle` is defined.
 
 ## Known shape, stated honestly
 
-- **~86 MiB is the floor**, because Bun is embedded. The honest claim is "no bundled Chromium",
-  never "as small as Tauri", Tauri ships no JavaScript engine.
+- **~64 MiB is the floor** with AOT (`bun compile --trim`, Bun 1.5; a 1.4 JIT build measured
+  ~86 MiB), because Bun is embedded. The honest claim is "no bundled Chromium", never "as small
+  as Tauri", Tauri ships no JavaScript engine.
 - **Ad-hoc signing by default.** It runs locally and Gatekeeper refuses it anywhere else until
   `crust build --sign` puts a Developer ID on it.
 - **The polled pump is the only option here.** BunKit's event-driven pump is strictly better and

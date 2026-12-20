@@ -46,12 +46,15 @@ export function resolveTestingActivation(
 	envValue: string | undefined,
 	testRun: boolean,
 ): TestingActivation {
-	if (!testRun) return mode ?? "on-demand";
-	if (mode === "always") return "always";
+	// Aliases accepted by the config validator ("none" -> "never", "auto" -> "inherit")
+	// may still reach here from an unvalidated config; normalise before anything else.
+	const canonical = mode === "none" ? "never" : mode === "auto" ? "inherit" : mode;
+	if (!testRun) return canonical ?? "on-demand";
+	if (canonical === "always") return "always";
 	if (envValue !== undefined && ACTIVATION_VALUES.includes(envValue as TestingActivation)) {
 		return "never";
 	}
-	return mode ?? "on-demand";
+	return canonical ?? "on-demand";
 }
 
 /** Record the resolved policy. Absent is `on-demand`, a test run's default. */
@@ -88,9 +91,10 @@ export function resolveActivateMode(
 	testing: TestingActivation,
 	testRun: boolean,
 ): ActivateMode | undefined {
+	const canonical = testing === "none" ? "never" : testing === "auto" ? "inherit" : testing;
 	if (!testRun) return appMode;
-	if (testing === "always") return "always";
-	if (testing === "inherit") return appMode;
+	if (canonical === "always") return "always";
+	if (canonical === "inherit") return appMode;
 	return "never";
 }
 

@@ -50,6 +50,7 @@ export const OPTION_DESCRIPTIONS = {
 	sign: "build only: Developer ID sign the app (needs CRUST_SIGNING_IDENTITY)",
 	notarize: "build only: notarize and staple the signed app (requires --sign)",
 	dmg: "build only: build a disk image from the signed app (macOS)",
+	noAot: "build only: compile without AOT, a JIT binary with no type gate",
 	react: "init only: copy the React + Vite template",
 	next: "init only: copy the Next.js template (static export)",
 	svelte: "init only: copy the Svelte + Vite template",
@@ -81,9 +82,9 @@ export const NOTARIZE_CREDENTIALS = `\nnotarize credentials come from the enviro
 
 /** Leading newline survives cac's "\n" example join as a blank separator. */
 export const PUBLISHED_LIMITS =
-	"\nThe published limits: ~85 MiB per app (Bun ships its runtime), macOS arm64 or x64, " +
-	"and an ad-hoc signature that Gatekeeper refuses on other machines; use " +
-	"`crust build --sign --notarize --dmg` with a Developer ID for release.";
+	"\nThe published limits: ~64 MiB per app (AOT plus --trim; Bun still ships its runtime), " +
+	"macOS arm64 or x64, and an ad-hoc signature that Gatekeeper refuses on other machines; " +
+	"use `crust build --sign --notarize --dmg` with a Developer ID for release.";
 
 /** One-line description for `perf` in the top-level Commands list. */
 export const PERF_COMMAND_DESCRIPTION = "record perf samples and diff them";

@@ -54,8 +54,8 @@ jobs:
             - name: install Bun from the pinned arm64 zip
               uses: oven-sh/setup-bun@v2
               with:
-                  bun-version: 1.4.4
-                  bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-windows-aarch64.zip
+                  bun-version: 1.5.0
+                  bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-windows-aarch64.zip
                   no-cache: true
 
             - name: assert the runner is really arm64
@@ -66,11 +66,11 @@ jobs:
                   if ($arch -ne 'ARM64') {
                     throw "this job must run on windows-11-arm, but the runner reports $arch"
                   }
-                  # The URL pin names 1.4.4 inside its path, so a `bun-version` bump alone
+                  # The URL pin names 1.5.0 inside its path, so a `bun-version` bump alone
                   # would leave this proof on the old toolchain and still look green.
                   $version = (bun --version).Trim()
                   Write-Host "bun $version"
-                  if ($version -ne '1.4.4') { throw "bun $version, expected 1.4.4" }
+                  if ($version -ne '1.5.0') { throw "bun $version, expected 1.5.0" }
 
             - run: bun install --frozen-lockfile
 

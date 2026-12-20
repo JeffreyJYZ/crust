@@ -5,7 +5,7 @@
  * build that imports this subpath embeds only the Win32 half, so a compiled bundle carries no
  * other platform's FFI. A Windows app that mounts its own native set imports from here, never
  * from a relative path into `node_modules/crust/src/platform/...`, that path cannot survive
- * `bun build --compile`, where the package root is `/$bunfs/root`.
+ * `bun compile`, where the package root is `/$bunfs/root`.
  */
 export { windowsBrowserAdapter } from "../platform/windows/browser.ts";
 export { windowsClipboardAdapter } from "../platform/windows/clipboard.ts";

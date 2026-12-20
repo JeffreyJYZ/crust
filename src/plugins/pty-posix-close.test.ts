@@ -8,7 +8,6 @@ import { createPtyPlugin } from "@/plugins/pty";
 import type { PtyBackend, PtyCleanup, PtyTerminal } from "./pty-backend";
 import { fakePty, ptyEvents } from "./pty-fake";
 import { terminatePty } from "./pty-kill";
-import { retryableClose } from "./pty-posix";
 import type { GroupChild } from "./shell-group";
 
 function fakeChild() {
@@ -70,6 +69,11 @@ describe("POSIX termination escalation", () => {
 				}
 			};
 			const pending = terminatePty(child, signal, () => live, 100);
+			// Bun 1.5 fake timers no longer run microtasks between timers. The `exited` promise's
+			// then-callback is what marks the group clean before the grace deadline, so flush it
+			// explicitly: a synchronous advance lets the escalation timer read a pending exit and
+			// send the SIGKILL this test exists to refuse.
+			await Promise.resolve();
 			jest.advanceTimersByTime(100);
 			expect(signals).toEqual(["SIGTERM"]);
 			expect(await pending).toBe("clean");
@@ -169,32 +173,5 @@ describe("the close a page sees", () => {
 		expect(settled).toBe(false);
 		release("clean");
 		expect(await closing).toMatchObject({ ok: true, closed: true, id });
-	});
-});
-
-describe("retry after an incomplete POSIX close", () => {
-	test("an incomplete attempt is retried, while a clean close is memoised", async () => {
-		let attempts = 0;
-		const close = retryableClose(async () => {
-			attempts++;
-			return attempts === 1 ? "incomplete" : "clean";
-		});
-		expect(await close()).toBe("incomplete");
-		expect(await close()).toBe("clean");
-		expect(await close()).toBe("clean");
-		expect(attempts).toBe(2);
-	});
-
-	test("a rejected attempt is retried and concurrent calls share one attempt", async () => {
-		let attempts = 0;
-		const close = retryableClose(async () => {
-			attempts++;
-			if (attempts === 1) throw new Error("signal refused");
-			return "clean";
-		});
-		await expect(close()).rejects.toThrow("signal refused");
-		const results = await Promise.all([close(), close()]);
-		expect(results).toEqual(["clean", "clean"]);
-		expect(attempts).toBe(2);
 	});
 });

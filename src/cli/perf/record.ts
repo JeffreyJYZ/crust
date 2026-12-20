@@ -27,12 +27,17 @@ const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(do
 async function pageSamplerSource(): Promise<string> {
 	const dir = mkdtempSync(join(tmpdir(), "crust-perf-sampler-"));
 	try {
-		const result = await Bun.build({
+		// Bun 1.5 bundles for production by default; pin the sampler's mode explicitly so 1.4 and
+		// 1.5 build it identically. The sampler carries no React, so the mode only selects which
+		// NODE_ENV literal is inlined.
+		const buildOptions: Bun.BuildConfig = {
 			entrypoints: [resolve(import.meta.dir, "page-sampler.ts")],
 			outdir: dir,
 			target: "browser",
 			format: "iife",
-		});
+			development: true,
+		};
+		const result = await Bun.build(buildOptions);
 		if (!result.success)
 			throw new Error(`page sampler build failed: ${result.logs.join("\n")}`);
 		const output = result.outputs[0];

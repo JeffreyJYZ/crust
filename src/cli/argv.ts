@@ -37,6 +37,9 @@ const KNOWN = new Set<string>([
 	...VALUE_FLAGS,
 	...SCAFFOLDS,
 	...STAGE_FLAGS,
+	// `--no-aot` parses as `aot: false`; cac's negated registration also defaults it to true,
+	// so the key is known on every command even when the user typed nothing.
+	"aot",
 	// Boolean wrap flags, so they are not in VALUE_FLAGS but must still be known.
 	"offline",
 	"site",
@@ -51,7 +54,13 @@ const POSITIONAL_COMMANDS = new Set<string>(["init", "wrap", "dev", "build", "te
 
 /** The translated options, shared plus the command-specific fields `crust test` adds. */
 export type TranslateOptions = InitOptions &
-	WrapOptions & { seconds?: number; testFile?: string; check?: boolean; json?: boolean };
+	WrapOptions & {
+		seconds?: number;
+		testFile?: string;
+		check?: boolean;
+		json?: boolean;
+		noAot?: boolean;
+	};
 
 /** cac's parsed options into the options every handler already receives. */
 export function translate(
@@ -93,6 +102,9 @@ export function translate(
 	}
 	for (const flag of SCAFFOLDS) if (flagValue(raw, flag)) options[flag] = true;
 	for (const flag of STAGE_FLAGS) if (flagValue(raw, flag)) options[flag] = true;
+	// `--no-aot` arrives as `aot: false` and cac defaults the negated key to true, so only an
+	// explicit false is the user's action; `--aot` is the default and needs no branch.
+	if (raw.aot === false) options.noAot = true;
 	if (raw.format !== undefined) {
 		const values = Array.isArray(raw.format) ? raw.format.map(String) : [String(raw.format)];
 		const parsed = parseFormats(values);
@@ -167,6 +179,7 @@ export function validate(
 	for (const flag of STAGE_FLAGS) {
 		if (flagValue(raw, flag) && command !== "build") return `--${flag} only applies to build`;
 	}
+	if (raw.aot === false && command !== "build") return "--no-aot only applies to build";
 	if (raw.format !== undefined && command !== "package") {
 		return "--format only applies to package";
 	}

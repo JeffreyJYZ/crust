@@ -1,8 +1,11 @@
 /**
- * Compile the app's entry with Bun, then assemble the bundle around it. Measured (the design page (`site/app/docs/design/page.mdx`), `research/packaging.md` §1): stable 1.4.4 accepts `--trim` and strips nothing (byte-identical output), and 161 KiB of extra entry functions moved it that much, so the honest claim is "no bundled Chromium", not "small": the floor is Bun plus JavaScriptCore, roughly ten times Tauri's.
- *
- * The compile itself (`build-compile.ts`) tries `--bytecode` first and falls back to a plain
- * compile, named in the output, when the entry uses top-level await.
+ * Compile the app's entry with Bun, then assemble the bundle around it. The compile is
+ * `bun compile --trim` (AOT, the default) with `--aot-allow-code-from-disk` and
+ * `--compile-autoload-dotenv` always on; `--no-aot` is the escape hatch for an app whose types
+ * the AOT gate rejects. Measured (the design page (`site/app/docs/design/page.mdx`),
+ * `research/packaging.md` §1): AOT plus `--trim` puts the app binary near 64 MiB, so the
+ * honest claim stays "no bundled Chromium", not "small": the floor is Bun plus its runtime,
+ * roughly ten times Tauri's.
  */
 
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
@@ -29,6 +32,8 @@ export interface BuildOptions {
 	crustVersion?: string;
 	/** Relative paths of binaries to ship beside the app's executable (0755). */
 	sidecars?: readonly string[];
+	/** `crust build --no-aot`: a JIT binary with no type gate. AOT is the default. */
+	noAot?: boolean;
 	/** Print the two size lines as the build runs. Defaults to true. */
 	verbose?: boolean;
 }
@@ -55,7 +60,7 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
- * Compile, then assemble a bundle on darwin only. Does not sign. Two numbers, reported separately on purpose: the compiled binary is what `bun build` produced, the assembled bundle is what a recipient's disk gives up, one number for both would hide which half grew.
+ * Compile, then assemble a bundle on darwin only. Does not sign. Two numbers, reported separately on purpose: the compiled binary is what `bun compile` produced, the assembled bundle is what a recipient's disk gives up, one number for both would hide which half grew.
  */
 export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 	const outDir = resolve(options.outDir ?? "dist");
@@ -70,7 +75,9 @@ export async function buildApp(options: BuildOptions): Promise<BuildResult> {
 	}
 	await mkdir(outDir, { recursive: true });
 
-	const compiled = await compileApp(options.entry, outDir, options.binaryName);
+	const compiled = await compileApp(options.entry, outDir, options.binaryName, undefined, {
+		aot: options.noAot !== true,
+	});
 	const written = compiled.path;
 	const binaryBytes = compiled.bytes;
 

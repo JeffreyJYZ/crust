@@ -148,7 +148,7 @@ describe("the launch pump", () => {
 
 /**
  * The live plugin sink: the bridge snapshots `plugins()` when it starts, so a plugin an entry
- * mounts after an await (a floating `main()`, the shape `--bytecode` builds require) missed
+ * mounts after an await (a floating `main()`, the shape every scaffold template ships) missed
  * the table and answered `unknown-command` in a shipped app that never painted. Mounts after
  * the sink is set register live; mounts before it ride the snapshot, as before.
  */
