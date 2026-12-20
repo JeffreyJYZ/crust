@@ -4,6 +4,16 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.64] - 2026-12-20
+
+### Fixed
+
+- **Windows ARM runtime proof workflow type-checks under Bun 1.5.** The resize-proof scaffold now types its HWND (`hwnd`/`findWindow()`) as `any`, so Bun 1.5 AOT type-checking accepts the dlopen'd `user32` `Pointer` parameters. The v0.2.63 workflow failed with TS2345; the fixed workflow's dispatch proof passed on windows-11-arm. No user-facing runtime changes beyond the CI proof fix.
+
+### Internal
+
+- fix(windows-arm-runtime): type HWND as any for Bun 1.5 AOT (PR #341)
+
 ## [0.2.63] - 2026-12-20
 
 ### Added
