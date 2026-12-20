@@ -4,6 +4,55 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.63] - 2026-12-20
+
+### Added
+
+- **Bun 1.5 is now the supported toolchain.** Release and proof workflows pin Bun 1.5.0 (previously 1.4.4); `@types/bun` and `bun-types` move to 1.5.x. `bun check`, `bun test`, and the full gate already run green on 1.5.0.
+- **`crust build` now compiles with AOT.** Builds use `bun compile --trim` with `--aot-allow-code-from-disk` and `--compile-autoload-dotenv`, replacing the removed `--bytecode` path and the top-level-await fallback. Measured app binaries drop from 77.3 MB to 66.8 MB (-14%) and crust's own standalone binary from 148.7 MB to 138.0 MB, with standalone startup falling from 47.2 ms to 21.0 ms.
+- **`crust build --no-aot` escape hatch.** Apps that fail the new type gate can build with `bun compile --no-aot --trim` instead, with no second code path.
+- **`bun lint` and incremental checking are available.** `bun run lint` runs `bun lint src scripts`; `bun run check:incremental` runs `bun check -i`. `scripts/test-all.ts` now feeds test files through `bun test --files-from`.
+
+### Fixed
+
+- **Type errors now fail the build.** `bun compile` type-checks the whole graph, so a type error stops the build instead of shipping. The old bytecode path broke every scaffold template on Bun 1.5; AOT compiles their top-level `await app.run()` cleanly.
+- **Standalone release builds are host-only.** AOT cannot cross-compile, so `scripts/build-standalone.ts` refuses cross-target requests with a named error and the release matrix now runs each target on a matching host runner, including `macos-15-intel` and `ubuntu-24.04-arm`.
+- **Bridge and diagnostic serve modes are pinned to development.** `Bun.serve` now defaults to production on 1.5.0; the bridge, `testing-live-harness` and the Darwin network probe pin `development: true` so error pages and stack traces stay available, with focused tests for each.
+- **The single-file dev bundle keeps development React.** `single-build.ts` passes `development: options.dev` so `crust dev app.tsx` no longer inlines `NODE_ENV=production` into dev bundles.
+- **Testing activation aliases were widened.** AOT type-checking exposed that `TestingActivation` omitted the documented `none` and `auto` aliases on generated wrapped configs; they are now accepted and normalized in `activation-policy.ts`.
+- **Async test assertions and fake timers were fixed for Bun 1.5.** Floating `.resolves`/`.rejects` assertions are awaited, and the PTY shutdown test flushes the exit microtask before advancing the grace timer.
+- **The wrap appearance e2e now runs as a test launch.** Its probe command carries `CRUST_TEST=1`, so the launched app stays passive instead of activating.
+- **`docs/agents/tests-fixes.md` trap annotation updated.** Bun 1.5.0 no longer leaks `mock.module()` into the next test file without `--isolate`.
+
+### Changed
+
+- **CI and release pins move to Bun 1.5.0** in `release.yml`, `windows-arm-runtime.yml`, and `windows-fetch-proof.yml`; `ci.yml` keeps floating `setup-bun@v2` (already resolves 1.5.0).
+- **`bun.lock` regenerated** for `@types/bun`/`bun-types` 1.5.0; `bun install --frozen-lockfile` verifies cleanly.
+- **`bunfig.toml` gains `[lint] ignorePatterns`** for `src/cli/migrate/fixtures/**` (deliberately unresolved sample user code), so `bun lint src scripts` exits 0 with 325 warnings and 0 errors.
+- **`README.md` gains a Development section** documenting `check:incremental`, `lint`, `lint:fix`, and the tsbuildinfo artifact.
+- **Standalone AOT binaries can run TypeScript without a system `bun`.** `crust dev` now spawns the hidden `crust runtime <file>` path instead of relying on `BUN_BE_BUN=1`, because AOT strips the Bun CLI.
+
+### Limits
+
+- Only darwin-arm64 was executed locally for the AOT and size measurements; Windows and Linux AOT binaries are verified by their native release CI legs.
+- `bun lint src scripts` reports 325 advisory warnings and 0 errors today; warnings stay non-failing.
+- `--trim` keeps native/ffi machinery, `Bun.serve`, and the two disk-import sites; `--explain=trim` audits any future regression.
+
+### Internal
+
+- fix(build): migrate compileTo to bun compile --trim
+- fix(build): remove --aot injection from build-standalone.ts
+- fix(build): extend TOP_LEVEL_AWAIT regex for Bun 1.5 error text
+- fix(bridge): pin development mode in testing-live-harness
+- fix(network-probe): pin development mode
+- fix(single-build): pass development option per dev flag
+- fix(activation-policy): widen testing activation aliases
+- fix(opener): await floating assertion
+- feat(scripts): add lint, check:incremental, test --files-from
+- chore(ci): pin Bun 1.5.0 in release and proof workflows
+- chore(types): bump @types/bun and bun-types to 1.5.x
+- docs: update tests-fixes trap annotation
+
 ## [0.2.62] - 2026-12-17
 
 ### Fixed
