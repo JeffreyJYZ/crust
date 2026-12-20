@@ -137,7 +137,7 @@ jobs:
                   });
 
                   let step: "opening" | "larger" | "smaller" | "done" = "opening";
-                  let hwnd = 0;
+                  let hwnd: any = 0;
                   let settle: ReturnType<typeof setTimeout> | undefined;
 
                   function fail(reason: string): void {
@@ -147,7 +147,7 @@ jobs:
                   }
 
                   /** The window class is the app name, which `app.info()` reads from the same config. */
-                  function findWindow(): number {
+                  function findWindow(): any {
                   	if (hwnd !== 0) return hwnd;
                   	const cls = Buffer.from(`${app.info().name}\0`, "utf16le");
                   	hwnd = Number(user32.symbols.FindWindowW(ptr(cls), null));
