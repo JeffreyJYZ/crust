@@ -1,12 +1,12 @@
 /**
- * The compile half of `crust build`: `bun build --compile` into a directory only this run owns,
- * then one rename when the binary is whole. Split from `build.ts` to stay under the line cap;
- * the reason the staging exists is the interrupted-build defect, recorded here.
+ * The compile half of `crust build`: `bun compile --trim` (AOT) into a directory only this run
+ * owns, then one rename when the binary is whole. Split from `build.ts` to stay under the line
+ * cap; the reason the staging exists is the interrupted-build defect, recorded here.
  */
 
 import { mkdtemp, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { runOrThrow } from "./exec";
+import { assertBunCompile } from "./aot";
 
 /** The compiled binary, already at `binaryPath`. */
 export interface CompiledBinary {
@@ -15,40 +15,39 @@ export interface CompiledBinary {
 	bytes: number;
 }
 
-/**
- * `--trim` always; whether it bites depends on the interpreter. Stable 1.4.4 strips nothing
- * (byte-identical, measured). On top of that, `--bytecode` is tried first: it compiles the
- * bundle to JavaScriptCore bytecode at build time, and measured on the plugin-barrel graph
- * it cut module evaluation from 9.54 ms to 3.65 ms and process boot from 8.32 ms to 3.04 ms.
- * `--aot` measured no gain (9.14 ms on the same graph) and stays out.
- *
- * Bytecode refuses top-level await anywhere in the graph ("Unexpected ." from Bun's parser),
- * and a user entry may legally use it (`await app.run()` is the template shape). Refusing
- * the build would break every such app, so that one failure retries as a plain compile and
- * says so in the build output: the app still builds, it just launches without the bytecode
- * win. Any other bytecode failure is named and thrown, never retried blind.
- */
-const TOP_LEVEL_AWAIT = /Unexpected \.|"await" can only be used inside an "async" function/;
+/** What `crust build --no-aot` turns off. `--trim` is not optional, so it is not here. */
+export interface CompileOptions {
+	/** AOT, the default. `false` compiles a JIT binary with no type gate. */
+	aot?: boolean;
+}
 
-async function compileTo(entry: string, staging: string): Promise<void> {
-	const args = ["bun", "build", "--compile", "--trim"];
-	const out = ["--outfile", staging, entry];
-	const first = Bun.spawnSync([...args, "--bytecode", ...out], {
-		stdout: "inherit",
-		stderr: "pipe",
-	});
-	if (first.exitCode === 0) return;
-	const complaint = first.stderr ? new TextDecoder().decode(first.stderr) : "";
-	if (TOP_LEVEL_AWAIT.test(complaint)) {
-		console.log(
-			"  bytecode  the entry uses top-level await, which bytecode cannot compile, so this build is a plain compile (slower first launch)",
-		);
-		await runOrThrow([...args, ...out]);
-		return;
-	}
-	throw new Error(
-		`bun build --compile --bytecode failed (exit ${first.exitCode}):\n${complaint.trim()}`,
-	);
+/**
+ * AOT by default, `--trim` always, and two flags that are mandatory rather than optional:
+ * `--aot-allow-code-from-disk` keeps computed `import()` working (an app that computes plugin
+ * paths, and crust's own config and extension loading) — AOT-only, refused beside `--no-aot`,
+ * and pointless there because a JIT binary reads code from disk anyway — and
+ * `--compile-autoload-dotenv` keeps the `.env` autoload AOT otherwise turns off. Top-level
+ * await is first-class under AOT, so the template shape (`await app.run()`) needs no fallback,
+ * and `--bytecode` is gone: AOT subsumes its win (a smaller binary, a faster first launch).
+ * AOT also type-checks the whole graph, so a type error fails the build with the checker's
+ * `file:line`; `--no-aot` is the escape hatch for an app whose types AOT rejects.
+ */
+async function compileTo(entry: string, staging: string, options: CompileOptions): Promise<void> {
+	assertBunCompile();
+	const args = [
+		"bun",
+		"compile",
+		"--trim",
+		"--compile-autoload-dotenv",
+		...(options.aot === false ? ["--no-aot"] : ["--aot-allow-code-from-disk"]),
+		"--outfile",
+		staging,
+		entry,
+	];
+	const compiled = Bun.spawnSync(args, { stdout: "inherit", stderr: "pipe" });
+	if (compiled.exitCode === 0) return;
+	const complaint = compiled.stderr ? new TextDecoder().decode(compiled.stderr) : "";
+	throw new Error(`bun compile failed (exit ${compiled.exitCode}):\n${complaint.trim()}`);
 }
 
 /**
@@ -78,13 +77,14 @@ export async function compileApp(
 	outDir: string,
 	binaryName: string,
 	/** The compiler, injected so a test can leave a partial file and throw after the write. */
-	compile: (entry: string, staging: string) => Promise<void> = compileTo,
+	compile: (entry: string, staging: string, options: CompileOptions) => Promise<void> = compileTo,
+	options: CompileOptions = {},
 ): Promise<CompiledBinary> {
 	const binaryPath = join(outDir, binaryName);
 	const stagingDir = await mkdtemp(join(outDir, `.${binaryName}-build-`));
 	const staging = join(stagingDir, `${binaryName}${process.platform === "win32" ? ".exe" : ""}`);
 	try {
-		await compile(entry, staging);
+		await compile(entry, staging, options);
 		const compiled = await compiledBinary(staging);
 		if (compiled === undefined) throw new Error(`bun wrote no binary at ${staging}`);
 		// The Windows suffix is preserved because exec/LoadLibrary and `findBuildArtifact` use it.

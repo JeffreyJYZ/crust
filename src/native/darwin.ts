@@ -3,7 +3,7 @@
  *
  * An app that mounts its own native set (a custom menu, notifications, keychain, …) needs the
  * adapter factories; `crust/plugin` exports only plugin factories. Every export here is a static
- * `export … from`, so `bun build --compile` embeds the adapter and a compiled app gets the same
+ * `export … from`, so `bun compile` embeds the adapter and a compiled app gets the same
  * factory a dev run gets. Import this subpath explicitly: a compiled bundle embeds exactly one
  * platform's set, and a Windows or Linux build must not pull AppKit code.
  */

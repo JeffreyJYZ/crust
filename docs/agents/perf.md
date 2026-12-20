@@ -4,8 +4,8 @@ Measured 2026-11-18, crust 0.1.26, Bun 1.4.4, M4 Air / macOS 27. Full report: `d
 
 ## Measured facts
 
-- Binary 90,365,282 B (86.18 MiB) via `bun run src/cli/index.ts build --dir <tmp>` + `stat -f '%z' <tmp>/dist/crust-app`; evidence page's 85.27 MiB row and README's "~85 MB" are stale by ~0.9 MiB.
-- `bun compile --help` exits 1 on stable 1.4.4, so the AOT branch in `src/packaging/build.ts:64-102` is dead here; `--trim` strips nothing (`build.ts:2`).
+- Binary 90,365,282 B (86.18 MiB) via `bun run src/cli/index.ts build --dir <tmp>` + `stat -f '%z' <tmp>/dist/crust-app`; evidence page's 85.27 MiB row and README's "~85 MB" are stale by ~0.9 MiB. (Bun 1.4.4 bytecode path; under 1.5 AOT the same app binary is 66,761,314 B, see fix-aot.md.)
+- (Historical, Bun 1.4.4) `bun compile --help` exited 1 on stable 1.4.4, so the AOT branch in `src/packaging/build.ts` was dead there and `--trim` stripped nothing. Both facts are dead under 1.5: crust compiles with `bun compile --trim`, and trim strips real bytes (hello 139,496,658 → 71,533,266 B JIT, 53,271,010 → 19,503,970 B AOT).
 - Warm launch: window 232–265 ms (median 244.1), first page invoke 415–622 ms (median 428.8), measured by timestamping stdout of `<bundle>/Contents/MacOS/crust-app`.
 - Cold first launch 1,322 ms to window / 1,600 ms to invoke; evidence worst is 790 ms / 1.70 s.
 - `bun -e 'await import("./src/runtime.ts"); process.exit(0)'` 16.6 ms vs bare bun 4.4 ms, app JS adds ~12 ms, rest is embedded Bun + AppKit/WKWebView.

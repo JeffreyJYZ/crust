@@ -153,8 +153,8 @@ describe("refusals", () => {
 
 	test("an empty selector is the caller's bug, not a page failure", async () => {
 		const fake = testPage();
-		expect(createTestingPlugin(fake.adapter).commands.click({ selector: "" })).rejects.toThrow(
-			"selector",
-		);
+		await expect(
+			createTestingPlugin(fake.adapter).commands.click({ selector: "" }),
+		).rejects.toThrow("selector");
 	});
 });

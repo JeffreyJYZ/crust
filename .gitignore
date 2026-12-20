@@ -19,6 +19,9 @@ research/*/probe/
 # Runtime handshake between the bridge and a dev server
 .crust/
 
+# `bun check -i` (check:incremental) writes its incremental state next to tsconfig.json
+tsconfig.bun-check.tsbuildinfo
+
 # Native extensions are compiled, not committed: `bun run build:native-extensions` writes these.
 examples/native/extensions/generated/
 

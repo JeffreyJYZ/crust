@@ -1,6 +1,6 @@
 # CLI
 
-One binary, eight commands at this writing: `init`, `wrap`, `dev`, `build`, `package`, `doctor`, `test` and `perf`, and `crust --help` lists all eight. Seven are registered cac commands; `perf` is dispatched on its own argv before cac parses, which is why it carries its own `crust perf --help`. `crust --help` is the current list, so check it rather than trusting this count when the next command lands. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
+One binary, nine commands at this writing: `init`, `wrap`, `dev`, `build`, `package`, `doctor`, `test`, `migrate` and `perf`, and `crust --help` lists all nine. Eight are registered cac commands; `perf` is dispatched on its own argv before cac parses, which is why it carries its own `crust perf --help`. `crust --help` is the current list, so check it rather than trusting this count when the next command lands. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
 
 ## Commands
 
@@ -15,9 +15,10 @@ One binary, eight commands at this writing: `init`, `wrap`, `dev`, `build`, `pac
 | `crust wrap <url> [--name <name>] [--icon <file>] [--offline] [--site] [--depth <n>] [--max-pages <n>] [--max-bytes <n>]` | scaffold an app that shows one web page: `--name` is the app and directory name (default page title, then host), `--icon` a local PNG at least 1024x1024, `--offline` bundles the page and its same-origin assets so the app loads no network, `--site` crawls the site and implies `--offline`, `--depth` is link levels below the entry page (default 1), `--max-pages` is pages to bundle before the rest are skipped (default 50), `--max-bytes` is bytes of pages and assets together (default 67108864) |
 | `crust dev [file]`               | watch the backend, restart it on change, keep the frontend with its own dev server                                           |
 | `crust test [file] [--seconds <n>] [--dir <path>] [--config <path>] [--entry <path>]` | run `[file]` (default `test.ts`) as a plain Bun script against the dev runtime; `--seconds` is the whole-run deadline (default 120) |
-| `crust build [file]`             | compile the binary; on macOS assemble `X.app` in `dist/` and ad-hoc sign it; `--sign --notarize --dmg` add the release stages |
+| `crust build [file]`             | compile the binary; on macOS assemble `X.app` in `dist/` and ad-hoc sign it; `--sign --notarize --dmg` add the release stages; `--no-aot` compiles a JIT binary with no type gate |
 | `crust package [--format <fmt>]` | the release artefact for **this** host: `dmg`, `appimage` or `nsis`. No flag means the host's own format; naming another platform's is a usage error |
 | `crust doctor`                   | one line per launch check; exit 1 if any check failed                                                                        |
+| `crust migrate --check [dir]`    | read an Electron project and report what maps, what needs a shim and what must be rewritten; `--json` prints the machine-readable report |
 | `crust perf record --app <dir> [--seconds <n>] [--out <path>] [--format <fmt>]` | launch with the perf sink and write one sample per second to `--out` (default `perf.json`); `--seconds` is seconds to sample (default 10), `--format` is `text` (default) or `json` for stdout; see the [performance guide](/docs/guides/performance) |
 | `crust perf diff <a> <b> [--tolerance <n>]` | compare two records field by field; exit 1 when a metric regressed past `--tolerance` (default 5) |
 
@@ -29,7 +30,7 @@ crust perf diff before.json after.json --tolerance 5
 
 A `crust test` run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and, on macOS, `CRUST_TESTING_SPACE=own` for the app process, granting the testing surface with no config edit; see [Testing your app](/docs/guides/testing).
 
-`crust perf` owns its argv and its own `crust perf --help`, so it is dispatched before cac parsing rather than registered as a cac command. `crust --help` lists it all the same, as the eighth command.
+`crust perf` owns its argv and its own `crust perf --help`, so it is dispatched before cac parsing rather than registered as a cac command. `crust --help` lists it all the same, as the ninth command.
 
 `crust perf diff` writes its failures, a bad `--tolerance`, an unreadable record, or a record with no frame block, to stderr with exit 1; the comparison table and its `REGRESS` rows stay on stdout. `crust perf record` exits 2 when `--app` is missing or `--format` is not `text` or `json` (a bad `--seconds` exits 2 too), so exit 2 is not only a run where the renderer never painted. It detaches its trap and re-raises SIGINT, SIGTERM and SIGHUP, and a failed run removes its `--out` file, so a later `diff` cannot read the previous run's result as this run's.
 
@@ -50,6 +51,7 @@ A `crust test` run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and, on
 | `--sign`          | build      | Developer ID sign the app, replacing the ad-hoc signature (needs `CRUST_SIGNING_IDENTITY`) |
 | `--notarize`      | build      | notarize and staple the signed app; requires `--sign`                  |
 | `--dmg`           | build      | build a disk image from the signed app (macOS)                         |
+| `--no-aot`        | build      | compile without AOT: a JIT binary and no type gate, the escape hatch for an app AOT rejects |
 | `--react`         | init       | copy the React + Vite template                                        |
 | `--next`          | init       | copy the Next.js template                                             |
 | `--svelte`        | init       | copy the Svelte + Vite template                                       |
@@ -58,11 +60,15 @@ A `crust test` run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and, on
 | `--help`, `-h`    | all        | print the usage text, exit 0                                          |
 | `--version`, `-v` | all        | print the version, exit 0                                             |
 
-The five init flags are different scaffolds; passing two is refused before anything is written, naming each flag with the scaffold it copies. Any of them outside `init` fails with `crust: --svelte only applies to init`. `init` takes the directory once, a positional and `--dir` together is `init takes one directory, pass <dir> or --dir, not both`. An unknown option, a second positional, or a flag missing its value prints `crust: <reason>` then `run "crust --help" for usage`, and exits 1. Any stage flag on a command other than `build` fails with `--<flag> only applies to build`, and `--log-level` outside `dev` with `--log-level only applies to dev`. A value `--log-level` does not recognise is refused by name, `unknown log level "verbose", expected trace, debug, info, warn or error`, rather than quietly running at the default.
+The five init flags are different scaffolds; passing two is refused before anything is written, naming each flag with the scaffold it copies. Any of them outside `init` fails with `crust: --svelte only applies to init`. `init` takes the directory once, a positional and `--dir` together is `init takes one directory, pass <dir> or --dir, not both`. An unknown option, a second positional, or a flag missing its value prints `crust: <reason>` then `run "crust --help" for usage`, and exits 1. Any stage flag on a command other than `build` fails with `--<flag> only applies to build`, `--no-aot` the same way, `--check` and `--json` outside `migrate` with `--<flag> only applies to migrate`, and `--log-level` outside `dev` with `--log-level only applies to dev`. A value `--log-level` does not recognise is refused by name, `unknown log level "verbose", expected trace, debug, info, warn or error`, rather than quietly running at the default.
 
 Repeated string flags keep the last value, so `--dir one --dir two` names `two`. A string flag handed a number or a boolean is refused by name (`--dir needs a string value`) rather than silently becoming the current directory. Tokens after a literal `--` are positionals, even when they look like flags, and `--help`/`--version` scan only before that separator.
 
 The stages refuse before any build work runs. `--notarize` without `--sign` is `notarize requires --sign, an ad-hoc signature cannot be submitted; add --sign with CRUST_SIGNING_IDENTITY`. `--sign` without the identity is `sign requires CRUST_SIGNING_IDENTITY, set "Developer ID Application: Name (TEAMID)"`. Off macOS, `--dmg` and `--sign` refuse with `--dmg has no disk image on <platform>, a disk image is macOS only` and `--sign needs codesign, which is macOS-only (this platform is <platform>)`. `--notarize` without a credential or Developer ID signature names which is missing.
+
+## The compile
+
+`crust build` compiles with `bun compile --trim`: AOT by default, needing Bun 1.5.0 or newer, an older toolchain fails the build naming that minimum. AOT type-checks the app's whole graph, so a type error a 1.4 build ignored now fails the build with the checker's `file:line`; `--no-aot` is the escape hatch, a JIT binary with no type gate. Two flags are always on: `--aot-allow-code-from-disk` (AOT only; a JIT binary reads code from disk anyway), so a computed `import()` keeps working, and `--compile-autoload-dotenv`, so a compiled app still autoloads `.env`. A compiled app runs with `NODE_ENV=production`.
 
 ## Single-file mode
 

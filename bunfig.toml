@@ -11,3 +11,9 @@ preload = ["./scripts/test-preload.ts"]
 # discovering their test files ran a foreign suite (944 files, 72 failures, 39 errors, 108 s) that
 # says nothing about crust. Only their artefacts are read; their tests are never ours to run.
 pathIgnorePatterns = ["research/**"]
+
+[lint]
+# `bun run lint` is advisory: warnings print and exit 0, errors still fail. The migrate fixtures
+# are deliberately unresolved sample user code the migrate command is tested against, not crust
+# source, so no-undef there is the fixture doing its job.
+ignorePatterns = ["src/cli/migrate/fixtures/**"]

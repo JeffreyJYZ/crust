@@ -27,6 +27,15 @@ describe("flag normalisation", () => {
 		expect(validate("build", [], { sign: [true, true] })).toBeUndefined();
 	});
 
+	test("--no-aot translates as the build escape hatch and refuses off build", () => {
+		// cac parses the negated flag as `aot: false` and defaults the key to true, so only an
+		// explicit false is the user's action.
+		expect(translate("build", undefined, { aot: false }).noAot).toBe(true);
+		expect(translate("build", undefined, {}).noAot).toBeUndefined();
+		expect(validate("init", [], { aot: false })).toBe("--no-aot only applies to build");
+		expect(validate("build", [], { aot: false })).toBeUndefined();
+	});
+
 	test("a combined -hv answers help and version", () => {
 		expect(
 			globalFlags(["init", "-hv"], { h: true, v: true, help: true, version: true }),

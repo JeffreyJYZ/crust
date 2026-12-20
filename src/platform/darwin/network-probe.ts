@@ -116,9 +116,13 @@ async function main(): Promise<void> {
 
 	// The proof: subresources served through the scheme, read back by the page itself. The page is
 	// served over http from 127.0.0.1, the origin a crust app really has.
+	// Bun 1.5 defaults a serve to production when NODE_ENV is unset; this probe ran development mode
+	// on every earlier Bun, and a hand-run diagnostic wants Bun's rendered error page with stack
+	// traces if the fetch ever stops being a constant, so the mode is pinned here.
 	const server = Bun.serve({
 		hostname: "127.0.0.1",
 		port: 0,
+		development: true,
 		fetch: () =>
 			new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }),
 	});

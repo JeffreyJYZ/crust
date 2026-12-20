@@ -105,11 +105,15 @@ export function startBridge(options: StartBridgeOptions): BridgeHandle {
 		run: createRunner(handlers, ctx, capabilities, windowPolicy),
 	};
 
+	// Bun 1.5 defaults a serve to production (`server.development` reads false when the option is
+	// unset, measured on 1.5.0); the bridge always ran development mode, and no crust caller sets
+	// NODE_ENV=production, so the mode is pinned here instead of left to the new default.
 	const server = Bun.serve({
 		hostname: HOST,
 		port,
 		// Bun's 10 s default cuts an idle event stream mid-flight (measured trap 2).
 		idleTimeout: 0,
+		development: options.development ?? true,
 		fetch: createHandler(state),
 	});
 

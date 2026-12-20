@@ -78,7 +78,7 @@ export async function collectAssets(assetsDir: string): Promise<AssetFile[]> {
 }
 
 /**
- * The generated asset module. Text stays a string so `runtime.ts` can hand `index.html` to the bridge as the document and every JS/CSS file is served with no decode step; binary files are base64, the one encoding that survives `bun build --compile` unchanged.
+ * The generated asset module. Text stays a string so `runtime.ts` can hand `index.html` to the bridge as the document and every JS/CSS file is served with no decode step; binary files are base64, the one encoding that survives `bun compile` unchanged.
  *
  * Binary entries are getters, not values: decoding the whole tree at module load is startup work for fonts and images a page may never request (measured here at ~4.6 ms per MB of base64), so each one decodes on first access and replaces itself with the decoded bytes.
  */

@@ -100,6 +100,18 @@ const greeting = await window.crust.invoke("greet", { name: "Ada" });
 
 All three ship x64 and arm64 release binaries. `browser.capture` is macOS only, WebView2 and WebKitGTK answer `not-implemented`. See [platforms](https://crust.jyz.land/docs/reference/platforms) and [limits](https://crust.jyz.land/docs/limits).
 
+## 🛠️ Development
+
+```sh
+bun run check:incremental # bun check -i: retype only what changed since the last run
+bun run lint              # bun lint over src and scripts; warnings are advisory, errors fail
+bun run lint:fix          # the same, autofixed
+```
+
+`bun run typecheck`, `bun run test` and `bun run format` cover the full typecheck, the suite and
+the formatter. `bun check -i` writes `tsconfig.bun-check.tsbuildinfo` next to `tsconfig.json`; it
+is gitignored. The full gate and its traps live in [AGENTS.md](AGENTS.md).
+
 ## 📚 Links
 
 - 📖 [Docs](https://crust.jyz.land) · [Install](https://crust.jyz.land/docs/start/install) · [First app](https://crust.jyz.land/docs/start/first-app)

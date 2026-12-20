@@ -15,6 +15,14 @@ const SUMMARIES = [
 		(out: string) => out.split("\n").find((row) => row.includes("No type errors")) ?? "ok",
 	],
 	[
+		// Bun 1.5's built-in linter over src and scripts: warnings are advisory and exit
+		// 0, errors fail, and shAll captures the warning list so the release log stays a
+		// summary instead of 325 advisory rows. bunfig.toml ignores the migrate fixtures.
+		"lint",
+		["bun", "run", "lint"],
+		(out: string) => out.split("\n").find((row) => row.includes("Linted")) ?? "ok",
+	],
+	[
 		"test",
 		["bun", "run", "test"],
 		(out: string) => {
@@ -28,7 +36,11 @@ const SUMMARIES = [
 			const plain = out.replaceAll(/\u001b\[[0-9;]*m/g, "");
 			const passMatches = [...plain.matchAll(/(\d+)\s+pass/g)];
 			const failMatches = [...plain.matchAll(/(\d+)\s+fail/g)];
-			if (passMatches.length === 0 || failMatches.length === 0 || passMatches.length !== failMatches.length) {
+			if (
+				passMatches.length === 0 ||
+				failMatches.length === 0 ||
+				passMatches.length !== failMatches.length
+			) {
 				return `ran, totals not parsed (exit 0)`;
 			}
 			const passes = passMatches.map((match) => Number(match[1]));

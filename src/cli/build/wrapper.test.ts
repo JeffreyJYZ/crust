@@ -186,7 +186,7 @@ describe("wrapperSource", () => {
 			};
 			await import(pathToFileURL(entryPath).href);
 			// The generated entry runs its body in a floating `main()` (no top-level await, so
-			// `--bytecode` can compile it), so the import returns before `startApp` runs: wait
+			// the guard check is first), so the import returns before `startApp` runs: wait
 			// for the registration the assertion is about instead of the import settling.
 			const deadline = Date.now() + 5_000;
 			while (runtime.seen.length === 0 && Date.now() < deadline) await Bun.sleep(10);

@@ -36,7 +36,7 @@ All 34 tests pass; `bun fmt` on the ten owned files made no changes.
 
 ## Durable lessons
 
-- `mock.module()` is process-global in Bun 1.4.4 and is **not** undone by `mock.restore()` or a second `mock.module()` call. A test that mocks `status-bar-ffi.ts` breaks `tray.test.ts` in the full suite. Drive the real AppKit unit instead, `createStatusBar()` works in a plain `bun test` process on macOS and `activateRow()` fires the target/action without moving the cursor.
+- `mock.module()` is process-global in Bun 1.4.4 and is **not** undone by `mock.restore()` or a second `mock.module()` call. A test that mocks `status-bar-ffi.ts` breaks `tray.test.ts` in the full suite. Drive the real AppKit unit instead, `createStatusBar()` works in a plain `bun test` process on macOS and `activateRow()` fires the target/action without moving the cursor. Bun 1.5.0 no longer leaks `mock.module()` into the next test file without `--isolate`, so this trap is 1.4.x-only; the advice still stands for a 1.4.x run.
 - The arity guard's C side must gather **all** `.c` files, not just those containing `shim_`: `notifications/*.c` defines `crust_notification_*` and `status_bar/*.c` defines `tray_*`, both with `args:` declarations in binding modules.
 - `expect(TUPLE).toContain(variableString)` fails typecheck because Bun narrows `toContain` to the literal union. Widen with `[...TUPLE] as string[]`.
 - Source-text tests need a mutation proof: `sd` exits 0 on no match, so confirm the file actually changed before trusting a red/green result.

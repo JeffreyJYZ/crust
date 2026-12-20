@@ -146,6 +146,7 @@ export async function build(options: CliOptions, seams: StageSeams = {}): Promis
 		entry: wrapperPath,
 		binaryName: "crust-app",
 		outDir,
+		noAot: options.noAot,
 		// Without these, copySidecars runs with an empty list: the manifest is written as `[]`
 		// and every sidecar.spawn name is refused, so ship the declared binaries by name.
 		sidecars: config.build?.sidecars,

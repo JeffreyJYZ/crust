@@ -75,9 +75,9 @@ describe("opener on Windows", () => {
 });
 
 describe("through the plugin, which is what a page sees", () => {
-	test("a success is ok with the absolute path", () => {
+	test("a success is ok with the absolute path", async () => {
 		const plugin = createOpenerPlugin(adapter());
-		expect(plugin.commands.openUrl({ url: "https://crust.dev" })).resolves.toEqual({
+		await expect(plugin.commands.openUrl({ url: "https://crust.dev" })).resolves.toEqual({
 			ok: true,
 			url: "https://crust.dev",
 		});

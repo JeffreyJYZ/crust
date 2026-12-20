@@ -42,6 +42,12 @@ export interface StartBridgeOptions {
 	csp?: string;
 	/** Origins allowed to call from another origin (`crust dev` / Vite). */
 	devOrigin?: string | readonly string[] | null;
+	/**
+	 * The bridge's `Bun.serve` mode. Bun 1.5 defaults a serve to production; the bridge always ran
+	 * development mode, so the default stays `true` and only a caller that wants the production
+	 * mode passes `false`. Pinned explicitly so Bun 1.4 and 1.5 serve identically.
+	 */
+	development?: boolean;
 	/** `security` from the config: the capability table the invoke path checks. Absent allows everything. */
 	security?: Pick<SecurityConfig, "capabilities" | "grants">;
 	/** `windows` from the config: the labels a page-initiated create is allowed to name. */

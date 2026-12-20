@@ -37,6 +37,11 @@ Unknown flags are accepted silently — `bun build --compile --definitely-not-a-
 builds without an error — so a `--compile --trim` that looks successful is not
 evidence the flag did anything.
 
+**Update, Bun 1.5.0 (2026-12-19):** the rows above are 1.4.4 history. `bun compile --trim`, the
+AOT command crust now builds with, strips real bytes: a hello-world measures 53,271,010 B without
+`--trim` and 19,503,970 B with it, and a crust app binary 77,345,490 B (`--bytecode`) against
+66,761,314 B (`--trim --aot-allow-code-from-disk --compile-autoload-dotenv`).
+
 Adding 3,000 functions to the entry grew the binary by 165,120 bytes (161 KiB).
 The file is the Bun runtime plus a rounding error; the entry's own code is not
 what sets the floor.

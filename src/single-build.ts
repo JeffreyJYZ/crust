@@ -110,7 +110,10 @@ export async function buildPage(app: SingleApp, options: { dev: boolean }): Prom
 
 	let result: Awaited<ReturnType<typeof Bun.build>>;
 	try {
-		result = await Bun.build({
+		// Bun 1.5 bundles for production by default, which would ship `crust dev`'s single-file
+		// React as the production build: dev messages and PropTypes checks gone. `development`
+		// pins the old behaviour.
+		const buildOptions: Bun.BuildConfig = {
 			entrypoints: [entrypoint],
 			outdir: outDir,
 			target: "browser",
@@ -120,7 +123,9 @@ export async function buildPage(app: SingleApp, options: { dev: boolean }): Prom
 			sourcemap: options.dev ? "inline" : "none",
 			naming: PAGE_ENTRY,
 			plugins: [resolveFromProject(app.dir)],
-		});
+			development: options.dev,
+		};
+		result = await Bun.build(buildOptions);
 	} catch (error) {
 		// A syntax error throws; a resolution error returns `success: false`.
 		const reason = error instanceof Error ? error.message : String(error);

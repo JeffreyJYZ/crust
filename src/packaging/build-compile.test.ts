@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { compileApp } from "./build-compile";
 
 /**
- * The interrupted-build defect: `bun build --compile` writes its outfile incrementally, so a run
+ * The interrupted-build defect: `bun compile` writes its outfile incrementally, so a run
  * killed mid-write (Ctrl-C, OOM, full disk) left a truncated `dist/crust-app` that a later
  * `package`/`run` treated as the build. Each run now compiles into a directory it owns and
  * renames only a whole binary, so a failure leaves the previous artefact untouched and no
@@ -69,9 +69,11 @@ describe("compileApp", () => {
 	});
 
 	/**
-	 * The bytecode path, exercised for real: a plain entry compiles with `--bytecode`, and an
-	 * entry with top-level await (the template shape, `await app.run()`) still builds, via the
-	 * named plain-compile fallback, instead of failing the build.
+	 * The real compiler, exercised for real: `bun compile --trim` is AOT by default and takes
+	 * top-level await natively, so a plain entry and an entry with top-level await (the
+	 * template shape, `await app.run()`) both build and run. The AOT behaviours around it —
+	 * the type gate, `--no-aot`, computed dynamic imports, `.env` autoload — are pinned in
+	 * `build-compile-aot.test.ts`.
 	 */
 	test("a plain entry and a top-level-await entry both build and run", async () => {
 		const dir = await outDir();

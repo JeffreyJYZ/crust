@@ -14,13 +14,18 @@ const BARE_ENV = {
 };
 
 /**
- * The doctor lines this platform's binary must satisfy. `doctor` is a macOS command today:
- * `platform`, `shim` and `window` refuse every other OS by design (`doctor/environment.ts`
- * prints `macOS only, this is linux`), so elsewhere `templates` is the only claim a binary
- * can meet, and the one that proves the templates are inside the executable.
+ * The doctor lines this platform's binary must satisfy. `config` leads the claims that need
+ * proving: loading the scaffold's `crust.config.ts` from inside the executable is exactly what
+ * `--aot-allow-code-from-disk` exists for, and the doctor probe failed without it in the AOT
+ * audit. `doctor` is a macOS command today: `platform`, `shim` and `window` refuse every other
+ * OS by design (`doctor/environment.ts` prints `macOS only, this is linux`), so elsewhere
+ * `templates` is the only claim a binary can meet, and the one that proves the templates are
+ * inside the executable.
  */
 const DOCTOR_CHECKS: readonly string[] =
-	process.platform === "darwin" ? ["shim", "templates", "window", "platform"] : ["templates"];
+	process.platform === "darwin"
+		? ["config", "shim", "templates", "window", "platform"]
+		: ["templates"];
 
 export interface ProveReport {
 	pass(label: string, detail: string): void;
@@ -53,7 +58,9 @@ export async function proveStandalone(
 	const workspace = await mkdtemp(join(tmpdir(), "crust-standalone-"));
 	try {
 		for (const [flag, count] of counts) {
-			const name = `app${flag === "" ? "-plain" : flag}`;
+			// The doctor row below reads `app-next` and friends, so the flag's leading dashes
+			// become one dash here: `--next` scaffolds into `app-next`, not `app--next`.
+			const name = flag === "" ? "app-plain" : `app-${flag.slice(2)}`;
 			const target = join(workspace, name);
 			const args = [outfile, "init", target, ...(flag === "" ? [] : [flag])];
 			const init = Bun.spawnSync(args, { cwd: workspace, env: BARE_ENV });

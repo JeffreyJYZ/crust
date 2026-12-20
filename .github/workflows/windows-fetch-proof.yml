@@ -29,10 +29,11 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
-            # Same pin as ci.yml and release.yml: the build must not float with a new Bun.
+            # Same pin as release.yml (ci.yml floats by design, a documented choice): the
+            # build must not float with a new Bun.
             - uses: oven-sh/setup-bun@v2
               with:
-                  bun-version: 1.4.4
+                  bun-version: 1.5.0
 
             # The app is the user's path: its own manifest pins a released tag, so the
             # installed CLI reads that pin rather than this checkout's version. Nothing

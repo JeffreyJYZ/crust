@@ -16,7 +16,8 @@ export const appFixtureDir = join(root, "scripts/perf/fixtures/startup-app");
 
 /** The CLI entry the repo's own build path runs: `bun src/cli/index.ts build`. */
 const CLI = "src/cli/index.ts";
-/** A cold `bun build --compile` is seconds, so the build gets its own budget, never a sample's. */
+/** A cold compile (`bun compile --trim`, what `crust build` runs) takes seconds, so the build
+ * gets its own budget, never a sample's. */
 const BUILD_TIMEOUT_MS = 180_000;
 
 /**
