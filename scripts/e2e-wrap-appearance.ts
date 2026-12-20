@@ -60,7 +60,7 @@ async function main(): Promise<number> {
 		await writeFile(entry, mainSource(CAPTURE_PATH, reportPort), "utf8");
 
 		const run = await probe({
-			command: [process.execPath, RUNTIME, "--config", config, "--entry", entry],
+			command: ["/usr/bin/env", "CRUST_TEST=1", process.execPath, RUNTIME, "--config", config, "--entry", entry],
 			cwd: scratch,
 			match: /page\s+capture/,
 			timeoutMs: APP_TIMEOUT_MS,
