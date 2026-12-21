@@ -148,7 +148,13 @@ test("every GUI-launching script restores the guard's target, not a raw capture"
 		expect(text, `${file} captures the guard's decision`).toContain(
 			"const frontmost = guardFocus();",
 		);
-		expect(text, `${file} restores that decision`).toContain("restoreFocus(frontmost)");
+		if (file === "e2e.ts") {
+			expect(text, `${file} restores that decision`).toContain(
+				"restoreFocusVerified(frontmost, { activated: true })",
+			);
+		} else {
+			expect(text, `${file} restores that decision`).toContain("restoreFocus(frontmost)");
+		}
 		expect(text, `${file} has no bare restoreFocus()`).not.toMatch(/await restoreFocus\(\);/);
 	}
 });
