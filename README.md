@@ -2,10 +2,10 @@
 
 crust builds desktop apps from Bun and the WebView already on the machine. No Rust, no bundled Chromium, no native build step.
 
-> [!WARNING]
-> **Very early, unstable product.** APIs change between minor versions, and a release may break an app that worked yesterday. Expect rough edges, wedges and missing pieces. You are welcome to test it, pin an exact version, and read the CHANGELOG before you upgrade.
->
-> **Issues and pull requests are very welcome.** A bug report with the version and a repro helps more than a fix, and patches are read even when they are rough.
+Install the skill and let it cook!
+
+> **Early Product.** APIs change slightly between minor/patch versions but you are very welcome to test it. The latest version is recommended as it includes important fixes, but read the CHANGELOG before you upgrade.
+> **Any Issues or PRs are welcome.** A brief bug report with the version is enough and helps me a lot, especially if you are on Linux or Windows.
 
 [![release](https://img.shields.io/github/v/release/JeffreyJYZ/crust?style=for-the-badge)](https://github.com/JeffreyJYZ/crust/releases/latest)
 [![ci](https://img.shields.io/github/actions/workflow/status/JeffreyJYZ/crust/ci.yml?branch=main&style=for-the-badge)](https://github.com/JeffreyJYZ/crust/actions/workflows/ci.yml)
@@ -16,14 +16,14 @@ crust builds desktop apps from Bun and the WebView already on the machine. No Ru
 
 - 🦀 **A page calls native directly.** Windows, dialogs, tray, files and SQLite through `window.crust.invoke`. No IPC schema to design and no native module to write.
 - 🪟 **The OS WebView.** WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows.
-- ⚡ **One language.** TypeScript on both sides of a loopback bridge backed by a bearer token.
+- ⚡ **You write one language.** TypeScript on both sides, with the power of Bun AOT for speeds that rival native languages.
 - 🔧 **Nothing to build before `run`.** A prebuilt C shim ships beside the binary; only when none is present does the TinyCC inside Bun compile it at launch.
 
 ## 🚀 Quickstart
 
 ```sh
-brew install JeffreyJYZ/tap/crust            # macOS; the formula tracks the newest tag
-crust init my-app --react                   # also --next, --svelte, --vue, --solid
+brew install JeffreyJYZ/tap/crust            # macOS and Linux; the formula tracks the newest tag
+crust init my-app --react                   # also --next, --svelte, --vue, --solid, and more
 cd my-app && bun install && bun run dev
 ```
 
@@ -33,7 +33,7 @@ A plain app window over any site, with one title bar:
 crust wrap https://bun.com --offline --name bun   # or drop --offline to load pages live
 cd bun && bun install && bun run build
 ```
-Not on macOS? Use a [release binary](https://github.com/JeffreyJYZ/crust/releases/latest): Linux `crust-<version>-linux-x64`, Windows `crust-<version>-windows-x64.exe`.
+Don't have Homebrew? Use a [release binary](https://github.com/JeffreyJYZ/crust/releases/latest): Linux `crust-<version>-linux-x64`, Windows `crust-<version>-windows-x64.exe`.
 
 - 🦀 **Bun global:** name no version here; every release publishes the exact `github:#v<version>` specifier on the [install page](https://crust.jyz.land/docs/start/install), so copy the current one there. That page also covers release binaries, a checkout and a standalone executable.
 - ⚠️ **No npm package:** `bun add crust` fetches an unrelated 2020 package, and a bare `github:JeffreyJYZ/crust` follows whatever a stale `bunx` cache resolved first.
@@ -49,21 +49,21 @@ Not on macOS? Use a [release binary](https://github.com/JeffreyJYZ/crust/release
 | 🔒 Scoped filesystem | Read and write real files, narrowed by `fs.scope` prefixes in config. |
 | 🧪 Testing | Drive and capture a real WebView page with no cursor and no screen grant. |
 | 🌐 Embedded browser | A second WebView surface with bounds, navigation and capture on macOS. |
-| **Solid but expected** | |
+| **More capabilities** | |
 | 🗄️ SQLite | Open named databases, run SQL and read rows through `bun:sqlite`. |
 | 📂 Dialogs | Native open and save panels with filters, non-blocking. |
 | 🔗 Deep links | Register a `urlScheme` and receive URLs through the `deep-link` plugin. |
 | ⬆️ Update and autostart | Signed updater plus OS autostart, both configured in `crust.config.ts`. |
 | 📦 Sidecars | Bundle executables beside the binary and spawn them from the page. |
 | 🛡️ Permissions | Capabilities and per-window grants, deny by default when configured. |
-| **Nice to have** | |
+| **Small but meaningful** | |
 | 📋 Clipboard | Read and write text or PNG images. |
 | 🔔 Notifications | Deliver native notifications with a permission flow. |
 | 📈 Performance | Mount the `perf` plugin, then record and diff frame numbers headlessly. |
 
 Every namespace has a page in the [command reference](https://crust.jyz.land/docs/reference/api).
 
-## 🧑‍💻 The shape of an app
+## 🧑‍💻 A small demo
 
 The backend is Bun. A command is a function in `main.ts`:
 
@@ -83,7 +83,7 @@ main().catch((error: unknown) => {
 
 The page calls it by name and gets the return value back:
 
-```js
+```ts
 await window.crust.ready;
 const greeting = await window.crust.invoke("greet", { name: "Ada" });
 ```
@@ -92,7 +92,7 @@ const greeting = await window.crust.invoke("greet", { name: "Ada" });
 
 ## 🖥️ Platform support
 
-| Platform | WebView | Build output | Honest gaps |
+| Platform | WebView | Build output | Requirements |
 | --- | --- | --- | --- |
 | macOS 13+ | AppKit + WKWebView | `.app`, ad-hoc signed | An ad-hoc build is refused by Gatekeeper on other machines; `--sign` needs a Developer ID |
 | Linux | GTK3 + WebKitGTK 4.1 | flat binary | Needs GTK3 and WebKitGTK 4.1; `libc6-dev` only when the prebuilt shim is missing and TinyCC has to compile it |
