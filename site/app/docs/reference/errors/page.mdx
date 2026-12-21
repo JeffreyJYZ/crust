@@ -16,6 +16,7 @@ Every bridge failure carries `code` and `message`, plus `requires` on a `not-imp
 | `handler-error`   | 500  | a handler threw something that was not a `CrustError`                              |
 | `too-large`       | 413  | body over 2 MiB                                                                    |
 | `too-many-requests` | 429 | over 32 invokes in flight on one token, or 48 across the bridge, and no slot freed within 40 ms |
+| `lock-timeout`      | 429 | lock not acquired within the timeout |
 | `not-implemented` | 501  | a command returned `notImplemented(...)`                                           |
 | `forbidden`       | 403  | a window label does not hold a capability covering the command                     |
 | `outside-scope`   | 403  | an `fs` path resolves outside every configured `fs.scope` prefix, or touches the scope store |

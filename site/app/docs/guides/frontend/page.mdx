@@ -31,7 +31,7 @@ bun run dev
 bun run build
 ```
 
-`--react` copies `templates/react/`, seven files: `package.json`, `vite.config.ts` (the React plugin plus `crust()`, port pinned, `outDir: "dist/web"`), `crust.config.ts` (`dev.url` on that port, `build.assets: "dist/web"`), `index.html`, `src/main.tsx`, `main.ts` and `.gitignore`.
+`--react` copies `templates/react/`, eight files: `package.json`, `vite.config.ts` (the React plugin plus `crust()`, port pinned, `outDir: "dist/web"`), `crust.config.ts` (`dev.url` on that port, `build.assets: "dist/web"`), `index.html`, `src/main.tsx`, `main.ts`, `.gitignore` and `.github/workflows/release.yml`.
 
 `src/main.tsx` calls `invoke("greet", { name })` after mount, so a built app proves window, embedded bundle, bridge and handler with no click.
 

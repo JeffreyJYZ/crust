@@ -117,7 +117,7 @@ const sample = await window.crust.invoke("perf", "sample");
 
 `crust perf record --app <project-dir> --seconds 10 --out perf.json [--format json|text]` resolves
 `--app` to a directory with `index.html`, a project directory with `public/index.html`, or a bundle with
-`Contents/Resources/public/index.html`; a path with none of those is refused with
+`Contents/Resources/public/index.html` or `Contents/Resources/index.html`; a path with none of those is refused with
 `not an app: …, no index.html or public/index.html` (`src/cli/perf/app-root.ts:18-34`,
 `src/cli/perf/record.ts:62-63`). `--seconds` is the sampling duration; a run whose renderer never
 painted is refused with exit 2 and no sample file (`src/cli/perf/record.ts:119-125`).

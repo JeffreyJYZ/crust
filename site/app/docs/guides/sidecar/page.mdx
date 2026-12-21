@@ -18,6 +18,9 @@ Each entry is a path **relative to the project**. An absolute path is a config e
 | command  | arguments                 | answers                          |
 | -------- | ------------------------- | -------------------------------- |
 | `spawn`  | `{ name, args? }`         | `{ ok: true, id, name, pid }`    |
+| `write`  | `{ id, data?, text? }`   | `{ ok: true, id, bytes }`        |
+| `list`   | none                      | `{ ok: true, children, names }`  |
+| `kill`   | `{ id, signal? }`         | `{ ok: true, id, killed }`       |
 
 `pid` is the operating-system process id. `id` correlates the events below when more than one process is live. `spawn` refuses with a typed failure, never a shell error or a bare `ENOENT`, when:
 
@@ -45,6 +48,7 @@ window.crust.listen("sidecar-exit", (e) => {
 | ----------------- | -------------------------------------------------- |
 | `sidecar-stdout`  | `{ id, name, text, stream }`, `stream` is `"stdout"` or `"stderr"` |
 | `sidecar-exit`    | `{ id, name, code, signal }`                        |
+| `sidecar-truncated` | `{ id, name, stream, bytes }`                       |
 
 `stdout` and `stderr` both arrive as `sidecar-stdout`; `stream` says which, so a page never has to guess from the text. The event name and `text` are unchanged. Output arrives as whole lines through the same 500-line ring `shell` uses, not as raw chunks, and a line longer than 8192 characters is split. An exit fires even if the process ends while a stream is still draining, and a signal-killed process reports `code: null` with a non-null `signal`; the readers stop after 750 ms of quiet, so a descendant that keeps writing does not keep emitting forever.
 

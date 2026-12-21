@@ -16,7 +16,7 @@ export default defineExtension({
 });
 ```
 
-`crust/extension` is the public entry: `package.json` maps it to `src/extensions/define.ts`. The loader has its own: `import { loadExtensions } from "crust/extensions"`. A barrel re-export from `crust/plugin` is still pending, so use these two subpaths rather than expecting the symbols there.
+`crust/extension` is the public entry: `package.json` maps it to `src/extensions/define.ts`. The loader has its own: `import { loadExtensions } from "crust/extensions"`. `crust/plugin` already exports `definePlugin` from its barrel; `defineExtension` still comes from `crust/extension`.
 
 `definePlugin` owns every shape rule, so the only extra refusal is the name. An extension may not claim a name `startApp` already registers, `app`, `window`, `fs`, `dialog`, `notification`, `tray`, `autostart`, `logging`, `stronghold` and the rest, because a name is a namespace, so a duplicate would overlap the handler table rather than override it. The refusal names the collision.
 

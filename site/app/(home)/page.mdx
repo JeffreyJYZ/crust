@@ -1,8 +1,8 @@
 # crust
 
 <p className="tag">
-	macOS apps from Bun and the system WebView. No Rust, no bundled Chromium, no native artifact to
-	build.
+	Desktop apps from Bun and the system WebView (macOS, Linux, Windows). No Rust, no bundled
+	Chromium, no native artifact to build.
 </p>
 
 <div className="row">
@@ -23,9 +23,10 @@ That is a real window, a real `NSOpenPanel`, a real menu-bar item and real notif
 
 ## Why it exists
 
-- **No native build step.** The only C is one file compiled at launch by the TinyCC inside
-  Bun. There is no `cargo`, no Xcode project, no bottle to match to your machine.
-- **No Chromium.** The WebView is the one already on the Mac, so your app is ~85 MB of
+- **No native build step.** A prebuilt C shim ships beside the binary; only when none is present
+  does the TinyCC inside Bun compile it at launch. There is no `cargo`, no Xcode project, no bottle
+  to match to your machine.
+- **No Chromium.** The WebView is the one already on the machine, so your app is ~85 MB of
   embedded Bun runtime and nothing else.
 - **The boring surfaces work.** Files, dialogs, tray, notifications, windows, packaging,
   a dev server and a DMG, each with a test, not a promise.

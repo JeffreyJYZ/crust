@@ -41,16 +41,19 @@ is always true: the send has no answer, so reaching the object is the evidence.
 
 ```js
 const info = await window.crust.invoke("os", "info");
-// { ok: true, platform: "darwin", arch: "arm64", hostname: "…", version: "27.0.1", appVersion: "1.4.0" }
+// { ok: true, platform: "darwin", arch: "arm64", family: "macOS", exeExtension: "", hostname: "…", version: "27.0.1", appVersion: "1.4.0", uptime: 12345 }
 ```
 
 | field        | source                                                                     |
 | ------------ | -------------------------------------------------------------------------- |
 | `platform`   | `process.platform`, e.g. `"darwin"`                                        |
 | `arch`       | `process.arch`, i.e. `uname -m`                                            |
+| `family`     | the OS family Tauri names, e.g. `"macOS"`, not the kernel name in `platform` |
+| `exeExtension` | the suffix an executable carries, `""` everywhere but Windows             |
 | `hostname`   | `hostname()`, as the kernel reports it                                     |
 | `version`    | the OS product version                                                     |
 | `appVersion` | `CFBundleShortVersionString`, or `null` when the process carries no bundle |
+| `uptime`     | seconds since boot, from `-[NSProcessInfo systemUptime]`                   |
 
 `version` is the operating system, never the app. `appVersion` is `null` under `crust dev`, which has
 no bundle identifier, and a real version in a built app.

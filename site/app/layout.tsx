@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
 	title: { default: "crust", template: "%s · crust" },
-	description: "macOS desktop apps from Bun and the system WKWebView. No Rust, no Chromium.",
+	description: "Desktop apps from Bun and the system WebView (macOS, Linux, Windows). No Rust, no Chromium.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

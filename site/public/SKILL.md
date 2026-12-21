@@ -660,6 +660,12 @@ open window, except `hold` and `release`, where `label` is required as the hold'
 | `console` | `{ since? }` → `{ ok, hooked, entries }`, each entry `{ level, args, at }` |
 | `hold` | `{ label, ttlMs? }` → `{ ok, label, ttlMs, expiresAt }`, bounded occlusion + composited hold |
 | `release` | `{ label }` → `{ ok, label, released: true }`, ends that hold early |
+| `drag` | `{ from: {x,y}, to: {x,y}, steps?, button?, modifiers? }` → `{ ok, dragged }` |
+| `dragEnter`/`dragOver`/`dragLeave`/`drop` | `{ x, y, files? }` → `{ ok, type, defaultPrevented, target, files }`, a real `DragEvent` with a real `DataTransfer` |
+| `eval` | `{ expression, awaitPromise? }` → `{ ok, value }`, the expression's JSON result |
+| `clickWindow` | `{ label?, x, y }` → `{ ok, before, after, changed, hasFocus, hitView, hitIsTarget }`, posts a real mouse down/up, never moves the cursor |
+| `makeKey` | `{ label? }` → `{ ok, wasKey, isKey }`, makes the window key without activating |
+| `pointerDown`/`pointerMove`/`pointerUp` | `{ x, y, button?, buttons?, pointerId?, modifiers? }` → `{ ok, down/moved/up }`, dispatched `PointerEvent` + `MouseEvent` |
 
 A selector that matches nothing is `not-found`, except in `query`, which answers `exists: false`
 instead, so `query` is the call when the absence is the finding. `value` is `null` for an element

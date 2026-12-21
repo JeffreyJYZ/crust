@@ -17,7 +17,7 @@ updater: {
 updater: { endpoint: "…", allowUnsigned: true }, // digest-only, the named opt-in
 ```
 
-A test or a private transport passes its own adapter: `createUpdaterPlugin(adapter, options)`. `updater.config` answers what the app pinned, `{ endpoint, pubkey, autoCheck, allowFileUrl }`, so a page can tell which of the refusals below would apply before it calls anything.
+A test or a private transport passes its own adapter: `createUpdaterPlugin(adapter, options)`. `updater.config` answers what the app pinned, `{ endpoint, pubkey, autoCheck, allowFileUrl, allowUnsigned }`, so a page can tell which of the refusals below would apply before it calls anything.
 
 ## check
 
