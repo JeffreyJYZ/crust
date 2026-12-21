@@ -9,11 +9,11 @@ import {
 	clearSurvivors,
 	guardFocus,
 	probe,
-	restoreFocus,
 	runCommand,
 	survivorsOf,
 	Verdict,
 } from "./e2e-harness.ts";
+import { restoreFocusVerified, type RestoreResult } from "./harness/focus.ts";
 
 const REPO_ROOT = resolve(import.meta.dir, "..");
 const PROJECT_DIR = join(REPO_ROOT, "examples/hello");
@@ -166,7 +166,21 @@ try {
 	code = 1;
 } finally {
 	// Before the exit, because `process.exit` does not run a `finally`; a red run
-	// must not leave the human looking at the window it opened.
-	await restoreFocus(frontmost);
+	// must not leave the human looking at the window it opened. The app defaults to
+	// `activate: "first"` and takes focus, so the restore is verified and reads the
+	// frontmost app back; a restore that never landed says so instead of claiming one.
+	let result: RestoreResult | undefined;
+	try {
+		result = await restoreFocusVerified(frontmost, { activated: true });
+	} catch (error) {
+		console.log(
+			`e2e: focus restore missed (error: ${error instanceof Error ? error.message : String(error)})`,
+		);
+	}
+	if (result !== undefined) {
+		console.log(
+			`e2e: focus restore ${result.restored ? "verified" : "missed"} name=${result.actual ?? "unknown"}`,
+		);
+	}
 }
 process.exit(code);
