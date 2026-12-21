@@ -5,6 +5,7 @@ crust builds desktop apps from Bun and the WebView already on the machine. No Ru
 Install the skill and let it cook!
 
 > **Early Product.** APIs change slightly between minor/patch versions but you are very welcome to test it. The latest version is recommended as it includes important fixes, but read the CHANGELOG before you upgrade.
+> 
 > **Any Issues or PRs are welcome.** A brief bug report with the version is enough and helps me a lot, especially if you are on Linux or Windows.
 
 [![release](https://img.shields.io/github/v/release/JeffreyJYZ/crust?style=for-the-badge)](https://github.com/JeffreyJYZ/crust/releases/latest)
