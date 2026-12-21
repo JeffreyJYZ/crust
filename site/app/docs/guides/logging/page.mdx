@@ -115,11 +115,16 @@ unrecognised `CRUST_LOG` says so once and leaves `logging.level` (or the default
 
 `debug` adds the detail worth having while building, invocation boundaries and the page's own
 `console.debug`, and is what `--log-level debug` is for. A built app writes files and stays quiet
-unless you set `console: true`, which mirrors `warn` and `error` with the human one-line form. Under `crust dev` every level is mirrored, including `debug`, `info` and `trace`; the built-app `console` key does not do that.
+unless you set `console: true`, which mirrors `warn` and `error` only, with the human one-line form.
+Under `crust dev` every level that passes the level gate is mirrored, including `debug`, `info` and
+`trace`; the built-app `console` key does not do that. Records below the configured level are dropped
+before they are written, so seeing `debug` or `trace` requires raising the level with `--log-level`
+or `logging.level`.
 
-The mirror follows severity: `debug` and `info` go to stdout, `warn` through `console.warn` and
-`error` to stderr. That keeps `2>` meaningful, redirecting stderr to a file gives you what went
-wrong, not the whole conversation, and lets a terminal colour each line by its level.
+The mirror routes by severity, only for records that passed the level gate: `debug` and `info` go to
+stdout, `warn` through `console.warn` and `error` to stderr. That keeps `2>` meaningful, redirecting
+stderr to a file gives you what went wrong, not the whole conversation, and lets a terminal colour
+each line by its level.
 
 ## What is never logged
 

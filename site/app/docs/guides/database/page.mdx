@@ -43,7 +43,7 @@ says. An app whose migration ran through `query` must move it to `exec`.
 ## A name is a name, never a path
 
 `name` resolves inside the app's data directory, `~/Library/Application Support/<app id>`, and the
-file is `<name>.sqlite`. A name carries letters, digits, `_`, `-` and one `.`; an absolute path, a
+file is `<name>.sqlite`. A name carries letters, digits, `_`, `-` and `.` (the suffix is added when missing); an absolute path, a
 separator, `..` or a dot-only name is refused by name, so a page cannot describe a way out of the
 directory. A name is not `<name>.sqlite` twice either: `notes` and `notes.sqlite` are one file.
 

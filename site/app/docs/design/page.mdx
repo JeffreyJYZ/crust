@@ -6,7 +6,7 @@ constraint. The measurements behind each claim are on the [evidence page](/docs/
 ## The premise
 
 There is no `cargo`, no Xcode project, no SDK. Every AppKit call goes through `bun:ffi` into the
-Objective-C runtime. The only C is a shim, about 7,000 lines across 64 files, assembled into one
+Objective-C runtime. The only C is a shim, about 8,100 lines across 70 files, assembled into one
 translation unit of hand-written `extern`s over `void *`, with no framework headers. How that C
 becomes native code has three paths, in lookup order:
 

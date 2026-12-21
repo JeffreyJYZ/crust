@@ -15,8 +15,9 @@ export type Ipc = {
 };
 ```
 
-A `type` rather than an `interface`, on purpose: only a type alias of an object literal gets the
-implicit index signature that satisfies `InvokeMap`, so an `interface` is rejected at the wrapper.
+A `type` rather than an `interface`, on purpose: a map must satisfy `InvokeMap`'s index signature
+(`[command: string]: { input: unknown; output: unknown }`), and a plain interface without that
+index signature does not, so it is rejected at the wrapper.
 
 ## Host side
 

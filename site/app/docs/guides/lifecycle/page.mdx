@@ -53,8 +53,8 @@ Synchronous, and the same values the bundle and `package.json` carry:
 ## What each platform does
 
 macOS provides the four native events and the deferred quit. Windows and Linux answer
-`not-implemented` naming the notification they would need, Windows `WM_ACTIVATEAPP`, GTK focus
-events, rather than emitting an event that never fires. A listener registered on those platforms is
+`not-implemented` naming the notification they would need, Windows `WM_ACTIVATEAPP and WM_QUERYENDSESSION messages`,
+GTK window focus and delete-event notifications, rather than emitting an event that never fires. A listener registered on those platforms is
 not an error; it simply never hears that event. The refusal reaches `app.on("error")` once with the
 real `CrustError` (or goes to the log with no subscriber), then polling stops. `ready` and
 `window-all-closed` are unaffected: the app emits them itself on every platform, and the all-windows-closed path emits `before-quit` and `will-quit` before quitting there too. A throwing listener on that path is named in the log and never blocks the quit.

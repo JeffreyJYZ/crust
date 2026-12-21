@@ -30,5 +30,8 @@ examples/native/extensions/generated/
 
 # Docs site build output
 site/.next/
+
+# Local-only personal guidance loaded by OpenCode through .opencode/opencode.jsonc
+AGENTS.local.md
 # generated scene assets root for the visible probe build
 examples/perf-probe/visible/
