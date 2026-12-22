@@ -7,7 +7,7 @@ set -u
 FRONTMOST=$(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>/dev/null)
 # Restore on every path, not only on the last line: a kill or a Ctrl-C ends this script
 # without reaching the line at the bottom otherwise.
-trap 'open -a "${FRONTMOST:-Ghostty}" 2>/dev/null || true' EXIT INT TERM
+trap '[ -n "$FRONTMOST" ] && open -a "$FRONTMOST" 2>/dev/null || true' EXIT INT TERM
 cd /Users/jyz/dev/crust
 bun run src/cli/index.ts dev --dir examples/vite > /tmp/vite3.out 2>&1 &
 pid=$!

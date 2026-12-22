@@ -172,7 +172,7 @@ async function main(): Promise<void> {
 		if (win) S.v0(win, "close");
 		server.stop(true);
 		platform.stopPump();
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: false });
 	}
 	console.log(
 		JSON.stringify({ attempt, ready, before, during, compositeMs, onScreenDuring, captureMs, width, height, opaque, colours, error, restored }),

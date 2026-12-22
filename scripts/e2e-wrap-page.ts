@@ -160,7 +160,7 @@ async function main(): Promise<number> {
 	} finally {
 		await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
 		server.stop(true);
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 		await Bun.sleep(400);
 		const after = await captureFrontmost();
 		console.log(

@@ -6,7 +6,7 @@
 import { expect, test } from "bun:test";
 
 import { AX_NEEDS_ACTIVATION, childScript, sweepActivation } from "./butter-sweep-helpers.ts";
-import { runSweepWithFocus } from "./butter-sweep-focus.ts";
+import { runSweepWithFocus, sweepFocusIo } from "./butter-sweep-focus.ts";
 import { runSweepProbe } from "./butter-sweep-run.ts";
 import { SWEEP } from "./butter-sweep-commands.ts";
 
@@ -58,15 +58,20 @@ test.serial("a sweep with activation off never activates", async () => {
 			return { restored: false };
 		},
 	};
-	await runSweepWithFocus(async () => {
-		const run = await runSweepProbe({
-			casesPath,
-			dir,
-			env: { CRUST_SWEEP_ACTIVATE: "0" },
-		});
-		gone = run.reap.gone;
-		childOut = run.out;
-	}, { restore: false, io });
+	await runSweepWithFocus(
+		async () => {
+			await runSweepWithFocus(async () => {
+				const run = await runSweepProbe({
+					casesPath,
+					dir,
+					env: { CRUST_SWEEP_ACTIVATE: "0" },
+				});
+				gone = run.reap.gone;
+				childOut = run.out;
+			}, { restore: false, io });
+		},
+		{ io: sweepFocusIo, activated: true },
+	);
 	// The config asked for never, and the wrapper never captured or restored.
 	expect(sweepActivation(false)).toBe("never");
 	expect({ captured, restored }).toEqual({ captured: 0, restored: 0 });

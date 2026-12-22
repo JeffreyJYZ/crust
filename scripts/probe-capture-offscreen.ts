@@ -112,7 +112,7 @@ async function main(): Promise<number> {
 			Bun.sleep(QUIT_TIMEOUT_MS).then(() => false),
 		]);
 		if (!exited) killChild();
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 		await Bun.sleep(400);
 		const after = await captureFrontmost();
 		const survivors = (await survivorsOf(token, 2000)).length;
@@ -142,7 +142,7 @@ async function main(): Promise<number> {
 			subject.platform.stopPump();
 			subject.stop();
 		}
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 		try {
 			rmSync(dir, { recursive: true, force: true });
 		} catch {

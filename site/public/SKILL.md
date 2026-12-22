@@ -259,8 +259,15 @@ above. For `store.get`:
 
 ```ts
 security: {
-  capabilities: [{ name: "store", actions: ["store:*"] }],
-  grants: { main: ["store"] },
+  capabilities: [
+    {
+      name: "store",
+      actions: ["store:*"],
+    },
+  ],
+  grants: {
+    main: ["store"],
+  },
 }
 ```
 

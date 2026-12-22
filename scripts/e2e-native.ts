@@ -163,6 +163,6 @@ try {
 	console.log(`e2e-native: FAIL  ${error instanceof Error ? error.message : String(error)}`);
 	code = 1;
 } finally {
-	await restoreFocus(frontmost);
+	await restoreFocus(frontmost, { activated: true });
 }
 process.exit(code);

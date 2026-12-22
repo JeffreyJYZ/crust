@@ -152,7 +152,7 @@ export default {
 		if (builtBinary !== undefined) await clearSurvivors(builtBinary);
 		if (root !== undefined) await rm(root, { recursive: true, force: true });
 		// Last, so a red run does not leave the human looking at the window it opened.
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 	}
 }
 

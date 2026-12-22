@@ -12,9 +12,11 @@ window.crust
 	.invoke("greet", { name: "crust" })
 	.then((greeting) => {
 		answer.textContent = greeting;
+		answer.classList.add("ok");
 		status.textContent = "answered over the bridge · " + window.crust.baseUrl;
 	})
 	.catch((error) => {
 		answer.textContent = "invoke failed";
+		answer.classList.add("bad");
 		status.textContent = String(error && error.message ? error.message : error);
 	});

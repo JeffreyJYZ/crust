@@ -172,5 +172,5 @@ try {
 	}
 } finally {
 	server.stop(true);
-	await restoreFocus(before);
+	await restoreFocus(before, { activated: false });
 }

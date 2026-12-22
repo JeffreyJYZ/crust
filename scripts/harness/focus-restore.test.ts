@@ -61,3 +61,11 @@ test("verified restore skips a fullscreen capture when the probe never activated
 	expect(result).toEqual({ restored: false });
 	expect(calls).toHaveLength(0);
 });
+
+test("verified restore does nothing when nothing was captured", async () => {
+	const { runner, calls } = recorder();
+	const { restoreFocusVerified } = makeFocus(runner, "darwin");
+	const result = await restoreFocusVerified(undefined);
+	expect(result).toEqual({ restored: false });
+	expect(calls).toHaveLength(0);
+});

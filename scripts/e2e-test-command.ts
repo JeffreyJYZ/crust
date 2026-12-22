@@ -117,7 +117,7 @@ async function main(): Promise<number> {
 	try {
 		return await proof(new Verdict(), frontmost?.name);
 	} finally {
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 	}
 }
 

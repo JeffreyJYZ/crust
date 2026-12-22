@@ -1,8 +1,16 @@
+import "./style.css";
+
 /**
  * The page. This is the whole point of the example: with `dev.url` the
  * document comes from Vite, so `window.crust` arrives through `crust/vite` and
  * the two-argument app form works exactly as it does on a bridge-served page.
  */
+const locale = navigator.language;
+document.documentElement.lang = locale;
+document.documentElement.dir = /^(ar|ckb|dv|fa|he|ku|ps|sd|ug|ur|yi)(?:-|$)/i.test(locale)
+	? "rtl"
+	: "ltr";
+
 const out = document.querySelector("#out");
 const button = document.querySelector("#go");
 

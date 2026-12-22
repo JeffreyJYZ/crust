@@ -105,7 +105,7 @@ async function main(): Promise<number> {
 			}
 		}
 		await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: false });
 	}
 	const gone = await stat(scratch)
 		.then(() => false)

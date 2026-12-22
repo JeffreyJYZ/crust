@@ -46,6 +46,6 @@ let code = 1;
 try {
 	code = await main();
 } finally {
-	await restoreFocus(frontmost);
+	await restoreFocus(frontmost, { activated: true });
 }
 process.exit(code);

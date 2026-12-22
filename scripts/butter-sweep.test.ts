@@ -12,6 +12,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { SWEEP } from "./butter-sweep-commands.ts";
 import { AX_NEEDS_ACTIVATION } from "./butter-sweep-helpers.ts";
 import { runSweepProbe } from "./butter-sweep-run.ts";
+import { runSweepWithFocus, sweepFocusIo } from "./butter-sweep-focus.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
 
@@ -57,16 +58,23 @@ describe("butter sweep, every mapped command runs on the real platform", () => {
 		const casesPath = `${dir}/cases.json`;
 		await Bun.write(casesPath, JSON.stringify(cases));
 
-		// The child creates its window under the prohibited activation policy, so this spawn takes no
-		// focus and there is nothing to capture or restore.
+		// The child runs under the prohibited activation policy, but on exit macOS can still hand the
+		// front to the next app in z-order (Ghostty), so capture before the spawn and restore the
+		// captured app after the group is fully reaped. activated stays true so a fullscreen capture is
+		// not skipped: the exit itself changed the front, so the Space must be switched back.
 		let out = "";
 		let err = "";
 		let gone = false;
-		const run = await runSweepProbe({ casesPath, dir });
-		out = run.out;
-		err = run.err;
-		exitCode = run.exitCode;
-		gone = run.reap.gone;
+		await runSweepWithFocus(
+			async () => {
+				const run = await runSweepProbe({ casesPath, dir });
+				out = run.out;
+				err = run.err;
+				exitCode = run.exitCode;
+				gone = run.reap.gone;
+			},
+			{ io: sweepFocusIo, activated: true },
+		);
 
 		answers = out
 			.split("\n")
