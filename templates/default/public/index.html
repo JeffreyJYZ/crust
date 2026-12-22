@@ -6,10 +6,14 @@
 		<link rel="stylesheet" href="/style.css" />
 	</head>
 	<body>
-		<main>
-			<h1>{{name_html}}</h1>
-			<p id="answer">asking the backend…</p>
-			<p id="status">window.crust.invoke("greet", { name })</p>
+		<main class="card">
+			<p class="eyebrow">crust + plain</p>
+			<h1>Window, bridge, handler.</h1>
+			<p class="lede">
+				This page is served by the bridge from public/. The line below is the backend's answer.
+			</p>
+			<p class="answer" id="answer" aria-live="polite">asking the backend…</p>
+			<p class="status" id="status">window.crust.invoke("greet", { name })</p>
 		</main>
 		<script src="/app.js"></script>
 	</body>

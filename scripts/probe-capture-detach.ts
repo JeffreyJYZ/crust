@@ -161,7 +161,7 @@ async function main(): Promise<void> {
 		if (win) S.v0(win, "close");
 		server.stop(true);
 		platform.stopPump();
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: false });
 	}
 	process.exit(0);
 }

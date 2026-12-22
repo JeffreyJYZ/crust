@@ -34,11 +34,11 @@ async function nativeAsset(target: Target): Promise<string | undefined> {
 
 /** Scaffold file counts the binary must write; `init.test.ts` reads these exact literals. */
 const SCAFFOLD_COUNTS = [
-	["--next", 8],
-	["--react", 6],
-	["--svelte", 7],
-	["--vue", 7],
-	["--solid", 9],
+	["--next", 9],
+	["--react", 7],
+	["--svelte", 8],
+	["--vue", 8],
+	["--solid", 10],
 	["", 6],
 ] as const;
 

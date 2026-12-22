@@ -27,69 +27,6 @@ function recorder(...results: CommandResult[]): { runner: Runner; calls: Call[] 
 
 const ok = (stdout: string): CommandResult => ({ code: 0, stdout });
 
-test("capture reads the frontmost app from a timeboxed osascript", async () => {
-	const { runner, calls } = recorder(ok("  Brave\n"), ok("false"));
-	const { captureFrontmost } = makeFocus(runner, "darwin");
-	expect(await captureFrontmost()).toEqual({ name: "Brave", fullscreen: false });
-	expect(calls).toHaveLength(2);
-	expect(calls[0]!.command[0]).toBe("osascript");
-	expect(calls[0]!.command[1]).toBe("-e");
-	expect(calls[0]!.command[2]).toContain("frontmost is true");
-	expect(calls[0]!.timeoutMs).toBeGreaterThan(0);
-});
-
-test("capture returns undefined when osascript fails or prints nothing", async () => {
-	const failed = makeFocus(recorder({ code: 1, stdout: "Brave" }).runner, "darwin");
-	expect(await failed.captureFrontmost()).toBeUndefined();
-	const blank = makeFocus(recorder(ok("   \n")).runner, "darwin");
-	expect(await blank.captureFrontmost()).toBeUndefined();
-});
-
-test("capture swallows a runner failure", async () => {
-	const runner: Runner = async () => {
-		throw new Error("osascript wedged");
-	};
-	const { captureFrontmost } = makeFocus(runner, "darwin");
-	expect(await captureFrontmost()).toBeUndefined();
-});
-
-test("capture is a no-op off macOS", async () => {
-	const { runner, calls } = recorder(ok("Brave"));
-	const { captureFrontmost } = makeFocus(runner, "linux");
-	expect(await captureFrontmost()).toBeUndefined();
-	expect(calls).toHaveLength(0);
-});
-
-test("restore activates the captured app", async () => {
-	const { runner, calls } = recorder(ok(""));
-	const { restoreFocus } = makeFocus(runner, "darwin");
-	await restoreFocus("Brave");
-	expect(calls).toHaveLength(1);
-	expect(calls[0]!.command).toEqual(["open", "-a", "Brave"]);
-	expect(calls[0]!.timeoutMs).toBeGreaterThan(0);
-});
-
-test("restore falls back to Ghostty when nothing was captured", async () => {
-	const { runner, calls } = recorder(ok(""));
-	const { restoreFocus } = makeFocus(runner, "darwin");
-	await restoreFocus();
-	expect(calls[0]!.command).toEqual(["open", "-a", "Ghostty"]);
-});
-
-test("restore swallows a runner failure rather than failing a run", async () => {
-	const runner: Runner = async () => {
-		throw new Error("open missing");
-	};
-	const { restoreFocus } = makeFocus(runner, "darwin");
-	await expect(restoreFocus("Brave")).resolves.toBeUndefined();
-});
-
-test("restore is a no-op off macOS", async () => {
-	const { runner, calls } = recorder(ok(""));
-	const { restoreFocus } = makeFocus(runner, "linux");
-	await restoreFocus("Brave");
-	expect(calls).toHaveLength(0);
-});
 
 /** A sleep that records instead of waiting, so a polling test costs the suite no time. */
 function napper(): { slept: number[]; sleep: (ms: number) => Promise<void> } {
@@ -153,7 +90,12 @@ test("every GUI-launching script restores the guard's target, not a raw capture"
 				"restoreFocusVerified(frontmost, { activated: true })",
 			);
 		} else {
-			expect(text, `${file} restores that decision`).toContain("restoreFocus(frontmost)");
+			const passive =
+				text.includes('activation: "none"') || text.includes('activate: "never"');
+			const expected = passive
+				? "restoreFocus(frontmost, { activated: false })"
+				: "restoreFocus(frontmost, { activated: true })";
+			expect(text, `${file} restores that decision`).toContain(expected);
 		}
 		expect(text, `${file} has no bare restoreFocus()`).not.toMatch(/await restoreFocus\(\);/);
 	}
@@ -183,7 +125,7 @@ test("one-off probe shells restore the captured app, not a hardcoded Ghostty", a
 	for (const file of ["probe-notif.sh", "probe-vite.sh"]) {
 		const text = await Bun.file(new URL(`../${file}`, import.meta.url)).text();
 		expect(text, `${file} captures the frontmost app`).toContain("FRONTMOST=");
-		expect(text, `${file} restores that app`).toContain('"${FRONTMOST:-Ghostty}"');
+		expect(text, `${file} restores that app`).toContain('open -a "$FRONTMOST"');
 		expect(text, `${file} has no hardcoded target`).not.toContain("open -a Ghostty");
 	}
 });

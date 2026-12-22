@@ -6,11 +6,17 @@
 		<link rel="stylesheet" href="/style.css" />
 	</head>
 	<body>
-		<main>
+		<main class="card">
+			<p class="eyebrow">crust + hello</p>
 			<h1>Hello crust</h1>
-			<p id="answer">asking the backend…</p>
-			<p id="plugin">asking the project plugin…</p>
-			<p id="status">window.crust.invoke("greet", { name })</p>
+			<p class="lede">
+				This page is served by the bridge from public/. Both lines below come from the backend.
+			</p>
+			<div class="answers">
+				<p class="answer" id="answer" aria-live="polite">asking the backend…</p>
+				<p class="answer" id="plugin" aria-live="polite">asking the project plugin…</p>
+			</div>
+			<p class="status" id="status">window.crust.invoke("greet", { name })</p>
 		</main>
 		<!-- A separate file, served by the bridge from /style.css and /app.js. A
 		built app embeds both, so this page has no inline script or style. -->

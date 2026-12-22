@@ -10,7 +10,10 @@ import { defineConfig } from "vite";
 import { crust } from "crust/vite";
 
 export default defineConfig({
-	server: { port: 5173, strictPort: true },
+	server: {
+		port: 5173,
+		strictPort: true,
+	},
 	plugins: [crust()],
 });
 ```
@@ -31,7 +34,7 @@ bun run dev
 bun run build
 ```
 
-`--react` copies `templates/react/`, eight files: `package.json`, `vite.config.ts` (the React plugin plus `crust()`, port pinned, `outDir: "dist/web"`), `crust.config.ts` (`dev.url` on that port, `build.assets: "dist/web"`), `index.html`, `src/main.tsx`, `main.ts`, `.gitignore` and `.github/workflows/release.yml`.
+`--react` copies `templates/react/`, nine files: `package.json`, `vite.config.ts` (the React plugin plus `crust()`, port pinned, `outDir: "dist/web"`), `crust.config.ts` (`dev.url` on that port, `build.assets: "dist/web"`), `index.html`, `src/main.tsx`, `src/style.css`, `main.ts`, `.gitignore` and `.github/workflows/release.yml`.
 
 `src/main.tsx` calls `invoke("greet", { name })` after mount, so a built app proves window, embedded bundle, bridge and handler with no click.
 

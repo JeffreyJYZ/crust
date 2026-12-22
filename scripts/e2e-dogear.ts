@@ -42,7 +42,7 @@ async function main(): Promise<number> {
 		if (scratch !== undefined)
 			await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
 		// Last, so a red run does not leave the human looking at the window it opened.
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 	}
 
 	const gone = await stat(scratch!)

@@ -100,7 +100,7 @@ describe("entry binding", () => {
 			ok: true,
 			value: "two",
 		});
-	});
+	}, 30_000); // 600k-round PBKDF2 runs twice here (open + reopen) plus the migration; default 5s is too tight under suite load.
 
 	test("swapping two values between entries answers corrupt", async () => {
 		const root = await scratch();
@@ -128,7 +128,7 @@ describe("entry binding", () => {
 			ok: false,
 			code: "corrupt",
 		});
-	});
+	}, 30_000); // same PBKDF2 cost as above, plus a reopen.
 
 	test("a name that decrypts but belongs to another id is refused", async () => {
 		const root = await scratch();
@@ -151,5 +151,5 @@ describe("entry binding", () => {
 			ok: false,
 			code: "corrupt",
 		});
-	});
+	}, 30_000); // same PBKDF2 cost as above.
 });

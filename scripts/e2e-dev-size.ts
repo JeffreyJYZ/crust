@@ -195,6 +195,6 @@ try {
 	code = 1;
 } finally {
 	// Before the exit, because `process.exit` does not run a `finally`.
-	await restoreFocus(frontmost);
+	await restoreFocus(frontmost, { activated: true });
 }
 process.exit(code);

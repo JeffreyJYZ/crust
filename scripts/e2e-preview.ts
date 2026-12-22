@@ -145,7 +145,7 @@ async function main(): Promise<number> {
 	} finally {
 		if (builtBinary !== undefined) await clearSurvivors(builtBinary);
 		if (root !== undefined) await rm(root, { recursive: true, force: true });
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 	}
 }
 

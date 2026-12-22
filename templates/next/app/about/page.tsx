@@ -14,39 +14,16 @@ export default function About() {
 	}, []);
 
 	return (
-		<div
-			style={{
-				display: "grid",
-				gap: 10,
-			}}
-		>
-			<h1
-				style={{
-					margin: 0,
-					fontSize: 20,
-					fontWeight: 500,
-					letterSpacing: "0.02em",
-				}}
-			>
-				about {"{{name_text}}"}
-			</h1>
-			<p
-				style={{
-					margin: 0,
-					color: "GrayText",
-				}}
-			>
+		<main className="card">
+			<p className="eyebrow">crust + next</p>
+			<h1>about {"{{name_text}}"}</h1>
+			<p className="lede">
 				A second static route. Navigating here from the start page is client-side, so a
 				working app changes pages without reloading the window.
 			</p>
-			<Link
-				href="/"
-				style={{
-					fontSize: 13,
-				}}
-			>
+			<Link href="/" className="link">
 				← back
 			</Link>
-		</div>
+		</main>
 	);
 }

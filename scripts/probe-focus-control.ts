@@ -148,6 +148,6 @@ try {
 			? "verdict  PASS  page driven and capture rendered with the front app unchanged"
 			: `verdict  FAIL  ${verdict.failures.join(", ")}`,
 	);
-	await restoreFocus(frontmost);
+	await restoreFocus(frontmost, { activated: true });
 }
 process.exit(code);

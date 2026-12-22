@@ -9,6 +9,7 @@ describe("listAssets", () => {
 		expect(names).toEqual([
 			".github/workflows/release.yml",
 			"app/about/page.tsx",
+			"app/globals.css",
 			"app/layout.tsx",
 			"app/page.tsx",
 			"crust.config.ts",

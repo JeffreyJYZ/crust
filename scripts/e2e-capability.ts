@@ -97,7 +97,7 @@ async function main(): Promise<number> {
 			closed = true;
 		}
 		// Last, so a red run does not leave the human looking at the browser.
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 	}
 
 	return verdict.report("e2e-capability");

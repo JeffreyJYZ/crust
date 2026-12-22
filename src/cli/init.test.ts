@@ -27,7 +27,7 @@ afterEach(async () => {
 });
 
 /** Files the standalone gate counts, excluding the dotfile it checks apart. */
-const COUNTS = { next: 8, react: 6, svelte: 7, vue: 7, solid: 9, "": 6 } as const;
+const COUNTS = { next: 9, react: 7, svelte: 8, vue: 8, solid: 10, "": 6 } as const;
 
 /** Glob the way scripts/build-standalone.ts does, so the two agree by shape. */
 function listed(dir: string): string[] {

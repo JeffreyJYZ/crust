@@ -1,6 +1,6 @@
 /**
  * Hand focus back to whatever app the human was using before a probe launched or activated a GUI app. Every crust launch activates its app, AppKit only lists windows on the active Space, so the app has to be active to be in the accessibility tree, which means a harness that stops at its verdict leaves the person staring at a test window. That window is whoever was frontmost before the probe, not a fixed terminal.
- * Capture before the probe launches (`captureFrontmost()`), then pass the saved record to `restoreFocus(saved)` afterwards. A name that could not be captured falls back to the terminal the gates are run from; `restoreFocus()` with no argument keeps that fallback for old callers. Everything here is a courtesy, never an assertion: each spawn is timeboxed and every failure is swallowed, so a wedged System Events or a missing app cannot hang or fail a run.
+ * Capture before the probe launches (`captureFrontmost()`), then pass the saved record to `restoreFocus(saved)` afterwards. A capture that fails resolves to no restore: a missing app is not a reason to move the human's focus. Everything here is a courtesy, never an assertion: each spawn is timeboxed and every failure is swallowed, so a wedged System Events or a missing app cannot hang or fail a run.
  * `guardFocus()` (see `guard.ts`, re-exported here) is the same courtesy for the case a suite cannot write itself: a Ctrl-C, a `kill` or a CI timeout runs no `finally`, so it captures once and restores from `exit` and the three signals.
  * `restoreFocusVerified()` is for a caller that wants to know the restore landed: `open -a` returns before activation settles, so it reads the frontmost app back a bounded number of times and reports the name it actually saw instead of claiming a restore it never got.
  *
@@ -16,7 +16,6 @@ import {
 	COMMAND_TIMEOUT_MS,
 	type CapturedFocus,
 	type CommandResult,
-	FALLBACK_APP,
 	FRONTMOST_SCRIPT,
 	FULLSCREEN_SCRIPT as GUARD_FULLSCREEN_SCRIPT,
 } from "@/cli/test/guard.ts";
@@ -134,8 +133,10 @@ export function makeFocus(runner: Runner, platform: string) {
 	const resolveFullscreen = (target?: string | Frontmost): boolean =>
 		typeof target === "string" ? false : (target?.fullscreen ?? false);
 
-	/** Activate the saved app, or Ghostty if none was saved. A courtesy: never throws. A fullscreen
-	 *  capture is restored only when the probe activated; otherwise the Space stays where it is. */
+	/** Activate the saved app. A courtesy: never throws. No app is activated when nothing was
+	 *  captured: a failed capture is not a reason to move the human's focus to a fixed terminal.
+	 *  A fullscreen capture is restored only when the probe activated; otherwise the Space stays
+	 *  where it is. A caller that wants the old Ghostty fallback constructs it itself. */
 	const restoreFocus = async (
 		target?: string | Frontmost,
 		options: RestoreOptions = {},
@@ -143,8 +144,9 @@ export function makeFocus(runner: Runner, platform: string) {
 		if (platform !== "darwin") return;
 		if (resolveFullscreen(target) && options.activated !== true) return;
 		const name = resolveName(target);
+		if (!name) return;
 		try {
-			await runner(["open", "-a", name ?? FALLBACK_APP], COMMAND_TIMEOUT_MS);
+			await runner(["open", "-a", name], COMMAND_TIMEOUT_MS);
 		} catch {
 			// No `open`, no window server: the courtesy is unavailable.
 		}
@@ -162,7 +164,8 @@ export function makeFocus(runner: Runner, platform: string) {
 	): Promise<RestoreResult> => {
 		const activated = options.activated ?? true;
 		if (resolveFullscreen(target) && !activated) return { restored: false };
-		const name = resolveName(target) ?? FALLBACK_APP;
+		const name = resolveName(target);
+		if (!name) return { restored: false };
 		const want = name.trim().toLowerCase();
 		await restoreFocus(target, { activated });
 		if (platform !== "darwin") return { restored: true };

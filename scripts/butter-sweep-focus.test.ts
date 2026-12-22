@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { killAndReapGroup, runSweepWithFocus, type SweepFocusIo } from "./butter-sweep-focus.ts";
-import { FALLBACK_APP, type CapturedFocus } from "./harness/guard.ts";
+import { type CapturedFocus } from "./harness/guard.ts";
 import type { RestoreResult } from "./harness/focus.ts";
 
 function fakeIo(capture: () => Promise<CapturedFocus | undefined>): {
@@ -61,7 +61,7 @@ describe("runSweepWithFocus, fake IO only", () => {
 		expect(restored).toEqual([captured]);
 	});
 
-	test("a failed capture restores the named fallback instead of doing nothing", async () => {
+	test("a failed capture skips the restore entirely", async () => {
 		const { io, order, restored } = fakeIo(async () => undefined);
 		const value = await runSweepWithFocus(
 			async () => {
@@ -71,11 +71,11 @@ describe("runSweepWithFocus, fake IO only", () => {
 			{ io },
 		);
 		expect(value).toBe(7);
-		expect(order).toEqual(["capture", "run", "restore"]);
-		expect(restored).toEqual([{ name: FALLBACK_APP, fullscreen: false }]);
+		expect(order).toEqual(["capture", "run"]);
+		expect(restored).toEqual([]);
 	});
 
-	test("a capture that throws restores the named fallback instead of doing nothing", async () => {
+	test("a capture that throws skips the restore entirely", async () => {
 		const { io, order, restored } = fakeIo(async () => {
 			throw new Error("frontmost unreadable");
 		});
@@ -85,8 +85,20 @@ describe("runSweepWithFocus, fake IO only", () => {
 			},
 			{ io },
 		);
+		expect(order).toEqual(["capture", "run"]);
+		expect(restored).toEqual([]);
+	});
+
+	test("an explicit fallback still restores when capture fails", async () => {
+		const { io, order, restored } = fakeIo(async () => undefined);
+		await runSweepWithFocus(
+			async () => {
+				order.push("run");
+			},
+			{ io, fallback: "Ghostty" },
+		);
 		expect(order).toEqual(["capture", "run", "restore"]);
-		expect(restored).toEqual([{ name: FALLBACK_APP, fullscreen: false }]);
+		expect(restored).toEqual([{ name: "Ghostty", fullscreen: false }]);
 	});
 
 	test("with restore off nothing is captured or restored", async () => {
@@ -101,6 +113,31 @@ describe("runSweepWithFocus, fake IO only", () => {
 		expect(value).toBe("plain");
 		expect(order).toEqual(["run"]);
 		expect(restored).toEqual([]);
+	});
+
+	test("activation off still restores a non-fullscreen captured app", async () => {
+		const { io, order, restored } = fakeIo(async () => captured);
+		await runSweepWithFocus(
+			async () => {
+				order.push("run");
+			},
+			{ io, activated: false },
+		);
+		expect(order).toEqual(["capture", "run", "restore"]);
+		expect(restored).toEqual([captured]);
+	});
+
+	test("activation on restores a fullscreen captured app", async () => {
+		const fullscreen: CapturedFocus = { name: "Brave", fullscreen: true };
+		const { io, order, restored } = fakeIo(async () => fullscreen);
+		await runSweepWithFocus(
+			async () => {
+				order.push("run");
+			},
+			{ io, activated: true },
+		);
+		expect(order).toEqual(["capture", "run", "restore"]);
+		expect(restored).toEqual([fullscreen]);
 	});
 });
 

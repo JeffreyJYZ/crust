@@ -137,7 +137,7 @@ async function main(): Promise<void> {
 	} finally {
 		// Last, so a probe that ends on its own evidence does not leave the human looking at
 		// a window they did not open.
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 	}
 }
 

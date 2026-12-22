@@ -141,7 +141,7 @@ async function main(): Promise<number> {
 		console.log(`PNG path ${CAPTURE_PATH}`);
 	} finally {
 		await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: false });
 		await Bun.sleep(400);
 	}
 	return verdict.report("e2e-wrap-appearance");

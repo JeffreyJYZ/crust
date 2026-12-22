@@ -113,7 +113,8 @@ The bundle needs no server of its own. `crust build` embeds `public/`, including
 | `crust.config.ts`    | app id, name, version, one window, `browser.origins` with the one origin (`"self"` under `--offline`), and capabilities derived from `public/*.js` |
 | `main.ts`            | the backend: `ready` and `window-all-closed` only, with no app command, because the chrome talks to plugins |
 | `package.json`       | the package name, `dev` and `build` scripts, and the crust dependency pin                                            |
-| `.gitignore`         | `node_modules/`, `dist/`, `*.app`, `.DS_Store`                                                                       |
+| `.gitignore`         | `node_modules/`, `dist/`, `*.app`, `.crust/`, `.DS_Store`                                                            |
+| `.github/workflows/release.yml` | the release workflow: tag `v<app.version>` to build and publish a release                              |
 | `public/index.html`  | the chrome: `#bar` with the `#title` label, the `#notice` row, and the `#surface` region     |
 | `public/style.css`   | the tokens in two schemes, the 28-point bar and its hairline, the notice row, and the grid rows `28px auto 1fr` |
 | `public/notice.js`   | the refused-link row: when it shows, which URL Open hands to the opener, and when it leaves |

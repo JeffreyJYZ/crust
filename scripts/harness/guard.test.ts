@@ -116,13 +116,12 @@ test("a captured crust-e2e app is refused, and the fallback is said once", () =>
 	const target = probe({ name: "crust-e2e-notes-abc", path: "/Applications/Notes.app" });
 	const { hooks, write, fire, notes } = wiring();
 	const { guardFocus } = makeGuard({ run: target.run, platform: "darwin", hooks, write });
-	expect(guardFocus()?.name).toBe("Ghostty");
-	expect(guardFocus()?.name).toBe("Ghostty");
+	expect(guardFocus()).toBeUndefined();
+	expect(guardFocus()).toBeUndefined();
 	expect(notes).toHaveLength(1);
 	expect(notes[0]).toContain("crust-e2e-notes-abc");
-	expect(notes[0]).toContain("Ghostty");
 	fire("exit");
-	expect(target.opens()).toEqual(["Ghostty"]);
+	expect(target.opens()).toEqual([]);
 });
 
 test("an app running from a scratch path is refused", () => {
@@ -132,14 +131,14 @@ test("an app running from a scratch path is refused", () => {
 	});
 	const { hooks, write } = wiring();
 	const { guardFocus } = makeGuard({ run: target.run, platform: "darwin", hooks, write });
-	expect(guardFocus()?.name).toBe("Ghostty");
+	expect(guardFocus()).toBeUndefined();
 });
 
 test("a process with no window is refused", () => {
 	const target = probe({ ...brave, windows: "0" });
 	const { hooks, write } = wiring();
 	const { guardFocus } = makeGuard({ run: target.run, platform: "darwin", hooks, write });
-	expect(guardFocus()?.name).toBe("Ghostty");
+	expect(guardFocus()).toBeUndefined();
 });
 
 test("an unreadable probe never refuses the human's own app", () => {
@@ -174,7 +173,7 @@ test("the ignore list refuses a suite's own bundle", () => {
 		write,
 		ignore: ["Hello crust"],
 	});
-	expect(guardFocus()?.name).toBe("Ghostty");
+	expect(guardFocus()).toBeUndefined();
 });
 
 test("off macOS nothing is captured and nothing is restored", () => {

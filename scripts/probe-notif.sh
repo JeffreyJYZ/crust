@@ -10,7 +10,7 @@ set -u
 FRONTMOST=$(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>/dev/null)
 # Restore on every path, not only on the last line: the missing-binary `exit 1` below, a
 # kill and a Ctrl-C all end this script without reaching it otherwise.
-trap 'open -a "${FRONTMOST:-Ghostty}" 2>/dev/null || true' EXIT INT TERM
+trap '[ -n "$FRONTMOST" ] && open -a "$FRONTMOST" 2>/dev/null || true' EXIT INT TERM
 APP="/tmp/crust-notif/dist/crust notif.app"
 BIN="$APP/Contents/MacOS/crust-app"
 LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister

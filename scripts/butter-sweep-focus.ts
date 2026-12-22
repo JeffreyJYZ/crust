@@ -18,7 +18,7 @@
  * cannot survive the parent being killed; that case stays out of scope here.
  */
 import { captureFrontmost, restoreFocus, restoreFocusVerified, type RestoreResult } from "./harness/focus.ts";
-import { FALLBACK_APP, type CapturedFocus } from "./harness/guard.ts";
+import { type CapturedFocus } from "./harness/guard.ts";
 
 /** The OS calls the wrapper needs, injectable so a test can drive it with a fake and never touch the screen. */
 export interface SweepFocusIo {
@@ -164,22 +164,27 @@ export async function runSweepWithFocus<Value>(
 	} catch {
 		captured = undefined;
 	}
-	const target: CapturedFocus = captured ?? {
-		name: options.fallback ?? FALLBACK_APP,
-		fullscreen: false,
-	};
 	options.onCaptured?.(captured);
+	// A failed or empty capture has no app to return to; skip the restore entirely instead of
+	// opening the fallback app (Ghostty) and stealing focus. An explicit fallback opts in.
+	const fallback = options.fallback;
+	const target: CapturedFocus | undefined =
+		captured ?? (fallback ? { name: fallback, fullscreen: false } : undefined);
 	try {
 		return await run();
 	} finally {
-		const activated = options.activated ?? true;
-		try {
-			const result = io.restoreVerified
-				? await io.restoreVerified(target, activated)
-				: (await io.restore(target, activated), undefined);
-			options.onRestored?.(result);
-		} catch {
-			// Restore is a courtesy: it must never mask the run's own outcome or failure.
+		if (target === undefined) {
+			// No captured app and no explicit fallback: do nothing rather than open Ghostty.
+		} else {
+			const activated = options.activated ?? true;
+			try {
+				const result = io.restoreVerified
+					? await io.restoreVerified(target, activated)
+					: (await io.restore(target, activated), undefined);
+				options.onRestored?.(result);
+			} catch {
+				// Restore is a courtesy: it must never mask the run's own outcome or failure.
+			}
 		}
 	}
 }

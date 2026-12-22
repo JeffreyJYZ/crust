@@ -38,8 +38,10 @@ body {
 	grid-template-rows: 28px auto 1fr;
 	background: var(--app-bg);
 	color: var(--bar-text);
-	font:
-		13px/1.3 -apple-system,
+	font-size: 13px;
+	line-height: 1.3;
+	font-family:
+		-apple-system,
 		BlinkMacSystemFont,
 		"SF Pro Text",
 		system-ui,

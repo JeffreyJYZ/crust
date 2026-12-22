@@ -90,7 +90,7 @@ export async function captureWrapPage(options: CaptureOptions): Promise<CaptureR
 		const survivors = await survivorsOf(scratch);
 		const after = await captureFrontmost();
 		const same = after?.name === frontmost?.name;
-		if (!same) await restoreFocus(frontmost);
+		if (!same) await restoreFocus(frontmost, { activated: false });
 		// Both pictures per scheme, composited into the one frame a person sees.
 		const composed: string[] = [];
 		for (const [scheme, target] of [

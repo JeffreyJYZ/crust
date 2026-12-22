@@ -88,7 +88,7 @@ async function main(): Promise<number> {
 		verdict.check("focus unchanged", now?.name === frontmost?.name, `frontmost ${frontmost?.name ?? "unknown"} before, ${now?.name ?? "unknown"} after`);
 	} finally {
 		await rm(proof.scratch, { recursive: true, force: true }).catch(() => undefined);
-		await restoreFocus(frontmost);
+		await restoreFocus(frontmost, { activated: true });
 		await Bun.sleep(400);
 	}
 	return verdict.report("e2e-wrap-offline");
