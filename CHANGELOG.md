@@ -4,6 +4,16 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.66] - 2026-12-31
+
+### Fixed
+
+- **The Windows arm64 runtime proof accepts the scaffold's plain logs.** `windows-arm-runtime` still matched the old padded `greet` line with `(page call answered)`, so the v0.2.65 tag run failed after the app opened, answered `greet: hello crust` and proved both resizes. The inline test scaffold now prints `window open` and `greet: hello crust`, and the proof asserts those lines.
+
+### Internal
+
+- fix(ci): match plain scaffold logs in windows-arm runtime proof (#346)
+
 ## [0.2.65] - 2026-12-31
 
 ### Added
