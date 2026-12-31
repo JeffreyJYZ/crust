@@ -3,7 +3,7 @@ import { app } from "crust";
 async function main(): Promise<void> {
 	app.command("greet", ({ name }) => {
 		const answer = `hello ${typeof name === "string" && name.length > 0 ? name : "there"}`;
-		console.log(`  greet     ${answer} (page call answered)`);
+		console.log(`greet: ${answer}`);
 		return answer;
 	});
 
