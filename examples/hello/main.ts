@@ -7,7 +7,7 @@ const greeting = definePlugin({
 		greet: ({ name }: { name?: string }) => {
 			const who = typeof name === "string" && name.length > 0 ? name : "there";
 			const answer = `hello ${who}, from a plugin`;
-			console.log(`  plugin    greeting.greet answered: ${answer}`);
+			console.log(`plugin: ${answer}`);
 			return answer;
 		},
 	},
@@ -18,23 +18,20 @@ async function main(): Promise<void> {
 
 	app.command("greet", ({ name }) => {
 		const answer = `hello ${typeof name === "string" && name.length > 0 ? name : "there"}`;
-		console.log(`  greet     ${answer} (page call answered)`);
+		console.log(`greet: ${answer}`);
 		return answer;
 	});
 
 	app.on("ready", () => {
-		console.log("  window    Hello crust is open, 900x640");
+		console.log("window open");
 	});
 
 	// Closing the window ends the app instead of leaving the pump running.
 	app.on("window-all-closed", () => {
-		console.log("  window    closed; quitting");
+		console.log("window closed; quitting");
 	});
 
 	await app.run();
 }
 
-main().catch((error: unknown) => {
-	console.error(error);
-	process.exit(1);
-});
+void main();

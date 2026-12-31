@@ -32,7 +32,7 @@ crust dev, /…/my-app/crust.config.ts
 
   bridge    http://127.0.0.1:49283
   window    open
-  greet     hello crust (page call answered)
+  greet: hello crust
 ```
 
 Every Vite scaffold, and `--next`, prints the dev-server URL instead of "served by the bridge", and `crust dev` starts that server through `beforeDevCommand`, then waits until it accepts a connection before creating the window.
@@ -52,10 +52,7 @@ async function main(): Promise<void> {
 	await app.run();
 }
 
-main().catch((error: unknown) => {
-	console.error(error);
-	process.exit(1);
-});
+main();
 ```
 
 ```js

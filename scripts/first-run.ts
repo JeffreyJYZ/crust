@@ -59,7 +59,7 @@ async function launch(binary: string, deadlineMs: number): Promise<{ code: numbe
 	const deadline = Date.now() + deadlineMs;
 	while (Date.now() < deadline) {
 		const text = chunks.join("");
-		if (text.includes("page call answered")) break;
+		if (text.includes("greet:")) break;
 		await Bun.sleep(100);
 	}
 	try {
@@ -114,13 +114,13 @@ try {
 		const info = await stat(binary);
 		pass("binary", `${binary}  ${info.size.toLocaleString()} bytes`);
 		const launched = await launch(binary, 20_000);
-		const answered = launched.log.includes("page call answered");
+		const answered = launched.log.includes("greet:");
 		if (launched.code === 0 && answered)
 			pass(
 				"window",
 				launched.log
 					.split("\n")
-					.find((row) => row.includes("page call answered"))
+					.find((row) => row.includes("greet:"))
 					?.trim() ?? "",
 			);
 		else

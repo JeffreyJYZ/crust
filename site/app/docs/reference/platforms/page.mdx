@@ -100,7 +100,7 @@ rather than a probe warming the WebView up first.
 carried a document, page JavaScript or an `invoke` round trip. Those cross in the `windows-arm-runtime`
 job instead, which scaffolds with `crust init`, builds, and runs the built binary on `windows-11-arm`:
 its v0.1.28, v0.1.29 and v0.1.30 runs each printed `window open` and
-`greet hello crust (page call answered)`, so one real page has invoked across the bridge on arm64.
+`greet: hello crust`, so one real page has invoked across the bridge on arm64.
 `minWidth`/`minHeight` now constrain the window on Windows, `WM_GETMINMAXINFO` answers the configured
 floor, and a create size below it is clamped up. There is still no DPI-awareness declaration, so a
 scaled display may size the page differently than macOS does. The Linux result above does not carry

@@ -28,7 +28,7 @@ const BINARY = join(BUNDLE, "Contents", "MacOS", "crust-app");
  * with this exact shape. Matching the whole line, not the word "hello", keeps
  * the assertion about the round trip rather than about output existing.
  */
-const GREET = /greet\s+hello jyz \(page call answered\)/;
+const GREET = /greet:\s+hello jyz/;
 
 /** Hard deadline for the app: a window plus WebKit's web process, measured ~1 s. */
 const APP_TIMEOUT_MS = 15_000;

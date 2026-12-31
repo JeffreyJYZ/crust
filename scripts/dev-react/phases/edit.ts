@@ -63,7 +63,7 @@ export async function editPhase(
 		// the backend through the same cross-origin invoke.
 		const reran = await dev.wait(
 			"out",
-			new RegExp(`greet\\s+hello ${MARKER} `),
+			new RegExp(`greet:\\s+hello ${MARKER}`),
 			1,
 			STEP_TIMEOUT_MS,
 		);

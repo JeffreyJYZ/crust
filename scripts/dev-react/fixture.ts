@@ -19,7 +19,7 @@ export const DEV_PORT = 5173;
 export const DEV_ORIGIN = `http://localhost:${DEV_PORT}`;
 
 /** The page's answer for the value the scaffold ships (`{ name: "react" }`). */
-export const GREET = /greet\s+hello react \(page call answered\)/;
+export const GREET = /greet:\s+hello react/;
 /** The runtime was restarted instead of the page being reloaded, phase 4 forbids it. */
 export const RESTARTED = /restart\s+backend changed/;
 /** The runtime printing the address it serves, and the origin it expects the page from. */
