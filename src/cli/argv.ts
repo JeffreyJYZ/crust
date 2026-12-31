@@ -4,55 +4,22 @@
  * this file owns only the flag vocabulary and the wording cac's defaults fight.
  */
 
-import { LEVEL_NAMES } from "@/logging/level.ts";
-import { isLogLevel } from "@/logging/types.ts";
-import { lastSeparateValue, MIGRATE, secondsError, SITE_CAPS, wholeNumber } from "./argv-caps.ts";
 import { flagValue } from "./argv-global.ts";
-import { stringValue, stringValueError } from "./argv-values.ts";
-export { flagValue, globalFlags } from "./argv-global.ts";
+import { stringValue } from "./argv-values.ts";
 import type { CommandName } from "./commands.ts";
 import type { InitOptions } from "./init.ts";
-import { parseFormats } from "./package/format.ts";
 import type { WrapOptions } from "./wrap.ts";
+import { MIGRATE, SITE_CAPS, wholeNumber } from "./argv-caps.ts";
+import { isLogLevel } from "@/logging/types.ts";
+import { parseFormats } from "./package/format.ts";
+import { SCAFFOLDS, STAGE_FLAGS, VALUE_FLAGS, validate } from "./argv-validate.ts";
 
+export { flagValue, globalFlags } from "./argv-global.ts";
+export { VALUE_FLAGS, validate } from "./argv-validate.ts";
 export type RawOptions = Record<string, unknown>;
-export const VALUE_FLAGS = [
-	"dir",
-	"config",
-	"entry",
-	"format",
-	"name",
-	"icon",
-	"depth",
-	"maxPages",
-	"maxBytes",
-	"seconds",
-] as const;
-const SCAFFOLDS = ["react", "next", "svelte", "vue", "solid"] as const;
-const STAGE_FLAGS = ["sign", "notarize", "dmg"] as const;
-/** The flags only `crust wrap` takes, refused by name on every other command. */
-const WRAP_FLAGS = ["name", "icon", "offline", "site"] as const;
-const KNOWN = new Set<string>([
-	"--",
-	...VALUE_FLAGS,
-	...SCAFFOLDS,
-	...STAGE_FLAGS,
-	// `--no-aot` parses as `aot: false`; cac's negated registration also defaults it to true,
-	// so the key is known on every command even when the user typed nothing.
-	"aot",
-	// Boolean wrap flags, so they are not in VALUE_FLAGS but must still be known.
-	"offline",
-	"site",
-	...MIGRATE.flags,
-	"logLevel",
-	"help",
-	"h",
-	"version",
-	"v",
-]);
-const POSITIONAL_COMMANDS = new Set<string>(["init", "wrap", "dev", "build", "test", "migrate"]);
 
-/** The translated options, shared plus the command-specific fields `crust test` adds. */
+const MIGRATE_FLAGS = MIGRATE.flags;
+
 export type TranslateOptions = InitOptions &
 	WrapOptions & {
 		seconds?: number;
@@ -62,7 +29,6 @@ export type TranslateOptions = InitOptions &
 		noAot?: boolean;
 	};
 
-/** cac's parsed options into the options every handler already receives. */
 export function translate(
 	name: CommandName,
 	positional: string | undefined,
@@ -71,8 +37,6 @@ export function translate(
 	const options: TranslateOptions = {
 		dir: stringValue(raw, "dir") ?? process.cwd(),
 	};
-	// `dir` always defaults to the current directory, so only the raw flag says whether the user
-	// named one; `crust wrap` needs that to tell "scaffold here" from an explicit `--dir .`.
 	if (name === "wrap" && stringValue(raw, "dir") !== undefined) options.dirGiven = true;
 	for (const flag of ["config", "entry", "name", "icon"] as const) {
 		const value = stringValue(raw, flag);
@@ -81,15 +45,12 @@ export function translate(
 	if (flagValue(raw, "offline")) options.offline = true;
 	if (flagValue(raw, "site")) options.site = true;
 	if (name === "wrap") {
-		// Validate has already refused a malformed or out-of-range value, so this cannot fall back to
-		// the default on a typo: a cap the user passed is the cap the run uses.
 		const number = (key: keyof typeof SITE_CAPS): number | undefined => wholeNumber(raw[key]);
 		options.depth = number("depth");
 		options.maxPages = number("maxPages");
 		options.maxBytes = number("maxBytes");
 	}
 	if (name === "test") {
-		// Validate has already refused a malformed value, so an unparsed reading never defaults.
 		const parsedSeconds = wholeNumber(raw.seconds);
 		if (parsedSeconds !== undefined) options.seconds = parsedSeconds;
 	}
@@ -97,13 +58,12 @@ export function translate(
 	if (positional !== undefined) {
 		if (name === "dev" || name === "build") options.single = positional;
 		else if (name === "test") options.testFile = positional;
-		else if (name === "init" || name === "migrate") options.dir = positional;
+		else if (name === "init" || name === "migrate" || name === "workflow")
+			options.dir = positional;
 		else if (name === "wrap") options.url = positional;
 	}
 	for (const flag of SCAFFOLDS) if (flagValue(raw, flag)) options[flag] = true;
 	for (const flag of STAGE_FLAGS) if (flagValue(raw, flag)) options[flag] = true;
-	// `--no-aot` arrives as `aot: false` and cac defaults the negated key to true, so only an
-	// explicit false is the user's action; `--aot` is the default and needs no branch.
 	if (raw.aot === false) options.noAot = true;
 	if (raw.format !== undefined) {
 		const values = Array.isArray(raw.format) ? raw.format.map(String) : [String(raw.format)];
@@ -112,81 +72,6 @@ export function translate(
 	}
 	const logLevel = Array.isArray(raw.logLevel) ? raw.logLevel.at(-1) : raw.logLevel;
 	if (isLogLevel(logLevel)) options.logLevel = logLevel;
+	if (flagValue(raw, "github")) options.github = true;
 	return options;
-}
-
-/** The old error strings, in the old order. Returns the message when argv is refused. */
-export function validate(
-	command: CommandName,
-	positionals: string[],
-	raw: RawOptions,
-	argv: readonly string[] = [],
-): string | undefined {
-	for (const key of Object.keys(raw)) {
-		if (!KNOWN.has(key)) return `unknown option ${key.length > 1 ? `--${key}` : `-${key}`}`;
-	}
-	// `--log-level` is dev's, and its bad value is refused by name rather than falling back to the
-	// default: a run at `info` because of a typo is the confusion this flag exists to remove.
-	if (raw.logLevel !== undefined) {
-		if (command !== "dev") return "--log-level only applies to dev";
-		const value = Array.isArray(raw.logLevel) ? raw.logLevel.at(-1) : raw.logLevel;
-		if (value === true) return "--log-level needs a value";
-		if (!isLogLevel(value)) {
-			return `unknown log level "${String(value)}", expected ${LEVEL_NAMES}`;
-		}
-	}
-	const secondsRefusal = secondsError(command, raw.seconds, argv);
-	if (secondsRefusal !== undefined) return secondsRefusal;
-	const allowed = POSITIONAL_COMMANDS.has(command) ? 1 : 0;
-	if (positionals.length > allowed) return `unexpected argument ${positionals[allowed]}`;
-	const migrateFlag = MIGRATE.error(command, raw);
-	if (migrateFlag !== undefined) return migrateFlag;
-	for (const flag of VALUE_FLAGS) {
-		const value = raw[flag];
-		if (value === true || (Array.isArray(value) && value.some((item) => item === true))) {
-			return `--${flag} needs a value`;
-		}
-	}
-	const stringError = stringValueError(raw);
-	if (stringError !== undefined) return stringError;
-	if (command === "init" && positionals.length === 1 && stringValue(raw, "dir") !== undefined) {
-		return "init takes one directory, pass <dir> or --dir, not both";
-	}
-	for (const flag of SCAFFOLDS) {
-		if (flagValue(raw, flag) && command !== "init") return `--${flag} only applies to init`;
-	}
-	for (const flag of WRAP_FLAGS) {
-		if (raw[flag] !== undefined && command !== "wrap") return `--${flag} only applies to wrap`;
-	}
-	for (const [key, cap] of Object.entries(SITE_CAPS)) {
-		const value = raw[key];
-		if (value === undefined) continue;
-		if (command !== "wrap") return `${cap.flag} only applies to wrap`;
-		const single = Array.isArray(value) ? value.at(-1) : value;
-		if (single === true || single === undefined) return `${cap.flag} needs a value`;
-		// cac coerces an empty value to 0, so the raw token is the only place it is still empty.
-		if (lastSeparateValue(argv, cap.flag) === "") {
-			return `${cap.flag} needs a whole number, got ""`;
-		}
-		const parsed = wholeNumber(value);
-		if (parsed === undefined) {
-			return `${cap.flag} needs a whole number, got "${String(single)}"`;
-		}
-		if (parsed < cap.minimum) {
-			return `${cap.flag} must be at least ${cap.minimum}`;
-		}
-	}
-	for (const flag of STAGE_FLAGS) {
-		if (flagValue(raw, flag) && command !== "build") return `--${flag} only applies to build`;
-	}
-	if (raw.aot === false && command !== "build") return "--no-aot only applies to build";
-	if (raw.format !== undefined && command !== "package") {
-		return "--format only applies to package";
-	}
-	if (raw.format !== undefined) {
-		const values = Array.isArray(raw.format) ? raw.format.map(String) : [String(raw.format)];
-		const parsed = parseFormats(values);
-		if (!parsed.ok) return parsed.error;
-	}
-	return undefined;
 }

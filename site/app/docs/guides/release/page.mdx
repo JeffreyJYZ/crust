@@ -1,6 +1,6 @@
 # Release, updates and CI
 
-crust has no `crust release`, no `crust update publish` and no app `--target` flag. This page gives the commands that exist instead, so an empty answer is never mistaken for a missing feature. `crust init` copies a `.github/workflows/release.yml` into every scaffold; the workflow is the build-and-upload half, and this page is the publish half.
+crust has no `crust release`, no `crust update publish` and no app `--target` flag. This page gives the commands that exist instead, so an empty answer is never mistaken for a missing feature. The release workflow is opt-in: scaffold it with `crust init --github`, or add it later with `crust workflow`. The workflow is the build-and-upload half, and this page is the publish half.
 
 ## Bump the version and cut a tag
 
@@ -27,7 +27,7 @@ Signing and notarization are deliberately not in it: the `crust build --sign` an
 bunx crust build --help      # no --target option
 ```
 
-Crust's own standalone executable is host-only too: `bun run build:standalone` compiles with AOT, which refuses a `--target` naming another platform (`--aot can't cross-compile`), and the release workflow runs one job per OS so each leg compiles its own target natively. To ship more than one OS, run the same `bunx crust build` on a runner of each OS. The scaffolded workflow is the macOS job; add a Linux job for `--format appimage` (needs `app.icon` and `appimagetool`) and a Windows job for `--format nsis` (needs `makensis`). The `.dmg`, `--sign` and `--notarize` stages stay on a mac host.
+Crust's own standalone executable is host-only too: `bun run build:standalone` compiles with AOT, which refuses a `--target` naming another platform (`--aot can't cross-compile`), and the release workflow runs one job per OS so each leg compiles its own target natively. To ship more than one OS, run the same `bunx crust build` on a runner of each OS. The workflow, when scaffolded, is the macOS job; add a Linux job for `--format appimage` (needs `app.icon` and `appimagetool`) and a Windows job for `--format nsis` (needs `makensis`). The `.dmg`, `--sign` and `--notarize` stages stay on a mac host.
 
 ## Publish an update
 

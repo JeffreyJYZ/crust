@@ -8,6 +8,7 @@ import {
 	writeTemplate,
 	type TemplateName,
 } from "./scaffold.ts";
+import { writeWorkflow } from "./workflow.ts";
 import { fail, line, type CliOptions } from "./util.ts";
 
 export { applyTokens, crustDep, packageName, TEMPLATES, type TemplateName } from "./scaffold.ts";
@@ -44,6 +45,8 @@ export interface InitOptions extends CliOptions {
 	vue?: boolean;
 	/** `--solid`: copy the Solid + Vite template. */
 	solid?: boolean;
+	/** `--github`: also write the GitHub release workflow. */
+	github?: boolean;
 }
 
 const VITE_HINT = "bun run build          (vite build → dist/web, then crust build → dist/)";
@@ -86,6 +89,11 @@ export async function init(options: InitOptions): Promise<number> {
 	const created = await writeTemplate(target, found.assets!, nameTokens(name));
 
 	for (const file of created) line("created", file.relative);
+	if (options.github === true) {
+		const result = await writeWorkflow(target);
+		if (result.error !== undefined) return fail("init", result.error);
+		line("created", result.relative);
+	}
 	const steps = ["", "next:", `  cd ${target}`, "  bun install", "  bunx crust dev"];
 	const hint = BUILD_HINT[templateName];
 	if (hint) steps.push(`  ${hint}`);

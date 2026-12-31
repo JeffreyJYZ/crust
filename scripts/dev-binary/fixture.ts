@@ -16,7 +16,7 @@ export const INFO = /info\s+app answered the page/;
 /** The payload proving `echo` returned what the page sent. */
 export const ECHO = /echo\s+\{"from":"page","ok":true\}/;
 /** The scaffold's page calls `greet`, and `main.ts` logs the answer. */
-export const GREET = /greet\s+hello crust \(page call answered\)/;
+export const GREET = /greet:\s+hello crust/;
 /** The scaffold's `ready` handler, so the project path proves a window too. */
 export const WINDOW = /window\s+open/;
 

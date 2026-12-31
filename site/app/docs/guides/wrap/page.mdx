@@ -114,7 +114,6 @@ The bundle needs no server of its own. `crust build` embeds `public/`, including
 | `main.ts`            | the backend: `ready` and `window-all-closed` only, with no app command, because the chrome talks to plugins |
 | `package.json`       | the package name, `dev` and `build` scripts, and the crust dependency pin                                            |
 | `.gitignore`         | `node_modules/`, `dist/`, `*.app`, `.crust/`, `.DS_Store`                                                            |
-| `.github/workflows/release.yml` | the release workflow: tag `v<app.version>` to build and publish a release                              |
 | `public/index.html`  | the chrome: `#bar` with the `#title` label, the `#notice` row, and the `#surface` region     |
 | `public/style.css`   | the tokens in two schemes, the 28-point bar and its hairline, the notice row, and the grid rows `28px auto 1fr` |
 | `public/notice.js`   | the refused-link row: when it shows, which URL Open hands to the opener, and when it leaves |
@@ -122,6 +121,8 @@ The bundle needs no server of its own. `crust build` embeds `public/`, including
 | `public/site/**`     | `--offline` only: the bundled entry document and the assets referenced relatively beside it, reported by the `bundle` line rather than `created` |
 | `public/<path>`      | `--offline` only: a root-absolute asset, mirrored at the bridge root so a runtime `fetch` of that path resolves; it may never take a chrome file   |
 | `icon.png`           | only when an icon was found and it was at least 1024x1024                                                            |
+
+The release workflow is not written by default; add it later with `crust workflow` (or scaffold with `crust init --github`).
 
 Edit `crust.config.ts` first. It is the file that names the app, sets the window size and allows the origin. Its capability table is derived from the page scripts at scaffold time, so adding a bridge call does not need an edit there. After that, `public/index.html` is the layout, `public/style.css` is the look, and `public/app.js` is the behaviour.
 

@@ -18,7 +18,9 @@ export default {
 	browser: {
 		origins: ["{{origin}}"]{{browser_tail}},
 	},
-	// Capabilities deny by default; grants derived from public/*.js at scaffold time.
+	// Capabilities deny by default: grants are derived from public/*.js at
+	// scaffold time. A new page command needs its action added here (or the
+	// broad app:invoke alias while sketching).
 	security: {
 		capabilities: [
 {{capabilities}}

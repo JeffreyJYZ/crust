@@ -10,32 +10,45 @@ import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const WORKFLOW = ".github/workflows/release.yml";
+const CANONICAL = "templates/workflows/release.yml";
 const TEMPLATES = ["default", "react", "next", "svelte", "vue", "solid"] as const;
 
-describe("every scaffold ships a release workflow", () => {
-	for (const name of TEMPLATES) {
-		test(`templates/${name}/${WORKFLOW}`, async () => {
-			const text = await Bun.file(join(ROOT, "templates", name, WORKFLOW)).text();
-			expect(text).toContain('tags: ["v*"]');
-			// Current releases at the moment this file was written.
-			expect(text).toContain("actions/checkout@v7");
-			expect(text).toContain("oven-sh/setup-bun@v2");
-			// The workflow only calls commands crust actually has.
-			expect(text).toContain("run: bun run build");
-			expect(text).toContain("bunx crust package --format dmg");
-			expect(text).toContain("gh release create");
-			expect(text).not.toContain("crust update publish");
-			expect(text).not.toContain("crust release");
-		});
-	}
+describe("the release workflow is one canonical file", () => {
+	test(CANONICAL, async () => {
+		const text = await Bun.file(join(ROOT, CANONICAL)).text();
+		expect(text).toContain('tags: ["v*"]');
+		expect(text).toContain("actions/checkout@v7");
+		expect(text).toContain("oven-sh/setup-bun@v2");
+		expect(text).toContain("run: bun run build");
+		expect(text).toContain("bunx crust package --format dmg");
+		expect(text).toContain("gh release create");
+		expect(text).not.toContain("crust update publish");
+		expect(text).not.toContain("crust release");
+	});
+});
 
-	test("crust init copies each scaffold's own workflow", async () => {
+describe("crust init does not write the workflow by default", () => {
+	test("no .github directory is created", async () => {
+		const workspace = await mkdtemp(join(tmpdir(), "crust-release-scaffold-"));
+		try {
+			const { init } = await import("./init.ts");
+			const target = join(workspace, "app");
+			expect(await init({ dir: target } as never)).toBe(0);
+			expect(await Bun.file(join(target, WORKFLOW)).exists()).toBe(false);
+		} finally {
+			await rm(workspace, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("crust init --github writes the workflow", () => {
+	test("each scaffold gets the canonical file", async () => {
 		const workspace = await mkdtemp(join(tmpdir(), "crust-release-scaffold-"));
 		try {
 			const { init } = await import("./init.ts");
 			for (const name of TEMPLATES) {
 				const target = join(workspace, name);
-				const options: Record<string, unknown> = { dir: target };
+				const options: Record<string, unknown> = { dir: target, github: true };
 				if (name !== "default") options[name] = true;
 				expect(await init(options as never)).toBe(0);
 				const written = await Bun.file(join(target, WORKFLOW)).text();

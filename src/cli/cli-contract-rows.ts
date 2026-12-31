@@ -20,7 +20,16 @@ export const ROWS: Row[] = [
 	ok(
 		"--help prints full help, exit 0",
 		["--help"],
-		[...HELP, "--format", "--react", "--sign", "--notarize", "--dmg", "--log-level"],
+		[
+			...HELP,
+			"--format",
+			"--react",
+			"--github",
+			"--sign",
+			"--notarize",
+			"--dmg",
+			"--log-level",
+		],
 	),
 	ok("-h is the same as --help", ["-h"], HELP),
 	{ name: "no arguments print help but exit 1", args: [], code: 1, out: HELP, errEmpty: true },
@@ -121,7 +130,7 @@ export const ROWS: Row[] = [
 			"Next.js",
 		],
 	),
-	...["react", "next", "svelte", "vue", "solid"].map<Row>((flag) =>
+	...["react", "next", "svelte", "vue", "solid", "github"].map<Row>((flag) =>
 		bad(
 			`--${flag} on a non-init command is refused`,
 			["build", `--${flag}`],

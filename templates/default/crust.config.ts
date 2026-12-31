@@ -15,7 +15,9 @@ export default {
 			title: "{{name_text}}",
 		},
 	],
-	// Capabilities deny by default; the grant names the one command the page calls.
+	// Capabilities deny by default: this grant lets the main window call only
+	// app:greet. A new page command needs its action added here (or the broad
+	// app:invoke alias while sketching).
 	security: {
 		capabilities: [
 			{

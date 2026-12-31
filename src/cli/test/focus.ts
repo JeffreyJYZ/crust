@@ -21,9 +21,9 @@ import {
 } from "@/cli/test/guard.ts";
 
 /** How many times a verified restore reads the frontmost app back before giving up. */
-export const VERIFY_ATTEMPTS = 6;
+export const VERIFY_ATTEMPTS = 12;
 
-/** The gap between those reads: six over ~1.25 s is longer than activation takes. */
+/** The gap between those reads: twelve over ~3 s is longer than activation takes under load. */
 export const VERIFY_DELAY_MS = 250;
 
 /** AppleScript that reads the frontmost app's fullscreen state. The trailing comment keeps the
@@ -177,7 +177,12 @@ export function makeFocus(runner: Runner, platform: string) {
 			const captured = await captureFrontmost();
 			actual = captured?.name;
 			if (actual?.trim().toLowerCase() === want) return { restored: true, actual };
-			if (attempt < attempts) await sleep(delayMs);
+			// `open -a` answers before activation settles, so a single call can miss under
+			// load; reinforce it on every failed read before waiting for the next one.
+			if (attempt < attempts) {
+				await restoreFocus(target, { activated });
+				await sleep(delayMs);
+			}
 		}
 		return { restored: false, actual };
 	};

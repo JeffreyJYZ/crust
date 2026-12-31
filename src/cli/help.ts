@@ -39,6 +39,7 @@ export const COMMAND_DESCRIPTIONS: Record<CommandName, string> = {
 	test: "run a test file against the dev runtime; evidence kept, focus restored",
 	migrate:
 		"read an Electron project and report what maps, what needs a shim, what must be rewritten",
+	workflow: "write the GitHub release workflow into an existing app",
 };
 
 /** Option descriptions registered with cac and printed by the full help. */
@@ -56,6 +57,7 @@ export const OPTION_DESCRIPTIONS = {
 	svelte: "init only: copy the Svelte + Vite template",
 	vue: "init only: copy the Vue + Vite template",
 	solid: "init only: copy the Solid + Vite template",
+	github: "init only: also write the GitHub release workflow",
 	name: "wrap only: app and directory name (default: page title, then host)",
 	icon: "wrap only: a local PNG at least 1024x1024 for app.icon",
 	offline: "wrap only: bundle the page and its assets; the app loads no network",

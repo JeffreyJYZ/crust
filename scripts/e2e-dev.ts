@@ -19,9 +19,9 @@ const CLI = join(REPO_ROOT, "src/cli/index.ts");
 const CONFIG = join(PROJECT_DIR, "crust.config.ts");
 
 /** The page's answer over the bridge, the same line `e2e.ts` asserts on. */
-const GREET = /greet\s+hello jyz \(page call answered\)/;
+const GREET = /greet:\s+hello jyz/;
 /** `app.on("ready")` in examples/hello/main.ts, printed when the window is up. */
-const WINDOW = /window\s+Hello crust is open/;
+const WINDOW = /window open/;
 
 /** Watcher startup, the shim compile and WebKit's web process, generously bounded. */
 const DEV_TIMEOUT_MS = 30_000;

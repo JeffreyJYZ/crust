@@ -11,14 +11,11 @@ async function main(): Promise<void> {
 	app.command("greet", ({ name }) => {
 		const who = typeof name === "string" && name.length > 0 ? name : "there";
 		const answer = `hello ${who}, from crust through Vite`;
-		console.log(`  greet     ${answer} (page call answered)`);
+		console.log(`greet: ${answer}`);
 		return answer;
 	});
 
 	await app.run();
 }
 
-main().catch((error: unknown) => {
-	console.error(error);
-	process.exit(1);
-});
+void main();

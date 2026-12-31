@@ -27,7 +27,6 @@ function recorder(...results: CommandResult[]): { runner: Runner; calls: Call[] 
 
 const ok = (stdout: string): CommandResult => ({ code: 0, stdout });
 
-
 /** A sleep that records instead of waiting, so a polling test costs the suite no time. */
 function napper(): { slept: number[]; sleep: (ms: number) => Promise<void> } {
 	const slept: number[] = [];
@@ -41,21 +40,42 @@ function napper(): { slept: number[]; sleep: (ms: number) => Promise<void> } {
  * real frontmost app.
  */
 test("verified restore polls until the captured app is frontmost again", async () => {
-	const { runner, calls } = recorder(ok(""), ok("bun"), ok("false"), ok("WeChat"), ok("false"), ok("ghostty"), ok("false"));
+	const { runner, calls } = recorder(
+		ok(""),
+		ok("bun"),
+		ok("false"),
+		ok(""),
+		ok("WeChat"),
+		ok("false"),
+		ok(""),
+		ok("ghostty"),
+		ok("false"),
+	);
 	const { slept, sleep } = napper();
 	const { restoreFocusVerified } = makeFocus(runner, "darwin");
-	expect(await restoreFocusVerified("ghostty", { sleep })).toEqual({
+	expect(await restoreFocusVerified("ghostty", { attempts: 3, sleep })).toEqual({
 		restored: true,
 		actual: "ghostty",
 	});
-	// One `open -a`, then three reads; a sleep sits between reads only, never after the match.
-	expect(calls).toHaveLength(7);
+	// One `open -a`, then three reads, each failed read re-arms `open -a`; a sleep sits
+	// between reads only, never after the match.
+	expect(calls).toHaveLength(9);
 	expect(calls[0]!.command).toEqual(["open", "-a", "ghostty"]);
 	expect(slept).toHaveLength(2);
 });
 
 test("verified restore reports the app it saw last when the target never comes back", async () => {
-	const { runner, calls } = recorder(ok(""), ok("bun"), ok("false"), ok("WeChat"), ok("false"), ok("WeChat"), ok("false"));
+	const { runner, calls } = recorder(
+		ok(""),
+		ok("bun"),
+		ok("false"),
+		ok(""),
+		ok("WeChat"),
+		ok("false"),
+		ok(""),
+		ok("WeChat"),
+		ok("false"),
+	);
 	const { slept, sleep } = napper();
 	const { restoreFocusVerified } = makeFocus(runner, "darwin");
 	// A miss is not a pass: the run says which app is in front instead of claiming the restore.
@@ -63,7 +83,7 @@ test("verified restore reports the app it saw last when the target never comes b
 		restored: false,
 		actual: "WeChat",
 	});
-	expect(calls).toHaveLength(7);
+	expect(calls).toHaveLength(9);
 	expect(slept).toEqual([5, 5]);
 });
 
@@ -129,7 +149,6 @@ test("one-off probe shells restore the captured app, not a hardcoded Ghostty", a
 		expect(text, `${file} has no hardcoded target`).not.toContain("open -a Ghostty");
 	}
 });
-
 
 test("two captures of the same app compare equal by name, not by identity", async () => {
 	const { runner } = recorder(ok("Brave\n"), ok("false"), ok("Brave\n"), ok("false"));
