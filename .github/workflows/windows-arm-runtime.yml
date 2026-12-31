@@ -185,13 +185,13 @@ jobs:
                   });
 
                   app.on("ready", () => {
-                  	console.log("  window    open");
+                  	console.log("window open");
                   	settle = setTimeout(() => fail("the page never reported a viewport"), PAGE_TIMEOUT_MS);
                   });
 
                   // Closing the window ends the app instead of leaving the pump running.
                   app.on("window-all-closed", () => {
-                  	console.log("  window    closed; quitting");
+                  	console.log("window closed; quitting");
                   });
 
                   app.command("viewport", (args: Record<string, unknown>) => {
@@ -360,8 +360,8 @@ jobs:
                   while ((Get-Date) -lt $deadline) {
                     if (Test-Path $out) {
                       try { $text = Get-Content -Raw $out } catch { $text = '' }
-                      if ($text -match 'window\s+open') { $opened = $true }
-                      if ($text -match 'greet\s+hello crust \(page call answered\)') { $greeted = $true }
+                      if ($text -match 'window open') { $opened = $true }
+                      if ($text -match 'greet: hello crust') { $greeted = $true }
                       if ($text -match 'resize\s+proved the page followed the window') { $resized = $true }
                     }
                     if ($opened -and $greeted -and $resized) { break }
