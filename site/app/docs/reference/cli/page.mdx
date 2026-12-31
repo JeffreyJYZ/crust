@@ -1,6 +1,6 @@
 # CLI
 
-One binary, nine commands at this writing: `init`, `wrap`, `dev`, `build`, `package`, `doctor`, `test`, `migrate` and `perf`, and `crust --help` lists all nine. Eight are registered cac commands; `perf` is dispatched on its own argv before cac parses, which is why it carries its own `crust perf --help`. `crust --help` is the current list, so check it rather than trusting this count when the next command lands. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
+One binary, ten commands at this writing: `init`, `workflow`, `wrap`, `dev`, `build`, `package`, `doctor`, `test`, `migrate` and `perf`, and `crust --help` lists all ten. Nine are registered cac commands; `perf` is dispatched on its own argv before cac parses, which is why it carries its own `crust perf --help`. `crust --help` is the current list, so check it rather than trusting this count when the next command lands. From a checkout `bun run src/cli/index.ts` is the same entry point and takes every command and flag below.
 
 ## Commands
 
@@ -12,6 +12,7 @@ One binary, nine commands at this writing: `init`, `wrap`, `dev`, `build`, `pack
 | `crust init <dir> --svelte`      | the Svelte + Vite scaffold                                                                                                   |
 | `crust init <dir> --vue`         | the Vue + Vite scaffold                                                                                                      |
 | `crust init <dir> --solid`       | the Solid + Vite scaffold: Solid 2, no SolidStart                                                                            |
+| `crust init <dir> --github`      | the same scaffold plus `.github/workflows/release.yml`, which builds and uploads on a `v*` tag                              |
 | `crust wrap <url> [--name <name>] [--icon <file>] [--offline] [--site] [--depth <n>] [--max-pages <n>] [--max-bytes <n>]` | scaffold an app that shows one web page: `--name` is the app and directory name (default page title, then host), `--icon` a local PNG at least 1024x1024, `--offline` bundles the page and its same-origin assets so the app loads no network, `--site` crawls the site and implies `--offline`, `--depth` is link levels below the entry page (default 1), `--max-pages` is pages to bundle before the rest are skipped (default 50), `--max-bytes` is bytes of pages and assets together (default 67108864) |
 | `crust dev [file]`               | watch the backend, restart it on change, keep the frontend with its own dev server                                           |
 | `crust test [file] [--seconds <n>] [--dir <path>] [--config <path>] [--entry <path>]` | run `[file]` (default `test.ts`) as a plain Bun script against the dev runtime; `--seconds` is the whole-run deadline (default 120) |
@@ -19,6 +20,7 @@ One binary, nine commands at this writing: `init`, `wrap`, `dev`, `build`, `pack
 | `crust package [--format <fmt>]` | the release artefact for **this** host: `dmg`, `appimage` or `nsis`. No flag means the host's own format; naming another platform's is a usage error |
 | `crust doctor`                   | one line per launch check; exit 1 if any check failed                                                                        |
 | `crust migrate --check [dir]`    | read an Electron project and report what maps, what needs a shim and what must be rewritten; `--json` prints the machine-readable report |
+| `crust workflow [dir]`           | write `.github/workflows/release.yml` into an existing app; defaults to the current directory and refuses to overwrite          |
 | `crust perf record --app <dir> [--seconds <n>] [--out <path>] [--format <fmt>]` | launch with the perf sink and write one sample per second to `--out` (default `perf.json`); `--seconds` is seconds to sample (default 10), `--format` is `text` (default) or `json` for stdout; see the [performance guide](/docs/guides/performance) |
 | `crust perf diff <a> <b> [--tolerance <n>]` | compare two records field by field; exit 1 when a metric regressed past `--tolerance` (default 5) |
 
@@ -57,10 +59,11 @@ A `crust test` run sets `CRUST_TEST=1`, `CRUST_TESTING_ACTIVATION=never` and, on
 | `--svelte`        | init       | copy the Svelte + Vite template                                       |
 | `--vue`           | init       | copy the Vue + Vite template                                          |
 | `--solid`         | init       | copy the Vite + Solid 2 template                                      |
+| `--github`        | init       | also write the GitHub release workflow                                |
 | `--help`, `-h`    | all        | print the usage text, exit 0                                          |
 | `--version`, `-v` | all        | print the version, exit 0                                             |
 
-The five init flags are different scaffolds; passing two is refused before anything is written, naming each flag with the scaffold it copies. Any of them outside `init` fails with `crust: --svelte only applies to init`. `init` takes the directory once, a positional and `--dir` together is `init takes one directory, pass <dir> or --dir, not both`. An unknown option, a second positional, or a flag missing its value prints `crust: <reason>` then `run "crust --help" for usage`, and exits 1. Any stage flag on a command other than `build` fails with `--<flag> only applies to build`, `--no-aot` the same way, `--check` and `--json` outside `migrate` with `--<flag> only applies to migrate`, and `--log-level` outside `dev` with `--log-level only applies to dev`. A value `--log-level` does not recognise is refused by name, `unknown log level "verbose", expected trace, debug, info, warn or error`, rather than quietly running at the default.
+The five scaffold flags are different scaffolds; passing two is refused before anything is written, naming each flag with the scaffold it copies. Any of them outside `init` fails with `crust: --svelte only applies to init`, and `--github` outside `init` fails with `crust: --github only applies to init`. `init` takes the directory once, a positional and `--dir` together is `init takes one directory, pass <dir> or --dir, not both`; `workflow` refuses the same combination as `workflow takes one directory, pass <dir> or --dir, not both`. An unknown option, a second positional, or a flag missing its value prints `crust: <reason>` then `run "crust --help" for usage`, and exits 1. Any stage flag on a command other than `build` fails with `--<flag> only applies to build`, `--no-aot` the same way, `--check` and `--json` outside `migrate` with `--<flag> only applies to migrate`, and `--log-level` outside `dev` with `--log-level only applies to dev`. A value `--log-level` does not recognise is refused by name, `unknown log level "verbose", expected trace, debug, info, warn or error`, rather than quietly running at the default.
 
 Repeated string flags keep the last value, so `--dir one --dir two` names `two`. A string flag handed a number or a boolean is refused by name (`--dir needs a string value`) rather than silently becoming the current directory. Tokens after a literal `--` are positionals, even when they look like flags, and `--help`/`--version` scan only before that separator.
 

@@ -4,6 +4,31 @@ Newest first, one line per entry. Format follows [Keep a Changelog](https://keep
 
 `0.1.21` was the last published package version and the last git tag before this one. `0.1.22` is the wave that made Windows work, proved the three installers by artefact, and shipped the standalone release pipeline.
 
+## [0.2.65] - 2026-12-31
+
+### Added
+
+- **GitHub release workflows are opt-in and can be added later.** `crust init <dir> --github` writes `.github/workflows/release.yml` beside the scaffold, and the new `crust workflow [dir]` command adds the same workflow to an existing app, defaulting to the current directory and refusing to overwrite. Scaffolds no longer create the workflow unasked.
+
+### Changed
+
+- **Scaffolds and examples share one minimal style.** Plain, React, Next, Svelte, Vue, Solid and the hello and Vite examples now use a white background with black system sans text and clean black buttons instead of the previous dark card stylesheet. Solid, Svelte and Vue pages no longer pass inline style objects or strings.
+- **Scaffold `main.ts` entries are simpler and log plain lines.** Entries end with `void main();` instead of catching and calling `process.exit`, so generated apps no longer depend on Node's `process` type, and lifecycle logs print `window open`, `window closed; quitting` and `greet: hello ...` rather than padded columns.
+- **Template security configs explain their least-privilege grants.** Comments spell out that capabilities deny by default, what the main window's `app:greet` grant allows, and when the broad `app:invoke` alias makes sense while sketching.
+- **Scaffold ignores cover `.crust/`.** The local single-file and dev cache directory stays out of git in generated apps.
+
+### Fixed
+
+- **Test runs keep focus on the original app.** Focus restore no longer falls back to Ghostty when the frontmost app cannot be captured; verified restores retry `open -a` on missed polls, and e2e, butter-sweep and probes report whether focus restoration landed.
+- **Docs and SKILL corrected from the audit.** Stale commands, file lists, logging and lifecycle details, single-instance, typed IPC, error references and release-page claims were updated; the CLI reference now lists `crust workflow`, `crust init --github` and all ten commands.
+
+### Internal
+
+- fix(scaffold): opt-in workflow, minimal CSS, focus retry (#345)
+- fix(templates): unify boilerplate design and harden focus restore (#344)
+- docs: fix audit findings, contributor AGENTS and e2e focus restore (#343)
+- docs: polish README wording and formatting
+
 ## [0.2.64] - 2026-12-20
 
 ### Fixed
